@@ -1,0 +1,60 @@
+# Changelog
+
+## [0.2.1](https://github.com/SherRao/Tab/compare/v0.2.0...v0.2.1) (2026-11-21)
+
+
+### Miscellaneous Chores
+
+* **deps:** bump @tailwindcss/postcss from 4.3.3 to 4.3.5 ([#131](https://github.com/SherRao/Tab/issues/131)) ([5ae5cdf](https://github.com/SherRao/Tab/commit/5ae5cdfaf9e0e4660b4d012b95afff5c6aab3bb5))
+* **deps:** bump dotenv from 18.0.8 to 18.0.9 ([#126](https://github.com/SherRao/Tab/issues/126)) ([eb0a663](https://github.com/SherRao/Tab/commit/eb0a663534661a9e7c29f4b499256572b4a6fae3))
+* **deps:** bump dotenv from 18.0.9 to 18.0.10 ([#136](https://github.com/SherRao/Tab/issues/136)) ([ac7e83d](https://github.com/SherRao/Tab/commit/ac7e83dc1c0157106e9024d9d90d2ed1daf5fe90))
+* **deps:** bump eslint-config-next from 16.4.3 to 16.4.6 ([#135](https://github.com/SherRao/Tab/issues/135)) ([0c0a5ed](https://github.com/SherRao/Tab/commit/0c0a5ed480a1092c9256b31ff828844e385df7b6))
+* **deps:** bump next from 16.4.3 to 16.4.6 ([#137](https://github.com/SherRao/Tab/issues/137)) ([97d5484](https://github.com/SherRao/Tab/commit/97d548400ca62b2363f891aa1458360bd25e1863))
+* **deps:** bump oxfmt from 0.73.0 to 0.75.0 ([#125](https://github.com/SherRao/Tab/issues/125)) ([2a2e06c](https://github.com/SherRao/Tab/commit/2a2e06c1a2d2739b0d2d6b1892b48fa41f23edf8))
+* **deps:** bump oxfmt from 0.75.0 to 0.77.0 ([#130](https://github.com/SherRao/Tab/issues/130)) ([8d815f8](https://github.com/SherRao/Tab/commit/8d815f883252d1e3585b45c292cf9ec87d6e15f1))
+* **deps:** bump oxlint from 1.87.0 to 1.92.0 ([#127](https://github.com/SherRao/Tab/issues/127)) ([1442f39](https://github.com/SherRao/Tab/commit/1442f39c4187c0c40be0c44b415b77580a959338))
+* **deps:** bump postgres from 3.4.9 to 4.0.0 ([#124](https://github.com/SherRao/Tab/issues/124)) ([94d51bb](https://github.com/SherRao/Tab/commit/94d51bbcbc30a29d7f2e8a8c45b65b58873edf13))
+* **deps:** bump postgres from 4.0.0 to 4.1.0 ([#129](https://github.com/SherRao/Tab/issues/129)) ([cf861a1](https://github.com/SherRao/Tab/commit/cf861a10a6931845a1da29c6c8b91e6abb668f8d))
+* **deps:** bump react-dom from 19.3.0 to 19.3.1 ([#123](https://github.com/SherRao/Tab/issues/123)) ([33f21c0](https://github.com/SherRao/Tab/commit/33f21c01c5285a791cc04edfa66776949a988c9f))
+* **deps:** bump tailwindcss from 4.3.3 to 4.3.5 ([#133](https://github.com/SherRao/Tab/issues/133)) ([85e5a20](https://github.com/SherRao/Tab/commit/85e5a20eda44cf2bbab74358e30f9c62992f1da4))
+* **deps:** bump vitest from 5.0.5 to 5.1.0 ([#134](https://github.com/SherRao/Tab/issues/134)) ([fc8d1dd](https://github.com/SherRao/Tab/commit/fc8d1dda5b4a3f3ee547c63cf4718d1bd83eb913))
+
+## [0.2.0](https://github.com/SherRao/Tab/compare/v0.1.0...v0.2.0) (2026-11-04)
+
+
+### Features
+
+* auto-start Docker Desktop if not running ([6fce088](https://github.com/SherRao/Tab/commit/6fce0886187b2304ac8a976fdfb7740701128954))
+* auto-start PostgreSQL via Docker for local dev ([dcaf527](https://github.com/SherRao/Tab/commit/dcaf52767625da64617b24a42055c4e260837ac3))
+* auto-start PostgreSQL via Docker for local dev ([ba8ea51](https://github.com/SherRao/Tab/commit/ba8ea51078fe326e87ee674359a6b18ec94572d4))
+
+
+### Miscellaneous Chores
+
+* **deps-dev:** bump oxfmt from 0.68.0 to 0.73.0 ([b70c5a6](https://github.com/SherRao/Tab/commit/b70c5a6e51dc4c7f72abf2a836466fe702a6b2bb))
+* **deps:** bump @commitlint/cli from 21.2.3 to 21.2.4 ([#119](https://github.com/SherRao/Tab/issues/119)) ([e268e4f](https://github.com/SherRao/Tab/commit/e268e4f1b4e1e21fb7e65237675c012bddf1d028))
+* **deps:** bump @commitlint/config-conventional from 21.2.3 to 21.2.4 ([6f29ae5](https://github.com/SherRao/Tab/commit/6f29ae58cef143afaf745a7949c1433f7c1cedc4))
+* **deps:** bump @commitlint/config-conventional from 21.2.3 to 21.2.4 ([69891ea](https://github.com/SherRao/Tab/commit/69891ea914f75a945ca801abba9238386b268c6c))
+* **deps:** bump @types/node from 26.6.2 to 26.6.6 ([#121](https://github.com/SherRao/Tab/issues/121)) ([8365944](https://github.com/SherRao/Tab/commit/83659447c40cabd9aa7f676da1a759129e9e591b))
+* **deps:** bump eslint-config-next from 16.3.5 to 16.4.3 ([eb4d7fb](https://github.com/SherRao/Tab/commit/eb4d7fb47a4e14998a35bb48dbd829f76de49919))
+* **deps:** bump eslint-config-next from 16.3.5 to 16.4.3 ([770e035](https://github.com/SherRao/Tab/commit/770e03501b2ad3a5e82bc753af220544e1971b4b))
+* **deps:** bump fast-uri from 3.1.8 to 3.1.9 ([7a0cce6](https://github.com/SherRao/Tab/commit/7a0cce6e6cb5d9c05a3c48a920d35ecd37a2dd47))
+* **deps:** bump lenis from 1.3.26 to 1.3.27 ([3f297d0](https://github.com/SherRao/Tab/commit/3f297d0dfdd2b4529dba139bc16c32304ce9f35a))
+* **deps:** bump lenis from 1.3.26 to 1.3.27 ([cbffe95](https://github.com/SherRao/Tab/commit/cbffe951ff29c07e653405fceb87522a8b9fe6ad))
+* **deps:** bump next from 16.4.2 to 16.4.3 ([#118](https://github.com/SherRao/Tab/issues/118)) ([4bd4c1b](https://github.com/SherRao/Tab/commit/4bd4c1bf7f9b01a63be0f900ed84bd4bfd0eaab2))
+* **deps:** bump react from 19.3.0 to 19.3.1 ([ea2ac37](https://github.com/SherRao/Tab/commit/ea2ac376cd10f7ef2a7948dd18e5d36ba9f6d1bd))
+* **deps:** bump react from 19.3.0 to 19.3.1 ([29adffb](https://github.com/SherRao/Tab/commit/29adffb607cdaa41da0955c85e74496b948af62b))
+* **deps:** bump resend from 6.28.1 to 6.37.0 ([#120](https://github.com/SherRao/Tab/issues/120)) ([25117be](https://github.com/SherRao/Tab/commit/25117bef17f1a108300214234f205c90812390fe))
+* **deps:** bump vite from 8.2.2 to 8.3.5 ([e8a4da9](https://github.com/SherRao/Tab/commit/e8a4da9836007ff0aa235e22ea1d1e9ae44316d3))
+* **deps:** bump vite from 8.2.2 to 8.3.5 ([909e109](https://github.com/SherRao/Tab/commit/909e10981a09c5b1ea22e63752efe36152e4d8b3))
+
+
+### Continuous Integration
+
+* add release-please and conventional Dependabot prefixes ([1dc437e](https://github.com/SherRao/Tab/commit/1dc437eeba243c77d08812ca525c66803d23ec1b))
+* add release-please and conventional Dependabot prefixes ([d820842](https://github.com/SherRao/Tab/commit/d820842b2247e2a23f43bcba2ad10d04ef9e00dd))
+* **deps:** bump actions/checkout from 4 to 7 ([0ac7ba8](https://github.com/SherRao/Tab/commit/0ac7ba8e51f7d8f2eafca42b59f9c958714369fa))
+* **deps:** bump actions/checkout from 4 to 7 ([bc5d367](https://github.com/SherRao/Tab/commit/bc5d367fc318456b9dc9e77c26a79b36a783de2c))
+* **deps:** bump actions/setup-node from 4 to 7 ([7e59f20](https://github.com/SherRao/Tab/commit/7e59f208f31a0fd55dbc9dd85c7fa280b01dadfe))
+* **deps:** bump actions/setup-node from 4 to 7 ([864abd6](https://github.com/SherRao/Tab/commit/864abd6caf26c59d8ec13d6acb4de35284a0d325))
+* merge releases into live ([e747a8e](https://github.com/SherRao/Tab/commit/e747a8e548a0d6de670acbe7cd22a4057c92a9e6))
