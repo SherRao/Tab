@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.2.2](https://github.com/SherRao/Tab/compare/v0.2.1...v0.2.2) (2026-12-04)
+
+
+### Miscellaneous Chores
+
+* **deps:** bump @commitlint/cli from 21.2.4 to 21.3.0 ([#147](https://github.com/SherRao/Tab/issues/147)) ([63b98db](https://github.com/SherRao/Tab/commit/63b98db81e4b39ef66484ad66ee72118c83163c2))
+* **deps:** bump cross-spawn from 7.0.6 to 7.1.2 ([#144](https://github.com/SherRao/Tab/issues/144)) ([f6d5b1d](https://github.com/SherRao/Tab/commit/f6d5b1d03794ce14433fce858dbb198cbc4589e5))
+* **deps:** bump oxfmt from 0.77.0 to 0.79.0 ([#139](https://github.com/SherRao/Tab/issues/139)) ([93664b1](https://github.com/SherRao/Tab/commit/93664b1bd1351a78b92bf0480b09c1f792eb71a3))
+* **deps:** bump oxlint from 1.92.0 to 1.94.0 ([#138](https://github.com/SherRao/Tab/issues/138)) ([b5f7201](https://github.com/SherRao/Tab/commit/b5f7201a943032d8d8b87e793ab48167d9214cd9))
+* **deps:** bump postgres from 4.1.0 to 4.1.1 ([#142](https://github.com/SherRao/Tab/issues/142)) ([979a2c8](https://github.com/SherRao/Tab/commit/979a2c8648cd9a1753b4cf7e9d84c28f676a0760))
+* **deps:** bump resend from 6.37.0 to 6.39.0 ([#140](https://github.com/SherRao/Tab/issues/140)) ([a632675](https://github.com/SherRao/Tab/commit/a632675223ed0be6ab10a2ca36ef47286be8429e))
+* **deps:** bump vitest from 5.1.0 to 5.1.1 ([#141](https://github.com/SherRao/Tab/issues/141)) ([eae1b47](https://github.com/SherRao/Tab/commit/eae1b479ec619447647954f2affcaf0a8f98b068))
+* **deps:** bump vitest from 5.1.1 to 5.1.2 ([#145](https://github.com/SherRao/Tab/issues/145)) ([0f29230](https://github.com/SherRao/Tab/commit/0f29230f3c3b1bafcb91168113cbccc3160c8c0c))
+
 ## [0.2.1](https://github.com/SherRao/Tab/compare/v0.2.0...v0.2.1) (2026-11-21)
 
 
