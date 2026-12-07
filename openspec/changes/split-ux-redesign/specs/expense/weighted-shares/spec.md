@@ -30,19 +30,46 @@ The system SHALL store split weights for each expense in an `expense_shares` tab
 
 ### Requirement: Weight types and validation
 
-The system SHALL validate that shares are internally consistent.
+The system SHALL validate that shares are internally consistent, using one rule set (`src/lib/share-rules.ts`) in both the expense editor and the save/update actions, so the editor never offers a split the server rejects. The rules follow how the ledger spends a total: fixed amounts come off the top, and percent or equal shares split whatever remains.
 
-#### Scenario: Percent shares must sum to 100%
+#### Scenario: Fixed amounts may not exceed the total
 
-- **WHEN** saving an expense with `weightType = 'percent'` shares
-- **THEN** the sum of `weightValue` across all shares for that scope MUST equal 10000 basis points
-- **AND** if not, the save is rejected with an error
+- **WHEN** saving an expense whose total-level `amount` shares sum to more than `totalCents`
+- **THEN** the save is rejected
 
-#### Scenario: Amount shares must sum to expense total
+#### Scenario: Fixed amounts with the rest split equally
 
-- **WHEN** saving an expense with `weightType = 'amount'` shares at total level
-- **THEN** the sum of `weightValue` MUST equal the expense `totalCents`
-- **AND** if not, the save is rejected with an error
+- **WHEN** an expense of 4000 cents has total-level shares Alice `amount` 1000, Bob `equal`, Carol `equal`
+- **THEN** the save is accepted
+- **AND** Alice consumes 1000 cents and Bob and Carol consume 1500 cents each
+
+#### Scenario: Percent shares must sum to 100% of the remainder
+
+- **WHEN** saving an expense with total-level `percent` shares
+- **THEN** their `weightValue` sum MUST equal 10000 basis points, as a split of whatever any total-level `amount` shares leave
+- **AND** if not, the save is rejected
+
+#### Scenario: Percent and equal shares cannot be mixed
+
+- **WHEN** saving an expense whose total-level shares include both `percent` and `equal` weights
+- **THEN** the save is rejected, because the ledger weighs an equal share as a full 100% and the split would not mean what it says
+
+#### Scenario: Fixed amounts alone must cover the total
+
+- **WHEN** saving an expense whose total-level shares are all `amount`
+- **THEN** their sum MUST equal `totalCents`
+- **AND** if not, the save is rejected
+
+#### Scenario: Line-item shares are proportional
+
+- **WHEN** saving shares scoped to a line item
+- **THEN** they MUST all share one weight type, either `equal` or `percent` (no `amount`), and carry a positive total weight
+- **AND** percents are not held to exactly 10000, because per-unit splits round (3333 × 3 = 9999) and the ledger reads them proportionally
+
+#### Scenario: Line-item scope comes from the payload index
+
+- **WHEN** a client scopes a share to a line item
+- **THEN** it MUST use `itemIndex` within the submitted items; a raw `lineItemId` or an out-of-range index is rejected
 
 #### Scenario: Equal shares require no validation beyond participant count
 

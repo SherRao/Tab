@@ -19,8 +19,10 @@ The system SHALL compute `paid − consumed` for each participant, using `expens
 
 #### Scenario: Mixed share types in one expense
 
-- **WHEN** an "As a total" expense has Alice (equal), Bob (60%), Carol ($40.56)
-- **THEN** consumption computed from each participant's share type; total consumption equals expense total
+- **WHEN** an "As a total" expense of $100 has Carol ($40 fixed), Alice (60%), Bob (40%)
+- **THEN** Carol consumes $40, and the remaining $60 splits 60/40: Alice $36, Bob $24
+- **AND** total consumption equals the expense total
+- **AND** percent shares are never mixed with equal shares (see weighted-shares validation)
 
 #### Scenario: Itemized expense with line-level shares
 

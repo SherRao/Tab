@@ -37,6 +37,7 @@ import {
   type CreateParticipantEntry,
 } from "./participants";
 import { eventErrorPath } from "./event-errors";
+import { assertValidShares } from "./share-rules";
 import { event as eventCopy } from "@/content/en/event";
 import { invitationEmail } from "@/content/en/email";
 
@@ -247,7 +248,7 @@ async function insertExpenseShares(
       expenseId,
       participantId: s.participantId ?? null,
       groupId: s.groupId ?? null,
-      lineItemId: s.itemIndex != null ? (lineItemIds[s.itemIndex] ?? null) : (s.lineItemId ?? null),
+      lineItemId: s.itemIndex != null ? lineItemIds[s.itemIndex] : null,
       weightType: s.weightType,
       weightValue: s.weightValue,
     })),
@@ -270,22 +271,7 @@ export async function saveExpenseAction(token: string, payload: ExpensePayload) 
     assertSafeCents(item.amountCents, "Item amount");
   }
 
-  // Validate shares
-  if (payload.shares.length > 0) {
-    const totalLevelShares = payload.shares.filter(
-      (s) => s.lineItemId == null && s.itemIndex == null,
-    );
-    const percentShares = totalLevelShares.filter((s) => s.weightType === "percent");
-    if (percentShares.length > 0) {
-      const sum = percentShares.reduce((a, s) => a + s.weightValue, 0);
-      if (sum !== 10000) throw new Error("Percent shares must sum to 100%");
-    }
-    const amountShares = totalLevelShares.filter((s) => s.weightType === "amount");
-    if (amountShares.length > 0) {
-      const sum = amountShares.reduce((a, s) => a + s.weightValue, 0);
-      if (sum !== payload.totalCents) throw new Error("Amount shares must sum to total");
-    }
-  }
+  assertValidShares(payload.shares, payload.totalCents, payload.items.length);
 
   const validGroupIds = new Set((await getGroupsForEvent(detail.event.id)).map((g) => g.id));
 
@@ -358,22 +344,7 @@ export async function updateExpenseAction(
     assertSafeCents(item.amountCents, "Item amount");
   }
 
-  // Validate shares
-  if (payload.shares.length > 0) {
-    const totalLevelShares = payload.shares.filter(
-      (s) => s.lineItemId == null && s.itemIndex == null,
-    );
-    const percentShares = totalLevelShares.filter((s) => s.weightType === "percent");
-    if (percentShares.length > 0) {
-      const sum = percentShares.reduce((a, s) => a + s.weightValue, 0);
-      if (sum !== 10000) throw new Error("Percent shares must sum to 100%");
-    }
-    const amountShares = totalLevelShares.filter((s) => s.weightType === "amount");
-    if (amountShares.length > 0) {
-      const sum = amountShares.reduce((a, s) => a + s.weightValue, 0);
-      if (sum !== payload.totalCents) throw new Error("Amount shares must sum to total");
-    }
-  }
+  assertValidShares(payload.shares, payload.totalCents, payload.items.length);
 
   const validGroupIds = new Set((await getGroupsForEvent(detail.event.id)).map((g) => g.id));
 

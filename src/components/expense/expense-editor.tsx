@@ -10,6 +10,7 @@ import {
   updateExpenseAction,
 } from "@/lib/actions";
 import { formatCents, toCents, toFixedMoney } from "@/lib/format";
+import { checkTotalShares } from "@/lib/share-rules";
 import { ChipToggleGroup } from "@/components/ui/chip-toggle-group";
 import { ErrorNote } from "@/components/ui/error-note";
 import { Field } from "@/components/ui/field";
@@ -138,29 +139,31 @@ export default function ExpenseEditor({
     return { itemsSum, expected, discrepancy, unassigned };
   }, [items, tax, tip, total]);
 
-  // Custom "as a total" shares that overrun the total. The per-share modal keeps
-  // each edit in budget, but the aggregate can still go over — e.g. after the
-  // total is lowered. Block Save so the ledger never has to scale amounts down
-  // to conserve (C3).
+  // Custom "as a total" shares the server would reject. Same rules as the
+  // save actions (`checkTotalShares`), so Save is blocked here with a reason
+  // instead of failing after the round trip.
   const shareIssue = useMemo(() => {
     if (splitMode !== "even" || usingGroups) return null;
-    const totalCents = toCents(total) || 0;
-    const amountSum = shares
-      .filter((s) => s.weightType === "amount")
-      .reduce((a, s) => a + s.weightValue, 0);
-    if (amountSum > totalCents) {
-      return fill(copy.shareIssues.amountOver, {
-        sum: formatCents(amountSum),
-        total: formatCents(totalCents),
-      });
+    const problem = checkTotalShares(shares, toCents(total) || 0);
+    if (!problem) return null;
+    switch (problem.kind) {
+      case "amount_over":
+        return fill(copy.shareIssues.amountOver, {
+          sum: formatCents(problem.sumCents),
+          total: formatCents(problem.totalCents),
+        });
+      case "amount_under":
+        return fill(copy.shareIssues.amountUnder, {
+          sum: formatCents(problem.sumCents),
+          total: formatCents(problem.totalCents),
+        });
+      case "percent_not_100":
+        return fill(copy.shareIssues.percentNot100, {
+          percent: (problem.sumBasisPoints / 100).toFixed(1).replace(/\.0$/, ""),
+        });
+      case "percent_mixed_with_equal":
+        return copy.shareIssues.percentMixedWithEqual;
     }
-    const percentSum = shares
-      .filter((s) => s.weightType === "percent")
-      .reduce((a, s) => a + s.weightValue, 0);
-    if (percentSum > 10000) {
-      return fill(copy.shareIssues.percentOver, { percent: (percentSum / 100).toFixed(0) });
-    }
-    return null;
   }, [splitMode, usingGroups, shares, total]);
 
   function updateItem(idx: number, patch: Partial<EditorItem>) {
