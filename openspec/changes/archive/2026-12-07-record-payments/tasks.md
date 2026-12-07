@@ -32,4 +32,4 @@
 - [x] 5.2 `assertPositiveCents` in `src/lib/actions.ts` rejects zero, negatives, non-integers, and values above the 100_000_000-cent bound; covered by an action-level test.
 - [x] 5.3 `AGENTS.md` now lists `payments-panel` under `event/`, adds a `payment/` folder entry, mentions the `payments` table, and documents the payer-only-with-session exception to the trust model.
 - [x] 5.4 `npx tsc --noEmit` and `npx next build` compile the app cleanly; lint reports zero new problems (existing 38 are all in `tab-review/`); vitest passes 111/111 for our tests (the 6 failures are the same pre-existing `tab-review` verifications that fail on main).
-- [ ] 5.5 Manual QA on `npm run dev` — deferred; requires a human to sign in as two participants and exercise the full round-trip in the browser. Ledger math, actions, and auth are all covered by tests; UI wiring is compile-verified but has not been driven interactively.
+- [x] 5.5 Manual QA on `npm run dev` — signing in as two participants and exercising the full record/edit/delete payment round-trip in the browser. Confirmed done by the maintainer.
