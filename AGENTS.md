@@ -6,17 +6,26 @@ receipts, and the ledger nets everything out to the fewest transfers.
 
 ## Commands
 
-- `npm run dev` — dev server (port 3000)
-- `npm run build` / `npm start` — production build and serve
-- `npm test` — vitest (all tests)
-- `npm run lint` — eslint
-- `npm run db:generate` — regenerate drizzle migrations after schema changes
-- `npm run db:migrate` — apply migrations to PostgreSQL (`POSTGRES_URL`)
+The package manager is **pnpm** (`pnpm-lock.yaml`; CI installs with
+`pnpm install --frozen-lockfile`). Don't create a `package-lock.json`.
+
+- `pnpm dev` — starts PostgreSQL in Docker, applies migrations, runs the dev
+  server (port 3000)
+- `pnpm build` / `pnpm start` — production build and serve. `build` is also
+  the CI type check.
+- `pnpm test` — vitest (all tests)
+- `pnpm lint:ox` — oxlint (what CI runs)
+- `pnpm lint:format` — oxfmt check on `src/` (what CI runs); fix with
+  `npx oxfmt src/`
+- `pnpm lint` — eslint with the Next.js rules (not run in CI; useful for
+  React/Next-specific warnings)
+- `pnpm db:generate` — regenerate drizzle migrations after schema changes
+- `pnpm db:migrate` — apply migrations to PostgreSQL (`POSTGRES_URL`)
 
 ## Architecture
 
-- `src/app/` — App Router pages: `/` (landing + create event),
-  `/e/[token]` (event dashboard: balances, settle-up, receipts),
+- `src/app/` — App Router pages: `/` (landing), `(app)/create`, `(app)/tabs`,
+  `(app)/e/[token]` (event dashboard: balances, settle-up, receipts),
   `/e/[token]/expenses/new` and `/[id]/edit` (expense editor).
 - `src/lib/ledger.ts` — core money math: `computeNetBalances`,
   `simplifyDebts`. All amounts are integer **cents**; never use floats.
@@ -31,10 +40,10 @@ receipts, and the ledger nets everything out to the fewest transfers.
   - `ui/` — shared primitives used across domains (`error-note`, `field`,
     `section-heading`, `empty-state`, `watermark`, `money-input`,
     `chip-toggle-group`, `copy-link-button`, `reveal`, `fill`, `release-tag`). If
-    a pattern repeats,
-    it goes here.
-  - `event/` — dashboard sections (`event-header`, `balance-list`,
-    `claim-requests`, `payments-panel` (settle-up suggestions + record-payment
+    a pattern repeats, it goes here.
+  - `event/` — dashboard sections (`event-header`, `viewer-summary`,
+    `balance-list`, `balance-breakdown`, `claim-requests`, `group-manager`,
+    `payments-panel` (settle-up suggestions + record-payment
     entry point + payment history), `receipt-list`, `unassigned-warnings`,
     `delete-tab-button`).
   - `payment/` — `payment-editor` (client component driving create/edit/delete
@@ -97,11 +106,124 @@ receipts, and the ledger nets everything out to the fewest transfers.
   side from the session (never the client). Don't broaden this pattern to
   other endpoints without a similar rationale.
 
+## Adding code
+
+Before writing anything new, look for what already exists. Most "new" needs
+are covered by a primitive in `components/ui/`, a helper in `src/lib/format.ts`
+or `src/content/format.ts`, or a utility class in `globals.css`.
+
+- **Placement.** Routes in `src/app/` fetch data and compose components; they
+  hold no markup worth reusing and no copy. UI goes in the domain folder under
+  `src/components/` (`event/`, `expense/`, …), or `ui/` once a second domain
+  needs it. Pure domain logic (no React, no copy) goes in `src/lib/`. Reads go
+  in `queries.ts`, writes in `actions.ts` as server actions.
+- **Naming.** Files are kebab-case (`balance-list.tsx`); one exported
+  component per file, named after the file in PascalCase. Server actions end in
+  `Action` (`createPaymentAction`).
+- **Copy.** Every new user-visible string goes into `src/content/en/` per the
+  conventions above, in the same change as the component that renders it.
+- **Schema changes.** Edit `src/db/schema.ts`, run `pnpm db:generate`, and
+  commit the generated SQL in `drizzle/` together with the schema change.
+  Never hand-edit an applied migration; add a new one.
+- **Dependencies.** Prefer what's already installed. A new runtime dependency
+  needs a reason in the PR's Implementation Notes.
+- **Scope.** Do what the task asks. Don't reformat, rename, or refactor
+  unrelated code in the same change; open a separate `refactor:` change.
+- **Keep this file current.** If you add a component folder, a `ui/`
+  primitive, a `globals.css` utility, or a convention, update the relevant
+  section here in the same PR.
+
 ## Testing
 
-`npm test` covers the ledger math (`src/lib/__tests__/`) including a full
-flow integration test. Run it before committing anything that touches money
-logic.
+Tests live in `__tests__/` next to the code they cover (`src/lib/__tests__/`,
+`src/content/__tests__/`). Unit tests are `*.test.ts`; tests that hit the
+database are `*.integration.test.ts` and use `src/lib/__tests__/test-db.ts`.
+
+- Integration tests **skip** when neither `POSTGRES_URL` nor `DATABASE_URL`
+  is set, and CI doesn't set one, so CI does not run them. If you touch
+  `actions.ts`, `queries.ts`, the schema, or money logic, run the suite locally
+  against a database and say so in the PR's Testing Notes. With `pnpm dev`
+  running (it starts Postgres and migrates), run
+  `POSTGRES_URL=postgresql://tab:tab@localhost:5432/tab pnpm test`; vitest does
+  not load `.env`.
+- Anything that changes money math (`ledger.ts`, splitting, payments) needs a
+  test that asserts exact cent amounts, including the rounding remainder.
+- New pure logic in `src/lib/` gets unit tests. UI-only changes don't need
+  tests, but describe how you checked them in the PR.
+
+## Definition of done
+
+Run these before every commit. They match the CI jobs, so a change that
+passes here won't fail CI:
+
+```sh
+pnpm lint:ox && pnpm lint:format && pnpm test && pnpm build
+```
+
+A change is done when:
+
+- all four pass, and integration tests ran locally if the change needed them
+  (see Testing);
+- new copy is in `src/content/en/`, money is in cents, and styles use the
+  design-system classes;
+- the OpenSpec change (if there is one) has its tasks checked off and its
+  specs still describe what shipped;
+- this file is updated if the change added a folder, primitive, or
+  convention.
+
+## Commits and branches
+
+- Branch from `main`. Never commit or push to `main` or `live` directly.
+  `live` is production and only moves when a release PR is merged.
+- Commits follow [Conventional Commits](https://www.conventionalcommits.org),
+  enforced by commitlint (`commitlint.config.mjs`) on **every commit** in a PR,
+  not just the PR title:
+  - format `type(scope): summary`, max 100 characters, imperative mood,
+    lowercase summary;
+  - types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`,
+    `build`, `ci`, `chore`;
+  - the scope is the area touched, matching history: `expenses`, `receipts`,
+    `event`, `payments`, `auth`, `db`, `content`, `openspec`, `agents`,
+    `deps`, ….
+- The type drives the release: release-please bumps the patch for `fix`, the
+  minor for `feat`, and the major for `feat!` or a `BREAKING CHANGE:` footer.
+  Only use `feat`/`fix` for user-facing changes; tooling, docs, and refactors
+  use the other types so they don't cut a release.
+- Each commit should build and pass tests on its own. Keep unrelated changes
+  in separate commits, and keep a schema change and its migration in the
+  same commit.
+- Don't hand-edit `CHANGELOG.md`, `.release-please-manifest.json`, or the
+  `version` in `package.json`; release-please owns them.
+
+## OpenSpec
+
+Specs for shipped behavior live in `openspec/specs/<capability>/spec.md`.
+In-flight work lives in `openspec/changes/<name>/` (proposal, design, specs
+deltas, tasks). Use the `/opsx:*` commands (or the `openspec-*` skills).
+
+**Use OpenSpec** (`/opsx:propose`) when a change:
+
+- adds a feature or changes user-visible behavior;
+- touches the data model, money math, auth/access rules, or a public route;
+- spans several areas, or you'd want to agree on the approach before coding.
+
+**Skip it** for bug fixes that restore specified behavior, copy tweaks,
+styling, dependency bumps, CI/tooling, docs, and refactors with no
+behavior change. If a "fix" turns out to change specified behavior, update the
+spec in the same PR.
+
+Lifecycle:
+
+1. `/opsx:explore` if requirements are fuzzy. `/opsx:propose` to create the
+   change, and get it reviewed before implementing.
+2. `/opsx:apply` to implement. Check off each task in `tasks.md` as it lands,
+   in the same commit as the code. If the plan changes mid-way, revise it with
+   `/opsx:update` instead of drifting from it.
+3. After the implementation PR merges, `/opsx:archive` it (this syncs its
+   delta specs into `openspec/specs/`). A change whose code has shipped should
+   not stay in `openspec/changes/`. If a task can't be done by an agent (e.g.
+   manual QA), say so in the PR and leave archiving to a human.
+4. Reference the change in the PR's Implementation Notes.
 
 ## Commits
 
@@ -118,7 +240,8 @@ Always fill in the PR body from `.github/pull_request_template.md` — every
 required section (Purpose, Expected Results, Additional Considerations /
 Accessibility, Testing Notes, Console Noise, Security Impact, Privacy Impact).
 Tick the not-applicable checkboxes rather than deleting the section. Pass the
-completed template as the `--body` when running `gh pr create`.
+completed template as the `--body` when running `gh pr create`. PR titles use
+the same Conventional Commit format as commits.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
