@@ -103,6 +103,15 @@ receipts, and the ledger nets everything out to the fewest transfers.
 flow integration test. Run it before committing anything that touches money
 logic.
 
+## Commits
+
+Commit messages follow [Conventional Commits](https://www.conventionalcommits.org)
+and are checked by commitlint in CI (`commitlint.config.mjs`). Allowed types:
+`feat`, `fix`, `perf`, `refactor`, `docs`, `style`, `test`, `build`, `ci`,
+`chore`. Scopes are optional (`fix(ledger): ...`); headers max 100 characters.
+`fix` bumps the patch version, `feat` the minor, and `feat!:` /
+`BREAKING CHANGE` the major (release-please).
+
 ## Pull requests
 
 Always fill in the PR body from `.github/pull_request_template.md` — every
