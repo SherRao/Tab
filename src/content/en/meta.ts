@@ -4,7 +4,7 @@
  */
 export const meta = {
   root: {
-    title: "Tab — split expenses, not friendships",
+    title: "Tab: split expenses, not friendships",
     description: "Track itemized receipts for trips and events, and see exactly who owes whom.",
   },
   signIn: { title: "Sign in" },

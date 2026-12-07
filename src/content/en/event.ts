@@ -33,11 +33,11 @@ export const event = {
       settled: "settled",
     },
     claim: {
-      pending: "claim requested — waiting on {who}",
+      pending: "claim requested, waiting on {who}",
       waitingOnOwner: "the owner",
       waitingOnApproval: "owner approval",
       alreadyClaimed: "you already have a claim here",
-      request: '"{name}" is me — request to claim',
+      request: 'Claim "{name}" as me',
       requesting: "Requesting…",
     },
     signInToAdd: "sign in to add people",
@@ -89,7 +89,8 @@ export const event = {
   },
 
   warnings: {
-    unassignedItem: '"{item}" in "{receipt}" has no assignees — split equally among everyone',
+    unassignedItem:
+      '"{item}" in "{receipt}" has no assignees, so it\'s split equally among everyone',
   },
 
   payments: {
@@ -105,7 +106,7 @@ export const event = {
   groups: {
     heading: "Groups",
     intro:
-      "Reusable sets of people you can split a receipt by. Editing members re-scopes past receipts that use the group.",
+      "Saved sets of people you can split a receipt between. Changing a group's members also changes past receipts that use it.",
     noMembers: "no members",
   },
 
@@ -131,7 +132,7 @@ export const event = {
     alreadyParticipate: "You already participate in this event",
     cannotClaim: "That participant cannot be claimed",
     onlyOwnerCanDecideClaims: "Only the event owner can decide claims",
-    inviteEmailFailed: "Couldn't send the invite email — share the tab link with them instead",
+    inviteEmailFailed: "Couldn't send the invite email. Share the tab link with them instead",
     deleteOnlyOwner: "Only the event owner can delete this event",
   },
 };

@@ -8,13 +8,13 @@ export const landing = {
   },
 
   hero: {
-    eyebrow: "Receipts in — balances out.",
+    eyebrow: "Receipts in, balances out.",
     headline: {
       line1: "Split the bill.",
       line2: "Keep the receipts",
       accent: ".",
     },
-    body: "Add an itemized receipt — or snap a photo of one — tag who got what, and Tab works out exactly who owes whom. No passwords, no spreadsheets, no “wait, what do I owe you again?”",
+    body: 'Add an itemized receipt or snap a photo of one, tag who got what, and Tab works out exactly who owes whom. No password or spreadsheet, and no more "wait, what do I owe you again?"',
     cta: {
       signedOutTitle: "Sign in to start a tab",
       signedOutNote: "Magic link, no password. You'll get a shareable link anyone can view.",
@@ -62,17 +62,17 @@ export const landing = {
       {
         num: "01",
         title: "Itemized to the line",
-        copy: "Every taco, every Uber, every round of drinks — assign line items to the people who actually had them.",
+        copy: "Assign each line on the receipt, down to the last taco, to the people who had it.",
       },
       {
         num: "02",
         title: "Scan, don't type",
-        copy: "Photograph the paper receipt and Tab reads the lines, tax and tip right on your device. Nothing leaves your phone.",
+        copy: "Photograph the paper receipt and Tab reads the lines, tax, and tip on your device, so the photo never leaves your phone.",
       },
       {
         num: "03",
         title: "Fewest payments possible",
-        copy: "Tab nets everything out and suggests the minimum set of transfers so settling up takes minutes, not math.",
+        copy: "Tab nets everything out and suggests the fewest transfers that settle the group.",
       },
     ] satisfies Feature[],
   },
@@ -85,7 +85,7 @@ export const landing = {
     },
     /** Spelled-out counts for the headline; larger counts fall back to digits. */
     numberWords: ["Zero", "One", "Two", "Three", "Four", "Five", "Six"],
-    body: "A real receipt, run through the same ledger the app uses. Nothing here is a mock-up.",
+    body: "A real receipt, run through the same ledger code the app uses.",
     chapters: [
       { title: "Itemize", copy: "Type the receipt in, or scan it." },
       { title: "Assign", copy: "Tag who actually had each line." },
@@ -110,7 +110,7 @@ export const landing = {
   comparison: {
     eyebrow: "Versus the usual suspects",
     heading: "Most apps split the bill. Tab splits the receipt.",
-    body: "Everything else starts from a total and divides it. Tab starts from the lines on the paper, which is where the arguing actually happens.",
+    body: "Other apps start from a total and divide it. Tab starts from the lines on the receipt, which is where the arguments start.",
     swipeHint: "Swipe to compare →",
     capabilityHeading: "Capability",
     columns: ["Tab", "Splitwise", "Venmo groups", "A spreadsheet"],
@@ -125,17 +125,17 @@ export const landing = {
       },
       {
         label: "Read a paper receipt from a photo",
-        note: "Snap it and the lines, tax and tip come out filled in.",
+        note: "Snap it and the lines, tax, and tip are filled in for you.",
         marks: ["yes", "partial", "no", "no"],
       },
       {
         label: "Receipt photos never leave your device",
-        note: "Tab runs the OCR in your browser — nothing is uploaded.",
+        note: "Tab runs the OCR in your browser and uploads nothing.",
         marks: ["yes", "no", "no", "yes"],
       },
       {
         label: "Tax and tip follow what you ordered",
-        note: "Allocated against each person's pre-tax subtotal, not split evenly.",
+        note: "Each person pays tax and tip in proportion to their pre-tax subtotal.",
         marks: ["yes", "partial", "no", "partial"],
       },
       {
@@ -149,8 +149,8 @@ export const landing = {
         marks: ["yes", "no", "no", "partial"],
       },
       {
-        label: "No ads, no pro tier, no upsell",
-        note: "There is nothing to upgrade to.",
+        label: "No ads or paid tier",
+        note: "There's nothing to upgrade to.",
         marks: ["yes", "no", "no", "yes"],
       },
     ] satisfies ComparisonRow[],
@@ -160,14 +160,14 @@ export const landing = {
   howItWorks: {
     heading: "How it works",
     steps: [
-      { title: "Name the event", copy: "Trips, dinners, birthdays — anything with a shared bill." },
+      { title: "Name the event", copy: "A trip, a dinner, or anything else with a shared bill." },
       {
         title: "Share one link",
         copy: "Anyone with the link can watch the tab; friends sign in with a magic link to add their share.",
       },
       { title: "Settle up", copy: "Watch balances zero out as receipts pile up." },
     ] satisfies Step[],
-    cta: "Start a tab — it's free →",
+    cta: "Start a free tab →",
   },
 
   footer: {

@@ -16,10 +16,10 @@ const signIn = {
 };
 
 const invitation = {
-  subject: 'You\'re on "{eventName}" — join your tab',
+  subject: 'You\'re on the "{eventName}" tab',
   added: 'You\'ve been added to "{eventName}" on Tab.',
   join: "Open this link to join (it signs you in or creates your account):",
-  fallback: "The link expires in 15 minutes — you can always reach the tab at:",
+  fallback: "The link expires in 15 minutes. After that, you can still open the tab here:",
 };
 
 /** Magic-link sign-in email; `next` is the safe path the person returns to. */
