@@ -30,7 +30,7 @@ receipts, and the ledger nets everything out to the fewest transfers.
   compose. Folders:
   - `ui/` — shared primitives used across domains (`error-note`, `field`,
     `section-heading`, `empty-state`, `watermark`, `money-input`,
-    `chip-toggle-group`, `copy-link-button`, `reveal`). If a pattern repeats,
+    `chip-toggle-group`, `copy-link-button`, `reveal`, `release-tag`). If a pattern repeats,
     it goes here.
   - `event/` — dashboard sections (`event-header`, `balance-list`,
     `claim-requests`, `payments-panel` (settle-up suggestions + record-payment
@@ -46,7 +46,8 @@ receipts, and the ledger nets everything out to the fewest transfers.
   - `people/` — account-search hook, `search-chooser`, and the two add-people
     controls (create-event input, event-page control).
   - `auth/` — `sign-in-form`, `sign-up-form`. `marketing/` — landing blocks.
-    `layout/` — `site-header`.
+    `layout/` — `site-header`, `site-footer` (live release tag via
+    `src/lib/release.ts`, read from `package.json`).
 - `src/lib/format.ts` — the only money formatters: `formatCents` (display),
   `toFixedMoney` / `toCents` (editor strings / parsing). `src/lib/motion.ts` —
   `delayStyle` for rise-in animations.
