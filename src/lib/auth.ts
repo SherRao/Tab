@@ -52,6 +52,11 @@ export function safeNextPath(next: string | null | undefined): string | null {
 export function appBaseUrl(): string {
   const url = process.env.NEXT_APP_URL;
   if (url) return url.replace(/\/+$/, "");
+  // Vercel preview deployments: VERCEL_URL is set by the platform (not by the
+  // request), so it is safe to put in emailed links.
+  if (process.env.VERCEL_ENV === "preview" && process.env.VERCEL_URL) {
+    return `https://${process.env.VERCEL_URL}`;
+  }
   // Links built here go into emails; silently pointing them at localhost in
   // production produces dead magic links, so fail loudly instead.
   if (process.env.NODE_ENV === "production") {
