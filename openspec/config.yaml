@@ -1,32 +1,42 @@
 schema: spec-driven
 
-# Project context (optional)
-# This is shown to AI when creating artifacts.
-# Add your tech stack, conventions, style guides, domain knowledge, etc.
-# Example:
-#   context: |
-#     Tech stack: TypeScript, React, Node.js
-#     We use conventional commits
-#     Domain: e-commerce platform
+# Shown to the AI when creating artifacts. AGENTS.md is the source of truth for
+# architecture and conventions; read it before writing any artifact.
+context: |
+  Tab is a shared expense tracker: events are shared by a token link
+  (/e/[token]), participants add itemized receipts, and the ledger nets
+  everything out to the fewest transfers.
+  Stack: Next.js 16 App Router (server components by default), React 19,
+  TypeScript, Tailwind v4, Drizzle ORM on PostgreSQL, Vitest. pnpm.
+  Hard rules (see AGENTS.md for the full list):
+  - Money is integer cents end-to-end; never floats.
+  - All user-visible copy lives in src/content/en/<page>.ts.
+  - UI lives in src/components/<domain>/; shared primitives in ui/.
+  - Viewing and expense writes are authorized by the share token only;
+    payment writes require a signed-in participant. Don't widen auth
+    without a stated rationale.
+  - Commits are Conventional Commits; feat/fix drive release-please.
 
-# Per-artifact rules (optional)
-# Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always include a "Non-goals" section
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
+rules:
+  proposal:
+    - Include a "Non-goals" section so scope is explicit.
+    - Name the capabilities (openspec/specs/<capability>) the change adds or modifies.
+  design:
+    - Reference existing files and components to reuse before proposing new ones.
+    - Call out any schema change and its migration, and any change to who can read or write what.
+  specs:
+    - State money amounts and rounding in cents, with a concrete scenario for the remainder.
+  tasks:
+    - Each task names the files it touches and ends with a "Verify:" step.
+    - Include tasks for copy in src/content/en/, tests for any money or lib logic, and updating AGENTS.md if a folder, primitive, or convention is added.
+    - Final task runs pnpm lint:ox, pnpm lint:format, pnpm test, and pnpm build.
 
-# Per-operation guidance (optional)
-# Add advisory guidance for how apply and archive work should be conducted.
-# This is separate from artifact rules above.
-# Example:
-#   operations:
-#     apply:
-#       guidance:
-#         - Keep test summaries concise
-#     archive:
-#       guidance:
-#         - Summarize the archive outcome before finishing
+operations:
+  apply:
+    guidance:
+      - Check off each task in tasks.md in the same commit as the code that completes it.
+      - If the plan needs to change, update the artifacts (/opsx:update) instead of drifting from them.
+  archive:
+    guidance:
+      - Archive only after the implementation has merged to main.
+      - Leave tasks that need a human (e.g. manual QA) unchecked and flag them rather than marking them done.
