@@ -6,13 +6,13 @@
 
 ## 2. Date helpers (pure lib)
 
-- [ ] 2.1 Create `src/lib/event-dates.ts` with `parseEventDates(start, end)` (empty means not given; `YYYY-MM-DD` only; rejects impossible days like `2026-02-30`; end requires start; end must be after start). Verify: `src/lib/__tests__/event-dates.test.ts` covers blank, single day, valid range, malformed, impossible day, end-without-start, end equal to start, end before start.
-- [ ] 2.2 Add `formatEventDates({ startsOn, endsOn }, { withYear })` to the same module using `Intl.DateTimeFormat("en-US", { …, timeZone: "UTC" })` and `formatRange`; returns null when undated. Verify: tests cover undated → null, single day, same-month range, cross-month range, cross-year range, and that `2026-07-04` formats as Jul 4 regardless of `process.env.TZ` (normalize thin spaces in assertions).
+- [x] 2.1 Create `src/lib/event-dates.ts` with `parseEventDates(start, end)` (empty means not given; `YYYY-MM-DD` only; rejects impossible days like `2026-02-30`; end requires start; end must be after start). Verify: `src/lib/__tests__/event-dates.test.ts` covers blank, single day, valid range, malformed, impossible day, end-without-start, end equal to start, end before start.
+- [x] 2.2 Add `formatEventDates({ startsOn, endsOn }, { withYear })` to the same module using `Intl.DateTimeFormat("en-US", { …, timeZone: "UTC" })` and `formatRange`; returns null when undated. Verify: tests cover undated → null, single day, same-month range, cross-month range, cross-year range, and that `2026-07-04` formats as Jul 4 regardless of `process.env.TZ` (normalize thin spaces in assertions).
 
 ## 3. Server: create action and queries
 
-- [ ] 3.1 Extend `createEventRecord` in `src/lib/queries.ts` with an optional `dates: { startsOn, endsOn }` argument written in the same insert; add `startsOn` / `endsOn` to the explicit select in `getParticipatingEvents`. Verify: `pnpm build` type-checks.
-- [ ] 3.2 In `createEventAction` (`src/lib/actions.ts`), read `startsOn` / `endsOn` from form data, run `parseEventDates`, redirect to `/create?error=dates` on failure, and pass the parsed dates to `createEventRecord`. Verify: add cases to `src/lib/__tests__/flow.integration.test.ts` (or a new `event-dates.integration.test.ts`) that create an undated event, a single-day event, and a range event via `createEventRecord` and read back the stored strings exactly; run them locally with `POSTGRES_URL=postgresql://tab:tab@localhost:5432/tab pnpm test`.
+- [x] 3.1 Extend `createEventRecord` in `src/lib/queries.ts` with an optional `dates: { startsOn, endsOn }` argument written in the same insert; add `startsOn` / `endsOn` to the explicit select in `getParticipatingEvents`. Verify: `pnpm build` type-checks.
+- [x] 3.2 In `createEventAction` (`src/lib/actions.ts`), read `startsOn` / `endsOn` from form data, run `parseEventDates`, redirect to `/create?error=dates` on failure, and pass the parsed dates to `createEventRecord`. Verify: add cases to `src/lib/__tests__/flow.integration.test.ts` (or a new `event-dates.integration.test.ts`) that create an undated event, a single-day event, and a range event via `createEventRecord` and read back the stored strings exactly; run them locally with `POSTGRES_URL=postgresql://tab:tab@localhost:5432/tab pnpm test`.
 
 ## 4. Create flow UI and copy
 
