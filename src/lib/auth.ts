@@ -50,7 +50,14 @@ export function safeNextPath(next: string | null | undefined): string | null {
 }
 
 export function appBaseUrl(): string {
-  return process.env.NEXT_APP_URL ?? "http://localhost:3000";
+  const url = process.env.NEXT_APP_URL;
+  if (url) return url.replace(/\/+$/, "");
+  // Links built here go into emails; silently pointing them at localhost in
+  // production produces dead magic links, so fail loudly instead.
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("NEXT_APP_URL must be set in production (e.g. https://tab.example.com)");
+  }
+  return "http://localhost:3000";
 }
 
 /**

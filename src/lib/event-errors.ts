@@ -11,6 +11,7 @@ export const EVENT_ERRORS = {
   alreadyParticipate: "You already participate in this event",
   cannotClaim: "That participant cannot be claimed",
   onlyOwnerCanDecideClaims: "Only the event owner can decide claims",
+  inviteEmailFailed: "Couldn't send the invite email — share the tab link with them instead",
 } as const;
 
 export const DELETE_ERROR_ONLY_OWNER = "only_owner";
