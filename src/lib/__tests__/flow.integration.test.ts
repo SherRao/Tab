@@ -6,7 +6,6 @@ vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 const redirectMock = vi.fn();
 vi.mock("next/navigation", () => ({ redirect: (url: string) => redirectMock(url) }));
 
-
 let queries: typeof import("@/lib/queries");
 let actions: typeof import("@/lib/actions");
 let ledger: typeof import("@/lib/ledger");
@@ -62,7 +61,8 @@ function toLedger(
   );
 }
 
-beforeAll(async () => { if (!hasDb) return;
+beforeAll(async () => {
+  if (!hasDb) return;
   const dbModule = await import("@/db");
   await dbModule.runMigrations();
   queries = await import("@/lib/queries");

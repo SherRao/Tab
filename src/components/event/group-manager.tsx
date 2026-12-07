@@ -23,7 +23,9 @@ export function GroupManager({
   groups: EditorGroup[];
 }) {
   const router = useRouter();
-  const [modal, setModal] = useState<{ mode: "create" } | { mode: "edit"; id: number } | null>(null);
+  const [modal, setModal] = useState<{ mode: "create" } | { mode: "edit"; id: number } | null>(
+    null,
+  );
   const [error, setError] = useState<string | null>(null);
 
   const editing = modal?.mode === "edit" ? groups.find((g) => g.id === modal.id) : undefined;

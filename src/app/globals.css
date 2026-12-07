@@ -25,7 +25,10 @@ body {
     linear-gradient(rgb(28 26 23 / 0.055) 1px, transparent 1px),
     linear-gradient(90deg, rgb(28 26 23 / 0.055) 1px, transparent 1px),
     radial-gradient(ellipse 90% 45% at 50% -12%, rgb(14 122 84 / 0.08), transparent 70%);
-  background-size: 28px 28px, 28px 28px, 100% 100%;
+  background-size:
+    28px 28px,
+    28px 28px,
+    100% 100%;
 }
 
 /* ---- type helpers ------------------------------------------------- */
@@ -252,8 +255,7 @@ body {
 
 .reveal-stamp .stamp {
   opacity: var(--p);
-  transform: rotate(calc(-3deg - (1 - var(--p)) * 12deg))
-    scale(calc(1 + (1 - var(--p)) * 0.6));
+  transform: rotate(calc(-3deg - (1 - var(--p)) * 12deg)) scale(calc(1 + (1 - var(--p)) * 0.6));
 }
 
 .parallax {

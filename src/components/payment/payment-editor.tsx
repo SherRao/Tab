@@ -4,11 +4,7 @@ import { useState, useTransition } from "react";
 import { MoneyInput } from "@/components/ui/money-input";
 import { ErrorNote } from "@/components/ui/error-note";
 import { toCents, toFixedMoney } from "@/lib/format";
-import {
-  createPaymentAction,
-  deletePaymentAction,
-  updatePaymentAction,
-} from "@/lib/actions";
+import { createPaymentAction, deletePaymentAction, updatePaymentAction } from "@/lib/actions";
 
 // Mirrors the server-side cap in actions.ts; if this ever drifts, the server rejects long notes.
 const MAX_NOTE_LEN = 200;

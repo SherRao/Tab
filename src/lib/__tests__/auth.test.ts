@@ -3,12 +3,11 @@ import { hasDb } from "./test-db";
 
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 
-
 let auth: typeof import("@/lib/auth");
 let dbModule: typeof import("@/db");
 
-
-beforeAll(async () => { if (!hasDb) return;
+beforeAll(async () => {
+  if (!hasDb) return;
   dbModule = await import("@/db");
   await dbModule.runMigrations();
   auth = await import("@/lib/auth");

@@ -10,11 +10,7 @@ const MODE_BADGE: Record<EntryChoice["mode"], string> = {
 };
 
 /** Landing page: collect multiple entries into a participantsJson payload. */
-export function CreateEventPeopleInput({
-  onChange,
-}: {
-  onChange?: (count: number) => void;
-}) {
+export function CreateEventPeopleInput({ onChange }: { onChange?: (count: number) => void }) {
   const [entries, setEntries] = useState<EntryChoice[]>([]);
   const addedUserIds = new Set(entries.map((e) => (e.mode === "account" ? e.userId : -1)));
 
@@ -63,9 +59,7 @@ export function CreateEventPeopleInput({
           ))}
         </ul>
       )}
-      {entries.length < 1 && (
-        <p className="label-mono mt-2 text-stone-400">add one other person</p>
-      )}
+      {entries.length < 1 && <p className="label-mono mt-2 text-stone-400">add one other person</p>}
     </>
   );
 }

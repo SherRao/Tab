@@ -6,9 +6,7 @@ describe("resolveEventError", () => {
     expect(resolveEventError(EVENT_ERRORS.accountAlreadyInEvent)).toBe(
       EVENT_ERRORS.accountAlreadyInEvent,
     );
-    expect(resolveEventError(undefined, EVENT_ERRORS.cannotClaim)).toBe(
-      EVENT_ERRORS.cannotClaim,
-    );
+    expect(resolveEventError(undefined, EVENT_ERRORS.cannotClaim)).toBe(EVENT_ERRORS.cannotClaim);
     expect(resolveEventError(undefined, undefined, DELETE_ERROR_ONLY_OWNER)).toBe(
       "Only the event owner can delete this event",
     );

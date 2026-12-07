@@ -6,7 +6,11 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "My tabs" };
 
-function EventList({ events }: { events: { id: number; name: string; shareToken: string; createdAt: Date }[] }) {
+function EventList({
+  events,
+}: {
+  events: { id: number; name: string; shareToken: string; createdAt: Date }[];
+}) {
   return (
     <ul className="divide-y divide-dashed divide-foreground/10">
       {events.map((event) => (
@@ -23,9 +27,7 @@ function EventList({ events }: { events: { id: number; name: string; shareToken:
                 month: "short",
                 day: "numeric",
               })}
-              <span className="ml-3 inline-block transition group-hover:translate-x-0.5">
-                →
-              </span>
+              <span className="ml-3 inline-block transition group-hover:translate-x-0.5">→</span>
             </span>
           </Link>
         </li>

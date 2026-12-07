@@ -115,8 +115,7 @@ export function BalanceList({
                   {pendingByParticipant.has(p.id) ? (
                     <span className="label-mono text-[11px] text-stone-400">
                       claim requested — waiting on{" "}
-                      {pendingByParticipant.get(p.id)?.requesterDisplayName ===
-                      viewer.displayName
+                      {pendingByParticipant.get(p.id)?.requesterDisplayName === viewer.displayName
                         ? "the owner"
                         : "owner approval"}
                     </span>

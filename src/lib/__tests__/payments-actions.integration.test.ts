@@ -8,7 +8,6 @@ const redirectMock = vi.fn((url: string) => {
 });
 vi.mock("next/navigation", () => ({ redirect: (url: string) => redirectMock(url) }));
 
-
 let currentUser: { id: number; email: string; username: string; displayName: string } | null = null;
 vi.mock("@/lib/auth", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/auth")>();
@@ -35,7 +34,8 @@ async function seedUser(email: string, username: string) {
   return row;
 }
 
-beforeAll(async () => { if (!hasDb) return;
+beforeAll(async () => {
+  if (!hasDb) return;
   dbModule = await import("@/db");
   await dbModule.runMigrations();
   schema = await import("@/db/schema");
@@ -81,7 +81,12 @@ describe.skipIf(!hasDb)("createPaymentAction", () => {
   it("rejects a signed-in user with no linked participant on this event", async () => {
     const { event, friendP } = await setupEvent();
     const stranger = await seedUser(`x-${Date.now()}@t.dev`, `x${Date.now()}`);
-    currentUser = { id: stranger.id, email: stranger.email, username: stranger.username, displayName: stranger.displayName };
+    currentUser = {
+      id: stranger.id,
+      email: stranger.email,
+      username: stranger.username,
+      displayName: stranger.displayName,
+    };
     await expect(
       actions.createPaymentAction(event.shareToken, {
         toParticipantId: friendP.id,
@@ -92,7 +97,12 @@ describe.skipIf(!hasDb)("createPaymentAction", () => {
 
   it("inserts a payment for a claimed payer and derives 'from' from the session", async () => {
     const { event, owner, ownerP, friendP } = await setupEvent();
-    currentUser = { id: owner.id, email: owner.email, username: owner.username, displayName: owner.displayName };
+    currentUser = {
+      id: owner.id,
+      email: owner.email,
+      username: owner.username,
+      displayName: owner.displayName,
+    };
     await actions.createPaymentAction(event.shareToken, {
       toParticipantId: friendP.id,
       amountCents: 2500,
@@ -110,7 +120,12 @@ describe.skipIf(!hasDb)("createPaymentAction", () => {
 
   it("rejects to === from and non-participant recipients", async () => {
     const { event, owner, ownerP } = await setupEvent();
-    currentUser = { id: owner.id, email: owner.email, username: owner.username, displayName: owner.displayName };
+    currentUser = {
+      id: owner.id,
+      email: owner.email,
+      username: owner.username,
+      displayName: owner.displayName,
+    };
     await expect(
       actions.createPaymentAction(event.shareToken, {
         toParticipantId: ownerP.id,
@@ -127,7 +142,12 @@ describe.skipIf(!hasDb)("createPaymentAction", () => {
 
   it("rejects zero, negative, and out-of-range amounts", async () => {
     const { event, owner, friendP } = await setupEvent();
-    currentUser = { id: owner.id, email: owner.email, username: owner.username, displayName: owner.displayName };
+    currentUser = {
+      id: owner.id,
+      email: owner.email,
+      username: owner.username,
+      displayName: owner.displayName,
+    };
     for (const amt of [0, -1, 100_000_001, 1.5]) {
       await expect(
         actions.createPaymentAction(event.shareToken, {
@@ -142,14 +162,25 @@ describe.skipIf(!hasDb)("createPaymentAction", () => {
 describe.skipIf(!hasDb)("updatePaymentAction / deletePaymentAction", () => {
   it("payer can edit and delete their own payment", async () => {
     const { event, owner, ownerP, friendP } = await setupEvent();
-    currentUser = { id: owner.id, email: owner.email, username: owner.username, displayName: owner.displayName };
+    currentUser = {
+      id: owner.id,
+      email: owner.email,
+      username: owner.username,
+      displayName: owner.displayName,
+    };
     await actions.createPaymentAction(event.shareToken, {
       toParticipantId: friendP.id,
       amountCents: 3000,
     });
     const [row] = await queries.getPaymentsForEvent(event.id);
-    await actions.updatePaymentAction(event.shareToken, row.id, { amountCents: 2000, note: "venmo" });
-    const [after] = await dbModule.db.select().from(schema.payments).where(eq(schema.payments.id, row.id));
+    await actions.updatePaymentAction(event.shareToken, row.id, {
+      amountCents: 2000,
+      note: "venmo",
+    });
+    const [after] = await dbModule.db
+      .select()
+      .from(schema.payments)
+      .where(eq(schema.payments.id, row.id));
     expect(after.amountCents).toBe(2000);
     expect(after.note).toBe("venmo");
     expect(after.fromParticipantId).toBe(ownerP.id);
@@ -160,19 +191,29 @@ describe.skipIf(!hasDb)("updatePaymentAction / deletePaymentAction", () => {
 
   it("non-payer cannot edit or delete", async () => {
     const { event, owner, friend, friendP } = await setupEvent();
-    currentUser = { id: owner.id, email: owner.email, username: owner.username, displayName: owner.displayName };
+    currentUser = {
+      id: owner.id,
+      email: owner.email,
+      username: owner.username,
+      displayName: owner.displayName,
+    };
     await actions.createPaymentAction(event.shareToken, {
       toParticipantId: friendP.id,
       amountCents: 3000,
     });
     const [row] = await queries.getPaymentsForEvent(event.id);
 
-    currentUser = { id: friend.id, email: friend.email, username: friend.username, displayName: friend.displayName };
+    currentUser = {
+      id: friend.id,
+      email: friend.email,
+      username: friend.username,
+      displayName: friend.displayName,
+    };
     await expect(
       actions.updatePaymentAction(event.shareToken, row.id, { amountCents: 10 }),
     ).rejects.toThrow(/Only the payer/);
-    await expect(
-      actions.deletePaymentAction(event.shareToken, row.id),
-    ).rejects.toThrow(/Only the payer/);
+    await expect(actions.deletePaymentAction(event.shareToken, row.id)).rejects.toThrow(
+      /Only the payer/,
+    );
   });
 });

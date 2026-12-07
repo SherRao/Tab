@@ -743,8 +743,22 @@ describe("computeParticipantBreakdown parity", () => {
       { fromParticipantId: 2, toParticipantId: 1, amountCents: 1000, note: "cash" },
       { fromParticipantId: 2, toParticipantId: 1, amountCents: 500, note: null },
     ];
-    const bAlice = computeParticipantBreakdown([alice, bob, carol], expenses, 1, undefined, undefined, payments);
-    const bBob = computeParticipantBreakdown([alice, bob, carol], expenses, 2, undefined, undefined, payments);
+    const bAlice = computeParticipantBreakdown(
+      [alice, bob, carol],
+      expenses,
+      1,
+      undefined,
+      undefined,
+      payments,
+    );
+    const bBob = computeParticipantBreakdown(
+      [alice, bob, carol],
+      expenses,
+      2,
+      undefined,
+      undefined,
+      payments,
+    );
     expect(bAlice.paymentsReceived.map((p) => p.amountCents)).toEqual([1000, 500]);
     expect(bAlice.paymentsSent).toEqual([]);
     expect(bAlice.totalPaymentsReceivedCents).toBe(1500);
@@ -752,8 +766,10 @@ describe("computeParticipantBreakdown parity", () => {
     expect(bBob.totalPaymentsSentCents).toBe(1500);
     // Reconcile: paid − consumed + sent − received
     expect(bAlice.netCents).toBe(
-      bAlice.totalPaidCents - bAlice.totalConsumedCents +
-        bAlice.totalPaymentsSentCents - bAlice.totalPaymentsReceivedCents,
+      bAlice.totalPaidCents -
+        bAlice.totalConsumedCents +
+        bAlice.totalPaymentsSentCents -
+        bAlice.totalPaymentsReceivedCents,
     );
   });
 
