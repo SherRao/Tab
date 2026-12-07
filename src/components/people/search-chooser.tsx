@@ -2,6 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useAccountSearch, type AccountMatch } from "./use-account-search";
+import { fill } from "@/content/format";
+import { people } from "@/content/en/people";
+
+const copy = people.chooser;
 
 export type EntryChoice =
   | { mode: "account"; userId: number; label: string }
@@ -9,6 +13,17 @@ export type EntryChoice =
   | { mode: "invite"; name: string; email: string; label: string };
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const [ADDED_PREFIX, ADDED_SUFFIX] = copy.alreadyAdded.split("{label}");
+
+/** Undo `copy.alreadyAdded` on an account label, for display after selection. */
+export function withoutAlreadyAdded(label: string): string {
+  return label.length >= ADDED_PREFIX.length + ADDED_SUFFIX.length &&
+    label.startsWith(ADDED_PREFIX) &&
+    label.endsWith(ADDED_SUFFIX)
+    ? label.slice(ADDED_PREFIX.length, label.length - ADDED_SUFFIX.length)
+    : label;
+}
 
 function buildChoices(
   raw: string,
@@ -19,10 +34,11 @@ function buildChoices(
   if (!text) return [];
   const choices: EntryChoice[] = [];
   for (const m of matches) {
+    const label = fill(copy.account, { username: m.username, displayName: m.displayName });
     choices.push({
       mode: "account",
       userId: m.id,
-      label: `@${m.username} · ${m.displayName}${addedUserIds.has(m.id) ? " (already added)" : ""}`,
+      label: addedUserIds.has(m.id) ? fill(copy.alreadyAdded, { label }) : label,
     });
   }
   // Detect "Name email@domain.com" pattern for guest-with-email
@@ -34,7 +50,7 @@ function buildChoices(
       mode: "guest",
       name: namePart.trim(),
       email,
-      label: `Add "${namePart.trim()}" as guest (${email})`,
+      label: fill(copy.guestWithEmail, { name: namePart.trim(), email }),
     });
   }
 
@@ -45,12 +61,12 @@ function buildChoices(
       mode: "invite",
       name: namePart.charAt(0).toUpperCase() + namePart.slice(1),
       email: `${namePart}@${domain}`.toLowerCase(),
-      label: `Invite ${text} to sign up`,
+      label: fill(copy.invite, { email: text }),
     });
   }
 
   // Plain guest (always last)
-  choices.push({ mode: "guest", name: text, label: `Add "${text}" without an account` });
+  choices.push({ mode: "guest", name: text, label: fill(copy.guest, { name: text }) });
   return choices;
 }
 
@@ -97,7 +113,7 @@ export function SearchChooser({
       />
       {open && raw.trim().length >= 2 && (
         <ul className="paper-card absolute z-20 mt-1 max-h-64 w-full overflow-auto p-1">
-          {loading && <li className="px-3 py-2 text-xs text-stone-400">Searching…</li>}
+          {loading && <li className="px-3 py-2 text-xs text-stone-400">{copy.searching}</li>}
           {searchError && <li className="px-3 py-2 text-xs text-red-500">{searchError}</li>}
           {choices.map((c, i) => {
             const disabled = c.mode === "account" && addedUserIds.has(c.userId);

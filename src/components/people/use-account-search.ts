@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { people } from "@/content/en/people";
 
 export interface AccountMatch {
   id: number;
@@ -32,7 +33,7 @@ export function useAccountSearch(query: string, enabled: boolean) {
       } catch (e) {
         if (e instanceof DOMException && e.name === "AbortError") return;
         setMatches([]);
-        setError("Search failed");
+        setError(people.chooser.searchFailed);
       } finally {
         setLoading(false);
       }

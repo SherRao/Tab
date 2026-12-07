@@ -4,8 +4,11 @@ import { SignInForm } from "@/components/auth/sign-in-form";
 import { Watermark } from "@/components/ui/watermark";
 import { delayStyle } from "@/lib/motion";
 import type { Metadata } from "next";
+import { meta } from "@/content/en/meta";
+import { common } from "@/content/en/common";
+import { auth } from "@/content/en/auth";
 
-export const metadata: Metadata = { title: "Sign in" };
+export const metadata: Metadata = meta.signIn;
 
 export default async function SignInPage({
   searchParams,
@@ -24,17 +27,17 @@ export default async function SignInPage({
         sizeLg="sm:text-[15rem]"
         center
       >
-        tab.
+        {common.brand.wordmark}
       </Watermark>
-      <p className="label-mono rise-in text-accent-strong">tab. — expense ledger</p>
+      <p className="label-mono rise-in text-accent-strong">{auth.signIn.page.eyebrow}</p>
       <h1 className="display rise-in mt-4 text-center text-5xl" style={delayStyle(90)}>
-        Sign in to tab.
+        {auth.signIn.page.heading}
       </h1>
       <p
         className="rise-in mt-4 max-w-sm text-center text-lg leading-relaxed text-stone-600"
         style={delayStyle(180)}
       >
-        Split it. Settle it. Keep the receipts. We&apos;ll email you a magic link — no password.
+        {auth.signIn.page.body}
       </p>
 
       <SignInForm sent={sent} error={error} next={next} />

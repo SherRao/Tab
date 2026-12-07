@@ -1,6 +1,9 @@
 // Unassigned-item warnings, derived from expense_shares — the same table the
 // ledger uses — so the warning can't disagree with the split (C2).
 
+import { fill } from "@/content/format";
+import { event } from "@/content/en/event";
+
 export interface WarningExpenseRow {
   expense: { description: string | null; splitMode: string };
   items: { item: { id: number; name: string } }[];
@@ -17,6 +20,11 @@ export function unassignedItemWarnings(rows: WarningExpenseRow[]): string[] {
     );
     return items
       .filter((i) => !assignedItemIds.has(i.item.id))
-      .map((i) => `"${i.item.name}" in "${expense.description || "Untitled"}" has no assignees — split equally among everyone`);
+      .map((i) =>
+        fill(event.warnings.unassignedItem, {
+          item: i.item.name,
+          receipt: expense.description || event.receipts.untitled,
+        }),
+      );
   });
 }

@@ -1,36 +1,10 @@
 import { Reveal } from "@/components/ui/reveal";
 import { Parallax } from "@/components/ui/parallax";
 import type { CSSProperties } from "react";
+import { landing } from "@/content/en/landing";
+import type { SampleReceipt } from "@/content/types";
 
-const SAMPLE_RECEIPTS = [
-  {
-    title: "Taqueria El Sol",
-    date: "FRI 21 AUG",
-    items: [
-      ["Tacos al pastor x3", "13.50"],
-      ["Agua fresca", "3.00"],
-    ],
-    tax: "1.24",
-    total: "17.74",
-  },
-  {
-    title: "Beach house groceries",
-    date: "SAT 22 AUG",
-    items: [
-      ["Ice", "4.99"],
-      ["Limes (bag)", "6.40"],
-      ["Tortillas", "3.29"],
-    ],
-    tax: "0.98",
-    total: "15.66",
-  },
-  {
-    title: "Uber to the venue",
-    date: "SAT 22 AUG",
-    items: [["Ride, split 4 ways", "22.00"]],
-    total: "22.00",
-  },
-];
+const SAMPLE_RECEIPTS = landing.receiptStack.receipts;
 
 function MiniReceipt({
   title,
@@ -38,11 +12,7 @@ function MiniReceipt({
   items,
   total,
   className,
-}: {
-  title: string;
-  date: string;
-  items: string[][];
-  total: string;
+}: SampleReceipt & {
   className?: string;
 }) {
   return (
@@ -53,7 +23,7 @@ function MiniReceipt({
       <p className="label-mono mt-1 text-center text-stone-400">{date}</p>
       <div className="rule-dashed mt-3" />
       <ul className="mt-2 space-y-1.5 font-mono text-[11px] tabular-nums">
-        {items.map(([name, price]) => (
+        {items.map(({ name, price }) => (
           <li key={name} className="flex gap-2">
             <span className="truncate">{name}</span>
             <span className="leader-dots" />
@@ -63,7 +33,7 @@ function MiniReceipt({
       </ul>
       <div className="rule-dashed mt-2" />
       <div className="mt-2 flex items-baseline justify-between font-mono text-sm font-semibold tabular-nums">
-        <span>TOTAL</span>
+        <span>{landing.receiptStack.totalLabel}</span>
         <span>${total}</span>
       </div>
     </div>
@@ -106,7 +76,7 @@ export function ReceiptStack() {
         </div>
       </Parallax>
       <Reveal variant="stamp" delay={500} className="absolute right-6 bottom-2">
-        <span className="stamp">settled ✓</span>
+        <span className="stamp">{landing.receiptStack.stamp}</span>
       </Reveal>
     </div>
   );

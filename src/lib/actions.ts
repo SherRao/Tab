@@ -37,6 +37,8 @@ import {
   type CreateParticipantEntry,
 } from "./participants";
 import { DELETE_ERROR_ONLY_OWNER, EVENT_ERRORS } from "./event-errors";
+import { event as eventCopy } from "@/content/en/event";
+import { invitationEmail } from "@/content/en/email";
 
 /** Money is integer cents end-to-end; reject anything that would break that. */
 function assertSafeCents(value: number, label: string) {
@@ -110,7 +112,7 @@ export async function createEventAction(formData: FormData) {
   } catch {
     await addParticipantRow(event.id, {
       mode: "guest",
-      name: user.displayName ?? user.username ?? "You",
+      name: user.displayName ?? user.username ?? eventCopy.ownerFallbackName,
     });
   }
 
@@ -122,8 +124,7 @@ export async function createEventAction(formData: FormData) {
       const token = await createLoginToken(person.email, person.id);
       await sendEmail({
         to: person.email,
-        subject: `You're on "${event.name}" — join your tab`,
-        text: invitationEmailBody(event.name, token, `/e/${event.shareToken}`),
+        ...invitationEmailFor(event.name, token, `/e/${event.shareToken}`),
       });
     } catch (err) {
       console.error("invite email failed", err);
@@ -135,16 +136,12 @@ export async function createEventAction(formData: FormData) {
   redirect(`/e/${event.shareToken}`);
 }
 
-function invitationEmailBody(eventName: string, token: string, eventPath: string): string {
-  return [
-    `You've been added to "${eventName}" on Tab.`,
-    "",
-    "Open this link to join (it signs you in or creates your account):",
-    `${appBaseUrl()}/auth/verify?token=${token}&next=${encodeURIComponent(eventPath)}`,
-    "",
-    "The link expires in 15 minutes — you can always reach the tab at:",
-    appBaseUrl() + eventPath,
-  ].join("\n");
+function invitationEmailFor(eventName: string, token: string, eventPath: string) {
+  return invitationEmail({
+    eventName,
+    verifyUrl: `${appBaseUrl()}/auth/verify?token=${token}&next=${encodeURIComponent(eventPath)}`,
+    eventUrl: appBaseUrl() + eventPath,
+  });
 }
 
 export async function addParticipantAction(formData: FormData) {
@@ -169,8 +166,7 @@ export async function addParticipantAction(formData: FormData) {
       const inviteToken = await createLoginToken(row.email, row.id);
       await sendEmail({
         to: row.email,
-        subject: `You're on "${detail.event.name}" — join your tab`,
-        text: invitationEmailBody(detail.event.name, inviteToken, `/e/${token}`),
+        ...invitationEmailFor(detail.event.name, inviteToken, `/e/${token}`),
       });
     }
   } catch (e) {

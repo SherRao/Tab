@@ -1,5 +1,9 @@
 import { formatCents } from "@/lib/format";
 import type { Transfer } from "@/lib/ledger";
+import { fillPlural } from "@/content/format";
+import { event } from "@/content/en/event";
+
+const copy = event.viewerSummary;
 
 export function ViewerSummary({
   viewer,
@@ -17,7 +21,7 @@ export function ViewerSummary({
   if (viewerParticipantId == null) {
     return (
       <div className="paper-card p-4 font-mono text-sm text-stone-400">
-        You&apos;re not in this tab yet
+        {copy.notInTab}
       </div>
     );
   }
@@ -27,7 +31,7 @@ export function ViewerSummary({
   if (net === 0) {
     return (
       <div className="paper-card p-4 font-mono text-sm text-stone-500">
-        You&apos;re all settled
+        {copy.settled}
       </div>
     );
   }
@@ -37,8 +41,6 @@ export function ViewerSummary({
       ? transfers.filter((t) => t.toId === viewerParticipantId).length
       : transfers.filter((t) => t.fromId === viewerParticipantId).length;
 
-  const people = count === 1 ? "person" : "people";
-
   return (
     <div
       className={`paper-card p-4 font-mono text-sm font-semibold ${
@@ -46,8 +48,8 @@ export function ViewerSummary({
       }`}
     >
       {net > 0
-        ? `You get back ${formatCents(net)} from ${count} ${people}`
-        : `You owe ${formatCents(-net)} to ${count} ${people}`}
+        ? fillPlural(count, copy.getBack, { amount: formatCents(net) })
+        : fillPlural(count, copy.owe, { amount: formatCents(-net) })}
     </div>
   );
 }

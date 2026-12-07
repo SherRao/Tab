@@ -30,7 +30,7 @@ receipts, and the ledger nets everything out to the fewest transfers.
   compose. Folders:
   - `ui/` — shared primitives used across domains (`error-note`, `field`,
     `section-heading`, `empty-state`, `watermark`, `money-input`,
-    `chip-toggle-group`, `copy-link-button`, `reveal`). If a pattern repeats,
+    `chip-toggle-group`, `copy-link-button`, `reveal`, `fill`). If a pattern repeats,
     it goes here.
   - `event/` — dashboard sections (`event-header`, `balance-list`,
     `claim-requests`, `payments-panel` (settle-up suggestions + record-payment
@@ -50,6 +50,15 @@ receipts, and the ledger nets everything out to the fewest transfers.
 - `src/lib/format.ts` — the only money formatters: `formatCents` (display),
   `toFixedMoney` / `toCents` (editor strings / parsing). `src/lib/motion.ts` —
   `delayStyle` for rise-in animations.
+- `src/content/` — all user-visible copy. `en/` holds one module per page
+  (`landing`, `auth`, `create`, `tabs`, `event`, `expense`, `payment`,
+  `people`) plus shared `common`, and server-only `email` and `meta`. Inside a
+  module, copy is nested by section in render order (`event.balances.claim`,
+  `landing.comparison.rows`). `format.ts` has `fill` (`{placeholder}`
+  templates), `plural`/`fillPlural` (`{ one, other }` records), and
+  `fillParts`; `ui/fill.tsx` renders a template whose slots hold markup.
+  `index.ts` exports `Locale`, `DEFAULT_LOCALE`, and `getContent` for server
+  code and tests.
 
 ## Conventions
 
@@ -62,6 +71,19 @@ receipts, and the ledger nets everything out to the fewest transfers.
   `input-ink`, `btn-ink`, `btn-ghost`. Use these instead of one-off styles;
   Tailwind v4 `@theme inline` maps them to `bg-paper`, `text-accent`, etc.
 - Server components by default; `"use client"` only where state is needed.
+- Copy is never hardcoded in components or routes. Add it to the page's
+  `src/content/en/<page>.ts` module under the section that renders it, or to
+  `common.ts` when two screens share the same label (cancel, save, sign in,
+  generic failure). Interpolate with `fill`/`<Fill>` and pluralize with
+  `{ one, other }` + `fillPlural`; never build sentences from fragments or
+  `count === 1 ? … : …`. Glyphs (`→`, `✓`, `×`), punctuation separators, URLs,
+  class names, and server-side assertion messages in `src/lib/actions.ts` are
+  not copy. Event-error values in `content/en/event.ts` are also the
+  `?addError=` / `?claimError=` wire format, so changing one changes URLs.
+- Import content by section (`import { event } from "@/content/en/event"`).
+  `"use client"` modules must never import `@/content`, `@/content/en`, or the
+  server-only `@/content/en/email` / `@/content/en/meta` — enforced by
+  `src/content/__tests__/client-imports.test.ts`.
 - Event access is the share token — there is no auth for viewing or for expense
   writes. The one exception is payment records: `createPaymentAction`,
   `updatePaymentAction`, and `deletePaymentAction` require a signed-in viewer

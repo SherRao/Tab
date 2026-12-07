@@ -1,47 +1,11 @@
 import { Reveal } from "@/components/ui/reveal";
+import { fill } from "@/content/format";
+import { landing } from "@/content/en/landing";
+import type { ComparisonMark as Mark } from "@/content/types";
 
-type Mark = "yes" | "partial" | "no";
-
-const COLUMNS = ["Tab", "Splitwise", "Venmo groups", "A spreadsheet"];
-
-/** One row per capability; marks line up with COLUMNS. */
-const ROWS: Array<{ label: string; note: string; marks: Mark[] }> = [
-  {
-    label: "Split one receipt line by line",
-    note: "Assign the churros to the person who ate the churros.",
-    marks: ["yes", "partial", "no", "partial"],
-  },
-  {
-    label: "Read a paper receipt from a photo",
-    note: "Snap it and the lines, tax and tip come out filled in.",
-    marks: ["yes", "partial", "no", "no"],
-  },
-  {
-    label: "Receipt photos never leave your device",
-    note: "Tab runs the OCR in your browser — nothing is uploaded.",
-    marks: ["yes", "no", "no", "yes"],
-  },
-  {
-    label: "Tax and tip follow what you ordered",
-    note: "Allocated against each person's pre-tax subtotal, not split evenly.",
-    marks: ["yes", "partial", "no", "partial"],
-  },
-  {
-    label: "Nets down to the fewest transfers",
-    note: "Four people and a pile of tangled IOUs come out as three payments.",
-    marks: ["yes", "yes", "no", "no"],
-  },
-  {
-    label: "Anyone with the link can watch the tab",
-    note: "No account needed to see where the money landed.",
-    marks: ["yes", "no", "no", "partial"],
-  },
-  {
-    label: "No ads, no pro tier, no upsell",
-    note: "There is nothing to upgrade to.",
-    marks: ["yes", "no", "no", "yes"],
-  },
-];
+const { comparison } = landing;
+const COLUMNS = comparison.columns;
+const ROWS = comparison.rows;
 
 const GLYPH: Record<Mark, string> = { yes: "✓", partial: "~", no: "—" };
 const TONE: Record<Mark, string> = {
@@ -49,25 +13,22 @@ const TONE: Record<Mark, string> = {
   partial: "text-stone-400",
   no: "text-stone-300",
 };
-const LABEL: Record<Mark, string> = { yes: "yes", partial: "partly", no: "no" };
+const LABEL: Record<Mark, string> = comparison.markLabels;
 
 export function Comparison() {
   return (
     <section id="compare" className="border-t border-foreground/10">
       <div className="mx-auto w-full max-w-6xl px-6 py-20">
         <Reveal>
-          <p className="label-mono text-accent-strong">Versus the usual suspects</p>
-          <h2 className="display mt-4 max-w-2xl text-4xl sm:text-5xl">
-            Most apps split the bill. Tab splits the receipt.
-          </h2>
-          <p className="mt-5 max-w-xl leading-relaxed text-stone-600">
-            Everything else starts from a total and divides it. Tab starts from the lines on the
-            paper, which is where the arguing actually happens.
-          </p>
+          <p className="label-mono text-accent-strong">{comparison.eyebrow}</p>
+          <h2 className="display mt-4 max-w-2xl text-4xl sm:text-5xl">{comparison.heading}</h2>
+          <p className="mt-5 max-w-xl leading-relaxed text-stone-600">{comparison.body}</p>
         </Reveal>
 
         <Reveal>
-          <p className="label-mono mt-10 hidden text-stone-400 max-lg:block">Swipe to compare →</p>
+          <p className="label-mono mt-10 hidden text-stone-400 max-lg:block">
+            {comparison.swipeHint}
+          </p>
         </Reveal>
 
         <div className="mt-4 overflow-x-auto lg:mt-12">
@@ -75,7 +36,7 @@ export function Comparison() {
             {/* column heads */}
             <Reveal>
               <div className="grid grid-cols-[1.7fr_repeat(4,1fr)] items-end gap-4 border-b border-foreground/15 pb-3">
-                <span className="label-mono text-stone-400">Capability</span>
+                <span className="label-mono text-stone-400">{comparison.capabilityHeading}</span>
                 {COLUMNS.map((name, i) => (
                   <span
                     key={name}
@@ -107,7 +68,9 @@ export function Comparison() {
                         } ${col === 0 ? "bg-accent/5" : ""}`}
                       >
                         <span aria-hidden="true">{GLYPH[mark]}</span>
-                        <span className="sr-only">{`${COLUMNS[col]}: ${LABEL[mark]}`}</span>
+                        <span className="sr-only">
+                          {fill(comparison.cellLabel, { column: COLUMNS[col], mark: LABEL[mark] })}
+                        </span>
                       </span>
                     ))}
                   </div>
@@ -118,9 +81,7 @@ export function Comparison() {
         </div>
 
         <Reveal delay={200}>
-          <p className="label-mono mt-6 text-stone-400">
-            ~ means it&apos;s possible but awkward, or behind a paid tier. Compared Sep 2026.
-          </p>
+          <p className="label-mono mt-6 text-stone-400">{comparison.footnote}</p>
         </Reveal>
       </div>
     </section>

@@ -6,6 +6,9 @@ import { toFixedMoney } from "@/lib/format";
 import type { EditorItem } from "./expense-editor";
 import ExpenseEditor, { type EditorParticipant, type EditorGroup } from "./expense-editor";
 import ScanReceipt, { type ScanOutcome } from "./scan-receipt";
+import { expense } from "@/content/en/expense";
+
+const copy = expense.flow;
 
 type Stage = "choose" | "editor";
 
@@ -72,8 +75,8 @@ export default function NewExpenseFlow({
     });
     setScanNotice(
       outcome === "success"
-        ? "Scanned from your receipt — please review the details before saving."
-        : "We couldn't read that receipt clearly — here's what we recognized. Please complete it by hand.",
+        ? copy.scanned
+        : copy.unreadable,
     );
     setStage("editor");
   }
@@ -88,7 +91,7 @@ export default function NewExpenseFlow({
       <div className="space-y-4">
         <ScanReceipt onDone={handleOutcome} onCancel={() => setStage("editor")} />
         <button type="button" onClick={() => setStage("editor")} className="btn-ghost w-full">
-          Skip — type it in manually
+          {copy.skipScan}
         </button>
       </div>
     );
@@ -108,7 +111,7 @@ export default function NewExpenseFlow({
             }}
             className="shrink-0 px-2 py-0.5 font-semibold uppercase transition hover:underline"
           >
-            Re-scan
+            {copy.rescan}
           </button>
         </div>
       )}

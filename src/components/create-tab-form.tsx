@@ -3,8 +3,12 @@
 import { useState, type CSSProperties, type FormEvent } from "react";
 import { CreateEventPeopleInput } from "@/components/people/create-event-people-input";
 import { ErrorNote } from "@/components/ui/error-note";
+import { fill, fillPlural } from "@/content/format";
+import { create } from "@/content/en/create";
 
-const SUGGESTIONS = ["Dinner", "Weekend trip", "Apartment", "Bachelorette"];
+const copy = create.form;
+const SUGGESTIONS = copy.name.suggestions;
+const STEP_COUNT = 2;
 const STAMP_MIN_MS = 500;
 
 export function canContinueToPeople(name: string) {
@@ -50,8 +54,10 @@ export function CreateTabForm({
       className="paper-card receipt-edge rise-in mt-8 p-6 sm:p-8"
       style={{ "--delay": "280ms" } as CSSProperties}
     >
-      <p className="label-mono text-accent-strong">Step {step} of 2</p>
-      <div className="mt-3 flex gap-2" aria-label={`Step ${step} of 2`}>
+      <p className="label-mono text-accent-strong">
+        {fill(copy.step, { step, total: STEP_COUNT })}
+      </p>
+      <div className="mt-3 flex gap-2" aria-label={fill(copy.step, { step, total: STEP_COUNT })}>
         {[1, 2].map((number) => (
           <span
             key={number}
@@ -61,23 +67,23 @@ export function CreateTabForm({
       </div>
       {error && (
         <ErrorNote variant="form" className="mt-4">
-          {error === "payload" ? "Something went wrong — please try again." : "Please provide a name and one other person."}
+          {error === "payload" ? copy.errors.payload : copy.errors.invalid}
         </ErrorNote>
       )}
 
       {step === 1 ? (
         <div className="form-step mt-10">
           <label htmlFor="name" className="display block text-3xl sm:text-4xl">
-            What are you splitting?
+            {copy.name.label}
           </label>
-          <p className="mt-3 text-stone-500">A trip, dinner, birthday — anything shared.</p>
+          <p className="mt-3 text-stone-500">{copy.name.hint}</p>
           <input
             id="name"
             name="name"
             required
             value={name}
             onChange={(event) => setName(event.target.value)}
-            placeholder="Vegas trip…"
+            placeholder={copy.name.placeholder}
             className="input-ink mt-6 text-lg"
             autoFocus
           />
@@ -94,19 +100,19 @@ export function CreateTabForm({
             ))}
           </div>
           <button type="submit" className="btn-ink mt-6 w-full">
-            Continue →
+            {copy.name.continue}
           </button>
         </div>
       ) : (
         <div className="form-step mt-10">
           <input type="hidden" name="name" value={name} />
-          <p className="display text-3xl sm:text-4xl">Who&apos;s in on {name.trim()}?</p>
+          <p className="display text-3xl sm:text-4xl">
+            {fill(copy.people.heading, { name: name.trim() })}
+          </p>
           <p className="mt-3 text-stone-500">
             {peopleCount > 0
-              ? `You + ${peopleCount} other${peopleCount === 1 ? "" : "s"} = ${
-                  peopleCount + 1
-                } people.`
-              : "You're in — add one other person."}
+              ? fillPlural(peopleCount, copy.people.headcount, { total: peopleCount + 1 })
+              : copy.people.needOne}
           </p>
           <div className="mt-6">
             <CreateEventPeopleInput onChange={setPeopleCount} />
@@ -117,13 +123,13 @@ export function CreateTabForm({
               onClick={() => setStep(1)}
               className="label-mono text-stone-400 transition hover:text-foreground"
             >
-              ← Back
+              {copy.people.back}
             </button>
             {submitting ? (
-              <span className="stamp stamp-pop">tab open ✓</span>
+              <span className="stamp stamp-pop">{copy.people.stamp}</span>
             ) : (
               <button type="submit" disabled={peopleCount < 1} className="btn-ink">
-                {peopleCount < 1 ? "Add 1 more person" : "Start tab →"}
+                {peopleCount < 1 ? copy.people.addMore : copy.people.submit}
               </button>
             )}
           </div>

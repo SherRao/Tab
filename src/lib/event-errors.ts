@@ -1,22 +1,29 @@
-/** Query-string errors shown on /e/[token]. Producers must use these strings. */
+/**
+ * Query-string errors shown on /e/[token]. Producers must use these strings.
+ * Display text lives in `content/en/event.ts`; the add/claim values double as
+ * the URL wire format, so they stay the exact display strings for now.
+ */
+import { event } from "@/content/en/event";
+
+const { errors } = event;
 
 export const EVENT_ERRORS = {
-  accountNotFound: "Account not found",
-  accountAlreadyInEvent: "That account is already in this event",
-  nameRequired: "Name is required",
-  invalidEmail: "Enter a valid email address",
-  emailAlreadyInvited: "That email is already invited to this event",
-  participantNotFound: "Participant not found",
-  alreadyLinked: "That participant is already linked to an account",
-  alreadyParticipate: "You already participate in this event",
-  cannotClaim: "That participant cannot be claimed",
-  onlyOwnerCanDecideClaims: "Only the event owner can decide claims",
-} as const;
+  accountNotFound: errors.accountNotFound,
+  accountAlreadyInEvent: errors.accountAlreadyInEvent,
+  nameRequired: errors.nameRequired,
+  invalidEmail: errors.invalidEmail,
+  emailAlreadyInvited: errors.emailAlreadyInvited,
+  participantNotFound: errors.participantNotFound,
+  alreadyLinked: errors.alreadyLinked,
+  alreadyParticipate: errors.alreadyParticipate,
+  cannotClaim: errors.cannotClaim,
+  onlyOwnerCanDecideClaims: errors.onlyOwnerCanDecideClaims,
+};
 
 export const DELETE_ERROR_ONLY_OWNER = "only_owner";
 export const DELETE_ERRORS = {
-  [DELETE_ERROR_ONLY_OWNER]: "Only the event owner can delete this event",
-} as const;
+  [DELETE_ERROR_ONLY_OWNER]: errors.deleteOnlyOwner,
+};
 
 const KNOWN_EVENT_ERRORS = new Set<string>(Object.values(EVENT_ERRORS));
 

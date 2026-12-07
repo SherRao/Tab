@@ -1,27 +1,30 @@
 import Link from "next/link";
 import { delayStyle } from "@/lib/motion";
+import { common } from "@/content/en/common";
+import { landing } from "@/content/en/landing";
+
+const { hero } = landing;
 
 export function HeroSection({ viewerSignedIn }: { viewerSignedIn: boolean }) {
   return (
     <div className="lg:col-span-7">
       <p className="label-mono rise-in text-accent-strong" style={delayStyle(0)}>
-        Receipts in — balances out.
+        {hero.eyebrow}
       </p>
       <h1
         className="display rise-in mt-5 text-6xl sm:text-7xl lg:text-8xl"
         style={delayStyle(90)}
       >
-        Split the bill.
+        {hero.headline.line1}
         <br />
-        Keep the receipts<span className="text-accent">.</span>
+        {hero.headline.line2}
+        <span className="text-accent">{hero.headline.accent}</span>
       </h1>
       <p
         className="rise-in mt-6 max-w-md text-lg leading-relaxed text-stone-600"
         style={delayStyle(180)}
       >
-        Add an itemized receipt — or snap a photo of one — tag who got what, and Tab works out
-        exactly who owes whom. No passwords, no spreadsheets, no &ldquo;wait, what do I owe you
-        again?&rdquo;
+        {hero.body}
       </p>
 
       {/* create-event CTA */}
@@ -38,19 +41,19 @@ function CtaCard({ viewerSignedIn }: { viewerSignedIn: boolean }) {
           href="/create"
           className="label-mono block text-center text-accent-strong transition hover:underline"
         >
-          Start a new tab →
+          {common.nav.startNewTab}
         </Link>
       ) : (
         <div className="py-2 text-center">
-          <p className="font-medium">Sign in to start a tab</p>
+          <p className="font-medium">{hero.cta.signedOutTitle}</p>
           <p className="mt-2 font-mono text-xs leading-relaxed text-stone-500">
-            Magic link, no password. You&apos;ll get a shareable link anyone can view.
+            {hero.cta.signedOutNote}
           </p>
           <Link
             href={`/signin?next=${encodeURIComponent("/create")}`}
             className="btn-ink mt-4 inline-flex w-full justify-center"
           >
-            Sign in &rarr;
+            {hero.cta.signIn}
           </Link>
         </div>
       )}

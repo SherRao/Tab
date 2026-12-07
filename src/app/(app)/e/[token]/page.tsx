@@ -37,8 +37,10 @@ import { SectionHeading } from "@/components/ui/section-heading";
 import { resolveEventError } from "@/lib/event-errors";
 import { unassignedItemWarnings } from "@/lib/warnings";
 import type { Metadata } from "next";
+import { meta } from "@/content/en/meta";
+import { event as copy } from "@/content/en/event";
 
-export const metadata: Metadata = { title: "Event" };
+export const metadata: Metadata = meta.event;
 
 export default async function EventPage({
   params,
@@ -228,10 +230,9 @@ export default async function EventPage({
           />
 
           <section className="mt-12">
-            <SectionHeading>Groups</SectionHeading>
+            <SectionHeading>{copy.groups.heading}</SectionHeading>
             <p className="mt-2 mb-4 font-mono text-[11px] leading-relaxed text-stone-400">
-              Reusable sets of people you can split a receipt by. Editing members re-scopes past
-              receipts that use the group.
+              {copy.groups.intro}
             </p>
             <GroupManager
               token={token}
@@ -243,7 +244,7 @@ export default async function EventPage({
 
           {isOwner && (
             <section className="mt-12">
-              <SectionHeading>Actions</SectionHeading>
+              <SectionHeading>{copy.actions.heading}</SectionHeading>
               <div className="mt-4">
                 <DeleteTabButton token={token} eventName={event.name} />
               </div>

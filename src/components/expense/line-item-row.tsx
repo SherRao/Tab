@@ -2,6 +2,11 @@
 
 import { ChipToggleGroup } from "@/components/ui/chip-toggle-group";
 import { MoneyInput } from "@/components/ui/money-input";
+import { common } from "@/content/en/common";
+import { fill } from "@/content/format";
+import { expense } from "@/content/en/expense";
+
+const copy = expense.lineItem;
 
 export interface EditorItem {
   name: string;
@@ -45,7 +50,7 @@ export function LineItemRow({
         <input
           value={item.name}
           onChange={(e) => onPatch({ name: e.target.value })}
-          placeholder="Item name"
+          placeholder={copy.namePlaceholder}
           className="input-ink py-2"
         />
         <MoneyInput
@@ -58,7 +63,7 @@ export function LineItemRow({
         <input
           value={item.quantity}
           onChange={(e) => onPatch({ quantity: e.target.value })}
-          placeholder="Qty"
+          placeholder={copy.qtyPlaceholder}
           type="number"
           min="0"
           className="input-ink w-16 py-2 text-center"
@@ -70,7 +75,7 @@ export function LineItemRow({
           onClick={onAssignAll}
           className="rounded-full border border-dashed border-stone-400 px-2.5 py-1 font-mono text-[11px] tracking-wide text-stone-500 uppercase transition hover:border-accent hover:text-accent-strong"
         >
-          Everyone
+          {common.actions.everyone}
         </button>
         <ChipToggleGroup
           size="sm"
@@ -84,14 +89,17 @@ export function LineItemRow({
             onClick={onRemove}
             className="ml-auto rounded-md px-2 py-1 font-mono text-[11px] tracking-wide text-red-400 uppercase transition hover:text-red-600"
           >
-            Remove
+            {copy.remove}
           </button>
         )}
       </div>
       {hasQuantity && hasMultipleAssignees && (
         <div className="mt-2.5 border-t border-dashed border-foreground/10 pt-2.5">
           <p className="label-mono text-[11px] text-stone-400">
-            Assign {totalQuantity} across {assignedParticipants.length} people
+            {fill(copy.assignQuantity, {
+              quantity: totalQuantity,
+              count: assignedParticipants.length,
+            })}
           </p>
           <div className="mt-1.5 flex flex-wrap gap-2">
             {assignedParticipants.map((p) => (
@@ -116,7 +124,7 @@ export function LineItemRow({
             if (assignedTotal !== totalQuantity) {
               return (
                 <p className="mt-1 font-mono text-[11px] text-amber-600">
-                  {assignedTotal} of {totalQuantity} assigned
+                  {fill(copy.assignedOf, { assigned: assignedTotal, quantity: totalQuantity })}
                 </p>
               );
             }

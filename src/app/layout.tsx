@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { meta } from "@/content/en/meta";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { SmoothScroll } from "@/components/ui/smooth-scroll";
@@ -15,10 +16,7 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  title: "Tab — split expenses, not friendships",
-  description: "Track itemized receipts for trips and events, and see exactly who owes whom.",
-};
+export const metadata: Metadata = meta.root;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

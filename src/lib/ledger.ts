@@ -1,3 +1,17 @@
+import { fill } from "@/content/format";
+import { event } from "@/content/en/event";
+import { expense as expenseCopy } from "@/content/en/expense";
+
+const breakdownCopy = event.breakdown;
+
+/** Breakdown label for an "As a total" receipt: equal or custom weights. */
+function totalSplitLabel(custom: boolean): string {
+  return fill(event.receipts.weighted, {
+    mode: expenseCopy.splitModes.even.label,
+    weighting: custom ? event.receipts.weightings.custom : event.receipts.weightings.equal,
+  });
+}
+
 export interface LedgerParticipant {
   id: number;
   name: string;
@@ -505,8 +519,8 @@ export function computeParticipantBreakdown(
             items.push({
               expenseId: expense.id ?? 0,
               expenseDescription: expense.description,
-              splitLabel: `As a total · ${custom ? "Custom" : "Equal"}`,
-              itemName: expense.description || "Split",
+              splitLabel: totalSplitLabel(custom),
+              itemName: expense.description || breakdownCopy.wholeReceiptItem,
               itemAmountCents: expense.totalCents,
               shareCents: myShare.consumedCents,
             });
@@ -519,8 +533,8 @@ export function computeParticipantBreakdown(
             items.push({
               expenseId: expense.id ?? 0,
               expenseDescription: expense.description,
-              splitLabel: "As a total · Equal",
-              itemName: expense.description || "Split",
+              splitLabel: totalSplitLabel(false),
+              itemName: expense.description || breakdownCopy.wholeReceiptItem,
               itemAmountCents: expense.totalCents,
               shareCents: shares[idx],
             });
@@ -553,7 +567,7 @@ export function computeParticipantBreakdown(
             items.push({
               expenseId: expense.id ?? 0,
               expenseDescription: expense.description,
-              splitLabel: "By items",
+              splitLabel: expenseCopy.splitModes.itemized.label,
               itemName: lineItem.name,
               itemAmountCents: lineItem.amountCents,
               shareCents: myShare.consumedCents,
@@ -574,8 +588,8 @@ export function computeParticipantBreakdown(
           items.push({
             expenseId: expense.id ?? 0,
             expenseDescription: expense.description,
-            splitLabel: "As a total · Equal",
-            itemName: expense.description || "Split",
+            splitLabel: totalSplitLabel(false),
+            itemName: expense.description || breakdownCopy.wholeReceiptItem,
             itemAmountCents: expense.totalCents,
             shareCents: shares[idx],
           });
@@ -590,7 +604,7 @@ export function computeParticipantBreakdown(
             items.push({
               expenseId: expense.id ?? 0,
               expenseDescription: expense.description,
-              splitLabel: "By items",
+              splitLabel: expenseCopy.splitModes.itemized.label,
               itemName: item.name,
               itemAmountCents: item.amountCents,
               shareCents: shares[idx],

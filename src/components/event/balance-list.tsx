@@ -8,6 +8,10 @@ import {
   BalanceBreakdown,
   type ParticipantBreakdownView,
 } from "@/components/event/balance-breakdown";
+import { fill } from "@/content/format";
+import { event } from "@/content/en/event";
+
+const copy = event.balances;
 
 export interface BalancePerson {
   id: number;
@@ -32,9 +36,9 @@ export interface BalanceViewer {
 
 const STATE_BADGES = {
   linked: null,
-  invited: "invited",
-  guest: "no account",
-} as const;
+  invited: copy.badges.invited,
+  guest: copy.badges.guest,
+};
 
 export function BalanceList({
   token,
@@ -59,7 +63,7 @@ export function BalanceList({
 
   return (
     <section className="mt-12">
-      <SectionHeading>Balances</SectionHeading>
+      <SectionHeading>{copy.heading}</SectionHeading>
       <ul className="divide-y divide-dashed divide-foreground/10">
         {people.map((p) => {
           const net = nets.get(p.id) ?? 0;
@@ -103,10 +107,10 @@ export function BalanceList({
                     }`}
                   >
                     {net > 0
-                      ? `gets back ${formatCents(net)}`
+                      ? fill(copy.net.getsBack, { amount: formatCents(net) })
                       : net < 0
-                        ? `owes ${formatCents(-net)}`
-                        : "settled"}
+                        ? fill(copy.net.owes, { amount: formatCents(-net) })
+                        : copy.net.settled}
                   </span>
                 }
               />
@@ -114,15 +118,17 @@ export function BalanceList({
                 <div className="mt-1 pl-[18px] opacity-0 transition-opacity group-hover/balance:opacity-100 focus-within:opacity-100">
                   {pendingByParticipant.has(p.id) ? (
                     <span className="label-mono text-[11px] text-stone-400">
-                      claim requested — waiting on{" "}
-                      {pendingByParticipant.get(p.id)?.requesterDisplayName ===
-                      viewer.displayName
-                        ? "the owner"
-                        : "owner approval"}
+                      {fill(copy.claim.pending, {
+                        who:
+                          pendingByParticipant.get(p.id)?.requesterDisplayName ===
+                          viewer.displayName
+                            ? copy.claim.waitingOnOwner
+                            : copy.claim.waitingOnApproval,
+                      })}
                     </span>
                   ) : viewerClaimedIds.has(p.id) ? (
                     <span className="label-mono text-[11px] text-stone-300">
-                      you already have a claim here
+                      {copy.claim.alreadyClaimed}
                     </span>
                   ) : (
                     <form action={requestClaimAction}>
@@ -130,9 +136,9 @@ export function BalanceList({
                       <input type="hidden" name="participantId" value={p.id} />
                       <SubmitButton
                         className="label-mono text-[11px] text-stone-400 transition hover:text-accent-strong hover:underline"
-                        pendingText="Requesting…"
+                        pendingText={copy.claim.requesting}
                       >
-                        {`"${p.displayName}" is me — request to claim`}
+                        {fill(copy.claim.request, { name: p.displayName })}
                       </SubmitButton>
                     </form>
                   )}
@@ -149,7 +155,7 @@ export function BalanceList({
           addAction={addAction}
         />
       ) : (
-        <p className="label-mono mt-3 text-stone-300">sign in to add people</p>
+        <p className="label-mono mt-3 text-stone-300">{copy.signInToAdd}</p>
       )}
     </section>
   );

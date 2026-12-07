@@ -2,8 +2,11 @@ import { redirect } from "next/navigation";
 import { peekLoginToken, readSignupToken } from "@/lib/auth";
 import { SignUpForm } from "@/components/auth/sign-up-form";
 import type { Metadata } from "next";
+import { meta } from "@/content/en/meta";
+import { Fill } from "@/components/ui/fill";
+import { auth } from "@/content/en/auth";
 
-export const metadata: Metadata = { title: "Create your account" };
+export const metadata: Metadata = meta.signUp;
 
 export default async function SignUpPage({
   searchParams,
@@ -17,9 +20,12 @@ export default async function SignUpPage({
 
   return (
     <main className="mx-auto w-full max-w-sm flex-1 px-6 pt-20 pb-20">
-      <h1 className="display text-4xl">Create your account</h1>
+      <h1 className="display text-4xl">{auth.signUp.page.heading}</h1>
       <p className="mt-3 leading-relaxed text-stone-600">
-        Signing up as <span className="font-mono text-sm">{peeked.email}</span>
+        <Fill
+          template={auth.signUp.page.signingUpAs}
+          values={{ email: <span className="font-mono text-sm">{peeked.email}</span> }}
+        />
       </p>
 
       <SignUpForm error={error} next={next} />

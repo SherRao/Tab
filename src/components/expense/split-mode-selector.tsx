@@ -1,11 +1,13 @@
 "use client";
 
-export const MODES = [
-  { value: "itemized", label: "By items", hint: "Tag who got what on each line" },
-  { value: "even", label: "As a total", hint: "Divide the total between chosen people" },
-] as const;
+import { expense } from "@/content/en/expense";
 
-export type SplitMode = (typeof MODES)[number]["value"];
+export type SplitMode = "itemized" | "even";
+
+export const MODES: ReadonlyArray<{ value: SplitMode; label: string; hint: string }> = [
+  { value: "itemized", ...expense.splitModes.itemized },
+  { value: "even", ...expense.splitModes.even },
+];
 
 export function SplitModeSelector({
   value,
@@ -16,7 +18,7 @@ export function SplitModeSelector({
 }) {
   return (
     <section>
-      <label className="label-mono block text-stone-500">How should this be split?</label>
+      <label className="label-mono block text-stone-500">{expense.editor.splitQuestion}</label>
       <div className="mt-2 grid grid-cols-2 gap-2">
         {MODES.map((m) => (
           <button
