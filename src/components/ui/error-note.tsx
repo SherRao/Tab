@@ -13,9 +13,7 @@ export function ErrorNote({
   className?: string;
 }) {
   if (variant === "page") {
-    return (
-      <div className={`${VARIANT_CLASSES.page} ${className}`.trim()}>! {children}</div>
-    );
+    return <div className={`${VARIANT_CLASSES.page} ${className}`.trim()}>! {children}</div>;
   }
   return <p className={`${VARIANT_CLASSES.form} ${className}`.trim()}>{children}</p>;
 }

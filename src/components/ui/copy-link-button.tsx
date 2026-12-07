@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { common } from "@/content/en/common";
 
 export default function CopyLinkButton({ path }: { path: string }) {
   const [copied, setCopied] = useState(false);
@@ -27,7 +28,7 @@ export default function CopyLinkButton({ path }: { path: string }) {
       onClick={copy}
       className="label-mono border border-foreground/25 px-3 py-1.5 transition hover:border-accent hover:text-accent-strong active:scale-[0.97]"
     >
-      {copied ? "✓ Copied!" : "Copy link"}
+      {copied ? common.copyLink.copied : common.copyLink.idle}
     </button>
   );
 }

@@ -47,3 +47,8 @@ minimumReleaseAgeExclude:
   - oxfmt@0.65.0
   - oxlint@1.80.0
   - resend@6.22.1
+overrides:
+  "minimatch@>=7 <11.0.8": ^11.0.8
+  "brace-expansion@<1.1.21": ^1.1.21
+  "brace-expansion@>=4 <5.0.12": ^5.0.12
+  "@esbuild-kit/core-utils>esbuild": ^0.25.0

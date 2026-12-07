@@ -8,6 +8,13 @@ import {
   type EditorParticipant,
   type PaymentEditorState,
 } from "@/components/payment/payment-editor";
+import { Fill } from "@/components/ui/fill";
+import { common } from "@/content/en/common";
+import { fill } from "@/content/format";
+import { event } from "@/content/en/event";
+import { payment } from "@/content/en/payment";
+
+const copy = event.payments;
 
 export interface PanelTransfer {
   fromId: number;
@@ -83,16 +90,17 @@ export function PaymentsPanel({
     });
   }
 
-  const canPayFromRow = (fromId: number) => viewerParticipantId != null && fromId === viewerParticipantId;
+  const canPayFromRow = (fromId: number) =>
+    viewerParticipantId != null && fromId === viewerParticipantId;
 
   return (
     <section className="mt-12">
-      <SectionHeading>Settle up</SectionHeading>
+      <SectionHeading>{copy.heading}</SectionHeading>
 
       {transfers.length === 0 ? (
         <div className="receipt-card receipt-lined mt-4 p-8 pb-9 text-center">
-          <span className="stamp">all settled ✓</span>
-          <p className="mt-3 font-mono text-xs text-stone-400">nothing to transfer right now</p>
+          <span className="stamp">{copy.allSettled}</span>
+          <p className="mt-3 font-mono text-xs text-stone-400">{copy.nothingToTransfer}</p>
         </div>
       ) : (
         <ul className="mt-4 space-y-2">
@@ -117,7 +125,7 @@ export function PaymentsPanel({
                       onClick={() => openMarkAsPaid(t)}
                       className="btn-ghost px-2 py-1 text-xs"
                     >
-                      Mark as paid
+                      {copy.markAsPaid}
                     </button>
                   )}
                 </span>
@@ -129,7 +137,7 @@ export function PaymentsPanel({
 
       <div className="mt-4">
         <button type="button" onClick={openFreeForm} className="btn-ink px-3 py-1.5 text-sm">
-          Record a payment
+          {payment.recordAPayment}
         </button>
       </div>
 
@@ -144,10 +152,11 @@ export function PaymentsPanel({
 
       {history.length > 0 && (
         <div className="mt-8">
-          <h3 className="label-mono text-xs uppercase text-stone-500">Payment history</h3>
+          <h3 className="label-mono text-xs uppercase text-stone-500">{copy.historyHeading}</h3>
           <ul className="mt-3 space-y-2">
             {history.map((row) => {
-              const mine = viewerParticipantId != null && row.fromParticipantId === viewerParticipantId;
+              const mine =
+                viewerParticipantId != null && row.fromParticipantId === viewerParticipantId;
               return (
                 <li
                   key={row.id}
@@ -155,16 +164,26 @@ export function PaymentsPanel({
                 >
                   <span className="flex flex-col text-sm">
                     <span>
-                      <strong>{nameOf.get(row.fromParticipantId)}</strong>{" "}
-                      paid{" "}
-                      <strong>{nameOf.get(row.toParticipantId)}</strong>{" "}
-                      <span className="font-mono tabular-nums">
-                        {formatCents(row.amountCents)}
-                      </span>
+                      <Fill
+                        template={copy.historyLine}
+                        values={{
+                          from: <strong>{nameOf.get(row.fromParticipantId)}</strong>,
+                          to: <strong>{nameOf.get(row.toParticipantId)}</strong>,
+                          amount: (
+                            <span className="font-mono tabular-nums">
+                              {formatCents(row.amountCents)}
+                            </span>
+                          ),
+                        }}
+                      />
                     </span>
                     <span className="font-mono text-[11px] text-stone-400">
-                      {formatWhen(row.createdAt)}
-                      {row.note ? ` · ${row.note}` : ""}
+                      {row.note
+                        ? fill(copy.whenWithNote, {
+                            date: formatWhen(row.createdAt),
+                            note: row.note,
+                          })
+                        : formatWhen(row.createdAt)}
                     </span>
                   </span>
                   {mine && (
@@ -173,7 +192,7 @@ export function PaymentsPanel({
                       onClick={() => openEdit(row)}
                       className="btn-ghost px-2 py-1 text-xs"
                     >
-                      Edit
+                      {common.actions.edit}
                     </button>
                   )}
                 </li>

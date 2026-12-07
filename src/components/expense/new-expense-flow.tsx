@@ -6,6 +6,9 @@ import { toFixedMoney } from "@/lib/format";
 import type { EditorItem } from "./expense-editor";
 import ExpenseEditor, { type EditorParticipant, type EditorGroup } from "./expense-editor";
 import ScanReceipt, { type ScanOutcome } from "./scan-receipt";
+import { expense } from "@/content/en/expense";
+
+const copy = expense.flow;
 
 type Stage = "choose" | "editor";
 
@@ -37,7 +40,9 @@ export default function NewExpenseFlow({
     editorInitial ?? {
       description: "",
       payerId: undefined,
-      items: [{ name: "", amount: "", participantIds: [], quantity: "", participantQuantities: {} }],
+      items: [
+        { name: "", amount: "", participantIds: [], quantity: "", participantQuantities: {} },
+      ],
       tax: "",
       tip: "",
       total: "",
@@ -52,10 +57,13 @@ export default function NewExpenseFlow({
     draft: ReceiptDraft,
     outcome: Exclude<ScanOutcome, { status: "error" }>["status"],
   ) {
+    // Scanned items start shared by everyone, equally; people narrow them down
+    // from there rather than assigning every line from scratch.
+    const everyone = participants.map((p) => p.id);
     const scannedItems: EditorItem[] = draft.items.map((i) => ({
       name: i.name,
       amount: toFixedMoney(i.amountCents),
-      participantIds: [],
+      participantIds: everyone,
       quantity: "",
       participantQuantities: {},
     }));
@@ -63,18 +71,16 @@ export default function NewExpenseFlow({
       description: "",
       payerId: undefined,
       items:
-        scannedItems.length > 0 ? scannedItems : [{ name: "", amount: "", participantIds: [], quantity: "", participantQuantities: {} }],
+        scannedItems.length > 0
+          ? scannedItems
+          : [{ name: "", amount: "", participantIds: [], quantity: "", participantQuantities: {} }],
       tax: draft.taxCents ? toFixedMoney(draft.taxCents) : "",
       tip: draft.tipCents ? toFixedMoney(draft.tipCents) : "",
       total: draft.totalCents ? toFixedMoney(draft.totalCents) : "",
       splitMode: "itemized",
       selectedParticipantIds: participants.map((p) => p.id),
     });
-    setScanNotice(
-      outcome === "success"
-        ? "Scanned from your receipt — please review the details before saving."
-        : "We couldn't read that receipt clearly — here's what we recognized. Please complete it by hand.",
-    );
+    setScanNotice(outcome === "success" ? copy.scanned : copy.unreadable);
     setStage("editor");
   }
 
@@ -88,7 +94,7 @@ export default function NewExpenseFlow({
       <div className="space-y-4">
         <ScanReceipt onDone={handleOutcome} onCancel={() => setStage("editor")} />
         <button type="button" onClick={() => setStage("editor")} className="btn-ghost w-full">
-          Skip — type it in manually
+          {copy.skipScan}
         </button>
       </div>
     );
@@ -108,7 +114,7 @@ export default function NewExpenseFlow({
             }}
             className="shrink-0 px-2 py-0.5 font-semibold uppercase transition hover:underline"
           >
-            Re-scan
+            {copy.rescan}
           </button>
         </div>
       )}

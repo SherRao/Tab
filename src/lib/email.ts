@@ -8,17 +8,38 @@ export interface EmailMessage {
 
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
 
+// Resend's shared onboarding@resend.dev sender only delivers to the Resend
+// account owner's address. Production needs EMAIL_FROM on a verified domain.
 const FROM = process.env.EMAIL_FROM ?? "Tab <onboarding@resend.dev>";
 
-export async function sendEmail(message: EmailMessage): Promise<void> {
+if (resend && !process.env.EMAIL_FROM && process.env.NODE_ENV === "production") {
+  console.warn(
+    "[email] EMAIL_FROM is not set; using onboarding@resend.dev, which only delivers to the Resend account owner",
+  );
+}
+
+/** Sends an email. Returns false (and logs) if delivery was rejected. */
+export async function sendEmail(message: EmailMessage): Promise<boolean> {
   if (!resend) {
     console.log(`[email:dev] to=${message.to} subject=${message.subject}\n${message.text}`);
-    return;
+    return true;
   }
-  await resend.emails.send({
-    from: FROM,
-    to: message.to,
-    subject: message.subject,
-    text: message.text,
-  });
+  // The Resend SDK reports failures (unverified domain, sandbox recipient
+  // restrictions, bad key) via the returned `error` rather than throwing.
+  try {
+    const { error } = await resend.emails.send({
+      from: FROM,
+      to: message.to,
+      subject: message.subject,
+      text: message.text,
+    });
+    if (error) {
+      console.error(`[email] Resend send failed (from=${FROM}): ${error.name}: ${error.message}`);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error(`[email] Resend send threw (from=${FROM})`, err);
+    return false;
+  }
 }

@@ -36,7 +36,10 @@ import {
   toAddParticipantInput,
   type CreateParticipantEntry,
 } from "./participants";
-import { DELETE_ERROR_ONLY_OWNER, EVENT_ERRORS } from "./event-errors";
+import { eventErrorPath } from "./event-errors";
+import { assertValidShares } from "./share-rules";
+import { event as eventCopy } from "@/content/en/event";
+import { invitationEmail } from "@/content/en/email";
 
 /** Money is integer cents end-to-end; reject anything that would break that. */
 function assertSafeCents(value: number, label: string) {
@@ -93,7 +96,13 @@ export async function createEventAction(formData: FormData) {
   const oversized = entries.some(
     (e) => (e.name?.length ?? 0) > MAX_NAME_LEN || (e.email?.length ?? 0) > MAX_EMAIL_LEN,
   );
-  if (!name || name.length > MAX_NAME_LEN || entries.length < 1 || entries.length > MAX_PARTICIPANTS || oversized) {
+  if (
+    !name ||
+    name.length > MAX_NAME_LEN ||
+    entries.length < 1 ||
+    entries.length > MAX_PARTICIPANTS ||
+    oversized
+  ) {
     redirect("/create?error=1");
   }
 
@@ -110,41 +119,43 @@ export async function createEventAction(formData: FormData) {
   } catch {
     await addParticipantRow(event.id, {
       mode: "guest",
-      name: user.displayName ?? user.username ?? "You",
+      name: user.displayName ?? user.username ?? eventCopy.ownerFallbackName,
     });
   }
 
   // Send invitation emails for any invited participants created up front.
+  let inviteFailed = false;
   for (const person of created) {
     if (person.email == null || person.invitedAt == null) continue;
     if (!(await loginTokenRateOk(person.email))) continue;
     try {
       const token = await createLoginToken(person.email, person.id);
-      await sendEmail({
+      const delivered = await sendEmail({
         to: person.email,
-        subject: `You're on "${event.name}" — join your tab`,
-        text: invitationEmailBody(event.name, token, `/e/${event.shareToken}`),
+        ...invitationEmailFor(event.name, token, `/e/${event.shareToken}`),
       });
+      if (!delivered) inviteFailed = true;
     } catch (err) {
       console.error("invite email failed", err);
+      inviteFailed = true;
     }
   }
 
   revalidatePath("/");
   revalidatePath("/tabs");
-  redirect(`/e/${event.shareToken}`);
+  redirect(
+    inviteFailed
+      ? eventErrorPath(event.shareToken, "add", "invite_email_failed")
+      : `/e/${event.shareToken}`,
+  );
 }
 
-function invitationEmailBody(eventName: string, token: string, eventPath: string): string {
-  return [
-    `You've been added to "${eventName}" on Tab.`,
-    "",
-    "Open this link to join (it signs you in or creates your account):",
-    `${appBaseUrl()}/auth/verify?token=${token}&next=${encodeURIComponent(eventPath)}`,
-    "",
-    "The link expires in 15 minutes — you can always reach the tab at:",
-    appBaseUrl() + eventPath,
-  ].join("\n");
+function invitationEmailFor(eventName: string, token: string, eventPath: string) {
+  return invitationEmail({
+    eventName,
+    verifyUrl: `${appBaseUrl()}/auth/verify?token=${token}&next=${encodeURIComponent(eventPath)}`,
+    eventUrl: appBaseUrl() + eventPath,
+  });
 }
 
 export async function addParticipantAction(formData: FormData) {
@@ -160,24 +171,33 @@ export async function addParticipantAction(formData: FormData) {
     return;
   }
 
+  let inviteFailed = false;
   try {
     const input = toAddParticipantInput(parsed);
     if (input.mode === "account" && !Number.isInteger(input.userId)) return;
 
     const row = await addParticipantRow(detail.event.id, input);
     if (row.email != null && row.invitedAt != null && (await loginTokenRateOk(row.email))) {
-      const inviteToken = await createLoginToken(row.email, row.id);
-      await sendEmail({
-        to: row.email,
-        subject: `You're on "${detail.event.name}" — join your tab`,
-        text: invitationEmailBody(detail.event.name, inviteToken, `/e/${token}`),
-      });
+      try {
+        const inviteToken = await createLoginToken(row.email, row.id);
+        inviteFailed = !(await sendEmail({
+          to: row.email,
+          ...invitationEmailFor(detail.event.name, inviteToken, `/e/${token}`),
+        }));
+      } catch (err) {
+        console.error("invite email failed", err);
+        inviteFailed = true;
+      }
     }
   } catch (e) {
     if (!(e instanceof ParticipantError)) throw e;
-    redirect(`/e/${token}?addError=${encodeURIComponent(e.message)}`);
+    redirect(eventErrorPath(token, "add", e.code));
   }
   revalidatePath(`/e/${token}`);
+  if (inviteFailed) {
+    // The participant was added; only the email failed.
+    redirect(eventErrorPath(token, "add", "invite_email_failed"));
+  }
 }
 
 export interface ExpensePayload {
@@ -223,18 +243,16 @@ async function insertExpenseShares(
       throw new Error("Share references a group that is not in this event");
     }
   }
-  await tx.insert(expenseShares)
-    .values(
-      shares.map((s) => ({
-        expenseId,
-        participantId: s.participantId ?? null,
-        groupId: s.groupId ?? null,
-        lineItemId:
-          s.itemIndex != null ? (lineItemIds[s.itemIndex] ?? null) : (s.lineItemId ?? null),
-        weightType: s.weightType,
-        weightValue: s.weightValue,
-      })),
-    );
+  await tx.insert(expenseShares).values(
+    shares.map((s) => ({
+      expenseId,
+      participantId: s.participantId ?? null,
+      groupId: s.groupId ?? null,
+      lineItemId: s.itemIndex != null ? lineItemIds[s.itemIndex] : null,
+      weightType: s.weightType,
+      weightValue: s.weightValue,
+    })),
+  );
 }
 
 export async function saveExpenseAction(token: string, payload: ExpensePayload) {
@@ -253,22 +271,7 @@ export async function saveExpenseAction(token: string, payload: ExpensePayload) 
     assertSafeCents(item.amountCents, "Item amount");
   }
 
-  // Validate shares
-  if (payload.shares.length > 0) {
-    const totalLevelShares = payload.shares.filter(
-      (s) => s.lineItemId == null && s.itemIndex == null,
-    );
-    const percentShares = totalLevelShares.filter((s) => s.weightType === "percent");
-    if (percentShares.length > 0) {
-      const sum = percentShares.reduce((a, s) => a + s.weightValue, 0);
-      if (sum !== 10000) throw new Error("Percent shares must sum to 100%");
-    }
-    const amountShares = totalLevelShares.filter((s) => s.weightType === "amount");
-    if (amountShares.length > 0) {
-      const sum = amountShares.reduce((a, s) => a + s.weightValue, 0);
-      if (sum !== payload.totalCents) throw new Error("Amount shares must sum to total");
-    }
-  }
+  assertValidShares(payload.shares, payload.totalCents, payload.items.length);
 
   const validGroupIds = new Set((await getGroupsForEvent(detail.event.id)).map((g) => g.id));
 
@@ -301,12 +304,13 @@ export async function saveExpenseAction(token: string, payload: ExpensePayload) 
       const shares = [...new Set(item.participantIds)].filter((id) => validIds.has(id));
       if (shares.length) {
         const pq = item.participantQuantities ?? {};
-        await tx.insert(lineItemShares)
-          .values(shares.map((participantId) => ({
+        await tx.insert(lineItemShares).values(
+          shares.map((participantId) => ({
             lineItemId: row.id,
             participantId,
             quantity: pq[participantId] ?? 1,
-          })));
+          })),
+        );
       }
     }
 
@@ -340,27 +344,13 @@ export async function updateExpenseAction(
     assertSafeCents(item.amountCents, "Item amount");
   }
 
-  // Validate shares
-  if (payload.shares.length > 0) {
-    const totalLevelShares = payload.shares.filter(
-      (s) => s.lineItemId == null && s.itemIndex == null,
-    );
-    const percentShares = totalLevelShares.filter((s) => s.weightType === "percent");
-    if (percentShares.length > 0) {
-      const sum = percentShares.reduce((a, s) => a + s.weightValue, 0);
-      if (sum !== 10000) throw new Error("Percent shares must sum to 100%");
-    }
-    const amountShares = totalLevelShares.filter((s) => s.weightType === "amount");
-    if (amountShares.length > 0) {
-      const sum = amountShares.reduce((a, s) => a + s.weightValue, 0);
-      if (sum !== payload.totalCents) throw new Error("Amount shares must sum to total");
-    }
-  }
+  assertValidShares(payload.shares, payload.totalCents, payload.items.length);
 
   const validGroupIds = new Set((await getGroupsForEvent(detail.event.id)).map((g) => g.id));
 
   await db.transaction(async (tx) => {
-    await tx.update(expenses)
+    await tx
+      .update(expenses)
       .set({
         payerId: payload.payerId,
         description: payload.description,
@@ -378,13 +368,12 @@ export async function updateExpenseAction(
       .from(lineItems)
       .where(eq(lineItems.expenseId, expenseId));
     if (oldItems.length) {
-      await tx.delete(lineItemShares)
-        .where(
-          inArray(
-            lineItemShares.lineItemId,
-            oldItems.map((i) => i.id),
-          ),
-        );
+      await tx.delete(lineItemShares).where(
+        inArray(
+          lineItemShares.lineItemId,
+          oldItems.map((i) => i.id),
+        ),
+      );
       await tx.delete(lineItems).where(eq(lineItems.expenseId, expenseId));
     }
 
@@ -392,18 +381,24 @@ export async function updateExpenseAction(
     for (const item of payload.items) {
       const [row] = await tx
         .insert(lineItems)
-        .values({ expenseId, name: item.name, amountCents: item.amountCents, quantity: item.quantity ?? 0 })
+        .values({
+          expenseId,
+          name: item.name,
+          amountCents: item.amountCents,
+          quantity: item.quantity ?? 0,
+        })
         .returning();
       lineItemIds.push(row.id);
       const shares = [...new Set(item.participantIds)].filter((id) => validIds.has(id));
       if (shares.length) {
         const pq = item.participantQuantities ?? {};
-        await tx.insert(lineItemShares)
-          .values(shares.map((participantId) => ({
+        await tx.insert(lineItemShares).values(
+          shares.map((participantId) => ({
             lineItemId: row.id,
             participantId,
             quantity: pq[participantId] ?? 1,
-          })));
+          })),
+        );
       }
     }
 
@@ -433,7 +428,7 @@ export async function deleteEventAction(token: string) {
 
   const viewer = await getSessionUser();
   if (viewer == null || detail.event.ownerId !== viewer.id) {
-    redirect(`/e/${token}?deleteError=${DELETE_ERROR_ONLY_OWNER}`);
+    redirect(eventErrorPath(token, "delete", "only_owner"));
   }
 
   await db.transaction(async (tx) => {
@@ -456,10 +451,10 @@ export async function requestClaimAction(formData: FormData) {
 
   const participant = detail.participants.find((p) => p.id === participantId);
   if (!participant || participant.userId != null) {
-    redirect(`/e/${token}?claimError=${encodeURIComponent(EVENT_ERRORS.cannotClaim)}`);
+    redirect(eventErrorPath(token, "claim", "cannot_claim"));
   }
   if (await findLinkedParticipant(detail.event.id, user.id)) {
-    redirect(`/e/${token}?claimError=${encodeURIComponent(EVENT_ERRORS.alreadyParticipate)}`);
+    redirect(eventErrorPath(token, "claim", "already_participate"));
   }
 
   try {
@@ -484,7 +479,7 @@ export async function decideClaimAction(formData: FormData) {
 
   const ownerId = await getEventOwnerId(detail.event.id);
   if (ownerId !== user.id) {
-    redirect(`/e/${token}?claimError=${encodeURIComponent(EVENT_ERRORS.onlyOwnerCanDecideClaims)}`);
+    redirect(eventErrorPath(token, "claim", "only_owner_can_decide_claims"));
   }
 
   const [claim] = await db
@@ -513,7 +508,7 @@ export async function decideClaimAction(formData: FormData) {
         .where(eq(participantClaims.id, claimId));
     } catch (e) {
       if (!(e instanceof ParticipantError)) throw e;
-      redirect(`/e/${token}?claimError=${encodeURIComponent(e.message)}`);
+      redirect(eventErrorPath(token, "claim", e.code));
     }
   } else if (decision === "deny") {
     await db
@@ -626,9 +621,7 @@ async function requirePayerParticipant(token: string) {
   if (!detail) throw new Error("Event not found");
   const linked = await findLinkedParticipant(detail.event.id, user.id);
   if (!linked) {
-    throw new Error(
-      "Sign in and claim your participant on this tab before recording a payment.",
-    );
+    throw new Error("Sign in and claim your participant on this tab before recording a payment.");
   }
   return { detail, actingParticipant: linked };
 }

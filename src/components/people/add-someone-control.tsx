@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import { SearchChooser } from "./search-chooser";
+import { people } from "@/content/en/people";
 
 /** Event page: one explicit pick submits straight to the server action. */
 export function AddSomeoneControl({
@@ -23,8 +24,8 @@ export function AddSomeoneControl({
       <input type="hidden" name="entry" ref={entryRef} />
       <SearchChooser
         addedUserIds={added}
-        placeholder="+ Add someone — @username, email, or a name"
-        inputLabel="Add someone by username, email, or name"
+        placeholder={people.addSomeone.placeholder}
+        inputLabel={people.addSomeone.inputLabel}
         onSelect={(choice) => {
           entryRef.current!.value = JSON.stringify(choice);
           formRef.current!.requestSubmit();

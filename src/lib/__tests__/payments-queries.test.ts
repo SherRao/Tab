@@ -8,7 +8,8 @@ let queries: typeof import("@/lib/queries");
 let dbModule: typeof import("@/db");
 let schema: typeof import("@/db/schema");
 
-beforeAll(async () => { if (!hasDb) return;
+beforeAll(async () => {
+  if (!hasDb) return;
   dbModule = await import("@/db");
   await dbModule.runMigrations();
   queries = await import("@/lib/queries");

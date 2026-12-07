@@ -1,5 +1,7 @@
 "use client";
 
+import { common } from "@/content/en/common";
+
 const SIZE_CLASSES = {
   sm: "px-2.5 py-1 text-[11px]",
   md: "px-3 py-1.5 text-xs",
@@ -49,7 +51,7 @@ export function ChipToggleGroup({
               : "border-dashed border-stone-400 bg-transparent text-stone-500 hover:border-accent hover:text-accent-strong"
           }`}
         >
-          {allSelected ? "None" : "Everyone"}
+          {allSelected ? common.actions.none : common.actions.everyone}
         </button>
       )}
       {participants.map((p) => {
@@ -62,7 +64,7 @@ export function ChipToggleGroup({
             disabled={locked}
             aria-pressed={on}
             onClick={() => onToggle(p.id)}
-            title={locked ? "Added through a selected group" : undefined}
+            title={locked ? common.chips.lockedByGroup : undefined}
             className={`rounded-full ${SIZE_CLASSES[size]} font-mono font-medium tracking-wide uppercase transition ${
               locked
                 ? "bg-accent text-white shadow-sm opacity-60 cursor-not-allowed"

@@ -3,10 +3,17 @@ import { redirect } from "next/navigation";
 import { getOwnedEvents, getParticipatingEvents } from "@/lib/queries";
 import { getSessionUser } from "@/lib/auth";
 import type { Metadata } from "next";
+import { meta } from "@/content/en/meta";
+import { common } from "@/content/en/common";
+import { tabs } from "@/content/en/tabs";
 
-export const metadata: Metadata = { title: "My tabs" };
+export const metadata: Metadata = meta.tabs;
 
-function EventList({ events }: { events: { id: number; name: string; shareToken: string; createdAt: Date }[] }) {
+function EventList({
+  events,
+}: {
+  events: { id: number; name: string; shareToken: string; createdAt: Date }[];
+}) {
   return (
     <ul className="divide-y divide-dashed divide-foreground/10">
       {events.map((event) => (
@@ -23,9 +30,7 @@ function EventList({ events }: { events: { id: number; name: string; shareToken:
                 month: "short",
                 day: "numeric",
               })}
-              <span className="ml-3 inline-block transition group-hover:translate-x-0.5">
-                →
-              </span>
+              <span className="ml-3 inline-block transition group-hover:translate-x-0.5">→</span>
             </span>
           </Link>
         </li>
@@ -47,20 +52,20 @@ export default async function TabsPage() {
 
   return (
     <main className="mx-auto w-full max-w-2xl flex-1 px-6 pt-8 pb-20">
-      <h1 className="display text-5xl sm:text-6xl">My tabs</h1>
+      <h1 className="display text-5xl sm:text-6xl">{tabs.heading}</h1>
 
       <section className="mt-12">
         <h2 className="label-mono border-b border-foreground/15 pb-2 text-stone-400">
-          Events you own
+          {tabs.owned.heading}
         </h2>
         {owned.length === 0 ? (
           <div className="mt-4 border border-dashed border-foreground/25 p-10 text-center">
-            <p className="font-medium text-stone-500">No tabs yet.</p>
+            <p className="font-medium text-stone-500">{tabs.owned.empty}</p>
             <Link
               href="/create"
               className="label-mono mt-2 inline-block text-accent-strong hover:underline"
             >
-              Start your first one →
+              {tabs.owned.startFirst}
             </Link>
           </div>
         ) : (
@@ -70,7 +75,7 @@ export default async function TabsPage() {
               href="/create"
               className="label-mono mt-4 inline-block text-accent-strong hover:underline"
             >
-              Start a new tab →
+              {common.nav.startNewTab}
             </Link>
           </>
         )}
@@ -79,7 +84,7 @@ export default async function TabsPage() {
       {shared.length > 0 && (
         <section className="mt-12">
           <h2 className="label-mono border-b border-foreground/15 pb-2 text-stone-400">
-            {"Tabs you're on"}
+            {tabs.shared.heading}
           </h2>
           <EventList events={shared} />
         </section>

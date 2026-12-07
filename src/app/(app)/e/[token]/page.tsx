@@ -37,8 +37,10 @@ import { SectionHeading } from "@/components/ui/section-heading";
 import { resolveEventError } from "@/lib/event-errors";
 import { unassignedItemWarnings } from "@/lib/warnings";
 import type { Metadata } from "next";
+import { meta } from "@/content/en/meta";
+import { event as copy } from "@/content/en/event";
 
-export const metadata: Metadata = { title: "Event" };
+export const metadata: Metadata = meta.event;
 
 export default async function EventPage({
   params,
@@ -47,7 +49,10 @@ export default async function EventPage({
   params: Promise<{ token: string }>;
   searchParams: Promise<{ addError?: string; claimError?: string; deleteError?: string }>;
 }) {
-  const [{ token }, { addError, claimError, deleteError }] = await Promise.all([params, searchParams]);
+  const [{ token }, { addError, claimError, deleteError }] = await Promise.all([
+    params,
+    searchParams,
+  ]);
   const detail = await getEventByToken(token);
   if (!detail) {
     const error = resolveEventError(undefined, undefined, deleteError);
@@ -63,13 +68,16 @@ export default async function EventPage({
   const isOwner = viewer != null && detail.event.ownerId === viewer.id;
 
   const { event, participants: people } = detail;
-  const [expenseRows, pendingClaims, viewerClaimedIds, eventGroups, paymentRows] = await Promise.all([
-    getExpenses(event.id),
-    isOwner ? getPendingClaims(event.id) : Promise.resolve([]),
-    viewer ? claimedParticipantIdsForUser(event.id, viewer.id) : Promise.resolve(new Set<number>()),
-    getGroupsForEvent(event.id),
-    getPaymentsForEvent(event.id),
-  ]);
+  const [expenseRows, pendingClaims, viewerClaimedIds, eventGroups, paymentRows] =
+    await Promise.all([
+      getExpenses(event.id),
+      isOwner ? getPendingClaims(event.id) : Promise.resolve([]),
+      viewer
+        ? claimedParticipantIdsForUser(event.id, viewer.id)
+        : Promise.resolve(new Set<number>()),
+      getGroupsForEvent(event.id),
+      getPaymentsForEvent(event.id),
+    ]);
   const groupMembersById = new Map(eventGroups.map((g) => [g.id, g.memberIds]));
   const groupMemberLookup = (groupId: number) => groupMembersById.get(groupId) ?? [];
 
@@ -221,17 +229,19 @@ export default async function EventPage({
             token={token}
             transfers={transfers}
             history={paymentRows}
-            participants={people.map((p) => ({ id: p.id, displayName: p.userDisplayName ?? p.name }))}
+            participants={people.map((p) => ({
+              id: p.id,
+              displayName: p.userDisplayName ?? p.name,
+            }))}
             nameOf={nameOf}
             viewerParticipantId={viewerParticipantId}
             claimHref={`/signin?next=${encodeURIComponent(`/e/${token}`)}`}
           />
 
           <section className="mt-12">
-            <SectionHeading>Groups</SectionHeading>
+            <SectionHeading>{copy.groups.heading}</SectionHeading>
             <p className="mt-2 mb-4 font-mono text-[11px] leading-relaxed text-stone-400">
-              Reusable sets of people you can split a receipt by. Editing members re-scopes past
-              receipts that use the group.
+              {copy.groups.intro}
             </p>
             <GroupManager
               token={token}
@@ -243,7 +253,7 @@ export default async function EventPage({
 
           {isOwner && (
             <section className="mt-12">
-              <SectionHeading>Actions</SectionHeading>
+              <SectionHeading>{copy.actions.heading}</SectionHeading>
               <div className="mt-4">
                 <DeleteTabButton token={token} eventName={event.name} />
               </div>

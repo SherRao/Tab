@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import NewExpenseFlow from "@/components/expense/new-expense-flow";
 import type { EditorParticipant } from "@/components/expense/expense-editor";
 import Link from "next/link";
+import { fill } from "@/content/format";
+import { expense as copy } from "@/content/en/expense";
 
 export default async function NewExpensePage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
@@ -21,9 +23,9 @@ export default async function NewExpensePage({ params }: { params: Promise<{ tok
         href={`/e/${token}`}
         className="label-mono text-stone-400 transition hover:text-foreground"
       >
-        ← {detail.event.name}
+        {fill(copy.page.back, { eventName: detail.event.name })}
       </Link>
-      <h1 className="display mt-3 text-4xl sm:text-5xl">New receipt</h1>
+      <h1 className="display mt-3 text-4xl sm:text-5xl">{copy.page.newHeading}</h1>
       <div className="mt-8 pb-4">
         <NewExpenseFlow
           token={token}

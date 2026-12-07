@@ -1,6 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { common } from "@/content/en/common";
+import { expense } from "@/content/en/expense";
+
+const copy = expense.groups.modal;
 
 interface GroupCreateModalProps {
   eventName: string;
@@ -44,24 +48,22 @@ export function GroupCreateModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <div className="w-full max-w-sm border border-foreground/20 bg-paper p-6 shadow-lg">
         <h3 className="font-mono text-sm font-semibold">
-          {initialName ? "Edit group" : "New group"}
+          {initialName ? copy.editTitle : copy.newTitle}
         </h3>
-        <p className="mt-1 font-mono text-[11px] text-stone-400">
-          {eventName}
-        </p>
+        <p className="mt-1 font-mono text-[11px] text-stone-400">{eventName}</p>
 
         <div className="mt-4">
-          <label className="label-mono block text-stone-500">Group name</label>
+          <label className="label-mono block text-stone-500">{copy.nameLabel}</label>
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="e.g. Car A, Roommates"
+            placeholder={copy.namePlaceholder}
             className="input-ink mt-1.5 w-full"
           />
         </div>
 
         <div className="mt-4">
-          <label className="label-mono block text-stone-500">Members</label>
+          <label className="label-mono block text-stone-500">{copy.membersLabel}</label>
           <ul className="mt-2 space-y-1">
             {participants.map((p) => (
               <li key={p.id}>
@@ -92,10 +94,10 @@ export function GroupCreateModal({
             disabled={!name.trim() || memberIds.size === 0}
             className="btn-ink flex-1 disabled:cursor-not-allowed"
           >
-            {initialName ? "Save changes" : "Create group"}
+            {initialName ? common.actions.saveChanges : copy.create}
           </button>
           <button type="button" onClick={onCancel} className="btn-ghost">
-            Cancel
+            {common.actions.cancel}
           </button>
         </div>
 
@@ -105,7 +107,7 @@ export function GroupCreateModal({
             onClick={onDelete}
             className="mt-3 w-full py-1.5 font-mono text-[11px] tracking-wide text-red-400 uppercase transition hover:text-red-600"
           >
-            Delete group
+            {copy.deleteGroup}
           </button>
         )}
       </div>

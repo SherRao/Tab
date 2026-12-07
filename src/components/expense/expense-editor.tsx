@@ -10,6 +10,7 @@ import {
   updateExpenseAction,
 } from "@/lib/actions";
 import { formatCents, toCents, toFixedMoney } from "@/lib/format";
+import { checkTotalShares } from "@/lib/share-rules";
 import { ChipToggleGroup } from "@/components/ui/chip-toggle-group";
 import { ErrorNote } from "@/components/ui/error-note";
 import { Field } from "@/components/ui/field";
@@ -19,6 +20,11 @@ import { SplitModeSelector, type SplitMode } from "./split-mode-selector";
 import { TotalSharesPanel, type ShareConfig } from "./total-shares-panel";
 import { GroupPillRow, type EditorGroup } from "./group-pill-row";
 import { GroupCreateModal } from "./group-create-modal";
+import { common } from "@/content/en/common";
+import { fill, fillPlural } from "@/content/format";
+import { expense } from "@/content/en/expense";
+
+const copy = expense.editor;
 
 export interface EditorParticipant {
   id: number;
@@ -66,9 +72,7 @@ export default function ExpenseEditor({
   const router = useRouter();
   const [description, setDescription] = useState(initial?.description ?? "");
   const [payerId, setPayerId] = useState<number | undefined>(initial?.payerId);
-  const [items, setItems] = useState<EditorItem[]>(
-    initial?.items ?? [emptyItem()],
-  );
+  const [items, setItems] = useState<EditorItem[]>(initial?.items ?? [emptyItem()]);
   const [tax, setTax] = useState(initial?.tax ?? "");
   const [tip, setTip] = useState(initial?.tip ?? "");
   const [total, setTotal] = useState(initial?.total ?? "");
@@ -96,9 +100,9 @@ export default function ExpenseEditor({
   const [selectedGroupIds, setSelectedGroupIds] = useState<number[]>(
     initial?.selectedGroupIds ?? [],
   );
-  const [groupModal, setGroupModal] = useState<{ mode: "create" } | { mode: "edit"; id: number } | null>(
-    null,
-  );
+  const [groupModal, setGroupModal] = useState<
+    { mode: "create" } | { mode: "edit"; id: number } | null
+  >(null);
   const [groupError, setGroupError] = useState<string | null>(null);
 
   // Members reachable through a selected group; explicit picks for these people
@@ -135,26 +139,37 @@ export default function ExpenseEditor({
     return { itemsSum, expected, discrepancy, unassigned };
   }, [items, tax, tip, total]);
 
-  // Custom "as a total" shares that overrun the total. The per-share modal keeps
-  // each edit in budget, but the aggregate can still go over — e.g. after the
-  // total is lowered. Block Save so the ledger never has to scale amounts down
-  // to conserve (C3).
+  // Custom "as a total" shares the server would reject. Same rules as the
+  // save actions (`checkTotalShares`), so Save is blocked here with a reason
+  // instead of failing after the round trip.
   const shareIssue = useMemo(() => {
     if (splitMode !== "even" || usingGroups) return null;
-    const totalCents = toCents(total) || 0;
-    const amountSum = shares
-      .filter((s) => s.weightType === "amount")
-      .reduce((a, s) => a + s.weightValue, 0);
-    if (amountSum > totalCents) {
-      return `Fixed shares add up to ${formatCents(amountSum)}, more than the ${formatCents(totalCents)} total.`;
+    const problem = checkTotalShares(shares, toCents(total) || 0);
+    if (!problem) return null;
+    switch (problem.kind) {
+      case "amount_over":
+        return fill(copy.shareIssues.amountOver, {
+          sum: formatCents(problem.sumCents),
+          total: formatCents(problem.totalCents),
+        });
+      case "amount_under":
+        return fill(copy.shareIssues.amountUnder, {
+          sum: formatCents(problem.sumCents),
+          missing: formatCents(problem.totalCents - problem.sumCents),
+          total: formatCents(problem.totalCents),
+        });
+      case "percent_not_100":
+        return fill(
+          problem.afterFixedAmounts
+            ? copy.shareIssues.percentNot100AfterFixed
+            : copy.shareIssues.percentNot100,
+          {
+            percent: (problem.sumBasisPoints / 100).toFixed(1).replace(/\.0$/, ""),
+          },
+        );
+      case "percent_mixed_with_equal":
+        return copy.shareIssues.percentMixedWithEqual;
     }
-    const percentSum = shares
-      .filter((s) => s.weightType === "percent")
-      .reduce((a, s) => a + s.weightValue, 0);
-    if (percentSum > 10000) {
-      return `Percent shares add up to ${(percentSum / 100).toFixed(0)}%, over 100%.`;
-    }
-    return null;
   }, [splitMode, usingGroups, shares, total]);
 
   function updateItem(idx: number, patch: Partial<EditorItem>) {
@@ -239,7 +254,9 @@ export default function ExpenseEditor({
             participantId: pid,
             itemIndex,
             weightType: "percent",
-            weightValue: Math.round(((item.participantQuantities[pid] || 0) / item.quantity) * 10000),
+            weightValue: Math.round(
+              ((item.participantQuantities[pid] || 0) / item.quantity) * 10000,
+            ),
           });
         }
       } else {
@@ -259,7 +276,7 @@ export default function ExpenseEditor({
     try {
       const totalCents = toCents(total);
       if (Number.isNaN(totalCents) || totalCents <= 0) {
-        setSaveError("Enter a valid total.");
+        setSaveError(copy.errors.invalidTotal);
         return;
       }
       const filteredItems = items
@@ -267,7 +284,7 @@ export default function ExpenseEditor({
         .map((it) => {
           const cents = toCents(it.amount);
           return {
-            name: it.name.trim() || "Item",
+            name: it.name.trim() || copy.defaultItemName,
             amountCents: Number.isNaN(cents) ? 0 : cents,
             participantIds: it.participantIds,
             quantity: parseInt(it.quantity) || 0,
@@ -294,7 +311,7 @@ export default function ExpenseEditor({
       }
       router.push(`/e/${token}`);
     } catch (e) {
-      setSaveError(e instanceof Error ? e.message : "Could not save this receipt.");
+      setSaveError(e instanceof Error ? e.message : copy.errors.saveFailed);
     } finally {
       setSaving(false);
     }
@@ -315,7 +332,7 @@ export default function ExpenseEditor({
       setGroupModal(null);
       router.refresh();
     } catch (e) {
-      setGroupError(e instanceof Error ? e.message : "Could not save the group");
+      setGroupError(e instanceof Error ? e.message : expense.groups.errors.save);
     }
   }
 
@@ -328,7 +345,7 @@ export default function ExpenseEditor({
       setGroupModal(null);
       router.refresh();
     } catch (e) {
-      setGroupError(e instanceof Error ? e.message : "Could not delete the group");
+      setGroupError(e instanceof Error ? e.message : expense.groups.errors.delete);
     }
   }
 
@@ -353,24 +370,24 @@ export default function ExpenseEditor({
         />
       )}
       <div className="receipt-lined space-y-7 p-6 pb-8 sm:p-8 sm:pb-9">
-        <Field label="Description">
+        <Field label={copy.description}>
           <input
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="Lunch at Taco Place"
+            placeholder={copy.descriptionPlaceholder}
             className="input-ink mt-1.5"
           />
         </Field>
 
         <div className="grid grid-cols-2 gap-4">
-          <Field label="Paid by">
+          <Field label={copy.paidBy}>
             <select
               value={payerId ?? ""}
               onChange={(e) => setPayerId(Number(e.target.value))}
               className={`input-ink mt-1.5 ${payerId === undefined ? "text-stone-400" : ""}`}
             >
               <option value="" disabled>
-                Select…
+                {copy.selectPayer}
               </option>
               {participants.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -379,7 +396,7 @@ export default function ExpenseEditor({
               ))}
             </select>
           </Field>
-          <Field label="Total">
+          <Field label={copy.total}>
             <MoneyInput value={total} onChange={setTotal} className="font-semibold" />
           </Field>
         </div>
@@ -388,16 +405,7 @@ export default function ExpenseEditor({
 
         {splitMode === "itemized" && (
           <section>
-            <div className="flex items-center justify-between">
-              <h2 className="label-mono text-stone-500">Line items</h2>
-              <button
-                type="button"
-                onClick={() => setItems((prev) => [...prev, emptyItem()])}
-                className="label-mono px-1 py-0.5 text-accent-strong transition hover:underline"
-              >
-                + Add item
-              </button>
-            </div>
+            <h2 className="label-mono text-stone-500">{copy.lineItems}</h2>
             <ul className="mt-3 space-y-3">
               {items.map((item, idx) => (
                 <LineItemRow
@@ -412,15 +420,24 @@ export default function ExpenseEditor({
                 />
               ))}
             </ul>
-            <p className="mt-2 font-mono text-[11px] tracking-wide text-stone-400 tabular-nums uppercase">
-              Items so far: ${toFixedMoney(computed.itemsSum)}
-            </p>
+            <div className="mt-2 flex items-center justify-between">
+              <p className="font-mono text-[11px] tracking-wide text-stone-400 tabular-nums uppercase">
+                {fill(copy.itemsSoFar, { amount: toFixedMoney(computed.itemsSum) })}
+              </p>
+              <button
+                type="button"
+                onClick={() => setItems((prev) => [...prev, emptyItem()])}
+                className="label-mono px-1 py-0.5 text-accent-strong transition hover:underline"
+              >
+                {copy.addItem}
+              </button>
+            </div>
           </section>
         )}
 
         {splitMode === "even" && (
           <section>
-            <h2 className="label-mono text-stone-500">Split between</h2>
+            <h2 className="label-mono text-stone-500">{copy.splitBetween}</h2>
             <div className="mt-2 flex flex-wrap gap-1.5">
               <ChipToggleGroup
                 size="md"
@@ -430,11 +447,19 @@ export default function ExpenseEditor({
                 showSelectAll
                 onToggle={(pid) =>
                   setSelectedParticipantIds((prev) => {
-                    const next = prev.includes(pid) ? prev.filter((x) => x !== pid) : [...prev, pid];
+                    const next = prev.includes(pid)
+                      ? prev.filter((x) => x !== pid)
+                      : [...prev, pid];
                     setShares(
                       next.map((id) => {
                         const existing = shares.find((s) => s.participantId === id);
-                        return existing ?? { participantId: id, weightType: "equal" as const, weightValue: 10000 };
+                        return (
+                          existing ?? {
+                            participantId: id,
+                            weightType: "equal" as const,
+                            weightValue: 10000,
+                          }
+                        );
                       }),
                     );
                     return next;
@@ -463,9 +488,7 @@ export default function ExpenseEditor({
 
             {usingGroups ? (
               <p className="mt-4 border-l-4 border-l-accent/40 bg-accent/5 px-4 py-3 font-mono text-[11px] leading-relaxed text-stone-500">
-                Splitting equally between {resolvedHeadIds.length}{" "}
-                {resolvedHeadIds.length === 1 ? "person" : "people"}. Groups always split evenly —
-                clear the group pills to set custom shares.
+                {fillPlural(resolvedHeadIds.length, copy.groupSplitNote)}
               </p>
             ) : (
               <div className="mt-4">
@@ -481,27 +504,27 @@ export default function ExpenseEditor({
         )}
 
         <section className="grid grid-cols-2 gap-3">
-          <Field label="Tax">
+          <Field label={copy.tax}>
             <MoneyInput value={tax} onChange={setTax} />
           </Field>
-          <Field label="Tip">
+          <Field label={copy.tip}>
             <MoneyInput value={tip} onChange={setTip} />
           </Field>
         </section>
 
         {splitMode === "itemized" && computed.discrepancy !== 0 && (
           <p className="border-l-4 border-l-amber-400 bg-amber-50 px-4 py-3 font-mono text-xs leading-relaxed text-amber-800">
-            Items ({toFixedMoney(computed.itemsSum)}) + tax + tip = {toFixedMoney(computed.expected)},
-            but the total you entered is {toFixedMoney(toCents(total))} (
-            {computed.discrepancy > 0 ? "+" : ""}
-            {toFixedMoney(computed.discrepancy)}). You can still save.
+            {fill(copy.discrepancy, {
+              items: toFixedMoney(computed.itemsSum),
+              expected: toFixedMoney(computed.expected),
+              entered: toFixedMoney(toCents(total)),
+              difference: `${computed.discrepancy > 0 ? "+" : ""}${toFixedMoney(computed.discrepancy)}`,
+            })}
           </p>
         )}
         {splitMode === "itemized" && computed.unassigned > 0 && (
           <p className="font-mono text-xs text-amber-700">
-            ! {computed.unassigned} line item{computed.unassigned > 1 ? "s" : ""} ha
-            {computed.unassigned > 1 ? "ve" : "s"} no assignees — split equally
-            among everyone.
+            ! {fillPlural(computed.unassigned, copy.unassigned)}
           </p>
         )}
         {shareIssue && <ErrorNote variant="form">{shareIssue}</ErrorNote>}
@@ -515,14 +538,18 @@ export default function ExpenseEditor({
           onClick={handleSave}
           className="btn-ink flex-1 disabled:cursor-not-allowed"
         >
-          {saving ? "Saving…" : expenseId ? "Save changes" : "Save receipt"}
+          {saving
+            ? common.pending.saving
+            : expenseId
+              ? common.actions.saveChanges
+              : copy.saveReceipt}
         </button>
         <button type="button" onClick={() => router.push(`/e/${token}`)} className="btn-ghost">
-          Cancel
+          {common.actions.cancel}
         </button>
       </div>
       <p className="pb-6 text-center font-mono text-[11px] text-stone-400 sm:pb-7">
-        {splitMode === "itemized" ? "By items" : "As a total"} · tax &amp; tip are shared proportionally
+        {fill(copy.footerNote, { mode: expense.splitModes[splitMode].label })}
       </p>
     </div>
   );

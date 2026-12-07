@@ -2,13 +2,14 @@ import Link from "next/link";
 import { getSessionUser } from "@/lib/auth";
 import { signOutAction } from "@/lib/auth-actions";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { common } from "@/content/en/common";
 
 export default async function SiteHeader() {
   const viewer = await getSessionUser();
   return (
     <header className="mx-auto flex w-full max-w-2xl items-center justify-between px-6 py-6">
       <Link href="/" className="font-mono text-lg font-bold tracking-tight">
-        tab.
+        {common.brand.wordmark}
       </Link>
       <nav className="flex items-center gap-5">
         {viewer ? (
@@ -17,23 +18,20 @@ export default async function SiteHeader() {
               href="/tabs"
               className="label-mono text-stone-500 transition hover:text-foreground"
             >
-              My tabs
+              {common.nav.myTabs}
             </Link>
             <form action={signOutAction}>
               <SubmitButton
                 className="label-mono text-stone-400 transition hover:text-red-600"
-                pendingText="…"
+                pendingText={common.pending.ellipsis}
               >
-                Sign out
+                {common.nav.signOut}
               </SubmitButton>
             </form>
           </>
         ) : (
-          <Link
-            href="/signin"
-            className="label-mono text-accent-strong transition hover:underline"
-          >
-            Sign in
+          <Link href="/signin" className="label-mono text-accent-strong transition hover:underline">
+            {common.nav.signIn}
           </Link>
         )}
       </nav>

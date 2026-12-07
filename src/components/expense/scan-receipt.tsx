@@ -3,6 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { parseReceipt, type ReceiptDraft } from "@/lib/receipt-parse";
 import { preprocessReceiptImage } from "@/lib/image-preprocess";
+import { fill } from "@/content/format";
+import { expense } from "@/content/en/expense";
+
+const copy = expense.scan;
 
 export type ScanOutcome =
   | { status: "success"; draft: ReceiptDraft }
@@ -47,7 +51,7 @@ export default function ScanReceipt({
         dataUrl = await preprocessReceiptImage(file);
       } catch {
         setPhase("idle");
-        setError("Could not read that image. Try another photo.");
+        setError(copy.errors.unreadableImage);
         return;
       }
 
@@ -70,7 +74,7 @@ export default function ScanReceipt({
         }
       } catch {
         setPhase("idle");
-        setError("Scanning failed. You can re-scan or enter the expense manually.");
+        setError(copy.errors.failed);
       }
     },
     [onDone, revokeUrl],
@@ -81,10 +85,8 @@ export default function ScanReceipt({
   return (
     <div className="receipt-card receipt-edge">
       <div className="receipt-lined p-6 pb-8">
-        <h2 className="text-lg font-semibold tracking-tight">Scan a receipt</h2>
-        <p className="mt-1 text-sm text-stone-500">
-          Take a photo of the receipt — your photo never leaves your device.
-        </p>
+        <h2 className="text-lg font-semibold tracking-tight">{copy.heading}</h2>
+        <p className="mt-1 text-sm text-stone-500">{copy.intro}</p>
 
         <input
           ref={inputRef}
@@ -103,7 +105,7 @@ export default function ScanReceipt({
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={previewUrl}
-            alt="Receipt preview"
+            alt={copy.previewAlt}
             className="mx-auto mt-4 max-h-48 border border-stone-200 object-contain"
           />
         )}
@@ -117,7 +119,7 @@ export default function ScanReceipt({
               />
             </div>
             <p className="label-mono mt-2 text-center text-stone-500">
-              {phase === "preparing" ? "Preparing scanner…" : `Reading receipt… ${progress}%`}
+              {phase === "preparing" ? copy.preparing : fill(copy.reading, { progress })}
             </p>
           </div>
         )}
@@ -135,7 +137,7 @@ export default function ScanReceipt({
             onClick={() => inputRef.current?.click()}
             className="btn-ink flex-1 disabled:cursor-not-allowed"
           >
-            {busy ? "Scanning…" : previewUrl ? "Re-scan" : "Take / choose photo"}
+            {busy ? copy.scanning : previewUrl ? copy.rescan : copy.choosePhoto}
           </button>
           <button
             type="button"
@@ -146,7 +148,7 @@ export default function ScanReceipt({
             }}
             className="btn-ghost"
           >
-            Enter manually
+            {copy.enterManually}
           </button>
         </div>
       </div>

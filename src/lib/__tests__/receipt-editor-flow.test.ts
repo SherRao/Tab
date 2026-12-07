@@ -31,9 +31,27 @@ describe("scanned draft feeds the expense editor", () => {
     const draft = parseReceipt(fixture("clean.txt"));
     const initial = toEditorInitial(draft);
     expect(initial.items).toEqual([
-      { name: "2x Latte", amount: "9.00", participantIds: [], quantity: "", participantQuantities: {} },
-      { name: "1x Croissant", amount: "4.25", participantIds: [], quantity: "", participantQuantities: {} },
-      { name: "Avocado Toast", amount: "12.50", participantIds: [], quantity: "", participantQuantities: {} },
+      {
+        name: "2x Latte",
+        amount: "9.00",
+        participantIds: [],
+        quantity: "",
+        participantQuantities: {},
+      },
+      {
+        name: "1x Croissant",
+        amount: "4.25",
+        participantIds: [],
+        quantity: "",
+        participantQuantities: {},
+      },
+      {
+        name: "Avocado Toast",
+        amount: "12.50",
+        participantIds: [],
+        quantity: "",
+        participantQuantities: {},
+      },
     ]);
     expect(initial.tax).toBe("2.06");
     expect(initial.tip).toBe("4.00");

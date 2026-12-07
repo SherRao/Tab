@@ -11,7 +11,6 @@ const redirectError = vi.fn((url: string) => {
 });
 vi.mock("next/navigation", () => ({ redirect: (url: string) => redirectError(url) }));
 
-
 let queries: typeof import("@/lib/queries");
 let actions: typeof import("@/lib/actions");
 let dbModule: typeof import("@/db");
@@ -36,8 +35,8 @@ vi.mock("@/lib/auth", async (importOriginal) => {
   };
 });
 
-
-beforeAll(async () => { if (!hasDb) return;
+beforeAll(async () => {
+  if (!hasDb) return;
   dbModule = await import("@/db");
   await dbModule.runMigrations();
   queries = await import("@/lib/queries");
@@ -59,11 +58,7 @@ beforeAll(async () => { if (!hasDb) return;
 
 describe.skipIf(!hasDb)("deleteEventAction", () => {
   it("owner deletes event: cascades all dependent data and kills the share link", async () => {
-    const { event } = await queries.createEventRecord(
-      "Trip to delete",
-      ["Alice", "Bob"],
-      ownerId,
-    );
+    const { event } = await queries.createEventRecord("Trip to delete", ["Alice", "Bob"], ownerId);
     const token = event.shareToken;
 
     const detail = await queries.getEventByToken(token);
@@ -91,7 +86,10 @@ describe.skipIf(!hasDb)("deleteEventAction", () => {
 
     // Cascade cleanup across every dependent table.
     expect(
-      await dbModule.db.select().from(schema.participants).where(eq(schema.participants.eventId, event.id)),
+      await dbModule.db
+        .select()
+        .from(schema.participants)
+        .where(eq(schema.participants.eventId, event.id)),
     ).toHaveLength(0);
     expect(
       await dbModule.db.select().from(schema.expenses).where(eq(schema.expenses.eventId, event.id)),

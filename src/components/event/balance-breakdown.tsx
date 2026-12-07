@@ -2,12 +2,20 @@
 
 import { useState, type ReactNode } from "react";
 import { formatCents } from "@/lib/format";
+import { fill } from "@/content/format";
+import { event } from "@/content/en/event";
+import { splitModeLabel } from "@/components/expense/split-mode-label";
+import type { SplitMode } from "@/lib/ledger";
+
+const copy = event.breakdown;
 
 export interface BreakdownItemView {
   expenseId: number;
   expenseDescription: string | undefined;
-  splitLabel: string;
-  itemName: string;
+  splitMode: SplitMode;
+  customWeights: boolean;
+  /** Line-item name, or null for a share of the whole receipt. */
+  itemName: string | null;
   itemAmountCents: number;
   shareCents: number;
 }
@@ -35,55 +43,56 @@ function BreakdownPanel({ breakdown }: { breakdown: ParticipantBreakdownView }) 
     <div className="mt-2 ml-[18px] border-l border-dashed border-foreground/10 pl-4 space-y-4 text-sm">
       {groupEntries.length > 0 && (
         <div className="space-y-3">
-          <div className="label-mono text-stone-400">Your share by receipt</div>
+          <div className="label-mono text-stone-400">{copy.byReceipt}</div>
           {groupEntries.map(([eid, items]) => {
             const receipt = items[0]?.expenseDescription;
             return (
-            <div key={eid}>
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="truncate text-xs font-semibold text-stone-600">
-                  {receipt || "Receipt"}
-                </span>
-                <span className="shrink-0 font-mono text-[10px] tracking-wide text-stone-400 uppercase">
-                  {items[0]?.splitLabel}
-                </span>
-              </div>
-              <ul className="mt-1 space-y-1">
-                {items.map((item, i) => (
-                  <li key={i} className="flex items-baseline justify-between gap-2 text-[13px]">
-                    <span className="truncate italic text-stone-600">
-                      {item.itemName === receipt ? "Your share" : item.itemName}
-                      <span className="not-italic">
+              <div key={eid}>
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="truncate text-xs font-semibold text-stone-600">
+                    {receipt || copy.receiptFallback}
+                  </span>
+                  <span className="shrink-0 font-mono text-[10px] tracking-wide text-stone-400 uppercase">
+                    {items[0] && splitModeLabel(items[0].splitMode, items[0].customWeights)}
+                  </span>
+                </div>
+                <ul className="mt-1 space-y-1">
+                  {items.map((item, i) => (
+                    <li key={i} className="flex items-baseline justify-between gap-2 text-[13px]">
+                      <span className="truncate italic text-stone-600">
+                        {item.itemName ?? (receipt ? copy.yourShare : copy.wholeReceiptItem)}
+                        <span className="not-italic">
+                          {item.itemAmountCents > item.shareCents && (
+                            <span className="ml-1.5 text-[10px] uppercase text-stone-400">
+                              {copy.splitMarker}
+                            </span>
+                          )}
+                        </span>
+                      </span>
+                      <span className="font-mono tabular-nums text-stone-500 shrink-0">
+                        {formatCents(item.shareCents)}
                         {item.itemAmountCents > item.shareCents && (
-                          <span className="ml-1.5 text-[10px] uppercase text-stone-400">
-                            · split
+                          <span className="ml-1 text-[11px] text-stone-400">
+                            {fill(copy.ofAmount, { amount: formatCents(item.itemAmountCents) })}
                           </span>
                         )}
                       </span>
-                    </span>
-                    <span className="font-mono tabular-nums text-stone-500 shrink-0">
-                      {formatCents(item.shareCents)}
-                      {item.itemAmountCents > item.shareCents && (
-                        <span className="ml-1 text-[11px] text-stone-400">
-                          of {formatCents(item.itemAmountCents)}
-                        </span>
-                      )}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          );})}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
         </div>
       )}
       {(breakdown.taxShareCents > 0 ||
         breakdown.tipShareCents > 0 ||
         breakdown.otherExtrasShareCents > 0) && (
-        <div className="label-mono text-stone-400">Tax & tip share</div>
+        <div className="label-mono text-stone-400">{copy.extrasHeading}</div>
       )}
       {breakdown.taxShareCents > 0 && (
         <div className="flex justify-between gap-2 text-[13px]">
-          <span>Tax</span>
+          <span>{copy.tax}</span>
           <span className="font-mono tabular-nums text-stone-500 shrink-0">
             {formatCents(breakdown.taxShareCents)}
           </span>
@@ -91,7 +100,7 @@ function BreakdownPanel({ breakdown }: { breakdown: ParticipantBreakdownView }) 
       )}
       {breakdown.tipShareCents > 0 && (
         <div className="flex justify-between gap-2 text-[13px]">
-          <span>Tip</span>
+          <span>{copy.tip}</span>
           <span className="font-mono tabular-nums text-stone-500 shrink-0">
             {formatCents(breakdown.tipShareCents)}
           </span>
@@ -99,20 +108,20 @@ function BreakdownPanel({ breakdown }: { breakdown: ParticipantBreakdownView }) 
       )}
       {breakdown.otherExtrasShareCents > 0 && (
         <div className="flex justify-between gap-2 text-[13px]">
-          <span>Other</span>
+          <span>{copy.other}</span>
           <span className="font-mono tabular-nums text-stone-500 shrink-0">
             {formatCents(breakdown.otherExtrasShareCents)}
           </span>
         </div>
       )}
       <div className="border-t border-dashed border-foreground/10 pt-2 flex justify-between gap-2">
-        <span className="font-medium">Total consumed</span>
+        <span className="font-medium">{copy.totalConsumed}</span>
         <span className="font-mono tabular-nums font-semibold text-stone-700 shrink-0">
           {formatCents(breakdown.totalConsumedCents)}
         </span>
       </div>
       <div className="flex justify-between gap-2 text-[13px]">
-        <span>Paid</span>
+        <span>{copy.paid}</span>
         <span className="font-mono tabular-nums text-stone-500 shrink-0">
           {formatCents(breakdown.totalPaidCents)}
         </span>
@@ -128,10 +137,10 @@ function BreakdownPanel({ breakdown }: { breakdown: ParticipantBreakdownView }) 
       >
         <span className="font-medium">
           {breakdown.netCents > 0
-            ? "Gets back"
+            ? copy.getsBack
             : breakdown.netCents < 0
-              ? "Owes"
-              : "Settled"}
+              ? copy.owes
+              : copy.settled}
         </span>
         <span className="font-mono tabular-nums font-semibold shrink-0">
           {formatCents(Math.abs(breakdown.netCents))}

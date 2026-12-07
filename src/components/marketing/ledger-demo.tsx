@@ -9,9 +9,14 @@ import {
   type LedgerParticipant,
 } from "@/lib/ledger";
 import { useScrollProgress } from "@/lib/use-scroll-progress";
+import { fill, fillPlural, plural, type PluralForms } from "@/content/format";
+import { landing } from "@/content/en/landing";
 
 /* ---- the worked example ------------------------------------------------ */
 
+const { ledgerDemo } = landing;
+
+// Sample data fed to the real ledger, not copy: amounts are integer cents.
 const PEOPLE: LedgerParticipant[] = [
   { id: 1, name: "Maya" },
   { id: 2, name: "Dev" },
@@ -31,17 +36,19 @@ const DINNER_TIP = 1400;
 const DINNER_SUBTOTAL = DINNER_ITEMS.reduce((a, b) => a + b.amountCents, 0);
 const DINNER_TOTAL = DINNER_SUBTOTAL + DINNER_TAX + DINNER_TIP;
 
+const DINNER: LedgerExpense = {
+  id: 1,
+  payerId: 1,
+  description: "Taqueria El Sol",
+  splitMode: "itemized",
+  taxCents: DINNER_TAX,
+  tipCents: DINNER_TIP,
+  totalCents: DINNER_TOTAL,
+  lineItems: DINNER_ITEMS,
+};
+
 const EXPENSES: LedgerExpense[] = [
-  {
-    id: 1,
-    payerId: 1,
-    description: "Taqueria El Sol",
-    splitMode: "itemized",
-    taxCents: DINNER_TAX,
-    tipCents: DINNER_TIP,
-    totalCents: DINNER_TOTAL,
-    lineItems: DINNER_ITEMS,
-  },
+  DINNER,
   {
     id: 2,
     payerId: 2,
@@ -71,9 +78,10 @@ const PEAK_NET = Math.max(...PEOPLE.map((p) => Math.abs(NETS.get(p.id) ?? 0)), 1
 
 const nameOf = (id: number) => PEOPLE.find((p) => p.id === id)?.name ?? "";
 
-const NUMBER_WORDS = ["Zero", "One", "Two", "Three", "Four", "Five", "Six"];
 /** Spelled out for the headline, read off the real result so the copy can't drift. */
-const countWord = (n: number) => NUMBER_WORDS[n] ?? String(n);
+const countWord = (n: number) => ledgerDemo.numberWords[n] ?? String(n);
+const headlineLine = (n: number, forms: PluralForms) =>
+  fill(plural(n, forms), { count: countWord(n) });
 
 /* ---- scroll choreography ----------------------------------------------- */
 
@@ -88,13 +96,6 @@ const FIRST_CHIP = 5; // beats 5–8 assign each item to people
 const TOTALS = 9;
 const BALANCES = 10;
 const SETTLED = 11;
-
-const CHAPTERS: Array<[string, string]> = [
-  ["Itemize", "Type the receipt in, or scan it."],
-  ["Assign", "Tag who actually had each line."],
-  ["Net out", "Tax and tip follow what you ate."],
-  ["Settle", "The fewest payments that clear it."],
-];
 
 function chapterOf(beat: number): number {
   if (beat < FIRST_CHIP) return 0;
@@ -134,17 +135,15 @@ export function LedgerDemo() {
 function Narrative({ chapter }: { chapter: number }) {
   return (
     <div className="lg:col-span-5">
-      <p className="label-mono text-accent-strong">Watch it work</p>
+      <p className="label-mono text-accent-strong">{ledgerDemo.eyebrow}</p>
       <h2 className="display mt-4 text-4xl sm:text-5xl">
-        {countWord(PEOPLE.length)} people.
+        {headlineLine(PEOPLE.length, ledgerDemo.headline.people)}
         <br />
-        {countWord(TRANSFERS.length)} payments.
+        {headlineLine(TRANSFERS.length, ledgerDemo.headline.payments)}
       </h2>
-      <p className="mt-5 max-w-sm leading-relaxed text-stone-600">
-        A real receipt, run through the same ledger the app uses. Nothing here is a mock-up.
-      </p>
+      <p className="mt-5 max-w-sm leading-relaxed text-stone-600">{ledgerDemo.body}</p>
       <ol className="mt-8 space-y-1">
-        {CHAPTERS.map(([title, copy], i) => (
+        {ledgerDemo.chapters.map(({ title, copy }, i) => (
           <li
             key={title}
             className={`chapter grid grid-cols-[2rem_1fr] gap-x-3 py-2 ${
@@ -159,7 +158,7 @@ function Narrative({ chapter }: { chapter: number }) {
           </li>
         ))}
       </ol>
-      <p className="label-mono mt-8 hidden text-stone-400 lg:block">Keep scrolling ↓</p>
+      <p className="label-mono mt-8 hidden text-stone-400 lg:block">{ledgerDemo.keepScrolling}</p>
     </div>
   );
 }
@@ -167,8 +166,10 @@ function Narrative({ chapter }: { chapter: number }) {
 function DemoReceipt({ beat }: { beat: number }) {
   return (
     <div className="receipt-card receipt-edge receipt-lined self-start p-6 pb-8">
-      <p className="label-mono text-center text-stone-500">Taqueria El Sol</p>
-      <p className="label-mono mt-1 text-center text-stone-400">Maya paid</p>
+      <p className="label-mono text-center text-stone-500">{DINNER.description}</p>
+      <p className="label-mono mt-1 text-center text-stone-400">
+        {fill(ledgerDemo.receipt.paidBy, { name: nameOf(DINNER.payerId) })}
+      </p>
       <div className="rule-dashed mt-4" />
 
       <ul className="mt-3 space-y-3 font-mono text-xs tabular-nums">
@@ -200,11 +201,11 @@ function DemoReceipt({ beat }: { beat: number }) {
       <div className={`step ${beat >= TOTALS ? "is-in" : ""}`}>
         <div className="rule-dashed mt-4" />
         <dl className="mt-3 space-y-1 font-mono text-xs tabular-nums text-stone-500">
-          <Row label="Tax" value={DINNER_TAX} />
-          <Row label="Tip" value={DINNER_TIP} />
+          <Row label={ledgerDemo.receipt.tax} value={DINNER_TAX} />
+          <Row label={ledgerDemo.receipt.tip} value={DINNER_TIP} />
         </dl>
         <div className="mt-2 flex items-baseline justify-between font-mono text-sm font-semibold tabular-nums">
-          <span>TOTAL</span>
+          <span>{ledgerDemo.receipt.totalLabel}</span>
           <span>{formatCents(DINNER_TOTAL)}</span>
         </div>
       </div>
@@ -230,14 +231,20 @@ function Outcome({ beat }: { beat: number }) {
         <p className="label-mono text-stone-500">
           {/* Below lg both lists are shown at once, so each gets its own
               heading instead and the card header only counts the receipts. */}
-          <span className="hidden lg:inline">{settled ? "Settle up" : "Net balances"} · </span>
-          <span className="text-stone-400">across {EXPENSES.length} receipts</span>
+          <span className="hidden lg:inline">
+            {settled ? ledgerDemo.outcome.settleUp : ledgerDemo.outcome.netBalances} ·{" "}
+          </span>
+          <span className="text-stone-400">
+            {fillPlural(EXPENSES.length, ledgerDemo.outcome.acrossReceipts)}
+          </span>
         </p>
 
         {/* balances and transfers stack in one cell and cross-fade */}
         <div className="mt-5 grid">
           <div className={`swap ${settled ? "is-out" : ""}`}>
-            <p className="label-mono mb-3 hidden text-stone-400 max-lg:block">Net balances</p>
+            <p className="label-mono mb-3 hidden text-stone-400 max-lg:block">
+              {ledgerDemo.outcome.netBalances}
+            </p>
             <ul className="space-y-3">
               {PEOPLE.map((person) => {
                 const net = NETS.get(person.id) ?? 0;
@@ -278,7 +285,9 @@ function Outcome({ beat }: { beat: number }) {
 
           {/* transfers */}
           <div className={`swap-in ${settled ? "is-in" : ""}`}>
-            <p className="label-mono mb-3 hidden text-stone-400 max-lg:block">Settle up</p>
+            <p className="label-mono mb-3 hidden text-stone-400 max-lg:block">
+              {ledgerDemo.outcome.settleUp}
+            </p>
             <ul className="space-y-2">
               {TRANSFERS.map((t) => (
                 <li
@@ -296,7 +305,9 @@ function Outcome({ beat }: { beat: number }) {
                 </li>
               ))}
               <li className="pt-3 text-right">
-                <span className={`stamp ${settled ? "stamp-pop" : ""}`}>settled ✓</span>
+                <span className={`stamp ${settled ? "stamp-pop" : ""}`}>
+                  {ledgerDemo.outcome.stamp}
+                </span>
               </li>
             </ul>
           </div>

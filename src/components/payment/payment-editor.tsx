@@ -4,11 +4,9 @@ import { useState, useTransition } from "react";
 import { MoneyInput } from "@/components/ui/money-input";
 import { ErrorNote } from "@/components/ui/error-note";
 import { toCents, toFixedMoney } from "@/lib/format";
-import {
-  createPaymentAction,
-  deletePaymentAction,
-  updatePaymentAction,
-} from "@/lib/actions";
+import { createPaymentAction, deletePaymentAction, updatePaymentAction } from "@/lib/actions";
+import { common } from "@/content/en/common";
+import { payment as copy } from "@/content/en/payment";
 
 // Mirrors the server-side cap in actions.ts; if this ever drifts, the server rejects long notes.
 const MAX_NOTE_LEN = 200;
@@ -63,15 +61,13 @@ function PaymentEditorOpen({
   if (!viewerParticipant) {
     return (
       <div className="paper-card mt-4 p-6">
-        <p className="font-mono text-sm text-stone-600">
-          Sign in and claim your participant on this tab before recording a payment.
-        </p>
+        <p className="font-mono text-sm text-stone-600">{copy.needsClaim}</p>
         <div className="mt-4 flex gap-2">
           <a href={claimHref} className="btn-ink px-3 py-1.5 text-sm">
-            Sign in
+            {common.nav.signIn}
           </a>
           <button type="button" onClick={onClose} className="btn-ghost px-3 py-1.5 text-sm">
-            Close
+            {common.actions.close}
           </button>
         </div>
       </div>
@@ -82,11 +78,11 @@ function PaymentEditorOpen({
     setError(null);
     const cents = toCents(amount);
     if (!Number.isFinite(cents) || cents <= 0) {
-      setError("Enter an amount greater than $0.");
+      setError(copy.errors.amount);
       return;
     }
     if (toId == null) {
-      setError("Pick a recipient.");
+      setError(copy.errors.recipient);
       return;
     }
     const trimmedNote = note.trim() || undefined;
@@ -107,21 +103,21 @@ function PaymentEditorOpen({
         }
         onClose();
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Something went wrong.");
+        setError(e instanceof Error ? e.message : common.errors.generic);
       }
     });
   }
 
   function remove() {
     if (!isEditing) return;
-    if (!confirm("Delete this payment?")) return;
+    if (!confirm(copy.deleteConfirm)) return;
     setError(null);
     startTransition(async () => {
       try {
         await deletePaymentAction(token, state.editingPaymentId!);
         onClose();
       } catch (e) {
-        setError(e instanceof Error ? e.message : "Something went wrong.");
+        setError(e instanceof Error ? e.message : common.errors.generic);
       }
     });
   }
@@ -130,7 +126,7 @@ function PaymentEditorOpen({
     <div className="paper-card mt-4 p-5">
       <div className="mb-3 flex items-center justify-between">
         <h3 className="label-mono text-xs uppercase">
-          {isEditing ? "Edit payment" : "Record a payment"}
+          {isEditing ? copy.editPayment : copy.recordAPayment}
         </h3>
         <button
           type="button"
@@ -138,27 +134,29 @@ function PaymentEditorOpen({
           className="btn-ghost px-2 py-1 text-xs"
           disabled={pending}
         >
-          Cancel
+          {common.actions.cancel}
         </button>
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label className="block">
-          <span className="label-mono text-[10px] uppercase text-stone-500">From</span>
+          <span className="label-mono text-[10px] uppercase text-stone-500">
+            {copy.fields.from}
+          </span>
           <div className="input-ink mt-1.5 bg-stone-50 text-stone-700">
             {viewerParticipant.displayName}
           </div>
         </label>
 
         <label className="block">
-          <span className="label-mono text-[10px] uppercase text-stone-500">To</span>
+          <span className="label-mono text-[10px] uppercase text-stone-500">{copy.fields.to}</span>
           <select
             value={toId ?? ""}
             onChange={(e) => setToId(e.target.value ? Number(e.target.value) : null)}
             className="input-ink mt-1.5"
-            aria-label="Recipient"
+            aria-label={copy.fields.recipientLabel}
           >
-            <option value="">Pick a person…</option>
+            <option value="">{copy.fields.pickPerson}</option>
             {otherParticipants.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.displayName}
@@ -168,19 +166,23 @@ function PaymentEditorOpen({
         </label>
 
         <label className="block">
-          <span className="label-mono text-[10px] uppercase text-stone-500">Amount</span>
-          <MoneyInput value={amount} onChange={setAmount} ariaLabel="Amount" />
+          <span className="label-mono text-[10px] uppercase text-stone-500">
+            {copy.fields.amount}
+          </span>
+          <MoneyInput value={amount} onChange={setAmount} ariaLabel={copy.fields.amount} />
         </label>
 
         <label className="block">
-          <span className="label-mono text-[10px] uppercase text-stone-500">Note (optional)</span>
+          <span className="label-mono text-[10px] uppercase text-stone-500">
+            {copy.fields.note}
+          </span>
           <input
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="Venmo, cash, …"
+            placeholder={copy.fields.notePlaceholder}
             maxLength={MAX_NOTE_LEN}
             className="input-ink mt-1.5"
-            aria-label="Note"
+            aria-label={copy.fields.noteLabel}
           />
         </label>
       </div>
@@ -199,7 +201,7 @@ function PaymentEditorOpen({
             className="btn-ghost px-3 py-1.5 text-xs text-red-700"
             disabled={pending}
           >
-            Delete
+            {common.actions.delete}
           </button>
         ) : (
           <span />
@@ -210,7 +212,7 @@ function PaymentEditorOpen({
           className="btn-ink px-4 py-2 text-sm"
           disabled={pending}
         >
-          {pending ? "Saving…" : isEditing ? "Save changes" : "Record payment"}
+          {pending ? common.pending.saving : isEditing ? common.actions.saveChanges : copy.submit}
         </button>
       </div>
     </div>
