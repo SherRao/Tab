@@ -388,16 +388,7 @@ export default function ExpenseEditor({
 
         {splitMode === "itemized" && (
           <section>
-            <div className="flex items-center justify-between">
-              <h2 className="label-mono text-stone-500">Line items</h2>
-              <button
-                type="button"
-                onClick={() => setItems((prev) => [...prev, emptyItem()])}
-                className="label-mono px-1 py-0.5 text-accent-strong transition hover:underline"
-              >
-                + Add item
-              </button>
-            </div>
+            <h2 className="label-mono text-stone-500">Line items</h2>
             <ul className="mt-3 space-y-3">
               {items.map((item, idx) => (
                 <LineItemRow
@@ -412,9 +403,18 @@ export default function ExpenseEditor({
                 />
               ))}
             </ul>
-            <p className="mt-2 font-mono text-[11px] tracking-wide text-stone-400 tabular-nums uppercase">
-              Items so far: ${toFixedMoney(computed.itemsSum)}
-            </p>
+            <div className="mt-2 flex items-center justify-between">
+              <p className="font-mono text-[11px] tracking-wide text-stone-400 tabular-nums uppercase">
+                Items so far: ${toFixedMoney(computed.itemsSum)}
+              </p>
+              <button
+                type="button"
+                onClick={() => setItems((prev) => [...prev, emptyItem()])}
+                className="label-mono px-1 py-0.5 text-accent-strong transition hover:underline"
+              >
+                + Add item
+              </button>
+            </div>
           </section>
         )}
 
