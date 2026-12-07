@@ -131,6 +131,7 @@ export const event = {
     alreadyParticipate: "You already participate in this event",
     cannotClaim: "That participant cannot be claimed",
     onlyOwnerCanDecideClaims: "Only the event owner can decide claims",
+    inviteEmailFailed: "Couldn't send the invite email — share the tab link with them instead",
     deleteOnlyOwner: "Only the event owner can delete this event",
   },
 };

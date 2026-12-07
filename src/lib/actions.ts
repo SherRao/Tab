@@ -117,23 +117,30 @@ export async function createEventAction(formData: FormData) {
   }
 
   // Send invitation emails for any invited participants created up front.
+  let inviteFailed = false;
   for (const person of created) {
     if (person.email == null || person.invitedAt == null) continue;
     if (!(await loginTokenRateOk(person.email))) continue;
     try {
       const token = await createLoginToken(person.email, person.id);
-      await sendEmail({
+      const delivered = await sendEmail({
         to: person.email,
         ...invitationEmailFor(event.name, token, `/e/${event.shareToken}`),
       });
+      if (!delivered) inviteFailed = true;
     } catch (err) {
       console.error("invite email failed", err);
+      inviteFailed = true;
     }
   }
 
   revalidatePath("/");
   revalidatePath("/tabs");
-  redirect(`/e/${event.shareToken}`);
+  redirect(
+    inviteFailed
+      ? eventErrorPath(event.shareToken, "add", "invite_email_failed")
+      : `/e/${event.shareToken}`,
+  );
 }
 
 function invitationEmailFor(eventName: string, token: string, eventPath: string) {
@@ -157,23 +164,33 @@ export async function addParticipantAction(formData: FormData) {
     return;
   }
 
+  let inviteFailed = false;
   try {
     const input = toAddParticipantInput(parsed);
     if (input.mode === "account" && !Number.isInteger(input.userId)) return;
 
     const row = await addParticipantRow(detail.event.id, input);
     if (row.email != null && row.invitedAt != null && (await loginTokenRateOk(row.email))) {
-      const inviteToken = await createLoginToken(row.email, row.id);
-      await sendEmail({
-        to: row.email,
-        ...invitationEmailFor(detail.event.name, inviteToken, `/e/${token}`),
-      });
+      try {
+        const inviteToken = await createLoginToken(row.email, row.id);
+        inviteFailed = !(await sendEmail({
+          to: row.email,
+          ...invitationEmailFor(detail.event.name, inviteToken, `/e/${token}`),
+        }));
+      } catch (err) {
+        console.error("invite email failed", err);
+        inviteFailed = true;
+      }
     }
   } catch (e) {
     if (!(e instanceof ParticipantError)) throw e;
     redirect(eventErrorPath(token, "add", e.code));
   }
   revalidatePath(`/e/${token}`);
+  if (inviteFailed) {
+    // The participant was added; only the email failed.
+    redirect(eventErrorPath(token, "add", "invite_email_failed"));
+  }
 }
 
 export interface ExpensePayload {

@@ -30,7 +30,8 @@ receipts, and the ledger nets everything out to the fewest transfers.
   compose. Folders:
   - `ui/` — shared primitives used across domains (`error-note`, `field`,
     `section-heading`, `empty-state`, `watermark`, `money-input`,
-    `chip-toggle-group`, `copy-link-button`, `reveal`, `fill`). If a pattern repeats,
+    `chip-toggle-group`, `copy-link-button`, `reveal`, `fill`, `release-tag`). If
+    a pattern repeats,
     it goes here.
   - `event/` — dashboard sections (`event-header`, `balance-list`,
     `claim-requests`, `payments-panel` (settle-up suggestions + record-payment
@@ -47,7 +48,8 @@ receipts, and the ledger nets everything out to the fewest transfers.
   - `people/` — account-search hook, `search-chooser`, and the two add-people
     controls (create-event input, event-page control).
   - `auth/` — `sign-in-form`, `sign-up-form`. `marketing/` — landing blocks.
-    `layout/` — `site-header`.
+    `layout/` — `site-header`, `site-footer` (live release tag via
+    `src/lib/release.ts`, read from `package.json`).
 - `src/lib/format.ts` — the only money formatters: `formatCents` (display),
   `toFixedMoney` / `toCents` (editor strings / parsing), `CURRENCY_SYMBOL`.
   `src/lib/motion.ts` — `delayStyle` for rise-in animations.
@@ -111,7 +113,7 @@ completed template as the `--body` when running `gh pr create`.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
-# This is NOT the Next.js you know
+## This is NOT the Next.js you know
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
 

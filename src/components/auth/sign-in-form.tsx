@@ -48,7 +48,10 @@ export function SignInForm({
     >
       <span className="stamp absolute top-5 right-5">{copy.form.stamp}</span>
       {error && (
-        <ErrorNote variant="form">{ownValue(copy.errors, error) ?? common.errors.generic}</ErrorNote>
+        // mt-6 clears the absolutely positioned "no password" stamp above.
+        <ErrorNote variant="form" className="mt-6">
+          {ownValue(copy.errors, error) ?? common.errors.generic}
+        </ErrorNote>
       )}
       <input type="hidden" name="next" value={next ?? ""} />
       <Field label={copy.form.emailLabel} htmlFor="email">

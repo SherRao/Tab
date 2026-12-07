@@ -23,6 +23,7 @@ export const auth = {
     errors: {
       invalid: "That doesn't look like an email address.",
       expired: "That link was used or has expired — request a fresh one below.",
+      send: "We couldn't send your sign-in link. Please try again in a bit.",
     },
   },
   signUp: {

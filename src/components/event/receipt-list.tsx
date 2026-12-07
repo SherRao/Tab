@@ -144,14 +144,14 @@ function ReceiptCard({
         </>
       )}
 
-      <div className="mt-4 flex gap-1 opacity-60 transition group-hover:opacity-100">
+      <div className="mt-4 flex items-center gap-1 opacity-60 transition group-hover:opacity-100">
         <Link
           href={`/e/${token}/expenses/${expense.id}/edit`}
           className="label-mono px-1 py-0.5 transition hover:text-accent-strong hover:underline"
         >
           {common.actions.edit}
         </Link>
-        <form action={deleteExpenseAction}>
+        <form action={deleteExpenseAction} className="flex">
           <input type="hidden" name="token" value={token} />
           <input type="hidden" name="expenseId" value={expense.id} />
           <ConfirmDeleteButton message={copy.deleteConfirm} />

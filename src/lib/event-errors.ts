@@ -16,6 +16,7 @@ const MESSAGE_KEY = {
   already_participate: "alreadyParticipate",
   cannot_claim: "cannotClaim",
   only_owner_can_decide_claims: "onlyOwnerCanDecideClaims",
+  invite_email_failed: "inviteEmailFailed",
   only_owner: "deleteOnlyOwner",
 } as const satisfies Record<string, keyof typeof event.errors>;
 
