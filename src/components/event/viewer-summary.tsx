@@ -26,9 +26,7 @@ export function ViewerSummary({
 
   if (net === 0) {
     return (
-      <div className="paper-card p-4 font-mono text-sm text-stone-500">
-        You&apos;re all settled
-      </div>
+      <div className="paper-card p-4 font-mono text-sm text-stone-500">You&apos;re all settled</div>
     );
   }
 

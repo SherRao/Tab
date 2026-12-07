@@ -83,7 +83,8 @@ export function PaymentsPanel({
     });
   }
 
-  const canPayFromRow = (fromId: number) => viewerParticipantId != null && fromId === viewerParticipantId;
+  const canPayFromRow = (fromId: number) =>
+    viewerParticipantId != null && fromId === viewerParticipantId;
 
   return (
     <section className="mt-12">
@@ -147,7 +148,8 @@ export function PaymentsPanel({
           <h3 className="label-mono text-xs uppercase text-stone-500">Payment history</h3>
           <ul className="mt-3 space-y-2">
             {history.map((row) => {
-              const mine = viewerParticipantId != null && row.fromParticipantId === viewerParticipantId;
+              const mine =
+                viewerParticipantId != null && row.fromParticipantId === viewerParticipantId;
               return (
                 <li
                   key={row.id}
@@ -155,12 +157,9 @@ export function PaymentsPanel({
                 >
                   <span className="flex flex-col text-sm">
                     <span>
-                      <strong>{nameOf.get(row.fromParticipantId)}</strong>{" "}
-                      paid{" "}
+                      <strong>{nameOf.get(row.fromParticipantId)}</strong> paid{" "}
                       <strong>{nameOf.get(row.toParticipantId)}</strong>{" "}
-                      <span className="font-mono tabular-nums">
-                        {formatCents(row.amountCents)}
-                      </span>
+                      <span className="font-mono tabular-nums">{formatCents(row.amountCents)}</span>
                     </span>
                     <span className="font-mono text-[11px] text-stone-400">
                       {formatWhen(row.createdAt)}

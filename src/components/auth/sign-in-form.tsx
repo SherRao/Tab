@@ -22,20 +22,14 @@ export function SignInForm({
 }) {
   if (sent) {
     return (
-      <div
-        className="paper-card receipt-edge rise-in mt-10 w-full p-7"
-        style={delayStyle(280)}
-      >
+      <div className="paper-card receipt-edge rise-in mt-10 w-full p-7" style={delayStyle(280)}>
         <span className="stamp absolute top-5 right-5">sent ✓</span>
         <p className="font-medium">Check your inbox</p>
         <p className="mt-2 max-w-xs font-mono text-xs leading-relaxed text-stone-500">
-          If that address has a Tab account (or is new), a sign-in link is on its way. It expires
-          in 15 minutes.
+          If that address has a Tab account (or is new), a sign-in link is on its way. It expires in
+          15 minutes.
         </p>
-        <Link
-          href="/"
-          className="label-mono mt-4 inline-block text-accent-strong hover:underline"
-        >
+        <Link href="/" className="label-mono mt-4 inline-block text-accent-strong hover:underline">
           ← back home
         </Link>
       </div>

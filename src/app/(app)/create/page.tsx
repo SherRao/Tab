@@ -12,10 +12,7 @@ export default async function CreatePage({
 }: {
   searchParams: Promise<{ error?: string }>;
 }) {
-  const [{ error }, viewer] = await Promise.all([
-    searchParams,
-    getSessionUser(),
-  ]);
+  const [{ error }, viewer] = await Promise.all([searchParams, getSessionUser()]);
   if (!viewer) redirect("/signin?next=%2Fcreate");
 
   return (
@@ -24,9 +21,12 @@ export default async function CreatePage({
       <h1 className="display rise-in mt-3 text-5xl sm:text-6xl" style={delayStyle(90)}>
         New tab
       </h1>
-      <p className="rise-in mt-3 max-w-md text-lg leading-relaxed text-stone-600" style={delayStyle(180)}>
-        Split it, settle it, keep the receipts. Name it, add your people, and Tab works out who
-        owes whom.
+      <p
+        className="rise-in mt-3 max-w-md text-lg leading-relaxed text-stone-600"
+        style={delayStyle(180)}
+      >
+        Split it, settle it, keep the receipts. Name it, add your people, and Tab works out who owes
+        whom.
       </p>
 
       <CreateTabForm action={createEventAction} error={error} />

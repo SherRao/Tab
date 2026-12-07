@@ -16,10 +16,7 @@ export function LandingHeader({ viewerSignedIn }: { viewerSignedIn: boolean }) {
             My tabs
           </Link>
         ) : (
-          <Link
-            href="/signin"
-            className="label-mono text-accent-strong transition hover:underline"
-          >
+          <Link href="/signin" className="label-mono text-accent-strong transition hover:underline">
             Sign in
           </Link>
         )}

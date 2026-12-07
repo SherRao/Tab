@@ -46,9 +46,7 @@ export function GroupCreateModal({
         <h3 className="font-mono text-sm font-semibold">
           {initialName ? "Edit group" : "New group"}
         </h3>
-        <p className="mt-1 font-mono text-[11px] text-stone-400">
-          {eventName}
-        </p>
+        <p className="mt-1 font-mono text-[11px] text-stone-400">{eventName}</p>
 
         <div className="mt-4">
           <label className="label-mono block text-stone-500">Group name</label>

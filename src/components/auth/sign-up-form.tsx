@@ -8,18 +8,10 @@ const ERRORS: Record<string, string> = {
   name: "Please enter a display name.",
 };
 
-export function SignUpForm({
-  error,
-  next,
-}: {
-  error?: string;
-  next?: string;
-}) {
+export function SignUpForm({ error, next }: { error?: string; next?: string }) {
   return (
     <form action={completeSignUpAction} className="paper-card mt-8 space-y-4 p-6">
-      {error && (
-        <ErrorNote variant="form">{ERRORS[error] ?? "Something went wrong."}</ErrorNote>
-      )}
+      {error && <ErrorNote variant="form">{ERRORS[error] ?? "Something went wrong."}</ErrorNote>}
       <input type="hidden" name="next" value={next ?? ""} />
       <Field label="Username" htmlFor="username">
         <input

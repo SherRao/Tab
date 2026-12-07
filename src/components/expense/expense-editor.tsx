@@ -66,9 +66,7 @@ export default function ExpenseEditor({
   const router = useRouter();
   const [description, setDescription] = useState(initial?.description ?? "");
   const [payerId, setPayerId] = useState<number | undefined>(initial?.payerId);
-  const [items, setItems] = useState<EditorItem[]>(
-    initial?.items ?? [emptyItem()],
-  );
+  const [items, setItems] = useState<EditorItem[]>(initial?.items ?? [emptyItem()]);
   const [tax, setTax] = useState(initial?.tax ?? "");
   const [tip, setTip] = useState(initial?.tip ?? "");
   const [total, setTotal] = useState(initial?.total ?? "");
@@ -96,9 +94,9 @@ export default function ExpenseEditor({
   const [selectedGroupIds, setSelectedGroupIds] = useState<number[]>(
     initial?.selectedGroupIds ?? [],
   );
-  const [groupModal, setGroupModal] = useState<{ mode: "create" } | { mode: "edit"; id: number } | null>(
-    null,
-  );
+  const [groupModal, setGroupModal] = useState<
+    { mode: "create" } | { mode: "edit"; id: number } | null
+  >(null);
   const [groupError, setGroupError] = useState<string | null>(null);
 
   // Members reachable through a selected group; explicit picks for these people
@@ -239,7 +237,9 @@ export default function ExpenseEditor({
             participantId: pid,
             itemIndex,
             weightType: "percent",
-            weightValue: Math.round(((item.participantQuantities[pid] || 0) / item.quantity) * 10000),
+            weightValue: Math.round(
+              ((item.participantQuantities[pid] || 0) / item.quantity) * 10000,
+            ),
           });
         }
       } else {
@@ -430,11 +430,19 @@ export default function ExpenseEditor({
                 showSelectAll
                 onToggle={(pid) =>
                   setSelectedParticipantIds((prev) => {
-                    const next = prev.includes(pid) ? prev.filter((x) => x !== pid) : [...prev, pid];
+                    const next = prev.includes(pid)
+                      ? prev.filter((x) => x !== pid)
+                      : [...prev, pid];
                     setShares(
                       next.map((id) => {
                         const existing = shares.find((s) => s.participantId === id);
-                        return existing ?? { participantId: id, weightType: "equal" as const, weightValue: 10000 };
+                        return (
+                          existing ?? {
+                            participantId: id,
+                            weightType: "equal" as const,
+                            weightValue: 10000,
+                          }
+                        );
                       }),
                     );
                     return next;
@@ -491,17 +499,16 @@ export default function ExpenseEditor({
 
         {splitMode === "itemized" && computed.discrepancy !== 0 && (
           <p className="border-l-4 border-l-amber-400 bg-amber-50 px-4 py-3 font-mono text-xs leading-relaxed text-amber-800">
-            Items ({toFixedMoney(computed.itemsSum)}) + tax + tip = {toFixedMoney(computed.expected)},
-            but the total you entered is {toFixedMoney(toCents(total))} (
-            {computed.discrepancy > 0 ? "+" : ""}
+            Items ({toFixedMoney(computed.itemsSum)}) + tax + tip ={" "}
+            {toFixedMoney(computed.expected)}, but the total you entered is{" "}
+            {toFixedMoney(toCents(total))} ({computed.discrepancy > 0 ? "+" : ""}
             {toFixedMoney(computed.discrepancy)}). You can still save.
           </p>
         )}
         {splitMode === "itemized" && computed.unassigned > 0 && (
           <p className="font-mono text-xs text-amber-700">
             ! {computed.unassigned} line item{computed.unassigned > 1 ? "s" : ""} ha
-            {computed.unassigned > 1 ? "ve" : "s"} no assignees — split equally
-            among everyone.
+            {computed.unassigned > 1 ? "ve" : "s"} no assignees — split equally among everyone.
           </p>
         )}
         {shareIssue && <ErrorNote variant="form">{shareIssue}</ErrorNote>}
@@ -522,7 +529,8 @@ export default function ExpenseEditor({
         </button>
       </div>
       <p className="pb-6 text-center font-mono text-[11px] text-stone-400 sm:pb-7">
-        {splitMode === "itemized" ? "By items" : "As a total"} · tax &amp; tip are shared proportionally
+        {splitMode === "itemized" ? "By items" : "As a total"} · tax &amp; tip are shared
+        proportionally
       </p>
     </div>
   );

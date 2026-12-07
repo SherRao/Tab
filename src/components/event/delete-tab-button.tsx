@@ -19,7 +19,8 @@ export default function DeleteTabButton({
       !window.confirm(
         `Are you sure you want to permanently delete "${eventName}"? This cannot be undone.`,
       )
-    ) return;
+    )
+      return;
     setDeleting(true);
     setError(null);
     try {
@@ -40,7 +41,11 @@ export default function DeleteTabButton({
       >
         {deleting ? "Deleting…" : "Delete tab"}
       </button>
-      {error && <ErrorNote variant="form" className="mt-2">{error}</ErrorNote>}
+      {error && (
+        <ErrorNote variant="form" className="mt-2">
+          {error}
+        </ErrorNote>
+      )}
     </div>
   );
 }

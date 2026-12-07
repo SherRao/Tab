@@ -39,41 +39,42 @@ function BreakdownPanel({ breakdown }: { breakdown: ParticipantBreakdownView }) 
           {groupEntries.map(([eid, items]) => {
             const receipt = items[0]?.expenseDescription;
             return (
-            <div key={eid}>
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="truncate text-xs font-semibold text-stone-600">
-                  {receipt || "Receipt"}
-                </span>
-                <span className="shrink-0 font-mono text-[10px] tracking-wide text-stone-400 uppercase">
-                  {items[0]?.splitLabel}
-                </span>
-              </div>
-              <ul className="mt-1 space-y-1">
-                {items.map((item, i) => (
-                  <li key={i} className="flex items-baseline justify-between gap-2 text-[13px]">
-                    <span className="truncate italic text-stone-600">
-                      {item.itemName === receipt ? "Your share" : item.itemName}
-                      <span className="not-italic">
+              <div key={eid}>
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="truncate text-xs font-semibold text-stone-600">
+                    {receipt || "Receipt"}
+                  </span>
+                  <span className="shrink-0 font-mono text-[10px] tracking-wide text-stone-400 uppercase">
+                    {items[0]?.splitLabel}
+                  </span>
+                </div>
+                <ul className="mt-1 space-y-1">
+                  {items.map((item, i) => (
+                    <li key={i} className="flex items-baseline justify-between gap-2 text-[13px]">
+                      <span className="truncate italic text-stone-600">
+                        {item.itemName === receipt ? "Your share" : item.itemName}
+                        <span className="not-italic">
+                          {item.itemAmountCents > item.shareCents && (
+                            <span className="ml-1.5 text-[10px] uppercase text-stone-400">
+                              · split
+                            </span>
+                          )}
+                        </span>
+                      </span>
+                      <span className="font-mono tabular-nums text-stone-500 shrink-0">
+                        {formatCents(item.shareCents)}
                         {item.itemAmountCents > item.shareCents && (
-                          <span className="ml-1.5 text-[10px] uppercase text-stone-400">
-                            · split
+                          <span className="ml-1 text-[11px] text-stone-400">
+                            of {formatCents(item.itemAmountCents)}
                           </span>
                         )}
                       </span>
-                    </span>
-                    <span className="font-mono tabular-nums text-stone-500 shrink-0">
-                      {formatCents(item.shareCents)}
-                      {item.itemAmountCents > item.shareCents && (
-                        <span className="ml-1 text-[11px] text-stone-400">
-                          of {formatCents(item.itemAmountCents)}
-                        </span>
-                      )}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          );})}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
         </div>
       )}
       {(breakdown.taxShareCents > 0 ||
@@ -127,11 +128,7 @@ function BreakdownPanel({ breakdown }: { breakdown: ParticipantBreakdownView }) 
         }`}
       >
         <span className="font-medium">
-          {breakdown.netCents > 0
-            ? "Gets back"
-            : breakdown.netCents < 0
-              ? "Owes"
-              : "Settled"}
+          {breakdown.netCents > 0 ? "Gets back" : breakdown.netCents < 0 ? "Owes" : "Settled"}
         </span>
         <span className="font-mono tabular-nums font-semibold shrink-0">
           {formatCents(Math.abs(breakdown.netCents))}

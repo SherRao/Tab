@@ -10,7 +10,7 @@
     "start": "next start",
     "lint": "eslint .",
     "lint:ox": "npx oxlint .",
-    "lint:format": "npx oxfmt check",
+    "lint:format": "npx oxfmt --check src/",
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/db/migrate.ts"

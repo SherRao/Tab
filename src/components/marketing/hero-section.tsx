@@ -7,10 +7,7 @@ export function HeroSection({ viewerSignedIn }: { viewerSignedIn: boolean }) {
       <p className="label-mono rise-in text-accent-strong" style={delayStyle(0)}>
         Receipts in — balances out.
       </p>
-      <h1
-        className="display rise-in mt-5 text-6xl sm:text-7xl lg:text-8xl"
-        style={delayStyle(90)}
-      >
+      <h1 className="display rise-in mt-5 text-6xl sm:text-7xl lg:text-8xl" style={delayStyle(90)}>
         Split the bill.
         <br />
         Keep the receipts<span className="text-accent">.</span>

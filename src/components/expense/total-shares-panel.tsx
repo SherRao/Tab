@@ -29,9 +29,7 @@ export function TotalSharesPanel({
   const [editingId, setEditingId] = useState<number | null>(null);
 
   function updateShare(participantId: number, patch: Partial<ShareConfig>) {
-    onChange(
-      shares.map((s) => (s.participantId === participantId ? { ...s, ...patch } : s)),
-    );
+    onChange(shares.map((s) => (s.participantId === participantId ? { ...s, ...patch } : s)));
   }
 
   return (
@@ -50,7 +48,10 @@ export function TotalSharesPanel({
                 : formatCents(share.weightValue);
 
           return (
-            <li key={share.participantId} className="flex items-center justify-between border border-dashed border-foreground/20 bg-background/60 px-3 py-2">
+            <li
+              key={share.participantId}
+              className="flex items-center justify-between border border-dashed border-foreground/20 bg-background/60 px-3 py-2"
+            >
               <span className="text-sm font-medium">{participant.name}</span>
               <div className="flex items-center gap-2">
                 <span className="font-mono text-xs text-stone-500">{display}</span>
@@ -120,7 +121,7 @@ function ShareEditorModal({
   const remainingAmount = totalCents - otherAmountTotal - myAmount;
 
   const isValid =
-    (weightType === "equal") ||
+    weightType === "equal" ||
     (weightType === "percent" && myPercent > 0 && remainingPercent >= 0) ||
     (weightType === "amount" && myAmount > 0 && remainingAmount >= 0);
 
@@ -129,12 +130,7 @@ function ShareEditorModal({
     onSave({
       participantId: share.participantId,
       weightType,
-      weightValue:
-        weightType === "equal"
-          ? 10000
-          : weightType === "percent"
-            ? myPercent
-            : myAmount,
+      weightValue: weightType === "equal" ? 10000 : weightType === "percent" ? myPercent : myAmount,
     });
   }
 

@@ -11,7 +11,6 @@ vi.mock("next/navigation", () => ({ redirect: (url: string) => redirectMock(url)
 const sendEmailMock = vi.fn().mockResolvedValue(true);
 vi.mock("@/lib/email", () => ({ sendEmail: (...args: unknown[]) => sendEmailMock(...args) }));
 
-
 // Mutable signed-in identity so tests can act as different users.
 let currentUser = { id: 0, email: "", username: "", displayName: "" };
 vi.mock("@/lib/auth", async (importOriginal) => {
@@ -35,7 +34,8 @@ function addForm(token: string, entry: unknown) {
   return form;
 }
 
-beforeAll(async () => { if (!hasDb) return;
+beforeAll(async () => {
+  if (!hasDb) return;
   dbModule = await import("@/db");
   await dbModule.runMigrations();
   const schema = await import("@/db/schema");
@@ -231,11 +231,7 @@ describe.skipIf(!hasDb)("accounts and participants flow", () => {
 
   it("adds a guest-with-email via addParticipantAction without sending an invitation", async () => {
     sendEmailMock.mockClear();
-    const { event } = await queries.createEventRecord(
-      "Add Guest Email Event",
-      [],
-      currentUser.id,
-    );
+    const { event } = await queries.createEventRecord("Add Guest Email Event", [], currentUser.id);
     await actions.addParticipantAction(
       addForm(event.shareToken, { mode: "guest", name: "Grace", email: "grace@test.dev" }),
     );

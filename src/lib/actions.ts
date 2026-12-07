@@ -93,7 +93,13 @@ export async function createEventAction(formData: FormData) {
   const oversized = entries.some(
     (e) => (e.name?.length ?? 0) > MAX_NAME_LEN || (e.email?.length ?? 0) > MAX_EMAIL_LEN,
   );
-  if (!name || name.length > MAX_NAME_LEN || entries.length < 1 || entries.length > MAX_PARTICIPANTS || oversized) {
+  if (
+    !name ||
+    name.length > MAX_NAME_LEN ||
+    entries.length < 1 ||
+    entries.length > MAX_PARTICIPANTS ||
+    oversized
+  ) {
     redirect("/create?error=1");
   }
 
@@ -240,18 +246,16 @@ async function insertExpenseShares(
       throw new Error("Share references a group that is not in this event");
     }
   }
-  await tx.insert(expenseShares)
-    .values(
-      shares.map((s) => ({
-        expenseId,
-        participantId: s.participantId ?? null,
-        groupId: s.groupId ?? null,
-        lineItemId:
-          s.itemIndex != null ? (lineItemIds[s.itemIndex] ?? null) : (s.lineItemId ?? null),
-        weightType: s.weightType,
-        weightValue: s.weightValue,
-      })),
-    );
+  await tx.insert(expenseShares).values(
+    shares.map((s) => ({
+      expenseId,
+      participantId: s.participantId ?? null,
+      groupId: s.groupId ?? null,
+      lineItemId: s.itemIndex != null ? (lineItemIds[s.itemIndex] ?? null) : (s.lineItemId ?? null),
+      weightType: s.weightType,
+      weightValue: s.weightValue,
+    })),
+  );
 }
 
 export async function saveExpenseAction(token: string, payload: ExpensePayload) {
@@ -318,12 +322,13 @@ export async function saveExpenseAction(token: string, payload: ExpensePayload) 
       const shares = [...new Set(item.participantIds)].filter((id) => validIds.has(id));
       if (shares.length) {
         const pq = item.participantQuantities ?? {};
-        await tx.insert(lineItemShares)
-          .values(shares.map((participantId) => ({
+        await tx.insert(lineItemShares).values(
+          shares.map((participantId) => ({
             lineItemId: row.id,
             participantId,
             quantity: pq[participantId] ?? 1,
-          })));
+          })),
+        );
       }
     }
 
@@ -377,7 +382,8 @@ export async function updateExpenseAction(
   const validGroupIds = new Set((await getGroupsForEvent(detail.event.id)).map((g) => g.id));
 
   await db.transaction(async (tx) => {
-    await tx.update(expenses)
+    await tx
+      .update(expenses)
       .set({
         payerId: payload.payerId,
         description: payload.description,
@@ -395,13 +401,12 @@ export async function updateExpenseAction(
       .from(lineItems)
       .where(eq(lineItems.expenseId, expenseId));
     if (oldItems.length) {
-      await tx.delete(lineItemShares)
-        .where(
-          inArray(
-            lineItemShares.lineItemId,
-            oldItems.map((i) => i.id),
-          ),
-        );
+      await tx.delete(lineItemShares).where(
+        inArray(
+          lineItemShares.lineItemId,
+          oldItems.map((i) => i.id),
+        ),
+      );
       await tx.delete(lineItems).where(eq(lineItems.expenseId, expenseId));
     }
 
@@ -409,18 +414,24 @@ export async function updateExpenseAction(
     for (const item of payload.items) {
       const [row] = await tx
         .insert(lineItems)
-        .values({ expenseId, name: item.name, amountCents: item.amountCents, quantity: item.quantity ?? 0 })
+        .values({
+          expenseId,
+          name: item.name,
+          amountCents: item.amountCents,
+          quantity: item.quantity ?? 0,
+        })
         .returning();
       lineItemIds.push(row.id);
       const shares = [...new Set(item.participantIds)].filter((id) => validIds.has(id));
       if (shares.length) {
         const pq = item.participantQuantities ?? {};
-        await tx.insert(lineItemShares)
-          .values(shares.map((participantId) => ({
+        await tx.insert(lineItemShares).values(
+          shares.map((participantId) => ({
             lineItemId: row.id,
             participantId,
             quantity: pq[participantId] ?? 1,
-          })));
+          })),
+        );
       }
     }
 
@@ -643,9 +654,7 @@ async function requirePayerParticipant(token: string) {
   if (!detail) throw new Error("Event not found");
   const linked = await findLinkedParticipant(detail.event.id, user.id);
   if (!linked) {
-    throw new Error(
-      "Sign in and claim your participant on this tab before recording a payment.",
-    );
+    throw new Error("Sign in and claim your participant on this tab before recording a payment.");
   }
   return { detail, actingParticipant: linked };
 }
