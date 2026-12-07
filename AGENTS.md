@@ -57,8 +57,7 @@ receipts, and the ledger nets everything out to the fewest transfers.
   `landing.comparison.rows`). `format.ts` has `fill` (`{placeholder}`
   templates), `plural`/`fillPlural` (`{ one, other }` records), and
   `fillParts`; `ui/fill.tsx` renders a template whose slots hold markup.
-  `index.ts` exports `Locale`, `DEFAULT_LOCALE`, and `getContent` for server
-  code and tests.
+  There is no barrel or locale lookup; import sections directly.
 
 ## Conventions
 
@@ -81,8 +80,8 @@ receipts, and the ledger nets everything out to the fewest transfers.
   not copy. Event-error values in `content/en/event.ts` are also the
   `?addError=` / `?claimError=` wire format, so changing one changes URLs.
 - Import content by section (`import { event } from "@/content/en/event"`).
-  `"use client"` modules must never import `@/content`, `@/content/en`, or the
-  server-only `@/content/en/email` / `@/content/en/meta` — enforced by
+  `"use client"` modules must never import the server-only
+  `@/content/en/email` / `@/content/en/meta` — enforced by
   `src/content/__tests__/client-imports.test.ts`.
 - Event access is the share token — there is no auth for viewing or for expense
   writes. The one exception is payment records: `createPaymentAction`,

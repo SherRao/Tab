@@ -3,19 +3,11 @@ import fs from "node:fs";
 import path from "node:path";
 
 /**
- * Client components must import a single content section, never the locale
- * lookup or the server-only email/metadata modules (they would ship to the
- * browser). This scans every "use client" module's import specifiers.
+ * Client components must never import the server-only email/metadata content
+ * modules (they would ship to the browser). This scans every "use client" module's import specifiers.
  */
 const SRC = path.resolve(__dirname, "../..");
-const FORBIDDEN = [
-  "content",
-  "content/index",
-  "content/en",
-  "content/en/index",
-  "content/en/email",
-  "content/en/meta",
-].map((p) => path.join(SRC, p));
+const FORBIDDEN = ["content/en/email", "content/en/meta"].map((p) => path.join(SRC, p));
 
 function sourceFiles(dir: string): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -50,7 +42,7 @@ describe("client components and server-only content", () => {
     expect(clientFiles.length).toBeGreaterThan(10);
   });
 
-  it("never import the locale lookup, email, or metadata content", () => {
+  it("never import email or metadata content", () => {
     const violations = clientFiles.flatMap((file) =>
       importSpecifiers(fs.readFileSync(file, "utf8"))
         .filter((spec) => {
@@ -69,6 +61,5 @@ describe("client components and server-only content", () => {
       path.join(SRC, "content/en/meta"),
     ]);
     expect(FORBIDDEN).toContain(resolveSpecifier(fake, "../content/en/email"));
-    expect(FORBIDDEN).toContain(resolveSpecifier(fake, "@/content"));
   });
 });
