@@ -29,8 +29,11 @@ export async function runMigrations() {
   const client = postgres(getConnectionString(), { max: 1 });
   const migrationDb = drizzle(client, { schema });
   const migrationsFolder = path.resolve("drizzle");
-  if (fs.existsSync(migrationsFolder)) {
-    await migrate(migrationDb, { migrationsFolder });
+  try {
+    if (fs.existsSync(migrationsFolder)) {
+      await migrate(migrationDb, { migrationsFolder });
+    }
+  } finally {
+    await client.end();
   }
-  await client.end();
 }
