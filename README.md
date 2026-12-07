@@ -112,3 +112,19 @@ Version bumps follow [Conventional Commits](https://www.conventionalcommits.org)
 | `fix:` | Patch |
 | `feat:` | Minor |
 | `feat!:` or `BREAKING CHANGE` | Major |
+
+Commitlint enforces the commit types below (see `commitlint.config.mjs`). Add an
+optional scope, e.g. `fix(ledger): ...`. Headers are capped at 100 characters.
+
+| Type | Use for | Changelog section |
+| --- | --- | --- |
+| `feat` | A new feature | Features |
+| `fix` | A bug fix | Bug Fixes |
+| `perf` | A performance improvement | Performance Improvements |
+| `refactor` | A code change that neither fixes a bug nor adds a feature | Code Refactoring |
+| `docs` | Documentation only | Documentation |
+| `style` | Formatting and whitespace, no behaviour change | Styles |
+| `test` | Adding or fixing tests | Tests |
+| `build` | Build system or dependency changes | Build System |
+| `ci` | CI configuration and workflows | Continuous Integration |
+| `chore` | Maintenance that doesn't fit the types above | Miscellaneous Chores |
