@@ -4,11 +4,7 @@ import { useState, useTransition } from "react";
 import { MoneyInput } from "@/components/ui/money-input";
 import { ErrorNote } from "@/components/ui/error-note";
 import { toCents, toFixedMoney } from "@/lib/format";
-import {
-  createPaymentAction,
-  deletePaymentAction,
-  updatePaymentAction,
-} from "@/lib/actions";
+import { createPaymentAction, deletePaymentAction, updatePaymentAction } from "@/lib/actions";
 import { common } from "@/content/en/common";
 import { payment as copy } from "@/content/en/payment";
 
@@ -65,9 +61,7 @@ function PaymentEditorOpen({
   if (!viewerParticipant) {
     return (
       <div className="paper-card mt-4 p-6">
-        <p className="font-mono text-sm text-stone-600">
-          {copy.needsClaim}
-        </p>
+        <p className="font-mono text-sm text-stone-600">{copy.needsClaim}</p>
         <div className="mt-4 flex gap-2">
           <a href={claimHref} className="btn-ink px-3 py-1.5 text-sm">
             {common.nav.signIn}
@@ -146,7 +140,9 @@ function PaymentEditorOpen({
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label className="block">
-          <span className="label-mono text-[10px] uppercase text-stone-500">{copy.fields.from}</span>
+          <span className="label-mono text-[10px] uppercase text-stone-500">
+            {copy.fields.from}
+          </span>
           <div className="input-ink mt-1.5 bg-stone-50 text-stone-700">
             {viewerParticipant.displayName}
           </div>
@@ -170,12 +166,16 @@ function PaymentEditorOpen({
         </label>
 
         <label className="block">
-          <span className="label-mono text-[10px] uppercase text-stone-500">{copy.fields.amount}</span>
+          <span className="label-mono text-[10px] uppercase text-stone-500">
+            {copy.fields.amount}
+          </span>
           <MoneyInput value={amount} onChange={setAmount} ariaLabel={copy.fields.amount} />
         </label>
 
         <label className="block">
-          <span className="label-mono text-[10px] uppercase text-stone-500">{copy.fields.note}</span>
+          <span className="label-mono text-[10px] uppercase text-stone-500">
+            {copy.fields.note}
+          </span>
           <input
             value={note}
             onChange={(e) => setNote(e.target.value)}

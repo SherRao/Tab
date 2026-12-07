@@ -30,10 +30,7 @@ export default async function SiteHeader() {
             </form>
           </>
         ) : (
-          <Link
-            href="/signin"
-            className="label-mono text-accent-strong transition hover:underline"
-          >
+          <Link href="/signin" className="label-mono text-accent-strong transition hover:underline">
             {common.nav.signIn}
           </Link>
         )}

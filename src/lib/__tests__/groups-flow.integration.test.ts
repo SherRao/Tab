@@ -6,7 +6,6 @@ vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 const redirectMock = vi.fn();
 vi.mock("next/navigation", () => ({ redirect: (url: string) => redirectMock(url) }));
 
-
 let queries: typeof import("@/lib/queries");
 let actions: typeof import("@/lib/actions");
 let ledger: typeof import("@/lib/ledger");
@@ -23,8 +22,8 @@ vi.mock("@/lib/auth", async (importOriginal) => {
   return { ...actual, requireSession: async () => session, getSessionUser: async () => session };
 });
 
-
-beforeAll(async () => { if (!hasDb) return;
+beforeAll(async () => {
+  if (!hasDb) return;
   const dbModule = await import("@/db");
   await dbModule.runMigrations();
   queries = await import("@/lib/queries");
@@ -105,7 +104,11 @@ describe.skipIf(!hasDb)("group actions + live resolution", () => {
   });
 
   it("reflects a new group member in a past expense (live link)", async () => {
-    const { event } = await queries.createEventRecord("Live Add", ["Alice", "Bob", "Cara"], ownerId);
+    const { event } = await queries.createEventRecord(
+      "Live Add",
+      ["Alice", "Bob", "Cara"],
+      ownerId,
+    );
     const detail = await queries.getEventByToken(event.shareToken);
     const [A, B, C] = detail!.participants.map((p) => p.id);
     const groupId = await actions.createGroupAction(event.shareToken, "Dinner", [A, B]);
@@ -136,7 +139,11 @@ describe.skipIf(!hasDb)("group actions + live resolution", () => {
   });
 
   it("reflects a removed group member in a past expense (live link)", async () => {
-    const { event } = await queries.createEventRecord("Live Remove", ["Alice", "Bob", "Cara"], ownerId);
+    const { event } = await queries.createEventRecord(
+      "Live Remove",
+      ["Alice", "Bob", "Cara"],
+      ownerId,
+    );
     const detail = await queries.getEventByToken(event.shareToken);
     const [A, B, C] = detail!.participants.map((p) => p.id);
     const groupId = await actions.createGroupAction(event.shareToken, "All", [A, B, C]);
@@ -179,12 +186,9 @@ describe.skipIf(!hasDb)("group actions + live resolution", () => {
     const otherDetail = await queries.getEventByToken(other.event.shareToken);
     const groupId = await actions.createGroupAction(event.shareToken, "Real", [A]);
     await expect(
-      actions.updateGroupAction(
-        other.event.shareToken,
-        groupId,
-        "Hijack",
-        [otherDetail!.participants[0].id],
-      ),
+      actions.updateGroupAction(other.event.shareToken, groupId, "Hijack", [
+        otherDetail!.participants[0].id,
+      ]),
     ).rejects.toThrow("Group not found");
   });
 

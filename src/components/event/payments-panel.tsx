@@ -90,7 +90,8 @@ export function PaymentsPanel({
     });
   }
 
-  const canPayFromRow = (fromId: number) => viewerParticipantId != null && fromId === viewerParticipantId;
+  const canPayFromRow = (fromId: number) =>
+    viewerParticipantId != null && fromId === viewerParticipantId;
 
   return (
     <section className="mt-12">
@@ -154,7 +155,8 @@ export function PaymentsPanel({
           <h3 className="label-mono text-xs uppercase text-stone-500">{copy.historyHeading}</h3>
           <ul className="mt-3 space-y-2">
             {history.map((row) => {
-              const mine = viewerParticipantId != null && row.fromParticipantId === viewerParticipantId;
+              const mine =
+                viewerParticipantId != null && row.fromParticipantId === viewerParticipantId;
               return (
                 <li
                   key={row.id}
@@ -177,7 +179,10 @@ export function PaymentsPanel({
                     </span>
                     <span className="font-mono text-[11px] text-stone-400">
                       {row.note
-                        ? fill(copy.whenWithNote, { date: formatWhen(row.createdAt), note: row.note })
+                        ? fill(copy.whenWithNote, {
+                            date: formatWhen(row.createdAt),
+                            note: row.note,
+                          })
                         : formatWhen(row.createdAt)}
                     </span>
                   </span>

@@ -11,10 +11,7 @@ export function HeroSection({ viewerSignedIn }: { viewerSignedIn: boolean }) {
       <p className="label-mono rise-in text-accent-strong" style={delayStyle(0)}>
         {hero.eyebrow}
       </p>
-      <h1
-        className="display rise-in mt-5 text-6xl sm:text-7xl lg:text-8xl"
-        style={delayStyle(90)}
-      >
+      <h1 className="display rise-in mt-5 text-6xl sm:text-7xl lg:text-8xl" style={delayStyle(90)}>
         {hero.headline.line1}
         <br />
         {hero.headline.line2}

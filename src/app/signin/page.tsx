@@ -21,12 +21,7 @@ export default async function SignInPage({
 
   return (
     <main className="relative mx-auto flex w-full max-w-md flex-1 flex-col items-center px-6 pt-16 pb-20 sm:pt-24">
-      <Watermark
-        position="inset-x-0 top-8"
-        size="text-[9rem]"
-        sizeLg="sm:text-[15rem]"
-        center
-      >
+      <Watermark position="inset-x-0 top-8" size="text-[9rem]" sizeLg="sm:text-[15rem]" center>
         {common.brand.wordmark}
       </Watermark>
       <p className="label-mono rise-in text-accent-strong">{auth.signIn.page.eyebrow}</p>

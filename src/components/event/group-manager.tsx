@@ -25,7 +25,9 @@ export function GroupManager({
   groups: EditorGroup[];
 }) {
   const router = useRouter();
-  const [modal, setModal] = useState<{ mode: "create" } | { mode: "edit"; id: number } | null>(null);
+  const [modal, setModal] = useState<{ mode: "create" } | { mode: "edit"; id: number } | null>(
+    null,
+  );
   const [error, setError] = useState<string | null>(null);
 
   const editing = modal?.mode === "edit" ? groups.find((g) => g.id === modal.id) : undefined;
@@ -90,7 +92,8 @@ export function GroupManager({
                 <span className="font-mono text-xs font-semibold tracking-wide">{g.name}</span>
                 <span className="leader-dots" />
                 <span className="shrink-0 font-mono text-[11px] text-stone-400">
-                  {g.memberIds.map((id) => nameOf.get(id) ?? "?").join(", ") || event.groups.noMembers}
+                  {g.memberIds.map((id) => nameOf.get(id) ?? "?").join(", ") ||
+                    event.groups.noMembers}
                 </span>
               </button>
             </li>

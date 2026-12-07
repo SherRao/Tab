@@ -41,7 +41,11 @@ export default function DeleteTabButton({
       >
         {deleting ? common.pending.deleting : copy.deleteTab}
       </button>
-      {error && <ErrorNote variant="form" className="mt-2">{error}</ErrorNote>}
+      {error && (
+        <ErrorNote variant="form" className="mt-2">
+          {error}
+        </ErrorNote>
+      )}
     </div>
   );
 }

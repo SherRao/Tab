@@ -12,7 +12,8 @@ export interface ReceiptDraft {
   usable: boolean;
 }
 
-const AMOUNT_RE = /(?:[$€£])?\s*(\d{1,3}(?:\.\d{3})+,\d{2}|\d{1,3}(?:,\d{3})+\.\d{2}|\d+[.,]\d{2})(?!\d)/g;
+const AMOUNT_RE =
+  /(?:[$€£])?\s*(\d{1,3}(?:\.\d{3})+,\d{2}|\d{1,3}(?:,\d{3})+\.\d{2}|\d+[.,]\d{2})(?!\d)/g;
 
 const SUBTOTAL_RE = /^sub\s?tot/i;
 const TAX_RE = /^(?:sales\s)?tax\b|^imposta\b/i;

@@ -40,7 +40,9 @@ export default function NewExpenseFlow({
     editorInitial ?? {
       description: "",
       payerId: undefined,
-      items: [{ name: "", amount: "", participantIds: [], quantity: "", participantQuantities: {} }],
+      items: [
+        { name: "", amount: "", participantIds: [], quantity: "", participantQuantities: {} },
+      ],
       tax: "",
       tip: "",
       total: "",
@@ -66,18 +68,16 @@ export default function NewExpenseFlow({
       description: "",
       payerId: undefined,
       items:
-        scannedItems.length > 0 ? scannedItems : [{ name: "", amount: "", participantIds: [], quantity: "", participantQuantities: {} }],
+        scannedItems.length > 0
+          ? scannedItems
+          : [{ name: "", amount: "", participantIds: [], quantity: "", participantQuantities: {} }],
       tax: draft.taxCents ? toFixedMoney(draft.taxCents) : "",
       tip: draft.tipCents ? toFixedMoney(draft.tipCents) : "",
       total: draft.totalCents ? toFixedMoney(draft.totalCents) : "",
       splitMode: "itemized",
       selectedParticipantIds: participants.map((p) => p.id),
     });
-    setScanNotice(
-      outcome === "success"
-        ? copy.scanned
-        : copy.unreadable,
-    );
+    setScanNotice(outcome === "success" ? copy.scanned : copy.unreadable);
     setStage("editor");
   }
 

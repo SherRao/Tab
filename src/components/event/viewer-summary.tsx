@@ -19,21 +19,13 @@ export function ViewerSummary({
   if (!viewer) return null;
 
   if (viewerParticipantId == null) {
-    return (
-      <div className="paper-card p-4 font-mono text-sm text-stone-400">
-        {copy.notInTab}
-      </div>
-    );
+    return <div className="paper-card p-4 font-mono text-sm text-stone-400">{copy.notInTab}</div>;
   }
 
   const net = nets.get(viewerParticipantId) ?? 0;
 
   if (net === 0) {
-    return (
-      <div className="paper-card p-4 font-mono text-sm text-stone-500">
-        {copy.settled}
-      </div>
-    );
+    return <div className="paper-card p-4 font-mono text-sm text-stone-500">{copy.settled}</div>;
   }
 
   const count =

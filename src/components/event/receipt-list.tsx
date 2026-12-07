@@ -66,7 +66,13 @@ export function ReceiptList({
         <ul className="mt-6 space-y-7">
           {receipts.map(({ expense, items, shares }, idx) => (
             <li key={expense.id} className={TILTS[idx % 3]}>
-              <ReceiptCard token={token} expense={expense} items={items} shares={shares} nameOf={nameOf} />
+              <ReceiptCard
+                token={token}
+                expense={expense}
+                items={items}
+                shares={shares}
+                nameOf={nameOf}
+              />
             </li>
           ))}
         </ul>

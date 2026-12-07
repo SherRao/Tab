@@ -31,9 +31,7 @@ export function EventHeader({
       {/* share strip */}
       <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 border-y border-dashed border-foreground/25 py-2.5">
         <span className="label-mono text-stone-400">{copy.share}</span>
-        <code className="min-w-0 flex-1 truncate font-mono text-sm text-stone-600">
-          /e/{token}
-        </code>
+        <code className="min-w-0 flex-1 truncate font-mono text-sm text-stone-600">/e/{token}</code>
         <CopyLinkButton path={`/e/${token}`} />
       </div>
 

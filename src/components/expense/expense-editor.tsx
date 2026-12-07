@@ -71,9 +71,7 @@ export default function ExpenseEditor({
   const router = useRouter();
   const [description, setDescription] = useState(initial?.description ?? "");
   const [payerId, setPayerId] = useState<number | undefined>(initial?.payerId);
-  const [items, setItems] = useState<EditorItem[]>(
-    initial?.items ?? [emptyItem()],
-  );
+  const [items, setItems] = useState<EditorItem[]>(initial?.items ?? [emptyItem()]);
   const [tax, setTax] = useState(initial?.tax ?? "");
   const [tip, setTip] = useState(initial?.tip ?? "");
   const [total, setTotal] = useState(initial?.total ?? "");
@@ -101,9 +99,9 @@ export default function ExpenseEditor({
   const [selectedGroupIds, setSelectedGroupIds] = useState<number[]>(
     initial?.selectedGroupIds ?? [],
   );
-  const [groupModal, setGroupModal] = useState<{ mode: "create" } | { mode: "edit"; id: number } | null>(
-    null,
-  );
+  const [groupModal, setGroupModal] = useState<
+    { mode: "create" } | { mode: "edit"; id: number } | null
+  >(null);
   const [groupError, setGroupError] = useState<string | null>(null);
 
   // Members reachable through a selected group; explicit picks for these people
@@ -247,7 +245,9 @@ export default function ExpenseEditor({
             participantId: pid,
             itemIndex,
             weightType: "percent",
-            weightValue: Math.round(((item.participantQuantities[pid] || 0) / item.quantity) * 10000),
+            weightValue: Math.round(
+              ((item.participantQuantities[pid] || 0) / item.quantity) * 10000,
+            ),
           });
         }
       } else {
@@ -438,11 +438,19 @@ export default function ExpenseEditor({
                 showSelectAll
                 onToggle={(pid) =>
                   setSelectedParticipantIds((prev) => {
-                    const next = prev.includes(pid) ? prev.filter((x) => x !== pid) : [...prev, pid];
+                    const next = prev.includes(pid)
+                      ? prev.filter((x) => x !== pid)
+                      : [...prev, pid];
                     setShares(
                       next.map((id) => {
                         const existing = shares.find((s) => s.participantId === id);
-                        return existing ?? { participantId: id, weightType: "equal" as const, weightValue: 10000 };
+                        return (
+                          existing ?? {
+                            participantId: id,
+                            weightType: "equal" as const,
+                            weightValue: 10000,
+                          }
+                        );
                       }),
                     );
                     return next;
@@ -521,7 +529,11 @@ export default function ExpenseEditor({
           onClick={handleSave}
           className="btn-ink flex-1 disabled:cursor-not-allowed"
         >
-          {saving ? common.pending.saving : expenseId ? common.actions.saveChanges : copy.saveReceipt}
+          {saving
+            ? common.pending.saving
+            : expenseId
+              ? common.actions.saveChanges
+              : copy.saveReceipt}
         </button>
         <button type="button" onClick={() => router.push(`/e/${token}`)} className="btn-ghost">
           {common.actions.cancel}

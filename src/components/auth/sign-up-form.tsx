@@ -8,17 +8,13 @@ import { ownValue } from "@/content/format";
 
 const copy = auth.signUp;
 
-export function SignUpForm({
-  error,
-  next,
-}: {
-  error?: string;
-  next?: string;
-}) {
+export function SignUpForm({ error, next }: { error?: string; next?: string }) {
   return (
     <form action={completeSignUpAction} className="paper-card mt-8 space-y-4 p-6">
       {error && (
-        <ErrorNote variant="form">{ownValue(copy.errors, error) ?? common.errors.generic}</ErrorNote>
+        <ErrorNote variant="form">
+          {ownValue(copy.errors, error) ?? common.errors.generic}
+        </ErrorNote>
       )}
       <input type="hidden" name="next" value={next ?? ""} />
       <Field label={copy.form.usernameLabel} htmlFor="username">
