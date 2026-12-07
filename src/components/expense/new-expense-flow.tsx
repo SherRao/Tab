@@ -57,10 +57,13 @@ export default function NewExpenseFlow({
     draft: ReceiptDraft,
     outcome: Exclude<ScanOutcome, { status: "error" }>["status"],
   ) {
+    // Scanned items start shared by everyone, equally; people narrow them down
+    // from there rather than assigning every line from scratch.
+    const everyone = participants.map((p) => p.id);
     const scannedItems: EditorItem[] = draft.items.map((i) => ({
       name: i.name,
       amount: toFixedMoney(i.amountCents),
-      participantIds: [],
+      participantIds: everyone,
       quantity: "",
       participantQuantities: {},
     }));

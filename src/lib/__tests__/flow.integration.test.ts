@@ -340,6 +340,33 @@ describe.skipIf(!hasDb)("full event flow", () => {
     ).rejects.toThrow("Percent shares must sum to 100%");
   });
 
+  // Regression (split-ux-redesign 3.7): the editor allowed "a fixed amount,
+  // the rest equal" but the action demanded fixed amounts cover the total.
+  it("saves a fixed amount with the rest split equally", async () => {
+    const { event } = await queries.createEventRecord("Fixed Plus Equal", ["Alice", "Bob", "Cara"]);
+    const detail = await queries.getEventByToken(event.shareToken);
+    const [A, B, C] = detail!.participants.map((p) => p.id);
+    await actions.saveExpenseAction(event.shareToken, {
+      payerId: A,
+      description: "Alice had less",
+      taxCents: 0,
+      tipCents: 0,
+      totalCents: 4000,
+      splitMode: "even",
+      items: [],
+      shares: [
+        { participantId: A, weightType: "amount", weightValue: 1000 },
+        { participantId: B, weightType: "equal", weightValue: 10000 },
+        { participantId: C, weightType: "equal", weightValue: 10000 },
+      ],
+    });
+
+    const nets = toLedger(detail!, await queries.getExpenses(event.id));
+    expect(nets.get(A)).toBe(3000); // paid 4000, consumed 1000
+    expect(nets.get(B)).toBe(-1500);
+    expect(nets.get(C)).toBe(-1500);
+  });
+
   // Regression: the edit page rebuilt every share as "equal", so saving an
   // unrelated field wiped a custom split.
   it("keeps a custom split when an unrelated field is edited", async () => {
