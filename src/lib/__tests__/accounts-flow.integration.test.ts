@@ -8,7 +8,7 @@ const redirectMock = vi.fn((url: string) => {
 });
 vi.mock("next/navigation", () => ({ redirect: (url: string) => redirectMock(url) }));
 
-const sendEmailMock = vi.fn().mockResolvedValue(undefined);
+const sendEmailMock = vi.fn().mockResolvedValue(true);
 vi.mock("@/lib/email", () => ({ sendEmail: (...args: unknown[]) => sendEmailMock(...args) }));
 
 

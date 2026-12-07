@@ -115,24 +115,31 @@ export async function createEventAction(formData: FormData) {
   }
 
   // Send invitation emails for any invited participants created up front.
+  let inviteFailed = false;
   for (const person of created) {
     if (person.email == null || person.invitedAt == null) continue;
     if (!(await loginTokenRateOk(person.email))) continue;
     try {
       const token = await createLoginToken(person.email, person.id);
-      await sendEmail({
+      const delivered = await sendEmail({
         to: person.email,
         subject: `You're on "${event.name}" — join your tab`,
         text: invitationEmailBody(event.name, token, `/e/${event.shareToken}`),
       });
+      if (!delivered) inviteFailed = true;
     } catch (err) {
       console.error("invite email failed", err);
+      inviteFailed = true;
     }
   }
 
   revalidatePath("/");
   revalidatePath("/tabs");
-  redirect(`/e/${event.shareToken}`);
+  redirect(
+    inviteFailed
+      ? `/e/${event.shareToken}?addError=${encodeURIComponent(EVENT_ERRORS.inviteEmailFailed)}`
+      : `/e/${event.shareToken}`,
+  );
 }
 
 function invitationEmailBody(eventName: string, token: string, eventPath: string): string {
@@ -160,24 +167,34 @@ export async function addParticipantAction(formData: FormData) {
     return;
   }
 
+  let inviteFailed = false;
   try {
     const input = toAddParticipantInput(parsed);
     if (input.mode === "account" && !Number.isInteger(input.userId)) return;
 
     const row = await addParticipantRow(detail.event.id, input);
     if (row.email != null && row.invitedAt != null && (await loginTokenRateOk(row.email))) {
-      const inviteToken = await createLoginToken(row.email, row.id);
-      await sendEmail({
-        to: row.email,
-        subject: `You're on "${detail.event.name}" — join your tab`,
-        text: invitationEmailBody(detail.event.name, inviteToken, `/e/${token}`),
-      });
+      try {
+        const inviteToken = await createLoginToken(row.email, row.id);
+        inviteFailed = !(await sendEmail({
+          to: row.email,
+          subject: `You're on "${detail.event.name}" — join your tab`,
+          text: invitationEmailBody(detail.event.name, inviteToken, `/e/${token}`),
+        }));
+      } catch (err) {
+        console.error("invite email failed", err);
+        inviteFailed = true;
+      }
     }
   } catch (e) {
     if (!(e instanceof ParticipantError)) throw e;
     redirect(`/e/${token}?addError=${encodeURIComponent(e.message)}`);
   }
   revalidatePath(`/e/${token}`);
+  if (inviteFailed) {
+    // The participant was added; only the email failed.
+    redirect(`/e/${token}?addError=${encodeURIComponent(EVENT_ERRORS.inviteEmailFailed)}`);
+  }
 }
 
 export interface ExpensePayload {

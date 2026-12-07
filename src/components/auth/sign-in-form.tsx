@@ -8,6 +8,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 const ERRORS: Record<string, string> = {
   invalid: "That doesn't look like an email address.",
   expired: "That link was used or has expired — request a fresh one below.",
+  send: "We couldn't send your sign-in link. Please try again in a bit.",
 };
 
 export function SignInForm({
@@ -49,7 +50,10 @@ export function SignInForm({
     >
       <span className="stamp absolute top-5 right-5">no password</span>
       {error && (
-        <ErrorNote variant="form">{ERRORS[error] ?? "Something went wrong."}</ErrorNote>
+        // mt-6 clears the absolutely positioned "no password" stamp above.
+        <ErrorNote variant="form" className="mt-6">
+          {ERRORS[error] ?? "Something went wrong."}
+        </ErrorNote>
       )}
       <input type="hidden" name="next" value={next ?? ""} />
       <Field label="Email" htmlFor="email">
