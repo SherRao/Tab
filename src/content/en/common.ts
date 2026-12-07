@@ -37,8 +37,4 @@ export const common = {
   chips: {
     lockedByGroup: "Added through a selected group",
   },
-  money: {
-    symbol: "$",
-    placeholder: "0.00",
-  },
 };

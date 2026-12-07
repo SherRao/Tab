@@ -140,8 +140,8 @@ sites.
 
 Moving copy into content SHALL NOT change visible text, page titles and
 descriptions, email subject or body, URLs, form field names, DOM structure,
-class names, routing, or interaction behavior. Event-page error messages SHALL
-keep their existing URL transport and whitelist behavior during this change.
+class names, routing, or interaction behavior. Event-page errors SHALL travel in
+URLs as stable codes resolved against a whitelist, never as display text.
 
 #### Scenario: Rendered parity
 
@@ -151,4 +151,4 @@ keep their existing URL transport and whitelist behavior during this change.
 #### Scenario: Error URL compatibility
 
 - **WHEN** a redirect carries `?addError=`, `?claimError=`, or `?deleteError=`
-- **THEN** the value, encoding, and whitelist resolution behave exactly as before
+- **THEN** the value is a stable code (e.g. `name_required`, `only_owner`) that maps to content text, and unknown values render no error

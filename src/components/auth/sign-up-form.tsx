@@ -4,9 +4,9 @@ import { Field } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { common } from "@/content/en/common";
 import { auth } from "@/content/en/auth";
+import { ownValue } from "@/content/format";
 
 const copy = auth.signUp;
-const ERRORS = copy.errors;
 
 export function SignUpForm({
   error,
@@ -18,7 +18,7 @@ export function SignUpForm({
   return (
     <form action={completeSignUpAction} className="paper-card mt-8 space-y-4 p-6">
       {error && (
-        <ErrorNote variant="form">{ERRORS[error] ?? common.errors.generic}</ErrorNote>
+        <ErrorNote variant="form">{ownValue(copy.errors, error) ?? common.errors.generic}</ErrorNote>
       )}
       <input type="hidden" name="next" value={next ?? ""} />
       <Field label={copy.form.usernameLabel} htmlFor="username">

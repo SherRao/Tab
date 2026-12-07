@@ -28,23 +28,3 @@ export interface SampleReceipt {
   tax?: string;
   total: string;
 }
-
-export interface DemoPerson {
-  id: number;
-  name: string;
-}
-
-export interface DemoLineItem {
-  id: number;
-  name: string;
-  amountCents: number;
-  participantIds: number[];
-}
-
-/** An evenly split demo expense fed to the real ledger. */
-export interface DemoExpense {
-  id: number;
-  payerId: number;
-  description: string;
-  totalCents: number;
-}

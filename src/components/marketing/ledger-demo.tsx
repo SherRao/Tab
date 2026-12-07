@@ -15,38 +15,60 @@ import { landing } from "@/content/en/landing";
 /* ---- the worked example ------------------------------------------------ */
 
 const { ledgerDemo } = landing;
-const { dinner } = ledgerDemo;
 
-const PEOPLE: LedgerParticipant[] = ledgerDemo.people;
+// Sample data fed to the real ledger, not copy: amounts are integer cents.
+const PEOPLE: LedgerParticipant[] = [
+  { id: 1, name: "Maya" },
+  { id: 2, name: "Dev" },
+  { id: 3, name: "Sam" },
+  { id: 4, name: "Ari" },
+];
 
-const DINNER_ITEMS = dinner.items;
+const DINNER_ITEMS = [
+  { id: 1, name: "Tacos al pastor ×3", amountCents: 1350, participantIds: [2, 3] },
+  { id: 2, name: "Ceviche", amountCents: 1800, participantIds: [1, 4] },
+  { id: 3, name: "Margarita pitcher", amountCents: 3200, participantIds: [1, 2, 3, 4] },
+  { id: 4, name: "Churros", amountCents: 900, participantIds: [3] },
+];
 
-const DINNER_TAX = dinner.taxCents;
-const DINNER_TIP = dinner.tipCents;
+const DINNER_TAX = 620;
+const DINNER_TIP = 1400;
 const DINNER_SUBTOTAL = DINNER_ITEMS.reduce((a, b) => a + b.amountCents, 0);
 const DINNER_TOTAL = DINNER_SUBTOTAL + DINNER_TAX + DINNER_TIP;
 
+const DINNER: LedgerExpense = {
+  id: 1,
+  payerId: 1,
+  description: "Taqueria El Sol",
+  splitMode: "itemized",
+  taxCents: DINNER_TAX,
+  tipCents: DINNER_TIP,
+  totalCents: DINNER_TOTAL,
+  lineItems: DINNER_ITEMS,
+};
+
 const EXPENSES: LedgerExpense[] = [
+  DINNER,
   {
-    id: dinner.id,
-    payerId: dinner.payerId,
-    description: dinner.description,
-    splitMode: "itemized",
-    taxCents: DINNER_TAX,
-    tipCents: DINNER_TIP,
-    totalCents: DINNER_TOTAL,
-    lineItems: DINNER_ITEMS,
-  },
-  ...ledgerDemo.evenExpenses.map((e): LedgerExpense => ({
-    id: e.id,
-    payerId: e.payerId,
-    description: e.description,
+    id: 2,
+    payerId: 2,
+    description: "Uber home",
     splitMode: "even",
     taxCents: 0,
     tipCents: 0,
-    totalCents: e.totalCents,
+    totalCents: 2400,
     lineItems: [],
-  })),
+  },
+  {
+    id: 3,
+    payerId: 3,
+    description: "Beach house groceries",
+    splitMode: "even",
+    taxCents: 0,
+    tipCents: 0,
+    totalCents: 5240,
+    lineItems: [],
+  },
 ];
 
 // The real ledger, run at module load — these are not mocked numbers.
@@ -56,9 +78,8 @@ const PEAK_NET = Math.max(...PEOPLE.map((p) => Math.abs(NETS.get(p.id) ?? 0)), 1
 
 const nameOf = (id: number) => PEOPLE.find((p) => p.id === id)?.name ?? "";
 
-const NUMBER_WORDS = ledgerDemo.numberWords;
 /** Spelled out for the headline, read off the real result so the copy can't drift. */
-const countWord = (n: number) => NUMBER_WORDS[n] ?? String(n);
+const countWord = (n: number) => ledgerDemo.numberWords[n] ?? String(n);
 const headlineLine = (n: number, forms: PluralForms) =>
   fill(plural(n, forms), { count: countWord(n) });
 
@@ -75,8 +96,6 @@ const FIRST_CHIP = 5; // beats 5–8 assign each item to people
 const TOTALS = 9;
 const BALANCES = 10;
 const SETTLED = 11;
-
-const CHAPTERS = ledgerDemo.chapters;
 
 function chapterOf(beat: number): number {
   if (beat < FIRST_CHIP) return 0;
@@ -124,7 +143,7 @@ function Narrative({ chapter }: { chapter: number }) {
       </h2>
       <p className="mt-5 max-w-sm leading-relaxed text-stone-600">{ledgerDemo.body}</p>
       <ol className="mt-8 space-y-1">
-        {CHAPTERS.map(({ title, copy }, i) => (
+        {ledgerDemo.chapters.map(({ title, copy }, i) => (
           <li
             key={title}
             className={`chapter grid grid-cols-[2rem_1fr] gap-x-3 py-2 ${
@@ -147,9 +166,9 @@ function Narrative({ chapter }: { chapter: number }) {
 function DemoReceipt({ beat }: { beat: number }) {
   return (
     <div className="receipt-card receipt-edge receipt-lined self-start p-6 pb-8">
-      <p className="label-mono text-center text-stone-500">{dinner.description}</p>
+      <p className="label-mono text-center text-stone-500">{DINNER.description}</p>
       <p className="label-mono mt-1 text-center text-stone-400">
-        {fill(ledgerDemo.receipt.paidBy, { name: nameOf(dinner.payerId) })}
+        {fill(ledgerDemo.receipt.paidBy, { name: nameOf(DINNER.payerId) })}
       </p>
       <div className="rule-dashed mt-4" />
 

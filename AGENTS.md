@@ -41,15 +41,16 @@ receipts, and the ledger nets everything out to the fewest transfers.
     signed-in viewer whose user is linked to a participant on the event.
   - `expense/` — `expense-editor.tsx` (the shared new/edit expense form, client
     component; exports `EditorItem`/`EditorParticipant`) plus
-    `split-mode-selector`, `line-item-row`, `new-expense-flow` (wraps the editor
+    `split-mode-selector`, `split-mode-label` (shared "By items" / "As a total
+    · Equal" label), `line-item-row`, `new-expense-flow` (wraps the editor
     with the scan step), `scan-receipt`.
   - `people/` — account-search hook, `search-chooser`, and the two add-people
     controls (create-event input, event-page control).
   - `auth/` — `sign-in-form`, `sign-up-form`. `marketing/` — landing blocks.
     `layout/` — `site-header`.
 - `src/lib/format.ts` — the only money formatters: `formatCents` (display),
-  `toFixedMoney` / `toCents` (editor strings / parsing). `src/lib/motion.ts` —
-  `delayStyle` for rise-in animations.
+  `toFixedMoney` / `toCents` (editor strings / parsing), `CURRENCY_SYMBOL`.
+  `src/lib/motion.ts` — `delayStyle` for rise-in animations.
 - `src/content/` — all user-visible copy. `en/` holds one module per page
   (`landing`, `auth`, `create`, `tabs`, `event`, `expense`, `payment`,
   `people`) plus shared `common`, and server-only `email` and `meta`. Inside a
@@ -77,8 +78,12 @@ receipts, and the ledger nets everything out to the fewest transfers.
   `{ one, other }` + `fillPlural`; never build sentences from fragments or
   `count === 1 ? … : …`. Glyphs (`→`, `✓`, `×`), punctuation separators, URLs,
   class names, and server-side assertion messages in `src/lib/actions.ts` are
-  not copy. Event-error values in `content/en/event.ts` are also the
-  `?addError=` / `?claimError=` wire format, so changing one changes URLs.
+  not copy. Event-page errors travel in URLs as stable codes
+  (`?addError=name_required`), mapped to `content/en/event.ts` text in
+  `src/lib/event-errors.ts`; build those URLs with `eventErrorPath`.
+- Keep copy out of `src/lib/`: domain code (ledger, warnings) returns data and
+  components format it. Sample data (the landing ledger demo) is not copy and
+  lives with its component.
 - Import content by section (`import { event } from "@/content/en/event"`).
   `"use client"` modules must never import the server-only
   `@/content/en/email` / `@/content/en/meta` — enforced by

@@ -1,12 +1,4 @@
-import type {
-  ComparisonRow,
-  DemoExpense,
-  DemoLineItem,
-  DemoPerson,
-  Feature,
-  SampleReceipt,
-  Step,
-} from "../types";
+import type { ComparisonRow, Feature, SampleReceipt, Step } from "../types";
 
 /** Landing page (`/`), section by section in render order. */
 export const landing = {
@@ -61,7 +53,7 @@ export const landing = {
         items: [{ name: "Ride, split 4 ways", price: "22.00" }],
         total: "22.00",
       },
-    ] as SampleReceipt[],
+    ] satisfies SampleReceipt[],
   },
 
   features: {
@@ -82,7 +74,7 @@ export const landing = {
         title: "Fewest payments possible",
         copy: "Tab nets everything out and suggests the minimum set of transfers so settling up takes minutes, not math.",
       },
-    ] as Feature[],
+    ] satisfies Feature[],
   },
 
   ledgerDemo: {
@@ -99,7 +91,7 @@ export const landing = {
       { title: "Assign", copy: "Tag who actually had each line." },
       { title: "Net out", copy: "Tax and tip follow what you ate." },
       { title: "Settle", copy: "The fewest payments that clear it." },
-    ] as Step[],
+    ] satisfies Step[],
     keepScrolling: "Keep scrolling ↓",
     receipt: {
       paidBy: "{name} paid",
@@ -113,31 +105,6 @@ export const landing = {
       acrossReceipts: { one: "across {count} receipt", other: "across {count} receipts" },
       stamp: "settled ✓",
     },
-    people: [
-      { id: 1, name: "Maya" },
-      { id: 2, name: "Dev" },
-      { id: 3, name: "Sam" },
-      { id: 4, name: "Ari" },
-    ] as DemoPerson[],
-    /** The itemized dinner receipt; amounts are integer cents fed to the ledger. */
-    dinner: {
-      id: 1,
-      payerId: 1,
-      description: "Taqueria El Sol",
-      taxCents: 620,
-      tipCents: 1400,
-      items: [
-        { id: 1, name: "Tacos al pastor ×3", amountCents: 1350, participantIds: [2, 3] },
-        { id: 2, name: "Ceviche", amountCents: 1800, participantIds: [1, 4] },
-        { id: 3, name: "Margarita pitcher", amountCents: 3200, participantIds: [1, 2, 3, 4] },
-        { id: 4, name: "Churros", amountCents: 900, participantIds: [3] },
-      ] as DemoLineItem[],
-    },
-    /** Evenly split receipts that follow the dinner. */
-    evenExpenses: [
-      { id: 2, payerId: 2, description: "Uber home", totalCents: 2400 },
-      { id: 3, payerId: 3, description: "Beach house groceries", totalCents: 5240 },
-    ] as DemoExpense[],
   },
 
   comparison: {
@@ -186,7 +153,7 @@ export const landing = {
         note: "There is nothing to upgrade to.",
         marks: ["yes", "no", "no", "yes"],
       },
-    ] as ComparisonRow[],
+    ] satisfies ComparisonRow[],
     footnote: "~ means it's possible but awkward, or behind a paid tier. Compared Sep 2026.",
   },
 
@@ -199,7 +166,7 @@ export const landing = {
         copy: "Anyone with the link can watch the tab; friends sign in with a magic link to add their share.",
       },
       { title: "Settle up", copy: "Watch balances zero out as receipts pile up." },
-    ] as Step[],
+    ] satisfies Step[],
     cta: "Start a tab — it's free →",
   },
 

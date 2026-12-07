@@ -5,7 +5,7 @@
 
 export type TemplateValue = string | number;
 
-/** One/other plural forms; a later locale can extend this record. */
+/** One/other plural forms for a counted noun. */
 export interface PluralForms {
   one: string;
   other: string;
@@ -41,6 +41,17 @@ export function fillParts<T>(template: string, vars: Record<string, T>): Array<s
   }
   if (last < template.length) parts.push(template.slice(last));
   return parts;
+}
+
+/**
+ * `record[key]` when `key` is one of its own keys, else undefined. For looking
+ * up copy by an untrusted code (e.g. a `?error=` query value).
+ */
+export function ownValue<T extends object>(
+  record: T,
+  key: string | undefined,
+): T[keyof T] | undefined {
+  return key != null && Object.hasOwn(record, key) ? record[key as keyof T] : undefined;
 }
 
 /** Pick the one/other form for `count`. */

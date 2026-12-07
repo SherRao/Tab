@@ -4,7 +4,7 @@ import type { CSSProperties } from "react";
 import { landing } from "@/content/en/landing";
 import type { SampleReceipt } from "@/content/types";
 
-const SAMPLE_RECEIPTS = landing.receiptStack.receipts;
+const { receipts } = landing.receiptStack;
 
 function MiniReceipt({
   title,
@@ -51,7 +51,7 @@ export function ReceiptStack() {
             className="sway"
             style={{ "--sway-duration": "7s", "--sway-delay": "-2s" } as CSSProperties}
           >
-            <MiniReceipt {...SAMPLE_RECEIPTS[0]} className="-rotate-6" />
+            <MiniReceipt {...receipts[0]} className="-rotate-6" />
           </div>
         </div>
       </Parallax>
@@ -61,7 +61,7 @@ export function ReceiptStack() {
             className="sway"
             style={{ "--sway-duration": "9s", "--sway-delay": "-5s" } as CSSProperties}
           >
-            <MiniReceipt {...SAMPLE_RECEIPTS[1]} className="rotate-3" />
+            <MiniReceipt {...receipts[1]} className="rotate-3" />
           </div>
         </div>
       </Parallax>
@@ -71,7 +71,7 @@ export function ReceiptStack() {
             className="sway"
             style={{ "--sway-duration": "8s", "--sway-delay": "-3.5s" } as CSSProperties}
           >
-            <MiniReceipt {...SAMPLE_RECEIPTS[2]} className="rotate-[-2deg]" />
+            <MiniReceipt {...receipts[2]} className="rotate-[-2deg]" />
           </div>
         </div>
       </Parallax>

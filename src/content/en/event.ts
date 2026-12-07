@@ -119,11 +119,7 @@ export const event = {
   /** Name given to the owner's own participant when their account can't be linked. */
   ownerFallbackName: "You",
 
-  /**
-   * Error messages shown on the event page. These values are also the wire
-   * format of `?addError=` / `?claimError=` today, so changing one changes the
-   * URLs that carry it; see `src/lib/event-errors.ts`.
-   */
+  /** Error messages shown on the event page; URL codes map here in `src/lib/event-errors.ts`. */
   errors: {
     accountNotFound: "Account not found",
     accountAlreadyInEvent: "That account is already in this event",

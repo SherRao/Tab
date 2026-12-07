@@ -23,7 +23,7 @@ export const auth = {
     errors: {
       invalid: "That doesn't look like an email address.",
       expired: "That link was used or has expired — request a fresh one below.",
-    } as Record<string, string>,
+    },
   },
   signUp: {
     page: {
@@ -42,6 +42,6 @@ export const auth = {
     errors: {
       username: "That username is taken (2–24 chars: a–z, 0–9, underscore).",
       name: "Please enter a display name.",
-    } as Record<string, string>,
+    },
   },
 };

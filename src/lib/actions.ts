@@ -36,7 +36,7 @@ import {
   toAddParticipantInput,
   type CreateParticipantEntry,
 } from "./participants";
-import { DELETE_ERROR_ONLY_OWNER, EVENT_ERRORS } from "./event-errors";
+import { eventErrorPath } from "./event-errors";
 import { event as eventCopy } from "@/content/en/event";
 import { invitationEmail } from "@/content/en/email";
 
@@ -171,7 +171,7 @@ export async function addParticipantAction(formData: FormData) {
     }
   } catch (e) {
     if (!(e instanceof ParticipantError)) throw e;
-    redirect(`/e/${token}?addError=${encodeURIComponent(e.message)}`);
+    redirect(eventErrorPath(token, "add", e.code));
   }
   revalidatePath(`/e/${token}`);
 }
@@ -429,7 +429,7 @@ export async function deleteEventAction(token: string) {
 
   const viewer = await getSessionUser();
   if (viewer == null || detail.event.ownerId !== viewer.id) {
-    redirect(`/e/${token}?deleteError=${DELETE_ERROR_ONLY_OWNER}`);
+    redirect(eventErrorPath(token, "delete", "only_owner"));
   }
 
   await db.transaction(async (tx) => {
@@ -452,10 +452,10 @@ export async function requestClaimAction(formData: FormData) {
 
   const participant = detail.participants.find((p) => p.id === participantId);
   if (!participant || participant.userId != null) {
-    redirect(`/e/${token}?claimError=${encodeURIComponent(EVENT_ERRORS.cannotClaim)}`);
+    redirect(eventErrorPath(token, "claim", "cannot_claim"));
   }
   if (await findLinkedParticipant(detail.event.id, user.id)) {
-    redirect(`/e/${token}?claimError=${encodeURIComponent(EVENT_ERRORS.alreadyParticipate)}`);
+    redirect(eventErrorPath(token, "claim", "already_participate"));
   }
 
   try {
@@ -480,7 +480,7 @@ export async function decideClaimAction(formData: FormData) {
 
   const ownerId = await getEventOwnerId(detail.event.id);
   if (ownerId !== user.id) {
-    redirect(`/e/${token}?claimError=${encodeURIComponent(EVENT_ERRORS.onlyOwnerCanDecideClaims)}`);
+    redirect(eventErrorPath(token, "claim", "only_owner_can_decide_claims"));
   }
 
   const [claim] = await db
@@ -509,7 +509,7 @@ export async function decideClaimAction(formData: FormData) {
         .where(eq(participantClaims.id, claimId));
     } catch (e) {
       if (!(e instanceof ParticipantError)) throw e;
-      redirect(`/e/${token}?claimError=${encodeURIComponent(e.message)}`);
+      redirect(eventErrorPath(token, "claim", e.code));
     }
   } else if (decision === "deny") {
     await db

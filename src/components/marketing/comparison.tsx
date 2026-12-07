@@ -1,19 +1,16 @@
 import { Reveal } from "@/components/ui/reveal";
 import { fill } from "@/content/format";
 import { landing } from "@/content/en/landing";
-import type { ComparisonMark as Mark } from "@/content/types";
+import type { ComparisonMark } from "@/content/types";
 
 const { comparison } = landing;
-const COLUMNS = comparison.columns;
-const ROWS = comparison.rows;
 
-const GLYPH: Record<Mark, string> = { yes: "✓", partial: "~", no: "—" };
-const TONE: Record<Mark, string> = {
+const GLYPH: Record<ComparisonMark, string> = { yes: "✓", partial: "~", no: "—" };
+const TONE: Record<ComparisonMark, string> = {
   yes: "text-accent-strong",
   partial: "text-stone-400",
   no: "text-stone-300",
 };
-const LABEL: Record<Mark, string> = comparison.markLabels;
 
 export function Comparison() {
   return (
@@ -37,7 +34,7 @@ export function Comparison() {
             <Reveal>
               <div className="grid grid-cols-[1.7fr_repeat(4,1fr)] items-end gap-4 border-b border-foreground/15 pb-3">
                 <span className="label-mono text-stone-400">{comparison.capabilityHeading}</span>
-                {COLUMNS.map((name, i) => (
+                {comparison.columns.map((name, i) => (
                   <span
                     key={name}
                     className={`label-mono text-center ${
@@ -51,7 +48,7 @@ export function Comparison() {
             </Reveal>
 
             <ul className="divide-y divide-foreground/10">
-              {ROWS.map((row, i) => (
+              {comparison.rows.map((row, i) => (
                 <Reveal key={row.label} as="li" delay={i * 70}>
                   <div className="grid grid-cols-[1.7fr_repeat(4,1fr)] items-stretch gap-4">
                     <div className="py-5">
@@ -60,7 +57,7 @@ export function Comparison() {
                     </div>
                     {row.marks.map((mark, col) => (
                       <span
-                        key={COLUMNS[col]}
+                        key={comparison.columns[col]}
                         // Tab's cells stretch the full row so its column reads
                         // as one continuous stripe rather than stacked blocks.
                         className={`flex items-center justify-center font-mono text-xl ${
@@ -69,7 +66,10 @@ export function Comparison() {
                       >
                         <span aria-hidden="true">{GLYPH[mark]}</span>
                         <span className="sr-only">
-                          {fill(comparison.cellLabel, { column: COLUMNS[col], mark: LABEL[mark] })}
+                          {fill(comparison.cellLabel, {
+                            column: comparison.columns[col],
+                            mark: comparison.markLabels[mark],
+                          })}
                         </span>
                       </span>
                     ))}

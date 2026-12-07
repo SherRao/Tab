@@ -1,3 +1,6 @@
+/** Currency symbol shown beside money inputs; matches `formatCents`. */
+export const CURRENCY_SYMBOL = "$";
+
 /** Display formatting for integer-cent money values (USD, thousands-separated). */
 export function formatCents(cents: number): string {
   return (cents / 100).toLocaleString("en-US", {

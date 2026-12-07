@@ -7,7 +7,7 @@ import { ConfirmDeleteButton } from "@/components/ui/confirm-delete-button";
 import { common } from "@/content/en/common";
 import { fill } from "@/content/format";
 import { event } from "@/content/en/event";
-import { expense as expenseCopy } from "@/content/en/expense";
+import { splitModeLabel } from "@/components/expense/split-mode-label";
 
 const copy = event.receipts;
 
@@ -39,14 +39,8 @@ export interface ReceiptCardData {
 }
 
 function getModeLabel(splitMode: string, shares: ReceiptCardData["shares"]): string {
-  if (splitMode === "itemized") return expenseCopy.splitModes.itemized.label;
-  // For even mode, check if shares are all equal or custom
-  const totalShares = shares.filter((s) => s.lineItemId == null);
-  const hasCustom = totalShares.some((s) => s.weightType !== "equal");
-  return fill(copy.weighted, {
-    mode: expenseCopy.splitModes.even.label,
-    weighting: hasCustom ? copy.weightings.custom : copy.weightings.equal,
-  });
+  const custom = shares.some((s) => s.lineItemId == null && s.weightType !== "equal");
+  return splitModeLabel(splitMode === "itemized" ? "itemized" : "even", custom);
 }
 
 const TILTS = ["sm:-rotate-[0.4deg]", "", "sm:rotate-[0.4deg]"];

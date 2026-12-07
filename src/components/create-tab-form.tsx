@@ -7,7 +7,6 @@ import { fill, fillPlural } from "@/content/format";
 import { create } from "@/content/en/create";
 
 const copy = create.form;
-const SUGGESTIONS = copy.name.suggestions;
 const STEP_COUNT = 2;
 const STAMP_MIN_MS = 500;
 
@@ -88,7 +87,7 @@ export function CreateTabForm({
             autoFocus
           />
           <div className="mt-3 flex flex-wrap gap-2">
-            {SUGGESTIONS.map((suggestion) => (
+            {copy.name.suggestions.map((suggestion) => (
               <button
                 key={suggestion}
                 type="button"

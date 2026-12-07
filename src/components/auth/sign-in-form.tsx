@@ -6,9 +6,9 @@ import { Field } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { common } from "@/content/en/common";
 import { auth } from "@/content/en/auth";
+import { ownValue } from "@/content/format";
 
 const copy = auth.signIn;
-const ERRORS = copy.errors;
 
 export function SignInForm({
   sent,
@@ -48,7 +48,7 @@ export function SignInForm({
     >
       <span className="stamp absolute top-5 right-5">{copy.form.stamp}</span>
       {error && (
-        <ErrorNote variant="form">{ERRORS[error] ?? common.errors.generic}</ErrorNote>
+        <ErrorNote variant="form">{ownValue(copy.errors, error) ?? common.errors.generic}</ErrorNote>
       )}
       <input type="hidden" name="next" value={next ?? ""} />
       <Field label={copy.form.emailLabel} htmlFor="email">

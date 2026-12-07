@@ -14,31 +14,15 @@ export type EntryChoice =
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const [ADDED_PREFIX, ADDED_SUFFIX] = copy.alreadyAdded.split("{label}");
-
-/** Undo `copy.alreadyAdded` on an account label, for display after selection. */
-export function withoutAlreadyAdded(label: string): string {
-  return label.length >= ADDED_PREFIX.length + ADDED_SUFFIX.length &&
-    label.startsWith(ADDED_PREFIX) &&
-    label.endsWith(ADDED_SUFFIX)
-    ? label.slice(ADDED_PREFIX.length, label.length - ADDED_SUFFIX.length)
-    : label;
-}
-
-function buildChoices(
-  raw: string,
-  matches: AccountMatch[],
-  addedUserIds: Set<number>,
-): EntryChoice[] {
+function buildChoices(raw: string, matches: AccountMatch[]): EntryChoice[] {
   const text = raw.trim();
   if (!text) return [];
   const choices: EntryChoice[] = [];
   for (const m of matches) {
-    const label = fill(copy.account, { username: m.username, displayName: m.displayName });
     choices.push({
       mode: "account",
       userId: m.id,
-      label: addedUserIds.has(m.id) ? fill(copy.alreadyAdded, { label }) : label,
+      label: fill(copy.account, { username: m.username, displayName: m.displayName }),
     });
   }
   // Detect "Name email@domain.com" pattern for guest-with-email
@@ -87,7 +71,7 @@ export function SearchChooser({
   const boxRef = useRef<HTMLDivElement>(null);
 
   const { matches, loading, error: searchError } = useAccountSearch(raw, true);
-  const choices = buildChoices(raw, matches, addedUserIds);
+  const choices = buildChoices(raw, matches);
 
   useEffect(() => {
     function onDocClick(e: MouseEvent) {
@@ -134,7 +118,9 @@ export function SearchChooser({
                   }`}
                 >
                   {c.mode === "account" ? (
-                    <span className="font-medium">{c.label}</span>
+                    <span className="font-medium">
+                      {disabled ? fill(copy.alreadyAdded, { label: c.label }) : c.label}
+                    </span>
                   ) : (
                     <span>{c.label}</span>
                   )}

@@ -1,12 +1,11 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { SearchChooser, withoutAlreadyAdded, type EntryChoice } from "./search-chooser";
+import { SearchChooser, type EntryChoice } from "./search-chooser";
 import { fill } from "@/content/format";
 import { people } from "@/content/en/people";
 
 const copy = people.createInput;
-const MODE_BADGE: Record<EntryChoice["mode"], string> = copy.badges;
 
 /** Landing page: collect multiple entries into a participantsJson payload. */
 export function CreateEventPeopleInput({
@@ -47,8 +46,8 @@ export function CreateEventPeopleInput({
               <span className="label-mono inline-flex items-center gap-2 border border-foreground/25 px-2 py-1">
                 {e.mode === "guest" && e.email
                   ? fill(copy.guestWithEmail, { name: e.name, email: e.email })
-                  : withoutAlreadyAdded(e.label)}
-                <span className="text-stone-400">{MODE_BADGE[e.mode]}</span>
+                  : e.label}
+                <span className="text-stone-400">{copy.badges[e.mode]}</span>
                 <button
                   type="button"
                   aria-label={copy.remove}

@@ -1,8 +1,12 @@
 // Unassigned-item warnings, derived from expense_shares — the same table the
 // ledger uses — so the warning can't disagree with the split (C2).
 
-import { fill } from "@/content/format";
-import { event } from "@/content/en/event";
+export interface UnassignedItem {
+  itemId: number;
+  itemName: string;
+  /** Receipt description; null when the receipt has none. */
+  receipt: string | null;
+}
 
 export interface WarningExpenseRow {
   expense: { description: string | null; splitMode: string };
@@ -12,7 +16,7 @@ export interface WarningExpenseRow {
 
 // An itemized line item is unassigned when no expense_shares row is scoped to
 // it. Even receipts split at the total level, so their items never warn.
-export function unassignedItemWarnings(rows: WarningExpenseRow[]): string[] {
+export function unassignedItemWarnings(rows: WarningExpenseRow[]): UnassignedItem[] {
   return rows.flatMap(({ expense, items, shares }) => {
     if (expense.splitMode !== "itemized") return [];
     const assignedItemIds = new Set(
@@ -20,11 +24,10 @@ export function unassignedItemWarnings(rows: WarningExpenseRow[]): string[] {
     );
     return items
       .filter((i) => !assignedItemIds.has(i.item.id))
-      .map((i) =>
-        fill(event.warnings.unassignedItem, {
-          item: i.item.name,
-          receipt: expense.description || event.receipts.untitled,
-        }),
-      );
+      .map((i) => ({
+        itemId: i.item.id,
+        itemName: i.item.name,
+        receipt: expense.description || null,
+      }));
   });
 }

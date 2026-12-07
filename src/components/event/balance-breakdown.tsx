@@ -4,14 +4,18 @@ import { useState, type ReactNode } from "react";
 import { formatCents } from "@/lib/format";
 import { fill } from "@/content/format";
 import { event } from "@/content/en/event";
+import { splitModeLabel } from "@/components/expense/split-mode-label";
+import type { SplitMode } from "@/lib/ledger";
 
 const copy = event.breakdown;
 
 export interface BreakdownItemView {
   expenseId: number;
   expenseDescription: string | undefined;
-  splitLabel: string;
-  itemName: string;
+  splitMode: SplitMode;
+  customWeights: boolean;
+  /** Line-item name, or null for a share of the whole receipt. */
+  itemName: string | null;
   itemAmountCents: number;
   shareCents: number;
 }
@@ -49,14 +53,14 @@ function BreakdownPanel({ breakdown }: { breakdown: ParticipantBreakdownView }) 
                   {receipt || copy.receiptFallback}
                 </span>
                 <span className="shrink-0 font-mono text-[10px] tracking-wide text-stone-400 uppercase">
-                  {items[0]?.splitLabel}
+                  {items[0] && splitModeLabel(items[0].splitMode, items[0].customWeights)}
                 </span>
               </div>
               <ul className="mt-1 space-y-1">
                 {items.map((item, i) => (
                   <li key={i} className="flex items-baseline justify-between gap-2 text-[13px]">
                     <span className="truncate italic text-stone-600">
-                      {item.itemName === receipt ? copy.yourShare : item.itemName}
+                      {item.itemName ?? (receipt ? copy.yourShare : copy.wholeReceiptItem)}
                       <span className="not-italic">
                         {item.itemAmountCents > item.shareCents && (
                           <span className="ml-1.5 text-[10px] uppercase text-stone-400">
