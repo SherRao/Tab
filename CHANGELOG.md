@@ -1,5 +1,60 @@
 # Changelog
 
+## [0.3.0](https://github.com/SherRao/Tab/compare/v0.2.1...v0.3.0) (2026-12-07)
+
+
+### Features
+
+* **footer:** show the live release version ([#161](https://github.com/SherRao/Tab/issues/161)) ([a355ee9](https://github.com/SherRao/Tab/commit/a355ee94b2d6eb47347a63b6e9ca311e6b0d6ba8))
+
+
+### Bug Fixes
+
+* **auth:** fail loudly on missing app URL and surface email send failures ([#148](https://github.com/SherRao/Tab/issues/148)) ([470acbd](https://github.com/SherRao/Tab/commit/470acbdaa0b054c25b1bd0ab68d38dea61e707da))
+* **content:** rewrite ui copy to drop ai-sounding phrasing ([#166](https://github.com/SherRao/Tab/issues/166)) ([57f918a](https://github.com/SherRao/Tab/commit/57f918a6397adff02c9d37645e9cde9dce246929))
+* **db:** close migration client when migrate throws ([#149](https://github.com/SherRao/Tab/issues/149)) ([8ce325c](https://github.com/SherRao/Tab/commit/8ce325cfe7968ff2e339fc040851d93c6a6a4629))
+* **expense:** share one split validator between editor and server ([#167](https://github.com/SherRao/Tab/issues/167)) ([1e283b7](https://github.com/SherRao/Tab/commit/1e283b7ca17d1f16c8fdcd453ea3b270477f3074))
+* **expenses:** move add item button below line items ([#157](https://github.com/SherRao/Tab/issues/157)) ([0c5b146](https://github.com/SherRao/Tab/commit/0c5b1462f22ebdd0a25a42f51cdd648d6405b7ee))
+* **receipts:** align edit and delete actions on receipt cards ([#156](https://github.com/SherRao/Tab/issues/156)) ([7ed09ab](https://github.com/SherRao/Tab/commit/7ed09ab6bba8e79e748f9bd92db2e0bb48197655))
+
+
+### Documentation
+
+* **agents:** document workflow, commits, openspec, and definition of done ([#165](https://github.com/SherRao/Tab/issues/165)) ([bdefc15](https://github.com/SherRao/Tab/commit/bdefc156becf7d7be0007aa2f028b0bc0d634287))
+* **agents:** sync agent guide with auth, schema, and local dev workflow ([#168](https://github.com/SherRao/Tab/issues/168)) ([487e124](https://github.com/SherRao/Tab/commit/487e1243c5f966964b4c62c809e947258b21e453))
+* list allowed conventional commit types ([#164](https://github.com/SherRao/Tab/issues/164)) ([6cbce51](https://github.com/SherRao/Tab/commit/6cbce51c764942f72681a0447c604777ec994ced))
+* **readme:** refresh layout and fix stale setup details ([#163](https://github.com/SherRao/Tab/issues/163)) ([8d1b60a](https://github.com/SherRao/Tab/commit/8d1b60a1c1ae620356f8840ab15abdfac34a03a5))
+
+
+### Code Refactoring
+
+* **content:** centralize user-visible copy in src/content ([#150](https://github.com/SherRao/Tab/issues/150)) ([77ff9c4](https://github.com/SherRao/Tab/commit/77ff9c478d9b571b0836c3f1f6acac7114747f24))
+
+
+### Miscellaneous Chores
+
+* **deps:** bump @commitlint/cli from 21.2.4 to 21.3.0 ([#147](https://github.com/SherRao/Tab/issues/147)) ([63b98db](https://github.com/SherRao/Tab/commit/63b98db81e4b39ef66484ad66ee72118c83163c2))
+* **deps:** bump @commitlint/config-conventional from 21.2.4 to 21.3.0 ([#146](https://github.com/SherRao/Tab/issues/146)) ([e927fa7](https://github.com/SherRao/Tab/commit/e927fa7a92346f1c4c2fcd3160a2bc0897d812b6))
+* **deps:** bump cross-spawn from 7.0.6 to 7.1.2 ([#144](https://github.com/SherRao/Tab/issues/144)) ([f6d5b1d](https://github.com/SherRao/Tab/commit/f6d5b1d03794ce14433fce858dbb198cbc4589e5))
+* **deps:** bump eslint-config-next from 16.4.6 to 16.5.0 ([#155](https://github.com/SherRao/Tab/issues/155)) ([7c0cc62](https://github.com/SherRao/Tab/commit/7c0cc624808e8c9861af833bb5bd078bd4b1e0ed))
+* **deps:** bump lenis from 1.3.27 to 1.3.30 ([#154](https://github.com/SherRao/Tab/issues/154)) ([765f944](https://github.com/SherRao/Tab/commit/765f9442fba190274ffd2d0eef8b5f8ac173fe35))
+* **deps:** bump oxfmt from 0.77.0 to 0.79.0 ([#139](https://github.com/SherRao/Tab/issues/139)) ([93664b1](https://github.com/SherRao/Tab/commit/93664b1bd1351a78b92bf0480b09c1f792eb71a3))
+* **deps:** bump oxfmt from 0.79.0 to 0.81.0 ([#151](https://github.com/SherRao/Tab/issues/151)) ([83a7286](https://github.com/SherRao/Tab/commit/83a7286811797e00e8573d3be9e13db4681d33c9))
+* **deps:** bump oxlint from 1.92.0 to 1.94.0 ([#138](https://github.com/SherRao/Tab/issues/138)) ([b5f7201](https://github.com/SherRao/Tab/commit/b5f7201a943032d8d8b87e793ab48167d9214cd9))
+* **deps:** bump postgres from 4.1.0 to 4.1.1 ([#142](https://github.com/SherRao/Tab/issues/142)) ([979a2c8](https://github.com/SherRao/Tab/commit/979a2c8648cd9a1753b4cf7e9d84c28f676a0760))
+* **deps:** bump postgres from 4.1.1 to 4.2.0 ([#153](https://github.com/SherRao/Tab/issues/153)) ([2479f72](https://github.com/SherRao/Tab/commit/2479f7241d23471f56d2283cf8d278c205382131))
+* **deps:** bump resend from 6.37.0 to 6.39.0 ([#140](https://github.com/SherRao/Tab/issues/140)) ([a632675](https://github.com/SherRao/Tab/commit/a632675223ed0be6ab10a2ca36ef47286be8429e))
+* **deps:** bump resend from 6.39.0 to 6.41.0 ([#152](https://github.com/SherRao/Tab/issues/152)) ([2bf8566](https://github.com/SherRao/Tab/commit/2bf856659ca65c1e8adb2ad19db3be159e1884e9))
+* **deps:** bump vitest from 5.1.0 to 5.1.1 ([#141](https://github.com/SherRao/Tab/issues/141)) ([eae1b47](https://github.com/SherRao/Tab/commit/eae1b479ec619447647954f2affcaf0a8f98b068))
+* **deps:** bump vitest from 5.1.1 to 5.1.2 ([#145](https://github.com/SherRao/Tab/issues/145)) ([0f29230](https://github.com/SherRao/Tab/commit/0f29230f3c3b1bafcb91168113cbccc3160c8c0c))
+* **deps:** override vulnerable transitive minimatch, brace-expansion, esbuild ([#160](https://github.com/SherRao/Tab/issues/160)) ([12e0371](https://github.com/SherRao/Tab/commit/12e037131da2b7ff83ff9004b8c60e429e733781))
+
+
+### Continuous Integration
+
+* **format:** make the oxfmt check actually check ([#162](https://github.com/SherRao/Tab/issues/162)) ([3f8dd25](https://github.com/SherRao/Tab/commit/3f8dd25ccb166c8d3ad9008040b3f32d401481fd))
+* restrict workflow GITHUB_TOKEN to read-only contents ([#159](https://github.com/SherRao/Tab/issues/159)) ([552cdc1](https://github.com/SherRao/Tab/commit/552cdc14fdce05e1ed841878c9d2bf6518794a5e))
+
 ## [0.2.1](https://github.com/SherRao/Tab/compare/v0.2.0...v0.2.1) (2026-11-21)
 
 
