@@ -2,7 +2,7 @@
 
 ## 1. Schema and migration
 
-- [ ] 1.1 Add nullable `startsOn: date("starts_on", { mode: "string" })` and `endsOn: date("ends_on", { mode: "string" })` to `events` in `src/db/schema.ts`, plus a table `check` that `ends_on` is null or (`starts_on` is not null and `ends_on > starts_on`). Run `pnpm db:generate` and commit the generated `drizzle/0007_*.sql` and `drizzle/meta/` snapshot in the same commit. Verify: the SQL adds two nullable `date` columns and the check constraint with no default/backfill, and `pnpm db:migrate` applies cleanly against the local database.
+- [x] 1.1 Add nullable `startsOn: date("starts_on", { mode: "string" })` and `endsOn: date("ends_on", { mode: "string" })` to `events` in `src/db/schema.ts`, plus a table `check` that `ends_on` is null or (`starts_on` is not null and `ends_on > starts_on`). Run `pnpm db:generate` and commit the generated `drizzle/0007_*.sql` and `drizzle/meta/` snapshot in the same commit. Verify: the SQL adds two nullable `date` columns and the check constraint with no default/backfill, and `pnpm db:migrate` applies cleanly against the local database.
 
 ## 2. Date helpers (pure lib)
 

@@ -1,5 +1,7 @@
 import { relations, sql } from "drizzle-orm";
 import {
+  check,
+  date,
   index,
   integer,
   pgTable,
@@ -43,17 +45,30 @@ export const sessions = pgTable(
   (t) => [uniqueIndex("sessions_token_hash_unique").on(t.tokenHash)],
 );
 
-export const events = pgTable("events", {
-  id: serial("id").primaryKey(),
-  name: text("name").notNull(),
-  shareToken: text("share_token").notNull().unique(),
-  ownerId: integer("owner_id").references(() => users.id, {
-    onDelete: "set null",
-  }),
-  createdAt: timestamp("created_at")
-    .notNull()
-    .$defaultFn(() => new Date()),
-});
+export const events = pgTable(
+  "events",
+  {
+    id: serial("id").primaryKey(),
+    name: text("name").notNull(),
+    shareToken: text("share_token").notNull().unique(),
+    ownerId: integer("owner_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    // Optional calendar days the event took place: a single day sets only
+    // startsOn; a range sets both with endsOn after startsOn.
+    startsOn: date("starts_on", { mode: "string" }),
+    endsOn: date("ends_on", { mode: "string" }),
+    createdAt: timestamp("created_at")
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [
+    check(
+      "events_dates_check",
+      sql`${t.endsOn} IS NULL OR (${t.startsOn} IS NOT NULL AND ${t.endsOn} > ${t.startsOn})`,
+    ),
+  ],
+);
 
 export const groups = pgTable("groups", {
   id: serial("id").primaryKey(),
