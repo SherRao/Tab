@@ -1,0 +1,137 @@
+/** Event dashboard (`/e/[token]`), section by section. */
+export const event = {
+  header: {
+    addExpense: "+ Add expense",
+    share: "Share",
+    readOnly: "You're viewing read-only.",
+    signInToEdit: "Sign in to edit →",
+    receiptCount: { one: "{count} receipt on file", other: "{count} receipts on file" },
+  },
+
+  viewerSummary: {
+    notInTab: "You're not in this tab yet",
+    settled: "You're all settled",
+    getBack: {
+      one: "You get back {amount} from {count} person",
+      other: "You get back {amount} from {count} people",
+    },
+    owe: {
+      one: "You owe {amount} to {count} person",
+      other: "You owe {amount} to {count} people",
+    },
+  },
+
+  balances: {
+    heading: "Balances",
+    badges: {
+      invited: "invited",
+      guest: "no account",
+    },
+    net: {
+      getsBack: "gets back {amount}",
+      owes: "owes {amount}",
+      settled: "settled",
+    },
+    claim: {
+      pending: "claim requested — waiting on {who}",
+      waitingOnOwner: "the owner",
+      waitingOnApproval: "owner approval",
+      alreadyClaimed: "you already have a claim here",
+      request: '"{name}" is me — request to claim',
+      requesting: "Requesting…",
+    },
+    signInToAdd: "sign in to add people",
+  },
+
+  breakdown: {
+    byReceipt: "Your share by receipt",
+    receiptFallback: "Receipt",
+    /** Row name for a whole-receipt share when the receipt has no description. */
+    wholeReceiptItem: "Split",
+    yourShare: "Your share",
+    splitMarker: "· split",
+    ofAmount: "of {amount}",
+    extrasHeading: "Tax & tip share",
+    tax: "Tax",
+    tip: "Tip",
+    other: "Other",
+    totalConsumed: "Total consumed",
+    paid: "Paid",
+    getsBack: "Gets back",
+    owes: "Owes",
+    settled: "Settled",
+  },
+
+  claims: {
+    heading: "Claim requests",
+    requester: "@{username}",
+    /** Sits between the requester and guest name, which stay bold in markup. */
+    saysTheyre: " says they're ",
+    approve: "Approve",
+    deny: "Deny",
+  },
+
+  receipts: {
+    heading: "Receipts",
+    empty: "No receipts yet.",
+    addFirst: "Add the first one →",
+    untitled: "Untitled",
+    meta: "paid by {name} · {mode}",
+    /** "As a total" receipts note whether the split is equal or custom. */
+    weighted: "{mode} · {weighting}",
+    weightings: {
+      custom: "Custom",
+      equal: "Equal",
+    },
+    tax: "tax {amount}",
+    tip: "tip {amount}",
+    deleteConfirm: "Delete this receipt? This cannot be undone.",
+  },
+
+  warnings: {
+    unassignedItem: '"{item}" in "{receipt}" has no assignees — split equally among everyone',
+  },
+
+  payments: {
+    heading: "Settle up",
+    allSettled: "all settled ✓",
+    nothingToTransfer: "nothing to transfer right now",
+    markAsPaid: "Mark as paid",
+    historyHeading: "Payment history",
+    historyLine: "{from} paid {to} {amount}",
+    whenWithNote: "{date} · {note}",
+  },
+
+  groups: {
+    heading: "Groups",
+    intro:
+      "Reusable sets of people you can split a receipt by. Editing members re-scopes past receipts that use the group.",
+    noMembers: "no members",
+  },
+
+  actions: {
+    heading: "Actions",
+    deleteTab: "Delete tab",
+    deleteConfirm: 'Are you sure you want to permanently delete "{name}"? This cannot be undone.',
+    deleteFailed: "Could not delete this tab.",
+  },
+
+  /** Name given to the owner's own participant when their account can't be linked. */
+  ownerFallbackName: "You",
+
+  /** Error messages shown on the event page; URL codes map here in `src/lib/event-errors.ts`. */
+  errors: {
+    accountNotFound: "Account not found",
+    accountAlreadyInEvent: "That account is already in this event",
+    nameRequired: "Name is required",
+    invalidEmail: "Enter a valid email address",
+    emailAlreadyInvited: "That email is already invited to this event",
+    participantNotFound: "Participant not found",
+    alreadyLinked: "That participant is already linked to an account",
+    alreadyParticipate: "You already participate in this event",
+    cannotClaim: "That participant cannot be claimed",
+    onlyOwnerCanDecideClaims: "Only the event owner can decide claims",
+    inviteEmailFailed: "Couldn't send the invite email — share the tab link with them instead",
+    deleteOnlyOwner: "Only the event owner can delete this event",
+  },
+};

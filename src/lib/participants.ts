@@ -1,7 +1,7 @@
 import { and, eq, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { events, participants, users } from "@/db/schema";
-import { EVENT_ERRORS } from "./event-errors";
+import type { EventErrorCode } from "./event-errors";
 
 export type ParticipantRow = typeof participants.$inferSelect;
 
@@ -70,7 +70,11 @@ export function toAddParticipantInput(entry: CreateParticipantEntry): AddPartici
   };
 }
 
-export class ParticipantError extends Error {}
+export class ParticipantError extends Error {
+  constructor(readonly code: EventErrorCode) {
+    super(code);
+  }
+}
 
 export async function addParticipant(
   eventId: number,
@@ -78,9 +82,9 @@ export async function addParticipant(
 ): Promise<ParticipantRow> {
   if (input.mode === "account") {
     const [user] = await db.select().from(users).where(eq(users.id, input.userId));
-    if (!user) throw new ParticipantError(EVENT_ERRORS.accountNotFound);
+    if (!user) throw new ParticipantError("account_not_found");
     const existing = await findLinkedParticipant(eventId, user.id);
-    if (existing) throw new ParticipantError(EVENT_ERRORS.accountAlreadyInEvent);
+    if (existing) throw new ParticipantError("account_already_in_event");
     const [row] = await db
       .insert(participants)
       .values({ eventId, name: user.displayName, userId: user.id })
@@ -89,13 +93,13 @@ export async function addParticipant(
   }
 
   const name = input.name.trim();
-  if (!name) throw new ParticipantError(EVENT_ERRORS.nameRequired);
+  if (!name) throw new ParticipantError("name_required");
 
   if (input.mode === "guest") {
     const email = input.email?.trim().toLowerCase() || undefined;
     if (email) {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        throw new ParticipantError(EVENT_ERRORS.invalidEmail);
+        throw new ParticipantError("invalid_email");
       }
       await assertEmailFreeInEvent(eventId, email);
     }
@@ -108,7 +112,7 @@ export async function addParticipant(
 
   const email = input.email.trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    throw new ParticipantError(EVENT_ERRORS.invalidEmail);
+    throw new ParticipantError("invalid_email");
   }
   await assertEmailFreeInEvent(eventId, email);
   const [row] = await db
@@ -131,7 +135,7 @@ async function assertEmailFreeInEvent(eventId: number, email: string) {
     .select({ id: participants.id })
     .from(participants)
     .where(and(eq(participants.eventId, eventId), eq(participants.email, email)));
-  if (dupe) throw new ParticipantError(EVENT_ERRORS.emailAlreadyInvited);
+  if (dupe) throw new ParticipantError("email_already_invited");
 }
 
 /**
@@ -146,14 +150,14 @@ export async function linkAccountToParticipant(
     .select()
     .from(participants)
     .where(eq(participants.id, participantId));
-  if (!participant) throw new ParticipantError(EVENT_ERRORS.participantNotFound);
+  if (!participant) throw new ParticipantError("participant_not_found");
   if (participant.userId === userId) return;
 
   if (participant.userId != null) {
-    throw new ParticipantError(EVENT_ERRORS.alreadyLinked);
+    throw new ParticipantError("already_linked");
   }
   const existing = await findLinkedParticipant(participant.eventId, userId);
-  if (existing) throw new ParticipantError(EVENT_ERRORS.alreadyParticipate);
+  if (existing) throw new ParticipantError("already_participate");
 
   await db
     .update(participants)

@@ -2,12 +2,10 @@
 
 import { useState, useEffect } from "react";
 import { SearchChooser, type EntryChoice } from "./search-chooser";
+import { fill } from "@/content/format";
+import { people } from "@/content/en/people";
 
-const MODE_BADGE: Record<EntryChoice["mode"], string> = {
-  account: "account",
-  guest: "no account",
-  invite: "invited",
-};
+const copy = people.createInput;
 
 /** Landing page: collect multiple entries into a participantsJson payload. */
 export function CreateEventPeopleInput({ onChange }: { onChange?: (count: number) => void }) {
@@ -32,8 +30,8 @@ export function CreateEventPeopleInput({ onChange }: { onChange?: (count: number
       <div className="mt-1.5">
         <SearchChooser
           addedUserIds={addedUserIds}
-          placeholder="@username, email, or just a name…"
-          inputLabel="Add people by username, email, or name"
+          placeholder={copy.placeholder}
+          inputLabel={copy.inputLabel}
           onSelect={addEntry}
         />
       </div>
@@ -43,12 +41,12 @@ export function CreateEventPeopleInput({ onChange }: { onChange?: (count: number
             <li key={i}>
               <span className="label-mono inline-flex items-center gap-2 border border-foreground/25 px-2 py-1">
                 {e.mode === "guest" && e.email
-                  ? `${e.name} (${e.email})`
-                  : e.label.replace(/ \(already added\)$/, "")}
-                <span className="text-stone-400">{MODE_BADGE[e.mode]}</span>
+                  ? fill(copy.guestWithEmail, { name: e.name, email: e.email })
+                  : e.label}
+                <span className="text-stone-400">{copy.badges[e.mode]}</span>
                 <button
                   type="button"
-                  aria-label="Remove"
+                  aria-label={copy.remove}
                   onClick={() => setEntries((prev) => prev.filter((_, j) => j !== i))}
                   className="text-stone-400 transition hover:text-red-600"
                 >
@@ -59,7 +57,7 @@ export function CreateEventPeopleInput({ onChange }: { onChange?: (count: number
           ))}
         </ul>
       )}
-      {entries.length < 1 && <p className="label-mono mt-2 text-stone-400">add one other person</p>}
+      {entries.length < 1 && <p className="label-mono mt-2 text-stone-400">{copy.needOne}</p>}
     </>
   );
 }

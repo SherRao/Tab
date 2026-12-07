@@ -4,6 +4,12 @@ import { deleteExpenseAction } from "@/lib/actions";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { ConfirmDeleteButton } from "@/components/ui/confirm-delete-button";
+import { common } from "@/content/en/common";
+import { fill } from "@/content/format";
+import { event } from "@/content/en/event";
+import { splitModeLabel } from "@/components/expense/split-mode-label";
+
+const copy = event.receipts;
 
 export interface ReceiptItemRow {
   id: number;
@@ -33,11 +39,8 @@ export interface ReceiptCardData {
 }
 
 function getModeLabel(splitMode: string, shares: ReceiptCardData["shares"]): string {
-  if (splitMode === "itemized") return "By items";
-  // For even mode, check if shares are all equal or custom
-  const totalShares = shares.filter((s) => s.lineItemId == null);
-  const hasCustom = totalShares.some((s) => s.weightType !== "equal");
-  return hasCustom ? "As a total · Custom" : "As a total · Equal";
+  const custom = shares.some((s) => s.lineItemId == null && s.weightType !== "equal");
+  return splitModeLabel(splitMode === "itemized" ? "itemized" : "even", custom);
 }
 
 const TILTS = ["sm:-rotate-[0.4deg]", "", "sm:rotate-[0.4deg]"];
@@ -53,11 +56,11 @@ export function ReceiptList({
 }) {
   return (
     <section className="mt-12">
-      <SectionHeading>Receipts</SectionHeading>
+      <SectionHeading>{copy.heading}</SectionHeading>
       {receipts.length === 0 ? (
         <EmptyState
-          message="No receipts yet."
-          action={{ href: `/e/${token}/expenses/new`, label: "Add the first one →" }}
+          message={copy.empty}
+          action={{ href: `/e/${token}/expenses/new`, label: copy.addFirst }}
         />
       ) : (
         <ul className="mt-6 space-y-7">
@@ -96,10 +99,13 @@ function ReceiptCard({
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
           <h3 className="text-lg font-semibold tracking-tight">
-            {expense.description || "Untitled"}
+            {expense.description || copy.untitled}
           </h3>
           <p className="label-mono mt-1 text-stone-400">
-            paid by {nameOf.get(expense.payerId)} · {getModeLabel(expense.splitMode, shares)}
+            {fill(copy.meta, {
+              name: nameOf.get(expense.payerId) ?? "",
+              mode: getModeLabel(expense.splitMode, shares),
+            })}
           </p>
         </div>
         <span className="font-mono text-xl font-bold tracking-tight tabular-nums">
@@ -129,8 +135,10 @@ function ReceiptCard({
               <li className="flex items-baseline gap-2 pt-0.5 text-[11px] text-stone-400">
                 <span>
                   {[
-                    expense.taxCents > 0 && `tax ${formatCents(expense.taxCents)}`,
-                    expense.tipCents > 0 && `tip ${formatCents(expense.tipCents)}`,
+                    expense.taxCents > 0 &&
+                      fill(copy.tax, { amount: formatCents(expense.taxCents) }),
+                    expense.tipCents > 0 &&
+                      fill(copy.tip, { amount: formatCents(expense.tipCents) }),
                   ]
                     .filter(Boolean)
                     .join(" · ")}
@@ -147,12 +155,12 @@ function ReceiptCard({
           href={`/e/${token}/expenses/${expense.id}/edit`}
           className="label-mono px-1 py-0.5 transition hover:text-accent-strong hover:underline"
         >
-          Edit
+          {common.actions.edit}
         </Link>
         <form action={deleteExpenseAction} className="flex">
           <input type="hidden" name="token" value={token} />
           <input type="hidden" name="expenseId" value={expense.id} />
-          <ConfirmDeleteButton message="Delete this receipt? This cannot be undone." />
+          <ConfirmDeleteButton message={copy.deleteConfirm} />
         </form>
       </div>
     </article>

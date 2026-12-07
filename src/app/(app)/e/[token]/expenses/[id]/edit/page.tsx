@@ -3,6 +3,8 @@ import { toFixedMoney } from "@/lib/format";
 import { notFound } from "next/navigation";
 import ExpenseEditor from "@/components/expense/expense-editor";
 import Link from "next/link";
+import { fill } from "@/content/format";
+import { expense as copy } from "@/content/en/expense";
 import { hydrateTotalShares, hydrateSelectedGroupIds } from "@/lib/expense-hydrate";
 
 export default async function EditExpensePage({
@@ -30,9 +32,9 @@ export default async function EditExpensePage({
         href={`/e/${token}`}
         className="label-mono text-stone-400 transition hover:text-foreground"
       >
-        ← {detail.event.name}
+        {fill(copy.page.back, { eventName: detail.event.name })}
       </Link>
-      <h1 className="display mt-3 text-4xl sm:text-5xl">Edit receipt</h1>
+      <h1 className="display mt-3 text-4xl sm:text-5xl">{copy.page.editHeading}</h1>
       <div className="mt-8 pb-4">
         <ExpenseEditor
           token={token}

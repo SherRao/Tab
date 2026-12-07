@@ -4,6 +4,11 @@ import { useState } from "react";
 import { formatCents, toFixedMoney, toCents } from "@/lib/format";
 import { Field } from "@/components/ui/field";
 import { MoneyInput } from "@/components/ui/money-input";
+import { common } from "@/content/en/common";
+import { fill } from "@/content/format";
+import { expense } from "@/content/en/expense";
+
+const copy = expense.shares;
 
 type WeightType = "equal" | "percent" | "amount";
 
@@ -34,7 +39,7 @@ export function TotalSharesPanel({
 
   return (
     <section>
-      <h2 className="label-mono text-stone-500">Shares</h2>
+      <h2 className="label-mono text-stone-500">{copy.heading}</h2>
       <ul className="mt-2 space-y-2">
         {shares.map((share) => {
           const participant = participants.find((p) => p.id === share.participantId);
@@ -42,9 +47,9 @@ export function TotalSharesPanel({
 
           const display =
             share.weightType === "equal"
-              ? "Equal"
+              ? copy.equal
               : share.weightType === "percent"
-                ? `${(share.weightValue / 100).toFixed(0)}%`
+                ? fill(copy.percentValue, { percent: (share.weightValue / 100).toFixed(0) })
                 : formatCents(share.weightValue);
 
           return (
@@ -60,7 +65,7 @@ export function TotalSharesPanel({
                   onClick={() => setEditingId(share.participantId)}
                   className="label-mono text-[11px] text-accent-strong transition hover:underline"
                 >
-                  Adjust
+                  {copy.adjust}
                 </button>
               </div>
             </li>
@@ -137,7 +142,7 @@ function ShareEditorModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
       <div className="w-full max-w-sm border border-foreground/20 bg-paper p-6 shadow-lg">
-        <h3 className="font-mono text-sm font-semibold">Edit share</h3>
+        <h3 className="font-mono text-sm font-semibold">{copy.modal.heading}</h3>
 
         <div className="mt-4 flex gap-2">
           {(["equal", "percent", "amount"] as const).map((wt) => (
@@ -151,14 +156,14 @@ function ShareEditorModal({
                   : "border-foreground/20 hover:border-foreground/45"
               }`}
             >
-              {wt === "equal" ? "Equal" : wt === "percent" ? "%" : "$"}
+              {copy.modal.weightTypes[wt]}
             </button>
           ))}
         </div>
 
         {weightType === "percent" && (
           <div className="mt-4">
-            <Field label="Percent">
+            <Field label={copy.modal.percent}>
               <div className="flex items-center gap-2">
                 <input
                   type="number"
@@ -168,22 +173,24 @@ function ShareEditorModal({
                   onChange={(e) => setPercentValue(e.target.value)}
                   className="input-ink w-24"
                 />
-                <span className="font-mono text-xs text-stone-400">%</span>
+                <span className="font-mono text-xs text-stone-400">{copy.modal.percentUnit}</span>
               </div>
             </Field>
             <p className="mt-1 font-mono text-[11px] text-stone-400">
-              Remaining: {(remainingPercent / 100).toFixed(1)}%
+              {fill(copy.modal.remainingPercent, {
+                percent: (remainingPercent / 100).toFixed(1),
+              })}
             </p>
           </div>
         )}
 
         {weightType === "amount" && (
           <div className="mt-4">
-            <Field label="Amount">
+            <Field label={copy.modal.amount}>
               <MoneyInput value={amountValue} onChange={setAmountValue} />
             </Field>
             <p className="mt-1 font-mono text-[11px] text-stone-400">
-              Remaining: {formatCents(remainingAmount)}
+              {fill(copy.modal.remainingAmount, { amount: formatCents(remainingAmount) })}
             </p>
           </div>
         )}
@@ -195,10 +202,10 @@ function ShareEditorModal({
             disabled={!isValid}
             className="btn-ink flex-1 disabled:cursor-not-allowed"
           >
-            Save
+            {common.actions.save}
           </button>
           <button type="button" onClick={onCancel} className="btn-ghost">
-            Cancel
+            {common.actions.cancel}
           </button>
         </div>
       </div>

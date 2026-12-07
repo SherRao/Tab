@@ -2,6 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useAccountSearch, type AccountMatch } from "./use-account-search";
+import { fill } from "@/content/format";
+import { people } from "@/content/en/people";
+
+const copy = people.chooser;
 
 export type EntryChoice =
   | { mode: "account"; userId: number; label: string }
@@ -10,11 +14,7 @@ export type EntryChoice =
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function buildChoices(
-  raw: string,
-  matches: AccountMatch[],
-  addedUserIds: Set<number>,
-): EntryChoice[] {
+function buildChoices(raw: string, matches: AccountMatch[]): EntryChoice[] {
   const text = raw.trim();
   if (!text) return [];
   const choices: EntryChoice[] = [];
@@ -22,7 +22,7 @@ function buildChoices(
     choices.push({
       mode: "account",
       userId: m.id,
-      label: `@${m.username} · ${m.displayName}${addedUserIds.has(m.id) ? " (already added)" : ""}`,
+      label: fill(copy.account, { username: m.username, displayName: m.displayName }),
     });
   }
   // Detect "Name email@domain.com" pattern for guest-with-email
@@ -34,7 +34,7 @@ function buildChoices(
       mode: "guest",
       name: namePart.trim(),
       email,
-      label: `Add "${namePart.trim()}" as guest (${email})`,
+      label: fill(copy.guestWithEmail, { name: namePart.trim(), email }),
     });
   }
 
@@ -45,12 +45,12 @@ function buildChoices(
       mode: "invite",
       name: namePart.charAt(0).toUpperCase() + namePart.slice(1),
       email: `${namePart}@${domain}`.toLowerCase(),
-      label: `Invite ${text} to sign up`,
+      label: fill(copy.invite, { email: text }),
     });
   }
 
   // Plain guest (always last)
-  choices.push({ mode: "guest", name: text, label: `Add "${text}" without an account` });
+  choices.push({ mode: "guest", name: text, label: fill(copy.guest, { name: text }) });
   return choices;
 }
 
@@ -71,7 +71,7 @@ export function SearchChooser({
   const boxRef = useRef<HTMLDivElement>(null);
 
   const { matches, loading, error: searchError } = useAccountSearch(raw, true);
-  const choices = buildChoices(raw, matches, addedUserIds);
+  const choices = buildChoices(raw, matches);
 
   useEffect(() => {
     function onDocClick(e: MouseEvent) {
@@ -97,7 +97,7 @@ export function SearchChooser({
       />
       {open && raw.trim().length >= 2 && (
         <ul className="paper-card absolute z-20 mt-1 max-h-64 w-full overflow-auto p-1">
-          {loading && <li className="px-3 py-2 text-xs text-stone-400">Searching…</li>}
+          {loading && <li className="px-3 py-2 text-xs text-stone-400">{copy.searching}</li>}
           {searchError && <li className="px-3 py-2 text-xs text-red-500">{searchError}</li>}
           {choices.map((c, i) => {
             const disabled = c.mode === "account" && addedUserIds.has(c.userId);
@@ -118,7 +118,9 @@ export function SearchChooser({
                   }`}
                 >
                   {c.mode === "account" ? (
-                    <span className="font-medium">{c.label}</span>
+                    <span className="font-medium">
+                      {disabled ? fill(copy.alreadyAdded, { label: c.label }) : c.label}
+                    </span>
                   ) : (
                     <span>{c.label}</span>
                   )}

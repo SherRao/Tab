@@ -36,7 +36,9 @@ import {
   toAddParticipantInput,
   type CreateParticipantEntry,
 } from "./participants";
-import { DELETE_ERROR_ONLY_OWNER, EVENT_ERRORS } from "./event-errors";
+import { eventErrorPath } from "./event-errors";
+import { event as eventCopy } from "@/content/en/event";
+import { invitationEmail } from "@/content/en/email";
 
 /** Money is integer cents end-to-end; reject anything that would break that. */
 function assertSafeCents(value: number, label: string) {
@@ -116,7 +118,7 @@ export async function createEventAction(formData: FormData) {
   } catch {
     await addParticipantRow(event.id, {
       mode: "guest",
-      name: user.displayName ?? user.username ?? "You",
+      name: user.displayName ?? user.username ?? eventCopy.ownerFallbackName,
     });
   }
 
@@ -129,8 +131,7 @@ export async function createEventAction(formData: FormData) {
       const token = await createLoginToken(person.email, person.id);
       const delivered = await sendEmail({
         to: person.email,
-        subject: `You're on "${event.name}" — join your tab`,
-        text: invitationEmailBody(event.name, token, `/e/${event.shareToken}`),
+        ...invitationEmailFor(event.name, token, `/e/${event.shareToken}`),
       });
       if (!delivered) inviteFailed = true;
     } catch (err) {
@@ -143,21 +144,17 @@ export async function createEventAction(formData: FormData) {
   revalidatePath("/tabs");
   redirect(
     inviteFailed
-      ? `/e/${event.shareToken}?addError=${encodeURIComponent(EVENT_ERRORS.inviteEmailFailed)}`
+      ? eventErrorPath(event.shareToken, "add", "invite_email_failed")
       : `/e/${event.shareToken}`,
   );
 }
 
-function invitationEmailBody(eventName: string, token: string, eventPath: string): string {
-  return [
-    `You've been added to "${eventName}" on Tab.`,
-    "",
-    "Open this link to join (it signs you in or creates your account):",
-    `${appBaseUrl()}/auth/verify?token=${token}&next=${encodeURIComponent(eventPath)}`,
-    "",
-    "The link expires in 15 minutes — you can always reach the tab at:",
-    appBaseUrl() + eventPath,
-  ].join("\n");
+function invitationEmailFor(eventName: string, token: string, eventPath: string) {
+  return invitationEmail({
+    eventName,
+    verifyUrl: `${appBaseUrl()}/auth/verify?token=${token}&next=${encodeURIComponent(eventPath)}`,
+    eventUrl: appBaseUrl() + eventPath,
+  });
 }
 
 export async function addParticipantAction(formData: FormData) {
@@ -184,8 +181,7 @@ export async function addParticipantAction(formData: FormData) {
         const inviteToken = await createLoginToken(row.email, row.id);
         inviteFailed = !(await sendEmail({
           to: row.email,
-          subject: `You're on "${detail.event.name}" — join your tab`,
-          text: invitationEmailBody(detail.event.name, inviteToken, `/e/${token}`),
+          ...invitationEmailFor(detail.event.name, inviteToken, `/e/${token}`),
         }));
       } catch (err) {
         console.error("invite email failed", err);
@@ -194,12 +190,12 @@ export async function addParticipantAction(formData: FormData) {
     }
   } catch (e) {
     if (!(e instanceof ParticipantError)) throw e;
-    redirect(`/e/${token}?addError=${encodeURIComponent(e.message)}`);
+    redirect(eventErrorPath(token, "add", e.code));
   }
   revalidatePath(`/e/${token}`);
   if (inviteFailed) {
     // The participant was added; only the email failed.
-    redirect(`/e/${token}?addError=${encodeURIComponent(EVENT_ERRORS.inviteEmailFailed)}`);
+    redirect(eventErrorPath(token, "add", "invite_email_failed"));
   }
 }
 
@@ -461,7 +457,7 @@ export async function deleteEventAction(token: string) {
 
   const viewer = await getSessionUser();
   if (viewer == null || detail.event.ownerId !== viewer.id) {
-    redirect(`/e/${token}?deleteError=${DELETE_ERROR_ONLY_OWNER}`);
+    redirect(eventErrorPath(token, "delete", "only_owner"));
   }
 
   await db.transaction(async (tx) => {
@@ -484,10 +480,10 @@ export async function requestClaimAction(formData: FormData) {
 
   const participant = detail.participants.find((p) => p.id === participantId);
   if (!participant || participant.userId != null) {
-    redirect(`/e/${token}?claimError=${encodeURIComponent(EVENT_ERRORS.cannotClaim)}`);
+    redirect(eventErrorPath(token, "claim", "cannot_claim"));
   }
   if (await findLinkedParticipant(detail.event.id, user.id)) {
-    redirect(`/e/${token}?claimError=${encodeURIComponent(EVENT_ERRORS.alreadyParticipate)}`);
+    redirect(eventErrorPath(token, "claim", "already_participate"));
   }
 
   try {
@@ -512,7 +508,7 @@ export async function decideClaimAction(formData: FormData) {
 
   const ownerId = await getEventOwnerId(detail.event.id);
   if (ownerId !== user.id) {
-    redirect(`/e/${token}?claimError=${encodeURIComponent(EVENT_ERRORS.onlyOwnerCanDecideClaims)}`);
+    redirect(eventErrorPath(token, "claim", "only_owner_can_decide_claims"));
   }
 
   const [claim] = await db
@@ -541,7 +537,7 @@ export async function decideClaimAction(formData: FormData) {
         .where(eq(participantClaims.id, claimId));
     } catch (e) {
       if (!(e instanceof ParticipantError)) throw e;
-      redirect(`/e/${token}?claimError=${encodeURIComponent(e.message)}`);
+      redirect(eventErrorPath(token, "claim", e.code));
     }
   } else if (decision === "deny") {
     await db

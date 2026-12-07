@@ -1,5 +1,10 @@
 "use client";
 
+import { fill } from "@/content/format";
+import { expense } from "@/content/en/expense";
+
+const copy = expense.groups;
+
 export interface EditorGroup {
   id: number;
   name: string;
@@ -41,12 +46,12 @@ export function GroupPillRow({
               className="py-1.5 pr-1 pl-3 transition active:scale-[0.95]"
             >
               {on && "✓ "}
-              {g.name} ({g.memberIds.length})
+              {fill(copy.pill, { name: g.name, count: g.memberIds.length })}
             </button>
             <button
               type="button"
               onClick={() => onEdit(g.id)}
-              aria-label={`Edit ${g.name}`}
+              aria-label={fill(copy.editPill, { name: g.name })}
               className={`py-1.5 pr-3 pl-1 text-[11px] transition hover:opacity-100 ${
                 on ? "opacity-80" : "opacity-50 hover:opacity-90"
               }`}
@@ -61,7 +66,7 @@ export function GroupPillRow({
         onClick={onNew}
         className="rounded-full border border-dashed border-stone-400 px-3 py-1.5 font-mono text-xs font-medium tracking-wide text-stone-500 uppercase transition hover:border-accent hover:text-accent-strong active:scale-[0.95]"
       >
-        + New group
+        {copy.newGroup}
       </button>
     </div>
   );

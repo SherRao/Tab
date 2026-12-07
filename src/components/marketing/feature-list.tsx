@@ -1,4 +1,5 @@
 import { Reveal } from "@/components/ui/reveal";
+import { landing } from "@/content/en/landing";
 
 function FeatureRow({ num, title, copy }: { num: string; title: string; copy: string }) {
   return (
@@ -17,30 +18,14 @@ export function FeatureList() {
     <section className="border-t border-foreground/10 bg-paper/60">
       <div className="mx-auto w-full max-w-6xl px-6 py-20">
         <Reveal>
-          <h2 className="display text-4xl sm:text-5xl">Built for the group chat</h2>
+          <h2 className="display text-4xl sm:text-5xl">{landing.features.heading}</h2>
         </Reveal>
         <ul className="mt-12 divide-y divide-foreground/10 border-y border-foreground/10">
-          <Reveal as="li">
-            <FeatureRow
-              num="01"
-              title="Itemized to the line"
-              copy="Every taco, every Uber, every round of drinks — assign line items to the people who actually had them."
-            />
-          </Reveal>
-          <Reveal as="li" delay={120}>
-            <FeatureRow
-              num="02"
-              title="Scan, don't type"
-              copy="Photograph the paper receipt and Tab reads the lines, tax and tip right on your device. Nothing leaves your phone."
-            />
-          </Reveal>
-          <Reveal as="li" delay={240}>
-            <FeatureRow
-              num="03"
-              title="Fewest payments possible"
-              copy="Tab nets everything out and suggests the minimum set of transfers so settling up takes minutes, not math."
-            />
-          </Reveal>
+          {landing.features.items.map((feature, i) => (
+            <Reveal key={feature.num} as="li" delay={i * 120}>
+              <FeatureRow num={feature.num} title={feature.title} copy={feature.copy} />
+            </Reveal>
+          ))}
         </ul>
       </div>
     </section>

@@ -30,7 +30,8 @@ receipts, and the ledger nets everything out to the fewest transfers.
   compose. Folders:
   - `ui/` — shared primitives used across domains (`error-note`, `field`,
     `section-heading`, `empty-state`, `watermark`, `money-input`,
-    `chip-toggle-group`, `copy-link-button`, `reveal`, `release-tag`). If a pattern repeats,
+    `chip-toggle-group`, `copy-link-button`, `reveal`, `fill`, `release-tag`). If
+    a pattern repeats,
     it goes here.
   - `event/` — dashboard sections (`event-header`, `balance-list`,
     `claim-requests`, `payments-panel` (settle-up suggestions + record-payment
@@ -41,7 +42,8 @@ receipts, and the ledger nets everything out to the fewest transfers.
     signed-in viewer whose user is linked to a participant on the event.
   - `expense/` — `expense-editor.tsx` (the shared new/edit expense form, client
     component; exports `EditorItem`/`EditorParticipant`) plus
-    `split-mode-selector`, `line-item-row`, `new-expense-flow` (wraps the editor
+    `split-mode-selector`, `split-mode-label` (shared "By items" / "As a total
+    · Equal" label), `line-item-row`, `new-expense-flow` (wraps the editor
     with the scan step), `scan-receipt`.
   - `people/` — account-search hook, `search-chooser`, and the two add-people
     controls (create-event input, event-page control).
@@ -49,8 +51,16 @@ receipts, and the ledger nets everything out to the fewest transfers.
     `layout/` — `site-header`, `site-footer` (live release tag via
     `src/lib/release.ts`, read from `package.json`).
 - `src/lib/format.ts` — the only money formatters: `formatCents` (display),
-  `toFixedMoney` / `toCents` (editor strings / parsing). `src/lib/motion.ts` —
-  `delayStyle` for rise-in animations.
+  `toFixedMoney` / `toCents` (editor strings / parsing), `CURRENCY_SYMBOL`.
+  `src/lib/motion.ts` — `delayStyle` for rise-in animations.
+- `src/content/` — all user-visible copy. `en/` holds one module per page
+  (`landing`, `auth`, `create`, `tabs`, `event`, `expense`, `payment`,
+  `people`) plus shared `common`, and server-only `email` and `meta`. Inside a
+  module, copy is nested by section in render order (`event.balances.claim`,
+  `landing.comparison.rows`). `format.ts` has `fill` (`{placeholder}`
+  templates), `plural`/`fillPlural` (`{ one, other }` records), and
+  `fillParts`; `ui/fill.tsx` renders a template whose slots hold markup.
+  There is no barrel or locale lookup; import sections directly.
 
 ## Conventions
 
@@ -63,6 +73,23 @@ receipts, and the ledger nets everything out to the fewest transfers.
   `input-ink`, `btn-ink`, `btn-ghost`. Use these instead of one-off styles;
   Tailwind v4 `@theme inline` maps them to `bg-paper`, `text-accent`, etc.
 - Server components by default; `"use client"` only where state is needed.
+- Copy is never hardcoded in components or routes. Add it to the page's
+  `src/content/en/<page>.ts` module under the section that renders it, or to
+  `common.ts` when two screens share the same label (cancel, save, sign in,
+  generic failure). Interpolate with `fill`/`<Fill>` and pluralize with
+  `{ one, other }` + `fillPlural`; never build sentences from fragments or
+  `count === 1 ? … : …`. Glyphs (`→`, `✓`, `×`), punctuation separators, URLs,
+  class names, and server-side assertion messages in `src/lib/actions.ts` are
+  not copy. Event-page errors travel in URLs as stable codes
+  (`?addError=name_required`), mapped to `content/en/event.ts` text in
+  `src/lib/event-errors.ts`; build those URLs with `eventErrorPath`.
+- Keep copy out of `src/lib/`: domain code (ledger, warnings) returns data and
+  components format it. Sample data (the landing ledger demo) is not copy and
+  lives with its component.
+- Import content by section (`import { event } from "@/content/en/event"`).
+  `"use client"` modules must never import the server-only
+  `@/content/en/email` / `@/content/en/meta` — enforced by
+  `src/content/__tests__/client-imports.test.ts`.
 - Event access is the share token — there is no auth for viewing or for expense
   writes. The one exception is payment records: `createPaymentAction`,
   `updatePaymentAction`, and `deletePaymentAction` require a signed-in viewer

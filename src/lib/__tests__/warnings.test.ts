@@ -16,7 +16,7 @@ describe("unassignedItemWarnings", () => {
         shares: [],
       }),
     ]);
-    expect(w).toEqual(['"Fries" in "Dinner" has no assignees — split equally among everyone']);
+    expect(w).toEqual([{ itemId: 1, itemName: "Fries", receipt: "Dinner" }]);
   });
 
   it("does not warn for an item that has an expense_shares row (C2)", () => {
@@ -41,13 +41,13 @@ describe("unassignedItemWarnings", () => {
     expect(w).toEqual([]);
   });
 
-  it("falls back to 'Untitled' for a missing description", () => {
+  it("reports a null receipt for a missing description", () => {
     const w = unassignedItemWarnings([
       row({
         expense: { description: null, splitMode: "itemized" },
         items: [{ item: { id: 9, name: "Mystery" } }],
       }),
     ]);
-    expect(w).toEqual(['"Mystery" in "Untitled" has no assignees — split equally among everyone']);
+    expect(w).toEqual([{ itemId: 9, itemName: "Mystery", receipt: null }]);
   });
 });

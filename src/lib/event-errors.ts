@@ -1,35 +1,42 @@
-/** Query-string errors shown on /e/[token]. Producers must use these strings. */
+/**
+ * Errors shown on /e/[token]. URLs carry a stable code (`?addError=`,
+ * `?claimError=`, `?deleteError=`); the display text lives in
+ * `content/en/event.ts` and can change without touching URLs.
+ */
+import { event } from "@/content/en/event";
 
-export const EVENT_ERRORS = {
-  accountNotFound: "Account not found",
-  accountAlreadyInEvent: "That account is already in this event",
-  nameRequired: "Name is required",
-  invalidEmail: "Enter a valid email address",
-  emailAlreadyInvited: "That email is already invited to this event",
-  participantNotFound: "Participant not found",
-  alreadyLinked: "That participant is already linked to an account",
-  alreadyParticipate: "You already participate in this event",
-  cannotClaim: "That participant cannot be claimed",
-  onlyOwnerCanDecideClaims: "Only the event owner can decide claims",
-  inviteEmailFailed: "Couldn't send the invite email — share the tab link with them instead",
-} as const;
+const MESSAGE_KEY = {
+  account_not_found: "accountNotFound",
+  account_already_in_event: "accountAlreadyInEvent",
+  name_required: "nameRequired",
+  invalid_email: "invalidEmail",
+  email_already_invited: "emailAlreadyInvited",
+  participant_not_found: "participantNotFound",
+  already_linked: "alreadyLinked",
+  already_participate: "alreadyParticipate",
+  cannot_claim: "cannotClaim",
+  only_owner_can_decide_claims: "onlyOwnerCanDecideClaims",
+  invite_email_failed: "inviteEmailFailed",
+  only_owner: "deleteOnlyOwner",
+} as const satisfies Record<string, keyof typeof event.errors>;
 
-export const DELETE_ERROR_ONLY_OWNER = "only_owner";
-export const DELETE_ERRORS = {
-  [DELETE_ERROR_ONLY_OWNER]: "Only the event owner can delete this event",
-} as const;
+export type EventErrorCode = keyof typeof MESSAGE_KEY;
 
-const KNOWN_EVENT_ERRORS = new Set<string>(Object.values(EVENT_ERRORS));
-
-export function resolveEventError(
-  addError?: string,
-  claimError?: string,
-  deleteError?: string,
-): string | undefined {
-  const message = addError ?? claimError;
-  if (message && KNOWN_EVENT_ERRORS.has(message)) return message;
-  if (deleteError && Object.hasOwn(DELETE_ERRORS, deleteError)) {
-    return DELETE_ERRORS[deleteError as keyof typeof DELETE_ERRORS];
+/** Display text for the first known code; unknown query values are ignored. */
+export function resolveEventError(...codes: Array<string | undefined>): string | undefined {
+  for (const code of codes) {
+    if (code && Object.hasOwn(MESSAGE_KEY, code)) {
+      return event.errors[MESSAGE_KEY[code as EventErrorCode]];
+    }
   }
   return undefined;
+}
+
+/** The event page URL that shows `code` (add, claim, or delete error slot). */
+export function eventErrorPath(
+  token: string,
+  slot: "add" | "claim" | "delete",
+  code: EventErrorCode,
+): string {
+  return `/e/${token}?${slot}Error=${code}`;
 }
