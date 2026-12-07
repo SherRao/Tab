@@ -7,10 +7,14 @@ receipts, and the ledger nets everything out to the fewest transfers.
 ## Commands
 
 The package manager is **pnpm** (`pnpm-lock.yaml`; CI installs with
-`pnpm install --frozen-lockfile`). Don't create a `package-lock.json`.
+`pnpm install --frozen-lockfile`). Don't create a `package-lock.json`. CI runs
+on **Node 22**.
 
 - `pnpm dev` — starts PostgreSQL in Docker, applies migrations, runs the dev
-  server (port 3000)
+  server (port 3000). `scripts/dev.sh` launches Docker Desktop with
+  `open -a Docker` (macOS only); elsewhere, start Docker yourself or run
+  `docker compose up -d --wait`, then `pnpm db:migrate` and `pnpm dev:next`.
+- `pnpm dev:next` — the Next.js dev server alone (database already running)
 - `pnpm build` / `pnpm start` — production build and serve. `build` is also
   the CI type check.
 - `pnpm test` — vitest (all tests)
@@ -26,21 +30,45 @@ The package manager is **pnpm** (`pnpm-lock.yaml`; CI installs with
 
 - `src/app/` — App Router pages: `/` (landing), `(app)/create`, `(app)/tabs`,
   `(app)/e/[token]` (event dashboard: balances, settle-up, receipts),
-  `/e/[token]/expenses/new` and `/[id]/edit` (expense editor).
+  `/e/[token]/expenses/new` and `/[id]/edit` (expense editor). Auth:
+  `/signin`, `/auth/verify` (magic-link route handler), `/auth/signup`
+  (a new account picks a username and display name). `api/accounts/search` backs the add-people search.
 - `src/lib/ledger.ts` — core money math: `computeNetBalances`,
   `simplifyDebts`. All amounts are integer **cents**; never use floats.
 - `src/lib/queries.ts` — read queries; `src/lib/actions.ts` — server actions
-  (create event, add participant, save/update/delete expense).
-- `src/db/schema.ts` — drizzle schema (events, participants, expenses,
-  line_items, line_item_shares, payments). PostgreSQL via postgres.js.
+  (event create/delete, participants, expenses, claims, groups, payments).
+  `src/lib/auth-actions.ts` — sign-in request, sign-up completion, sign-out.
+- `src/lib/auth.ts` — magic-link tokens (hashed, 15-minute TTL, rate-limited
+  per email), sessions (`tab_session` cookie, 30-day sliding), and
+  `getSessionUser` / `requireSession`. `src/lib/email.ts` sends via Resend.
+- `src/lib/participants.ts` — participant states (`linked` / `invited` /
+  `guest`), adding people, account search, linking an account to a
+  participant. `src/lib/warnings.ts` — unassigned-item warnings.
+  `src/lib/expense-hydrate.ts` — rebuilds editor share state from stored
+  shares. `src/lib/use-scroll-progress.ts` — client scroll hook for
+  `ui/parallax`.
+- `src/db/schema.ts` — drizzle schema, PostgreSQL via postgres.js:
+  - accounts: `users`, `sessions`, `auth_tokens` (purpose `signin` or
+    `invite`);
+  - events: `events` (has an `ownerId`), `participants` (optional `userId`
+    link and `email`), `participant_claims` (a signed-in user asks to be
+    linked to an existing participant; the owner approves or denies),
+    `groups` + `participantGroup` (named sets of participants);
+  - money: `expenses` (`splitMode` `itemized` or `even`, tax/tip/total in
+    cents), `line_items`, `payments`. Splits live in two tables:
+    `line_item_shares` holds per-item assignees and unit quantities;
+    `expense_shares` holds weighted shares (`equal` / `percent` / `amount`)
+    for a participant or group, at total level or per line item. Read both
+    `saveExpenseAction` and the ledger before changing either.
 - `src/lib/receipt-parse.ts` + `src/lib/image-preprocess.ts` — on-device
   receipt OCR (tesseract.js, client-side only).
 - `src/components/` — UI lives here, not in route files; pages fetch data and
   compose. Folders:
   - `ui/` — shared primitives used across domains (`error-note`, `field`,
     `section-heading`, `empty-state`, `watermark`, `money-input`,
-    `chip-toggle-group`, `copy-link-button`, `reveal`, `fill`, `release-tag`). If
-    a pattern repeats, it goes here.
+    `chip-toggle-group`, `copy-link-button`, `reveal`, `fill`, `release-tag`,
+    `submit-button` and `confirm-delete-button` (pending-aware form buttons),
+    `parallax`, `smooth-scroll` (Lenis)). If a pattern repeats, it goes here.
   - `event/` — dashboard sections (`event-header`, `viewer-summary`,
     `balance-list`, `balance-breakdown`, `claim-requests`, `group-manager`,
     `payments-panel` (settle-up suggestions + record-payment
@@ -53,12 +81,17 @@ The package manager is **pnpm** (`pnpm-lock.yaml`; CI installs with
     component; exports `EditorItem`/`EditorParticipant`) plus
     `split-mode-selector`, `split-mode-label` (shared "By items" / "As a total
     · Equal" label), `line-item-row`, `new-expense-flow` (wraps the editor
-    with the scan step), `scan-receipt`.
+    with the scan step), `scan-receipt`, `total-shares-panel` (weighted
+    total-level shares), `group-pill-row` and `group-create-modal` (pick or
+    create groups while splitting).
   - `people/` — account-search hook, `search-chooser`, and the two add-people
     controls (create-event input, event-page control).
   - `auth/` — `sign-in-form`, `sign-up-form`. `marketing/` — landing blocks.
     `layout/` — `site-header`, `site-footer` (live release tag via
     `src/lib/release.ts`, read from `package.json`).
+  - `create-tab-form.tsx` sits at the root for historical reasons (the
+    `/create` form, with a colocated test). Don't add more root-level files;
+    new UI goes in a domain folder.
 - `src/lib/format.ts` — the only money formatters: `formatCents` (display),
   `toFixedMoney` / `toCents` (editor strings / parsing), `CURRENCY_SYMBOL`.
   `src/lib/motion.ts` — `delayStyle` for rise-in animations.
@@ -99,12 +132,20 @@ The package manager is **pnpm** (`pnpm-lock.yaml`; CI installs with
   `"use client"` modules must never import the server-only
   `@/content/en/email` / `@/content/en/meta` — enforced by
   `src/content/__tests__/client-imports.test.ts`.
-- Event access is the share token — there is no auth for viewing or for expense
-  writes. The one exception is payment records: `createPaymentAction`,
-  `updatePaymentAction`, and `deletePaymentAction` require a signed-in viewer
-  whose user is linked to a participant on the event, and derive the "from"
-  side from the session (never the client). Don't broaden this pattern to
-  other endpoints without a similar rationale.
+- Access has three tiers. Match the tier of similar actions when adding a new
+  one:
+  - **Viewing** an event needs only the share token; anonymous viewers can
+    see `/e/[token]`.
+  - **Writes** (creating an event, people, expenses, groups, claim requests)
+    need a signed-in session (`requireSession()`) plus the token. Any
+    signed-in user with the link can write; they don't have to be a
+    participant. `/create` redirects signed-out viewers to `/signin`.
+  - **Restricted writes:** deleting an event and approving or denying claims
+    are owner-only (`events.ownerId`). Payment records (`createPaymentAction`,
+    `updatePaymentAction`, `deletePaymentAction`) need a signed-in viewer
+    whose user is linked to a participant on the event, and the "from" side
+    comes from the session, never the client. Don't extend the payer-only
+    rule to other endpoints without a similar reason.
 
 ## Adding code
 
@@ -150,6 +191,21 @@ database are `*.integration.test.ts` and use `src/lib/__tests__/test-db.ts`.
   test that asserts exact cent amounts, including the rounding remainder.
 - New pure logic in `src/lib/` gets unit tests. UI-only changes don't need
   tests, but describe how you checked them in the PR.
+
+### Checking changes in the running app
+
+- **Signing in locally:** with no `RESEND_API_KEY` set, `src/lib/email.ts`
+  doesn't send anything. It prints each email to the dev server's console
+  (`[email:dev] to=… subject=…`) with the magic link in the body. Request a
+  link at `/signin`, copy it from the server log, and open it. A first sign-in
+  goes on to `/auth/signup` to pick a username.
+- **Getting an event:** there's no seed script. Sign in, create a tab at
+  `/create`, and use the `/e/[token]` URL it redirects to. To test payments,
+  your user has to be linked to a participant on that event (the creator is
+  linked automatically).
+- **Resetting the database:** stop `pnpm dev` and run
+  `docker compose down -v` to drop the volume. The next `pnpm dev`
+  re-migrates an empty database.
 
 ## Definition of done
 
@@ -200,6 +256,14 @@ A change is done when:
 Specs for shipped behavior live in `openspec/specs/<capability>/spec.md`.
 In-flight work lives in `openspec/changes/<name>/` (proposal, design, specs
 deltas, tasks). Use the `/opsx:*` commands (or the `openspec-*` skills).
+The commands and skills are copied for each agent tool under `.claude/`,
+`.opencode/`, and `.pi/`. They're generated by OpenSpec, so don't hand-edit one
+copy.
+
+Before applying an in-flight change, read its `tasks.md` and check it against
+the current code. Some older changes predate the move to PostgreSQL and
+mention SQLite, `data/app.db`, or scripts that no longer exist. If the plan no
+longer matches the code, revise it with `/opsx:update` before writing code.
 
 **Use OpenSpec** (`/opsx:propose`) when a change:
 
@@ -225,15 +289,6 @@ Lifecycle:
    manual QA), say so in the PR and leave archiving to a human.
 4. Reference the change in the PR's Implementation Notes.
 
-## Commits
-
-Commit messages follow [Conventional Commits](https://www.conventionalcommits.org)
-and are checked by commitlint in CI (`commitlint.config.mjs`). Allowed types:
-`feat`, `fix`, `perf`, `refactor`, `docs`, `style`, `test`, `build`, `ci`,
-`chore`. Scopes are optional (`fix(ledger): ...`); headers max 100 characters.
-`fix` bumps the patch version, `feat` the minor, and `feat!:` /
-`BREAKING CHANGE` the major (release-please).
-
 ## Pull requests
 
 Always fill in the PR body from `.github/pull_request_template.md` — every
@@ -242,6 +297,10 @@ Accessibility, Testing Notes, Console Noise, Security Impact, Privacy Impact).
 Tick the not-applicable checkboxes rather than deleting the section. Pass the
 completed template as the `--body` when running `gh pr create`. PR titles use
 the same Conventional Commit format as commits.
+
+The template mentions Playwright and axe checks, but Playwright isn't set up
+in this repo yet. Don't claim Playwright coverage. List the manual checks you
+did in Testing Notes instead.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
