@@ -36,7 +36,7 @@ transfers as possible.
 | 🧾 **Itemized to the line** | Assign each line item to the people who actually had it. Tax and tip split proportionally. |
 | 📷 **Scan, don't type** | Photograph a paper receipt and Tab reads it on your device with Tesseract.js. The image never leaves your phone. |
 | 🔁 **Fewest payments possible** | The ledger nets every balance and suggests the minimum set of transfers to settle up. |
-| 🔗 **Share with a link** | Every tab gets a shareable link. Anyone with it can view and add receipts. |
+| 🔗 **Share with a link** | Every tab gets a shareable link. Anyone with it can view, and anyone signed in can add receipts. |
 | ✉️ **Magic-link sign-in** | No passwords. Signing in links you to your participant so you can record payments. |
 
 ## 🚀 Getting started
@@ -52,6 +52,9 @@ pnpm dev
 `pnpm dev` starts PostgreSQL 17 in Docker, applies migrations, and launches
 the Next.js dev server. Open <http://localhost:3000> and start a new tab. The
 database is stopped again when you exit the dev server.
+
+Without `RESEND_API_KEY`, sign-in emails aren't sent. They're printed to the
+dev server's console, so copy the magic link from there.
 
 <details>
 <summary><b>Environment variables</b></summary>
