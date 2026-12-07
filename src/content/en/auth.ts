@@ -2,9 +2,9 @@
 export const auth = {
   signIn: {
     page: {
-      eyebrow: "tab. — expense ledger",
+      eyebrow: "tab. · expense ledger",
       heading: "Sign in to tab.",
-      body: "Split it. Settle it. Keep the receipts. We'll email you a magic link — no password.",
+      body: "We'll email you a magic link to sign in, so there's no password to remember.",
     },
     form: {
       stamp: "no password",
@@ -22,7 +22,7 @@ export const auth = {
     /** Keyed by the `?error=` value the sign-in redirects use. */
     errors: {
       invalid: "That doesn't look like an email address.",
-      expired: "That link was used or has expired — request a fresh one below.",
+      expired: "That link was already used or has expired. Request a new one below.",
       send: "We couldn't send your sign-in link. Please try again in a bit.",
     },
   },

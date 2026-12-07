@@ -13,7 +13,7 @@ export const expense = {
 
   scan: {
     heading: "Scan a receipt",
-    intro: "Take a photo of the receipt — your photo never leaves your device.",
+    intro: "Take a photo of the receipt. The photo stays on your device.",
     previewAlt: "Receipt preview",
     preparing: "Preparing scanner…",
     reading: "Reading receipt… {progress}%",
@@ -28,10 +28,10 @@ export const expense = {
   },
 
   flow: {
-    skipScan: "Skip — type it in manually",
-    scanned: "Scanned from your receipt — please review the details before saving.",
+    skipScan: "Skip and type it in",
+    scanned: "Scanned from your receipt. Check the details before you save.",
     unreadable:
-      "We couldn't read that receipt clearly — here's what we recognized. Please complete it by hand.",
+      "We couldn't read that receipt clearly. Here's what we got; fill in the rest by hand.",
     rescan: "Re-scan",
   },
 
@@ -49,17 +49,17 @@ export const expense = {
     defaultItemName: "Item",
     splitBetween: "Split between",
     groupSplitNote: {
-      one: "Splitting equally between {count} person. Groups always split evenly — clear the group pills to set custom shares.",
+      one: "Splitting equally between {count} person. Groups always split evenly. To set custom shares, clear the group pills.",
       other:
-        "Splitting equally between {count} people. Groups always split evenly — clear the group pills to set custom shares.",
+        "Splitting equally between {count} people. Groups always split evenly. To set custom shares, clear the group pills.",
     },
     tax: "Tax",
     tip: "Tip",
     discrepancy:
       "Items ({items}) + tax + tip = {expected}, but the total you entered is {entered} ({difference}). You can still save.",
     unassigned: {
-      one: "{count} line item has no assignees — split equally among everyone.",
-      other: "{count} line items have no assignees — split equally among everyone.",
+      one: "{count} line item has no assignees, so it's split equally among everyone.",
+      other: "{count} line items have no assignees, so they're split equally among everyone.",
     },
     shareIssues: {
       amountOver: "Fixed shares add up to {sum}, more than the {total} total.",

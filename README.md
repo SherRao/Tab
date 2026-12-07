@@ -36,22 +36,25 @@ transfers as possible.
 | 🧾 **Itemized to the line** | Assign each line item to the people who actually had it. Tax and tip split proportionally. |
 | 📷 **Scan, don't type** | Photograph a paper receipt and Tab reads it on your device with Tesseract.js. The image never leaves your phone. |
 | 🔁 **Fewest payments possible** | The ledger nets every balance and suggests the minimum set of transfers to settle up. |
-| 🔗 **Share with a link** | Every tab gets a shareable link. Anyone with it can view and add receipts. |
+| 🔗 **Share with a link** | Every tab gets a shareable link. Anyone with it can view, and anyone signed in can add receipts. |
 | ✉️ **Magic-link sign-in** | No passwords. Signing in links you to your participant so you can record payments. |
 
 ## 🚀 Getting started
 
-**Prerequisites:** Node.js, npm, and Docker (for the local PostgreSQL database).
+**Prerequisites:** Node.js, [pnpm](https://pnpm.io), and Docker (for the local PostgreSQL database).
 
 ```bash
-npm install
+pnpm install
 cp .env.example .env   # optional; defaults work for local dev
-npm run dev
+pnpm dev
 ```
 
-`npm run dev` starts PostgreSQL 17 in Docker, applies migrations, and launches
+`pnpm dev` starts PostgreSQL 17 in Docker, applies migrations, and launches
 the Next.js dev server. Open <http://localhost:3000> and start a new tab. The
 database is stopped again when you exit the dev server.
+
+Without `RESEND_API_KEY`, sign-in emails aren't sent. They're printed to the
+dev server's console, so copy the magic link from there.
 
 <details>
 <summary><b>Environment variables</b></summary>
@@ -69,12 +72,18 @@ database is stopped again when you exit the dev server.
 
 | Command | What it does |
 | --- | --- |
-| `npm run dev` | Start the database, run migrations, and start the dev server |
-| `npm run build` / `npm start` | Production build and serve |
-| `npm test` | Run the test suite (Vitest) |
-| `npm run lint` | Lint with ESLint |
-| `npm run db:generate` | Generate Drizzle migrations after schema changes |
-| `npm run db:migrate` | Apply migrations to `POSTGRES_URL` |
+| `pnpm dev` | Start the database, run migrations, and start the dev server |
+| `pnpm build` / `pnpm start` | Production build and serve (`build` is also the CI type check) |
+| `pnpm test` | Run the test suite (Vitest); integration tests need `POSTGRES_URL` |
+| `pnpm lint:ox` | Lint with oxlint (run in CI) |
+| `pnpm lint:format` | Check formatting with oxfmt (run in CI); fix with `npx oxfmt src/` |
+| `pnpm lint` | Lint with ESLint and the Next.js rules |
+| `pnpm db:generate` | Generate Drizzle migrations after schema changes |
+| `pnpm db:migrate` | Apply migrations to `POSTGRES_URL` |
+
+Contributing (or pointing an agent at the repo)? Read [`AGENTS.md`](AGENTS.md)
+for conventions, the commit format, the definition of done, and when to use
+OpenSpec.
 
 ## 🧱 Stack
 
