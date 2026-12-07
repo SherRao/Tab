@@ -25,14 +25,14 @@ describe("invitationEmail", () => {
         eventUrl: "https://tab.test/e/abc",
       }),
     ).toEqual({
-      subject: 'You\'re on "Beach weekend" — join your tab',
+      subject: 'You\'re on the "Beach weekend" tab',
       text: [
         'You\'ve been added to "Beach weekend" on Tab.',
         "",
         "Open this link to join (it signs you in or creates your account):",
         "https://tab.test/auth/verify?token=t&next=%2Fe%2Fabc",
         "",
-        "The link expires in 15 minutes — you can always reach the tab at:",
+        "The link expires in 15 minutes. After that, you can still open the tab here:",
         "https://tab.test/e/abc",
       ].join("\n"),
     });
@@ -41,6 +41,6 @@ describe("invitationEmail", () => {
   it("does not interpret braces inside the event name", () => {
     expect(
       invitationEmail({ eventName: "{eventName}", verifyUrl: "v", eventUrl: "e" }).subject,
-    ).toBe('You\'re on "{eventName}" — join your tab');
+    ).toBe('You\'re on the "{eventName}" tab');
   });
 });
