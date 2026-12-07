@@ -45,10 +45,12 @@ describe("checkTotalShares", () => {
     expect(checkTotalShares([pct(6000), pct(3000)], 4000)).toEqual({
       kind: "percent_not_100",
       sumBasisPoints: 9000,
+      afterFixedAmounts: false,
     });
     expect(checkTotalShares([amt(1000), pct(6000)], 4000)).toEqual({
       kind: "percent_not_100",
       sumBasisPoints: 6000,
+      afterFixedAmounts: true,
     });
   });
 

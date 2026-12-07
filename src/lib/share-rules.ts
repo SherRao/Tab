@@ -28,7 +28,7 @@ export interface TotalShare {
 export type ShareProblem =
   | { kind: "amount_over"; sumCents: number; totalCents: number }
   | { kind: "amount_under"; sumCents: number; totalCents: number }
-  | { kind: "percent_not_100"; sumBasisPoints: number }
+  | { kind: "percent_not_100"; sumBasisPoints: number; afterFixedAmounts: boolean }
   | { kind: "percent_mixed_with_equal" };
 
 const FULL_PERCENT = 10000;
@@ -48,7 +48,13 @@ export function checkTotalShares(shares: TotalShare[], totalCents: number): Shar
   }
   if (has("percent")) {
     const percentSum = sumOf("percent");
-    if (percentSum !== FULL_PERCENT) return { kind: "percent_not_100", sumBasisPoints: percentSum };
+    if (percentSum !== FULL_PERCENT) {
+      return {
+        kind: "percent_not_100",
+        sumBasisPoints: percentSum,
+        afterFixedAmounts: has("amount"),
+      };
+    }
     return null;
   }
   if (!has("equal") && amountSum !== totalCents) {

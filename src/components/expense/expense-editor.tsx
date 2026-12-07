@@ -155,12 +155,18 @@ export default function ExpenseEditor({
       case "amount_under":
         return fill(copy.shareIssues.amountUnder, {
           sum: formatCents(problem.sumCents),
+          missing: formatCents(problem.totalCents - problem.sumCents),
           total: formatCents(problem.totalCents),
         });
       case "percent_not_100":
-        return fill(copy.shareIssues.percentNot100, {
-          percent: (problem.sumBasisPoints / 100).toFixed(1).replace(/\.0$/, ""),
-        });
+        return fill(
+          problem.afterFixedAmounts
+            ? copy.shareIssues.percentNot100AfterFixed
+            : copy.shareIssues.percentNot100,
+          {
+            percent: (problem.sumBasisPoints / 100).toFixed(1).replace(/\.0$/, ""),
+          },
+        );
       case "percent_mixed_with_equal":
         return copy.shareIssues.percentMixedWithEqual;
     }

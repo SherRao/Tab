@@ -64,11 +64,12 @@ export const expense = {
     shareIssues: {
       amountOver: "Fixed shares add up to {sum}, more than the {total} total.",
       amountUnder:
-        "Fixed shares add up to {sum}, short of the {total} total. Add the rest to someone, or set someone to Equal to take it.",
-      percentNot100:
-        "Percent shares add up to {percent}%. They need to total 100% of what fixed amounts leave.",
+        "Fixed shares add up to {sum}, {missing} short of the {total} total. Add the {missing} to someone's share, or set someone to Equal to cover it.",
+      percentNot100: "Percent shares add up to {percent}%. They need to add up to 100%.",
+      percentNot100AfterFixed:
+        "Percent shares add up to {percent}%. They split what's left after the fixed amounts, so they need to add up to 100%.",
       percentMixedWithEqual:
-        "Percent and Equal shares can't be mixed. Give everyone a percent, or set them all back to Equal.",
+        "You can't mix Percent and Equal shares. Give everyone a percent, or set everyone back to Equal.",
     },
     errors: {
       invalidTotal: "Enter a valid total.",
