@@ -1,10 +1,11 @@
+import type { FrameWidth } from "@/components/layout/app-frame";
 import Link from "next/link";
 import { getSessionUser } from "@/lib/auth";
 import { signOutAction } from "@/lib/auth-actions";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { common } from "@/content/en/common";
 
-export default async function SiteHeader({ width }: { width: string }) {
+export default async function SiteHeader({ width }: { width: FrameWidth }) {
   const viewer = await getSessionUser();
   return (
     <header className={`mx-auto flex w-full ${width} items-center justify-between px-6 py-6`}>

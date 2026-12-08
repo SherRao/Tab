@@ -92,9 +92,10 @@ on **Node 22**.
   - `people/` — account-search hook, `search-chooser`, and the two add-people
     controls (create-event input, event-page control).
   - `auth/` — `sign-in-form`, `sign-up-form`. `marketing/` — landing blocks.
-    `layout/` — `app-frame` (wraps a page, rendering the header/footer at the
-    same width as its content), `site-header`, `site-footer` (live release tag
-    via `src/lib/release.ts`, read from `package.json`).
+    `layout/` — `app-frame` (renders a page's `<main>` with the header and
+    footer at one shared width; every `(app)` page wraps its content in it),
+    `site-header`, `site-footer` (live release tag via `src/lib/release.ts`,
+    read from `package.json`).
   - `create-tab-form.tsx` sits at the root for historical reasons (the
     `/create` form, with a colocated test). Don't add more root-level files;
     new UI goes in a domain folder.
