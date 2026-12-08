@@ -158,6 +158,9 @@ function BreakdownPanel({ breakdown }: { breakdown: ParticipantBreakdownView }) 
   );
 }
 
+/** Full-bleed balance row: -mx-2 + px-2 lets the hover tint extend past the text. */
+const ROW = "-mx-2 flex w-[calc(100%+1rem)] items-center justify-between gap-3 px-2 py-2";
+
 function Chevron({ open }: { open: boolean }) {
   return (
     <span
@@ -218,7 +221,7 @@ export function BalanceBreakdown({
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className={`group/row -mx-2 flex w-[calc(100%+1rem)] cursor-pointer items-center justify-between gap-3 rounded-sm px-2 py-2 text-left transition hover:bg-foreground/[0.045] ${
+          className={`group/row ${ROW} cursor-pointer rounded-sm text-left transition hover:bg-foreground/[0.045] ${
             open ? "bg-foreground/[0.045]" : ""
           }`}
           aria-expanded={open}
@@ -227,9 +230,7 @@ export function BalanceBreakdown({
           {rowContent}
         </button>
       ) : (
-        <div className="-mx-2 flex w-[calc(100%+1rem)] items-center justify-between gap-3 px-2 py-2">
-          {rowContent}
-        </div>
+        <div className={ROW}>{rowContent}</div>
       )}
       {open && (
         <div
