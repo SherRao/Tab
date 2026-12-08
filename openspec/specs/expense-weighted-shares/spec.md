@@ -1,8 +1,9 @@
-## Purpose
+# expense-weighted-shares Specification
 
+## Purpose
 Unified weight storage and computation for both line-item and whole-expense splits. Replaces the `evenParticipantIds` array and `group` split mode with a single `expense_shares` table that stores per-participant weights (`equal` | `percent` | `amount`) at either the line-item level or the expense-total level.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Expense shares storage
 
@@ -113,17 +114,3 @@ The system SHALL allocate tax and tip proportionally to each participant's pre-t
 
 - **WHEN** an itemized expense has line items with different participant weights
 - **THEN** tax/tip allocated proportionally to each participant's pre-tax subtotal across all line items
-
-## REMOVED Requirements
-
-### Requirement: evenParticipantIds array on expense
-
-**Reason**: Replaced by `expense_shares` with `weightType = 'equal'` at expense level (`lineItemId = NULL`)
-
-**Migration**: Existing `even` expenses migrate to shares with equal weight
-
-### Requirement: splitMode "group" enum value
-
-**Reason**: "Group" mode was "everyone equal" — now expressed as "As a total" with all participants selected and equal shares
-
-**Migration**: Existing `group` expenses migrate to `even` splitMode with shares for all participants

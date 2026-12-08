@@ -1,8 +1,9 @@
-## Purpose
+# expense-groups Specification
 
+## Purpose
 Event-scoped participant groups that act as live shortcuts in the split UI. Groups persist on the event, can be created inline, and resolve to current membership at balance-compute time (live link).
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Group creation and membership
 
@@ -41,7 +42,7 @@ The system SHALL resolve group membership at balance-compute time, not at save t
 
 #### Scenario: Multiple groups union their members
 
-- **WHEN** an expense has `groupIds: [Group A, Group B]` with overlapping membership
+- **WHEN** an expense has equal share rows for group A and group B, whose memberships overlap
 - **THEN** the resolved participant set is the union (deduplicated) of both groups' current members
 
 ### Requirement: Group selection in expense editor

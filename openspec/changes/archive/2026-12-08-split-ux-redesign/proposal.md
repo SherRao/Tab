@@ -16,8 +16,8 @@ The current expense-split UX presents three modes (`itemized`, `even`, `group`) 
 ## Capabilities
 
 ### New Capabilities
-- `expense/weighted-shares`: Unified weight storage and computation for both line-item and whole-expense splits (replaces `evenParticipantIds` and `group` mode logic)
-- `expense/groups`: Event-scoped participant groups with live-link resolution at balance compute time
+- `expense-weighted-shares`: Unified weight storage and computation for both line-item and whole-expense splits (replaces `evenParticipantIds` and `group` mode logic)
+- `expense-groups`: Event-scoped participant groups with live-link resolution at balance compute time
 
 ### Modified Capabilities
 - `expenses`: Split mode reduced to two values (`itemized`, `even`); share weights drive all division logic; tax/tip allocation uses resolved participant set from shares
