@@ -13,6 +13,7 @@ vi.mock("@/lib/email", () => ({ sendEmail: (...args: unknown[]) => sendEmailMock
 
 // Mutable signed-in identity so tests can act as different users.
 let currentUser = { id: 0, email: "", username: "", displayName: "" };
+let ownerUserId = 0;
 vi.mock("@/lib/auth", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/auth")>();
   return {
@@ -48,7 +49,7 @@ beforeAll(async () => {
     { email: "friend@test.dev", username: "friendtest", displayName: "Friend" },
   ]) {
     const [row] = await dbModule.db.insert(schema.users).values(u).returning();
-    if (u.username === "ownertest") currentUser.id = row.id;
+    if (u.username === "ownertest") currentUser.id = ownerUserId = row.id;
   }
 });
 
@@ -166,7 +167,7 @@ describe.skipIf(!hasDb)("accounts and participants flow", () => {
 
     // Owner approves; the guest becomes the friend's account.
     currentUser = {
-      id: 1,
+      id: ownerUserId,
       email: "owner@test.dev",
       username: "ownertest",
       displayName: "Owner",
