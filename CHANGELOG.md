@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.4.1](https://github.com/SherRao/Tab/compare/v0.4.0...v0.4.1) (2026-12-08)
+
+
+### Miscellaneous Chores
+
+* **deps:** bump @types/node from 26.6.6 to 26.6.11 ([#184](https://github.com/SherRao/Tab/issues/184)) ([c47a8c1](https://github.com/SherRao/Tab/commit/c47a8c14a7483d5a9a302b4ae04bed699d25c063))
+* **deps:** bump @types/react from 19.3.0 to 19.3.3 ([#181](https://github.com/SherRao/Tab/issues/181)) ([4cd4c10](https://github.com/SherRao/Tab/commit/4cd4c10525fca43410132567ff495052e07f5a66))
+* **deps:** bump next from 16.4.6 to 16.5.0 ([#185](https://github.com/SherRao/Tab/issues/185)) ([252dd06](https://github.com/SherRao/Tab/commit/252dd06f685b5f43c935b6c838380492037fc6a4))
+* **deps:** bump oxlint from 1.94.0 to 1.96.0 ([#183](https://github.com/SherRao/Tab/issues/183)) ([64a1367](https://github.com/SherRao/Tab/commit/64a13674eadd2247ef583d46112671ee9ec35e80))
+* **deps:** bump resend from 6.41.0 to 6.42.0 ([#182](https://github.com/SherRao/Tab/issues/182)) ([44ba87c](https://github.com/SherRao/Tab/commit/44ba87c392b92ff6d82d5c81752a6c328a07e0d5))
+
 ## [0.4.0](https://github.com/SherRao/Tab/compare/v0.3.0...v0.4.0) (2026-12-08)
 
 
