@@ -1,4 +1,4 @@
-## MODIFIED Requirements
+## ADDED Requirements
 
 ### Requirement: Group-aware net balance derivation
 
@@ -6,23 +6,23 @@ The system SHALL compute `paid − consumed` for each participant, using `expens
 
 #### Scenario: Single group expense contributes to balances
 
-- **WHEN** an expense has `expense_shares` rows referencing group "Car A" (Alice, Bob), total $30, equal shares
-- **AND** no other expenses in the event
-- **THEN** Alice net: +$10, Bob net: +$10, other event participants net: $0
+- **WHEN** Dana paid a $30 expense whose `expense_shares` row references group "Car A" (Alice, Bob) at equal weight
+- **AND** no other expenses exist in the event
+- **THEN** Dana's net is +$30, Alice's is −$15, Bob's is −$15, and every other participant's is $0
 - **AND** balances sum to zero
 
 #### Scenario: Live group membership change updates past balances
 
-- **WHEN** an expense references group "Car A" (Alice, Bob), total $30, even split
+- **WHEN** Dana paid a $30 "As a total" expense split equally across group "Car A" (Alice, Bob)
 - **AND** later Carol is added to "Car A"
-- **THEN** recomputing balances includes Carol: Alice +$10, Bob +$10, Carol +$10
+- **THEN** recomputing balances includes Carol: Alice, Bob, and Carol are each −$10 and Dana is +$30
 
 #### Scenario: Mixed share types in one expense
 
 - **WHEN** an "As a total" expense of $100 has Carol ($40 fixed), Alice (60%), Bob (40%)
 - **THEN** Carol consumes $40, and the remaining $60 splits 60/40: Alice $36, Bob $24
 - **AND** total consumption equals the expense total
-- **AND** percent shares are never mixed with equal shares (see weighted-shares validation)
+- **AND** percent shares are never mixed with equal shares (see `expense-weighted-shares` validation)
 
 #### Scenario: Itemized expense with line-level shares
 
@@ -35,10 +35,10 @@ The system SHALL apply the greedy min-cash-flow simplification to balances deriv
 
 #### Scenario: Simplify after even expense with custom shares
 
-- **WHEN** net balances after expense: Alice +$30, Bob −$18, Carol −$12
+- **WHEN** net balances after an expense are Alice +$30, Bob −$18, Carol −$12
 - **THEN** simplification produces transfers: Bob pays Alice $18, Carol pays Alice $12
 
 #### Scenario: Multiple debts after mixed expenses
 
-- **WHEN** net balances are: Alice +$20, Bob +$10, Carol −$15, Dave −$25
-- **THEN** greedy simplification minimizes transfers as with existing simplifyDebts behavior
+- **WHEN** net balances are Alice +$20, Bob +$10, Carol −$15, Dave −$25
+- **THEN** simplification produces at most three transfers that settle every balance

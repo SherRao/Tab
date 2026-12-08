@@ -42,7 +42,7 @@ None.
 
 ### Modified Capabilities
 
-- `expense/weighted-shares` — item-level shares gain the full Equal / Percent /
+- `expense-weighted-shares` — item-level shares gain the full Equal / Percent /
   Amount weight set and the same validation as total-level shares; item
   assignment is read only from `expense_shares`. This capability is introduced
   by `split-ux-redesign`, so **that change must be archived first**.

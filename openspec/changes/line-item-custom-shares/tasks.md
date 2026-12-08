@@ -1,5 +1,5 @@
 > Depends on `split-ux-redesign` being archived first: it introduces the
-> `expense/weighted-shares` capability this change modifies.
+> `expense-weighted-shares` capability this change modifies.
 
 ## 1. Share editor extraction
 

@@ -122,7 +122,7 @@
 
 - [x] 12.1 No stale split-mode comments remain in `src/lib`, `src/components`, or `src/app`
 - [x] 12.2 The "birthday mode" split-mode label is gone. The remaining "birthday"/"birthdays" strings (`create-tab-form.tsx:67`, `marketing/how-it-works.tsx:5`) are event-type examples in marketing copy, unrelated to the split mode — intentionally kept
-- [ ] 12.3 Manual QA: create event, add expenses in both modes, create/use/edit a group, verify settle-up. 13.1/13.2 are fixed; the group UI compiles, type-checks, and has integration coverage but has **not been visually QA'd in a browser**. Also check the close-out fixes: a scanned receipt's items start assigned to everyone; "Alice $10, rest Equal" saves; setting one person to a percent while others stay Equal shows the mix warning and blocks Save
+- [x] 12.3 Manual QA: create event, add expenses in both modes, create/use/edit a group, verify settle-up; check a scanned receipt's items start assigned to everyone, "Alice $10, rest Equal" saves, and one person on a percent while others stay Equal shows the mix warning and blocks Save. Done by hand in a browser (2026-12-08)
 - [x] 12.4 The stale "will be set by the action" comment is gone — `buildShares` was rewritten as part of 13.1
 
 ## 13. Defects found during the audit
