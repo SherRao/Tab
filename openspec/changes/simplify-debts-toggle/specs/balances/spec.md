@@ -94,3 +94,17 @@ When simplified payments is off, the system SHALL suggest transfers only between
 
 - **WHEN** the same expenses and payments are viewed with simplified payments on and then off
 - **THEN** every participant's net balance is identical, and in each mode the transfers into and out of each participant sum to that participant's net balance in cents
+
+### Requirement: Direct settlement cancels loops
+
+When simplified payments is off and the pairwise debts form a loop (A owes B, B owes C, C owes A), the system SHALL reduce every debt in the loop by the loop's smallest debt, repeating until no loop remains. This SHALL only reduce or remove existing pairwise debts, never add a transfer between people without a direct debt, and SHALL leave net balances unchanged.
+
+#### Scenario: Settled after paying a simplified suggestion
+
+- **WHEN** B paid $10.00 for A and C paid $10.00 for B, A pays C $10.00 as simplified mode suggested, and the owner then turns simplified payments off
+- **THEN** every net balance is zero and the settlement shows "all settled" with no transfers, not a loop of A pays B, B pays C, C pays A
+
+#### Scenario: A partial loop is reduced by its smallest debt
+
+- **WHEN** simplified payments is off and, after pair netting, A owes B $10.00, B owes C $6.00, and C owes A $4.00
+- **THEN** the loop is reduced by $4.00 and the settlement shows A pays B $6.00 and B pays C $2.00

@@ -408,9 +408,42 @@ export function simplifyDebts(nets: Map<number, number>): Transfer[] {
 }
 
 /**
+ * A directed cycle in `edges` as an ordered list of ids (the last links back to
+ * the first), or null. Nodes and neighbors are visited in ascending id order so
+ * the cycle found, and therefore the cancellation result, is deterministic.
+ */
+function findCycle(ids: number[], edges: Map<number, Map<number, number>>): number[] | null {
+  const state = new Map<number, 1 | 2>(); // 1 = on the current path, 2 = finished
+  const path: number[] = [];
+  const visit = (id: number): number[] | null => {
+    state.set(id, 1);
+    path.push(id);
+    const next = Array.from(edges.get(id)?.keys() ?? []).sort((a, b) => a - b);
+    for (const n of next) {
+      if (state.get(n) === 1) return path.slice(path.indexOf(n));
+      if (state.get(n) === undefined) {
+        const found = visit(n);
+        if (found) return found;
+      }
+    }
+    state.set(id, 2);
+    path.pop();
+    return null;
+  };
+  for (const id of ids) {
+    if (state.get(id) === undefined) {
+      const found = visit(id);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+/**
  * Direct (unsimplified) settlement: each participant pays back the payers of
  * what they consumed, netted only within each pair and never routed through a
- * third participant. Payments reduce the debt between their two parties.
+ * third participant. Payments reduce the debt between their two parties, and
+ * debts that form a loop are cancelled around it (see the loop step below).
  *
  * Consumption is computed one expense at a time through computeConsumption, so
  * splitting, rounding and extras allocation match the net balances exactly; per
@@ -444,15 +477,39 @@ export function directTransfers(
   }
   const sorted = Array.from(ids).sort((a, b) => a - b);
 
-  const transfers: Transfer[] = [];
+  // Net each pair into at most one directed debt: edges.get(from).get(to) > 0.
+  const edges = new Map<number, Map<number, number>>(sorted.map((id) => [id, new Map()]));
   for (let i = 0; i < sorted.length; i++) {
     for (let j = i + 1; j < sorted.length; j++) {
       const a = sorted[i];
       const b = sorted[j];
       const d = (owed.get(a)?.get(b) ?? 0) - (owed.get(b)?.get(a) ?? 0);
-      if (d > 0) transfers.push({ fromId: a, toId: b, amountCents: d });
-      else if (d < 0) transfers.push({ fromId: b, toId: a, amountCents: -d });
+      if (d > 0) edges.get(a)!.set(b, d);
+      else if (d < 0) edges.get(b)!.set(a, -d);
     }
+  }
+
+  // Cancel loops (A owes B, B owes C, C owes A): subtract the loop's smallest
+  // debt from each edge on it. Nets are unchanged, no new edge is ever created,
+  // and each pass removes at least one edge. Without loops, a settled tab (all
+  // nets zero) has no edges left, matching simplified mode's "all settled".
+  for (let cycle = findCycle(sorted, edges); cycle; cycle = findCycle(sorted, edges)) {
+    let min = Infinity;
+    for (let k = 0; k < cycle.length; k++) {
+      min = Math.min(min, edges.get(cycle[k])!.get(cycle[(k + 1) % cycle.length])!);
+    }
+    for (let k = 0; k < cycle.length; k++) {
+      const from = edges.get(cycle[k])!;
+      const to = cycle[(k + 1) % cycle.length];
+      const left = from.get(to)! - min;
+      if (left === 0) from.delete(to);
+      else from.set(to, left);
+    }
+  }
+
+  const transfers: Transfer[] = [];
+  for (const [fromId, row] of edges) {
+    for (const [toId, amountCents] of row) transfers.push({ fromId, toId, amountCents });
   }
   return transfers.sort(
     (x, y) => y.amountCents - x.amountCents || x.fromId - y.fromId || x.toId - y.toId,

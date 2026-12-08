@@ -878,6 +878,29 @@ describe("directTransfers", () => {
     expect(directTransfers(people, [evenExpense(1, 1000, [1])])).toEqual([]);
   });
 
+  it("shows all settled after paying the simplified suggestion, not a loop", () => {
+    // B paid for A, C paid for B; simplified mode suggested A pays C, and A did.
+    const expenses = [evenExpense(2, 1000, [1]), evenExpense(3, 1000, [2])];
+    const payments = [pay(1, 3, 1000)];
+    expect([...computeNetBalances(people, expenses, undefined, payments).values()]).toEqual([
+      0, 0, 0,
+    ]);
+    expect(directTransfers(people, expenses, undefined, payments)).toEqual([]);
+  });
+
+  it("reduces a partial loop by its smallest debt", () => {
+    // After pair netting: A owes B 1000, B owes C 600, C owes A 400.
+    const expenses = [
+      evenExpense(2, 1000, [1]),
+      evenExpense(3, 600, [2]),
+      evenExpense(1, 400, [3]),
+    ];
+    expect(directTransfers(people, expenses)).toEqual([
+      { fromId: 1, toId: 2, amountCents: 600 },
+      { fromId: 2, toId: 3, amountCents: 200 },
+    ]);
+  });
+
   it("reconciles with computeNetBalances to the cent, in both modes", () => {
     const D = P(4, "D");
     const all = [A, B, C, D];

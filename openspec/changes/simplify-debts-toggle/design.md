@@ -45,8 +45,25 @@ to `src/lib/ledger.ts`:
 2. For each payment `from → to`, subtract `amountCents` from `owed[from → to]`.
 3. For each unordered pair `{a, b}`, `d = owed[a→b] − owed[b→a]`. If `d > 0`,
    emit `a → b` for `d`. If `d < 0`, emit `b → a` for `−d`.
-4. Sort by `amountCents` descending, then `fromId`, then `toId`, so the order
+4. Cancel loops: while the netted debts contain a directed cycle (found by a
+   DFS over ids and neighbors in ascending order, so the result is
+   deterministic), subtract the cycle's smallest amount from every edge on it
+   and drop edges that reach zero. Each pass removes at least one edge, so it
+   terminates, and the result has no cycles.
+5. Sort by `amountCents` descending, then `fromId`, then `toId`, so the order
    is stable.
+
+Step 4 was added after manual QA. A pays C what simplified mode suggested
+(B paid for A, C paid for B), and the owner then switches to direct mode.
+Without step 4, a settled tab showed A → B → C → A for $10 each. Subtracting
+the same amount around a cycle leaves every participant's net unchanged.
+With no cycles, all-zero nets mean no edges at all, because a non-empty
+acyclic graph has a node with only outgoing debt. So a settled tab shows
+"all settled" in both modes, and cancelling a cycle never creates an edge.
+
+_Alternative:_ hiding direct transfers only when every net is zero. That's
+rejected: it fixes the fully settled case but still shows loops on a
+partially settled tab.
 
 Calling `computeConsumption` with a single expense reuses the exact
 splitting, group resolution, unassigned-item fallback, and tax/tip/remainder

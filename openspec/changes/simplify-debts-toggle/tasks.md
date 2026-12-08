@@ -10,6 +10,8 @@
 - [x] 2.2 Add unit tests in `src/lib/__tests__/ledger.test.ts` covering each "Direct settlement" scenario in the spec with exact cents: chain not collapsed (A→B 1000, B→C 1000), mutual netting (A→B 600), remainder (B pays 1000 split A,B,C → A→B 334, C→B 333), payment reduces the pair's debt (A→B 600), payment to a non-creditor (C→A 500), and all-settled returns `[]`. Verify: `pnpm test src/lib/__tests__/ledger.test.ts` passes.
 - [x] 2.3 Add a reconciliation test: on a mixed fixture (itemized with tax/tip, even with custom weights, a group share, an unassigned item, and two payments), for every participant, the sum of incoming minus outgoing `directTransfers` amounts equals `computeNetBalances`, and the same holds for `simplifyDebts`. Verify: `pnpm test` passes.
 
+- [x] 2.4 Cancel loops in `directTransfers` (`src/lib/ledger.ts`) per design decision 1 step 4, and add tests in `src/lib/__tests__/ledger.test.ts` for the "Direct settlement cancels loops" scenarios: paying the simplified suggestion (B paid 1000 for A, C paid 1000 for B, A pays C 1000) returns `[]`, and a partial loop (A→B 1000, B→C 600, C→A 400) returns A→B 600 and B→C 200. Re-run the reconciliation test. Verify: `pnpm test src/lib/__tests__/ledger.test.ts` passes.
+
 ## 3. Owner-only setting action
 
 - [x] 3.1 In `src/lib/event-errors.ts`, add the `"settings"` slot to `eventErrorPath` and map `only_owner_can_change_settings` → `settingsOnlyOwner`. Add `errors.settingsOnlyOwner` to `src/content/en/event.ts`. Extend `src/lib/__tests__/event-errors.test.ts`. Verify: `pnpm test src/lib/__tests__/event-errors.test.ts` passes.
