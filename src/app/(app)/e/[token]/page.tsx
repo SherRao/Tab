@@ -17,6 +17,12 @@ import {
   type LedgerPayment,
 } from "@/lib/ledger";
 import { addParticipantAction } from "@/lib/actions";
+import {
+  allowedRecipients,
+  canModifyPayment,
+  recordableSenders,
+  type PaymentAccessContext,
+} from "@/lib/payments-access";
 import { getSessionUser } from "@/lib/auth";
 import { notFound } from "next/navigation";
 import { EventHeader } from "@/components/event/event-header";
@@ -130,6 +136,35 @@ export default async function EventPage({
     ? (people.find((p) => p.userId === viewer.id)?.id ?? null)
     : null;
   const nameOf = new Map(people.map((p) => [p.id, p.userDisplayName ?? p.name]));
+
+  // Payment access is decided here, on the server, so user ids never reach the client.
+  const paymentCtx: PaymentAccessContext | null = viewer
+    ? {
+        viewerUserId: viewer.id,
+        ownerUserId: event.ownerId,
+        participants: people.map((p) => ({ id: p.id, userId: p.userId })),
+      }
+    : null;
+  const recordableSenderIds = paymentCtx ? recordableSenders(paymentCtx) : [];
+  const recipientsBySender: Record<number, number[]> = {};
+  for (const id of recordableSenderIds) {
+    recipientsBySender[id] = allowedRecipients(paymentCtx!, id);
+  }
+  const userIdOf = new Map(people.map((p) => [p.id, p.userId]));
+  const paymentHistory = paymentRows.map((row) => ({
+    id: row.id,
+    fromParticipantId: row.fromParticipantId,
+    toParticipantId: row.toParticipantId,
+    amountCents: row.amountCents,
+    note: row.note,
+    createdAt: row.createdAt,
+    // Only name the recorder when it wasn't the payer.
+    recordedByName:
+      row.recordedByUserId != null && row.recordedByUserId !== userIdOf.get(row.fromParticipantId)
+        ? row.recordedByName
+        : null,
+    editable: paymentCtx ? canModifyPayment(paymentCtx, row) : false,
+  }));
   const grandTotal = expenseRows.reduce((sum, r) => sum + r.expense.totalCents, 0);
   const warnings = unassignedItemWarnings(expenseRows);
 
@@ -243,13 +278,19 @@ export default async function EventPage({
           <PaymentsPanel
             token={token}
             transfers={transfers}
-            history={paymentRows}
+            history={paymentHistory}
             participants={people.map((p) => ({
               id: p.id,
               displayName: p.userDisplayName ?? p.name,
             }))}
             nameOf={nameOf}
-            viewerParticipantId={viewerParticipantId}
+            recordableSenderIds={recordableSenderIds}
+            recipientsBySender={recipientsBySender}
+            defaultSenderId={
+              viewerParticipantId != null && recordableSenderIds.includes(viewerParticipantId)
+                ? viewerParticipantId
+                : null
+            }
             claimHref={`/signin?next=${encodeURIComponent(`/e/${token}`)}`}
             modeControl={
               <SettleModeToggle

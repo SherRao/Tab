@@ -226,14 +226,19 @@ export async function getExpenses(eventId: number): Promise<ExpenseWithItems[]> 
   }));
 }
 
-export type PaymentRow = typeof payments.$inferSelect;
+export type PaymentRow = typeof payments.$inferSelect & {
+  /** Display name of the user who recorded the row; null for legacy rows. */
+  recordedByName: string | null;
+};
 
 export async function getPaymentsForEvent(eventId: number): Promise<PaymentRow[]> {
-  return db
-    .select()
+  const rows = await db
+    .select({ payment: payments, recordedByName: users.displayName })
     .from(payments)
+    .leftJoin(users, eq(payments.recordedByUserId, users.id))
     .where(eq(payments.eventId, eventId))
     .orderBy(desc(payments.createdAt), desc(payments.id));
+  return rows.map((r) => ({ ...r.payment, recordedByName: r.recordedByName }));
 }
 
 export async function createEventRecord(
