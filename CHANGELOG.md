@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.3](https://github.com/SherRao/Tab/compare/v0.4.2...v0.4.3) (2026-12-08)
+
+
+### Continuous Integration
+
+* trigger auto-assign on pull_request instead of pull_request_target ([#190](https://github.com/SherRao/Tab/issues/190)) ([e1477b3](https://github.com/SherRao/Tab/commit/e1477b368e30ba981cd63c5fc9bfb8c5f7fbb87b))
+
 ## [0.4.2](https://github.com/SherRao/Tab/compare/v0.4.1...v0.4.2) (2026-12-08)
 
 
