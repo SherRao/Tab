@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.4.0](https://github.com/SherRao/Tab/compare/v0.3.0...v0.4.0) (2026-12-08)
+
+
+### Features
+
+* **event:** add an optional date or date range to tabs ([#169](https://github.com/SherRao/Tab/issues/169)) ([241edf3](https://github.com/SherRao/Tab/commit/241edf38b5173c780a3aa45009fafd046279f256))
+* **payments:** add per-event toggle for simplified payments ([#173](https://github.com/SherRao/Tab/issues/173)) ([c3b47b2](https://github.com/SherRao/Tab/commit/c3b47b27936f24609af50cd6fe8c340fc01aaea6))
+* **payments:** let tab owners record payments for guests and received money ([#177](https://github.com/SherRao/Tab/issues/177)) ([113103d](https://github.com/SherRao/Tab/commit/113103d2faa5bbe54b6e29a9b28e75c61451dfba))
+
+
+### Bug Fixes
+
+* **event:** improve dashboard readability and chrome alignment ([#180](https://github.com/SherRao/Tab/issues/180)) ([bcb10ec](https://github.com/SherRao/Tab/commit/bcb10ecc63fcef5de6da19ef77dca6afc04f37be))
+
+
+### Documentation
+
+* **github:** add bug report and feature request issue templates ([#172](https://github.com/SherRao/Tab/issues/172)) ([ed1a55c](https://github.com/SherRao/Tab/commit/ed1a55cf83422dd0f21f069846e0793dc7052bbb))
+* **openspec:** archive event-dates change ([#171](https://github.com/SherRao/Tab/issues/171)) ([d53d5be](https://github.com/SherRao/Tab/commit/d53d5bed201e30c8fef8abd707f29a928477499e))
+* **openspec:** archive owner-recorded-payments and sync payments spec ([#178](https://github.com/SherRao/Tab/issues/178)) ([0bbc12a](https://github.com/SherRao/Tab/commit/0bbc12ac43a75e3ef6fdadb1971455aac55ba1d6))
+* **openspec:** archive simplify-debts-toggle ([#175](https://github.com/SherRao/Tab/issues/175)) ([b06bb6f](https://github.com/SherRao/Tab/commit/b06bb6f4be57e449603559a00af362b2fa8daefe))
+
+
+### Tests
+
+* **db:** run integration tests in a fresh per-run test database ([#174](https://github.com/SherRao/Tab/issues/174)) ([6dcf3a1](https://github.com/SherRao/Tab/commit/6dcf3a19fb6450f46089d9ffb17fab436ca239ba))
+
 ## [0.3.0](https://github.com/SherRao/Tab/compare/v0.2.1...v0.3.0) (2026-12-07)
 
 
