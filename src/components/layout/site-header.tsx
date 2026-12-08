@@ -4,10 +4,10 @@ import { signOutAction } from "@/lib/auth-actions";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { common } from "@/content/en/common";
 
-export default async function SiteHeader() {
+export default async function SiteHeader({ width }: { width: string }) {
   const viewer = await getSessionUser();
   return (
-    <header className="mx-auto flex w-full max-w-2xl items-center justify-between px-6 py-6">
+    <header className={`mx-auto flex w-full ${width} items-center justify-between px-6 py-6`}>
       <Link href="/" className="font-mono text-lg font-bold tracking-tight">
         {common.brand.wordmark}
       </Link>

@@ -46,11 +46,14 @@ on **Node 22**.
   participant. `src/lib/warnings.ts` — unassigned-item warnings.
   `src/lib/expense-hydrate.ts` — rebuilds editor share state from stored
   shares. `src/lib/use-scroll-progress.ts` — client scroll hook for
-  `ui/parallax`.
+  `ui/parallax`. `src/lib/event-dates.ts` — parses and formats an event's
+  optional date or range (`YYYY-MM-DD` strings, formatted in UTC).
 - `src/db/schema.ts` — drizzle schema, PostgreSQL via postgres.js:
   - accounts: `users`, `sessions`, `auth_tokens` (purpose `signin` or
     `invite`);
-  - events: `events` (has an `ownerId`), `participants` (optional `userId`
+  - events: `events` (has an `ownerId`, optional `startsOn` / `endsOn`
+    calendar dates, and a `simplifyDebts` setting, default on),
+    `participants` (optional `userId`
     link and `email`), `participant_claims` (a signed-in user asks to be
     linked to an existing participant; the owner approves or denies),
     `groups` + `participantGroup` (named sets of participants);
@@ -65,7 +68,8 @@ on **Node 22**.
 - `src/components/` — UI lives here, not in route files; pages fetch data and
   compose. Folders:
   - `ui/` — shared primitives used across domains (`error-note`, `field`,
-    `section-heading`, `empty-state`, `watermark`, `money-input`,
+    `section-heading`, `section-card` (paper surface for a dashboard section),
+    `empty-state`, `watermark`, `money-input`,
     `chip-toggle-group`, `copy-link-button`, `reveal`, `fill`, `release-tag`,
     `submit-button` and `confirm-delete-button` (pending-aware form buttons),
     `parallax`, `smooth-scroll` (Lenis)). If a pattern repeats, it goes here.
@@ -75,8 +79,9 @@ on **Node 22**.
     entry point + payment history), `receipt-list`, `unassigned-warnings`,
     `delete-tab-button`).
   - `payment/` — `payment-editor` (client component driving create/edit/delete
-    against `createPaymentAction` etc.). Payment writes are payer-only: a
-    signed-in viewer whose user is linked to a participant on the event.
+    against `createPaymentAction` etc.). Who may write which payment is
+    decided by `src/lib/payments-access.ts` (see the access tiers below); the
+    event page computes the allowed senders and recipients on the server.
   - `expense/` — `expense-editor.tsx` (the shared new/edit expense form, client
     component; exports `EditorItem`/`EditorParticipant`) plus
     `split-mode-selector`, `split-mode-label` (shared "By items" / "As a total
@@ -87,8 +92,9 @@ on **Node 22**.
   - `people/` — account-search hook, `search-chooser`, and the two add-people
     controls (create-event input, event-page control).
   - `auth/` — `sign-in-form`, `sign-up-form`. `marketing/` — landing blocks.
-    `layout/` — `site-header`, `site-footer` (live release tag via
-    `src/lib/release.ts`, read from `package.json`).
+    `layout/` — `app-frame` (wraps a page, rendering the header/footer at the
+    same width as its content), `site-header`, `site-footer` (live release tag
+    via `src/lib/release.ts`, read from `package.json`).
   - `create-tab-form.tsx` sits at the root for historical reasons (the
     `/create` form, with a colocated test). Don't add more root-level files;
     new UI goes in a domain folder.
@@ -111,9 +117,11 @@ on **Node 22**.
   `toFixedMoney`/`toCents`.
 - Design system lives in `src/app/globals.css`: paper/ink tokens
   (`--background`, `--paper`, `--accent`), and utilities `receipt-card`,
-  `receipt-edge`, `receipt-lined`, `label-mono`, `leader-dots`, `paper-card`,
-  `input-ink`, `btn-ink`, `btn-ghost`. Use these instead of one-off styles;
-  Tailwind v4 `@theme inline` maps them to `bg-paper`, `text-accent`, etc.
+  `receipt-edge`, `receipt-lined`, `label-mono`, `section-heading`,
+  `leader-dots`, `paper-card`, `input-ink`, `btn-ink`, `btn-ghost`, `chip` (set
+  `aria-pressed` for a selected toggle chip). Use these instead of one-off
+  styles; Tailwind v4 `@theme inline` maps them to `bg-paper`, `text-accent`,
+  etc.
 - Server components by default; `"use client"` only where state is needed.
 - Copy is never hardcoded in components or routes. Add it to the page's
   `src/content/en/<page>.ts` module under the section that renders it, or to
@@ -142,10 +150,14 @@ on **Node 22**.
     participant. `/create` redirects signed-out viewers to `/signin`.
   - **Restricted writes:** deleting an event and approving or denying claims
     are owner-only (`events.ownerId`). Payment records (`createPaymentAction`,
-    `updatePaymentAction`, `deletePaymentAction`) need a signed-in viewer
-    whose user is linked to a participant on the event, and the "from" side
-    comes from the session, never the client. Don't extend the payer-only
-    rule to other endpoints without a similar reason.
+    `updatePaymentAction`, `deletePaymentAction`) go through
+    `src/lib/payments-access.ts`: the payer (the user linked to the "from"
+    participant) can always record and edit their own. The owner can also
+    record a payment the owner received, or one from a participant with no
+    linked account (guest or invited), and can edit only the payments they
+    recorded while those still fit one of those cases. A client-supplied
+    "from" is always checked against these rules, never trusted. Don't widen
+    payment access, or copy it to other endpoints, without a similar reason.
 
 ## Adding code
 
@@ -186,7 +198,13 @@ database are `*.integration.test.ts` and use `src/lib/__tests__/test-db.ts`.
   against a database and say so in the PR's Testing Notes. With `pnpm dev`
   running (it starts Postgres and migrates), run
   `POSTGRES_URL=postgresql://tab:tab@localhost:5432/tab pnpm test`; vitest does
-  not load `.env`.
+  not load `.env`. The test run doesn't use that database directly:
+  `src/lib/__tests__/global-setup.ts` drops and recreates a sibling
+  `<db>_test` database (here `tab_test`), migrates it once, and points every
+  test file at it, so your dev data is untouched and each run starts empty.
+  Test files run in parallel against that one database, so seed users with
+  emails and usernames unique to the file, use the seeded row's real `id`
+  rather than assuming `1`, and scope assertions to your own rows.
 - Anything that changes money math (`ledger.ts`, splitting, payments) needs a
   test that asserts exact cent amounts, including the rounding remainder.
 - New pure logic in `src/lib/` gets unit tests. UI-only changes don't need

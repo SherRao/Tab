@@ -14,6 +14,7 @@ import {
 } from "@/db/schema";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { addParticipant, toAddParticipantInput, type CreateParticipantEntry } from "./participants";
+import type { EventDates } from "./event-dates";
 
 export type ParticipantView = typeof participants.$inferSelect & {
   /** Account display name when linked; null otherwise. */
@@ -134,6 +135,8 @@ export async function getParticipatingEvents(userId: number) {
       name: events.name,
       shareToken: events.shareToken,
       createdAt: events.createdAt,
+      startsOn: events.startsOn,
+      endsOn: events.endsOn,
       ownerId: events.ownerId,
     })
     .from(participants)
@@ -223,25 +226,37 @@ export async function getExpenses(eventId: number): Promise<ExpenseWithItems[]> 
   }));
 }
 
-export type PaymentRow = typeof payments.$inferSelect;
+export type PaymentRow = typeof payments.$inferSelect & {
+  /** Display name of the user who recorded the row; null for legacy rows. */
+  recordedByName: string | null;
+};
 
 export async function getPaymentsForEvent(eventId: number): Promise<PaymentRow[]> {
-  return db
-    .select()
+  const rows = await db
+    .select({ payment: payments, recordedByName: users.displayName })
     .from(payments)
+    .leftJoin(users, eq(payments.recordedByUserId, users.id))
     .where(eq(payments.eventId, eventId))
     .orderBy(desc(payments.createdAt), desc(payments.id));
+  return rows.map((r) => ({ ...r.payment, recordedByName: r.recordedByName }));
 }
 
 export async function createEventRecord(
   name: string,
   entries: Array<string | CreateParticipantEntry>,
   ownerId?: number | null,
+  dates: EventDates = { startsOn: null, endsOn: null },
 ) {
   const { nanoid } = await import("nanoid");
   const [event] = await db
     .insert(events)
-    .values({ name, shareToken: nanoid(16), ownerId: ownerId ?? null })
+    .values({
+      name,
+      shareToken: nanoid(16),
+      ownerId: ownerId ?? null,
+      startsOn: dates.startsOn,
+      endsOn: dates.endsOn,
+    })
     .returning();
 
   // Same validation as the add-person flow: required names, email format,

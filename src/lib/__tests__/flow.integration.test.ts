@@ -19,14 +19,14 @@ vi.mock("@/lib/auth", async (importOriginal) => {
     ...actual,
     requireSession: async () => ({
       id: ownerId,
-      email: "owner@test.dev",
-      username: "owner",
+      email: "flow-owner@test.dev",
+      username: "flowowner",
       displayName: "Owner",
     }),
     getSessionUser: async () => ({
       id: ownerId,
-      email: "owner@test.dev",
-      username: "owner",
+      email: "flow-owner@test.dev",
+      username: "flowowner",
       displayName: "Owner",
     }),
   };
@@ -73,7 +73,7 @@ beforeAll(async () => {
   const schema = await import("@/db/schema");
   const [user] = await dbModule.db
     .insert(schema.users)
-    .values({ email: "owner@test.dev", username: "owner", displayName: "Owner" })
+    .values({ email: "flow-owner@test.dev", username: "flowowner", displayName: "Owner" })
     .returning();
   ownerId = user.id;
 });

@@ -11,11 +11,18 @@ import {
   computeNetBalances,
   simplifyDebts,
   computeParticipantBreakdown,
+  directTransfers,
   type LedgerParticipant,
   type LedgerExpense,
   type LedgerPayment,
 } from "@/lib/ledger";
 import { addParticipantAction } from "@/lib/actions";
+import {
+  allowedRecipients,
+  canModifyPayment,
+  recordableSenders,
+  type PaymentAccessContext,
+} from "@/lib/payments-access";
 import { getSessionUser } from "@/lib/auth";
 import { notFound } from "next/navigation";
 import { EventHeader } from "@/components/event/event-header";
@@ -28,12 +35,14 @@ import {
 import type { ParticipantBreakdownView } from "@/components/event/balance-breakdown";
 import { ClaimRequests } from "@/components/event/claim-requests";
 import { PaymentsPanel } from "@/components/event/payments-panel";
+import { SettleModeToggle } from "@/components/event/settle-mode-toggle";
 import { ReceiptList, type ReceiptCardData } from "@/components/event/receipt-list";
 import { GroupManager } from "@/components/event/group-manager";
 import { UnassignedWarnings } from "@/components/event/unassigned-warnings";
 import { ViewerSummary } from "@/components/event/viewer-summary";
 import { ErrorNote } from "@/components/ui/error-note";
-import { SectionHeading } from "@/components/ui/section-heading";
+import { SectionCard } from "@/components/ui/section-card";
+import AppFrame from "@/components/layout/app-frame";
 import { resolveEventError } from "@/lib/event-errors";
 import { unassignedItemWarnings } from "@/lib/warnings";
 import type { Metadata } from "next";
@@ -47,9 +56,14 @@ export default async function EventPage({
   searchParams,
 }: {
   params: Promise<{ token: string }>;
-  searchParams: Promise<{ addError?: string; claimError?: string; deleteError?: string }>;
+  searchParams: Promise<{
+    addError?: string;
+    claimError?: string;
+    deleteError?: string;
+    settingsError?: string;
+  }>;
 }) {
-  const [{ token }, { addError, claimError, deleteError }] = await Promise.all([
+  const [{ token }, { addError, claimError, deleteError, settingsError }] = await Promise.all([
     params,
     searchParams,
   ]);
@@ -57,12 +71,16 @@ export default async function EventPage({
   if (!detail) {
     const error = resolveEventError(undefined, undefined, deleteError);
     if (error) {
-      return <ErrorNote variant="page">{error}</ErrorNote>;
+      return (
+        <AppFrame width="max-w-6xl" className="pb-20">
+          <ErrorNote variant="page">{error}</ErrorNote>
+        </AppFrame>
+      );
     }
     notFound();
   }
 
-  const errorMessage = resolveEventError(addError, claimError, deleteError);
+  const errorMessage = resolveEventError(addError, claimError, deleteError, settingsError);
 
   const viewer = await getSessionUser();
   const isOwner = viewer != null && detail.event.ownerId === viewer.id;
@@ -106,12 +124,47 @@ export default async function EventPage({
 
   // PaymentRow is structurally a LedgerPayment (extra eventId is ignored).
   const ledgerPayments: LedgerPayment[] = paymentRows;
+  const ledgerParticipants: LedgerParticipant[] = people.map((p) => ({
+    id: p.id,
+    name: p.userDisplayName ?? p.name,
+  }));
   const nets = computeNetBalances(people, ledgerExpenses, groupMemberLookup, ledgerPayments);
-  const transfers = simplifyDebts(nets);
+  const transfers = event.simplifyDebts
+    ? simplifyDebts(nets)
+    : directTransfers(ledgerParticipants, ledgerExpenses, groupMemberLookup, ledgerPayments);
   const viewerParticipantId = viewer
     ? (people.find((p) => p.userId === viewer.id)?.id ?? null)
     : null;
   const nameOf = new Map(people.map((p) => [p.id, p.userDisplayName ?? p.name]));
+
+  // Payment access is decided here, on the server, so user ids never reach the client.
+  const paymentCtx: PaymentAccessContext | null = viewer
+    ? {
+        viewerUserId: viewer.id,
+        ownerUserId: event.ownerId,
+        participants: people.map((p) => ({ id: p.id, userId: p.userId })),
+      }
+    : null;
+  const recordableSenderIds = paymentCtx ? recordableSenders(paymentCtx) : [];
+  const recipientsBySender: Record<number, number[]> = {};
+  for (const id of recordableSenderIds) {
+    recipientsBySender[id] = allowedRecipients(paymentCtx!, id);
+  }
+  const userIdOf = new Map(people.map((p) => [p.id, p.userId]));
+  const paymentHistory = paymentRows.map((row) => ({
+    id: row.id,
+    fromParticipantId: row.fromParticipantId,
+    toParticipantId: row.toParticipantId,
+    amountCents: row.amountCents,
+    note: row.note,
+    createdAt: row.createdAt,
+    // Only name the recorder when it wasn't the payer.
+    recordedByName:
+      row.recordedByUserId != null && row.recordedByUserId !== userIdOf.get(row.fromParticipantId)
+        ? row.recordedByName
+        : null,
+    editable: paymentCtx ? canModifyPayment(paymentCtx, row) : false,
+  }));
   const grandTotal = expenseRows.reduce((sum, r) => sum + r.expense.totalCents, 0);
   const warnings = unassignedItemWarnings(expenseRows);
 
@@ -158,11 +211,6 @@ export default async function EventPage({
     })),
   }));
 
-  const ledgerParticipants: LedgerParticipant[] = people.map((p) => ({
-    id: p.id,
-    name: p.userDisplayName ?? p.name,
-  }));
-
   const consumption = computeConsumption(ledgerParticipants, ledgerExpenses, groupMemberLookup);
   const breakdowns = new Map<number, ParticipantBreakdownView>();
   for (const p of people) {
@@ -186,21 +234,23 @@ export default async function EventPage({
   }
 
   return (
-    <main className="mx-auto w-full max-w-6xl flex-1 px-6 pt-8 pb-20">
+    <AppFrame width="max-w-6xl" className="pb-20">
       <EventHeader
         token={token}
         eventName={event.name}
         viewerSignedIn={viewer != null}
         receiptCount={expenseRows.length}
         grandTotalCents={grandTotal}
+        startsOn={event.startsOn}
+        endsOn={event.endsOn}
       />
 
       {errorMessage && <ErrorNote variant="page">{errorMessage}</ErrorNote>}
 
+      <UnassignedWarnings warnings={warnings} />
+
       <div className="mt-8 lg:grid lg:grid-cols-[1fr_minmax(340px,420px)] lg:gap-10">
         <div>
-          <UnassignedWarnings warnings={warnings} />
-
           <ReceiptList token={token} receipts={receipts} nameOf={nameOf} />
         </div>
 
@@ -228,19 +278,31 @@ export default async function EventPage({
           <PaymentsPanel
             token={token}
             transfers={transfers}
-            history={paymentRows}
+            history={paymentHistory}
             participants={people.map((p) => ({
               id: p.id,
               displayName: p.userDisplayName ?? p.name,
             }))}
             nameOf={nameOf}
-            viewerParticipantId={viewerParticipantId}
+            recordableSenderIds={recordableSenderIds}
+            recipientsBySender={recipientsBySender}
+            defaultSenderId={
+              viewerParticipantId != null && recordableSenderIds.includes(viewerParticipantId)
+                ? viewerParticipantId
+                : null
+            }
             claimHref={`/signin?next=${encodeURIComponent(`/e/${token}`)}`}
+            modeControl={
+              <SettleModeToggle
+                token={token}
+                simplifyDebts={event.simplifyDebts}
+                isOwner={isOwner}
+              />
+            }
           />
 
-          <section className="mt-12">
-            <SectionHeading>{copy.groups.heading}</SectionHeading>
-            <p className="mt-2 mb-4 font-mono text-[11px] leading-relaxed text-stone-400">
+          <SectionCard heading={copy.groups.heading}>
+            <p className="mb-4 font-mono text-[11px] leading-relaxed text-stone-500">
               {copy.groups.intro}
             </p>
             <GroupManager
@@ -249,18 +311,15 @@ export default async function EventPage({
               participants={people.map((p) => ({ id: p.id, name: p.userDisplayName ?? p.name }))}
               groups={eventGroups}
             />
-          </section>
+          </SectionCard>
 
           {isOwner && (
-            <section className="mt-12">
-              <SectionHeading>{copy.actions.heading}</SectionHeading>
-              <div className="mt-4">
-                <DeleteTabButton token={token} eventName={event.name} />
-              </div>
-            </section>
+            <SectionCard heading={copy.actions.heading}>
+              <DeleteTabButton token={token} eventName={event.name} />
+            </SectionCard>
           )}
         </aside>
       </div>
-    </main>
+    </AppFrame>
   );
 }

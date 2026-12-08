@@ -40,6 +40,29 @@ body {
   text-transform: uppercase;
 }
 
+/* section title in the dashboard rail: readable ink, ruled, accent tick */
+.section-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 2px solid rgb(28 26 23 / 0.14);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgb(28 26 23 / 0.82);
+}
+
+.section-heading::before {
+  content: "";
+  width: 0.4375rem;
+  height: 0.4375rem;
+  flex: none;
+  background: var(--accent);
+}
+
 .display {
   font-weight: 700;
   letter-spacing: -0.045em;
@@ -201,6 +224,11 @@ body {
 }
 .chip:hover {
   border-color: var(--accent);
+  color: var(--accent-strong);
+}
+.chip[aria-pressed="true"] {
+  border-color: var(--accent-strong);
+  background: rgb(14 122 84 / 0.1);
   color: var(--accent-strong);
 }
 

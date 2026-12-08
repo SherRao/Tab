@@ -91,7 +91,7 @@ export function GroupManager({
               >
                 <span className="font-mono text-xs font-semibold tracking-wide">{g.name}</span>
                 <span className="leader-dots" />
-                <span className="shrink-0 font-mono text-[11px] text-stone-400">
+                <span className="shrink-0 font-mono text-[11px] text-stone-500">
                   {g.memberIds.map((id) => nameOf.get(id) ?? "?").join(", ") ||
                     event.groups.noMembers}
                 </span>
@@ -107,7 +107,7 @@ export function GroupManager({
           setError(null);
           setModal({ mode: "create" });
         }}
-        className="mt-3 rounded-full border border-dashed border-stone-400 px-3 py-1.5 font-mono text-xs font-medium tracking-wide text-stone-500 uppercase transition hover:border-accent hover:text-accent-strong"
+        className="label-mono mt-3 inline-flex items-center gap-2 border border-dashed border-foreground/25 px-3 py-1.5 text-stone-600 transition hover:border-accent hover:text-accent-strong"
       >
         {expense.groups.newGroup}
       </button>
