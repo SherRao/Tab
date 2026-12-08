@@ -14,7 +14,7 @@ When creating a new event, users can add people as "guests" (no account needed).
 
 ### New Capabilities
 
-- `participants/guest-email`: Guest participants can optionally have an email stored. The system tracks that a guest was added with email, keeps such guests off the automatic invitation path, and labels them as guests (not invited). Claiming an account works as it does for any guest. This capability modifies how participants are created, stored, and displayed.
+- `guest-email`: Guest participants can optionally have an email stored. The system tracks that a guest was added with email, keeps such guests off the automatic invitation path, and labels them as guests (not invited). Claiming an account works as it does for any guest. This capability modifies how participants are created, stored, and displayed.
 
 ### Modified Capabilities
 
