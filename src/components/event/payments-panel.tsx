@@ -39,6 +39,8 @@ interface PaymentsPanelProps {
   nameOf: Map<number, string>;
   viewerParticipantId: number | null;
   claimHref: string;
+  /** Simplified-payments status (and the owner's toggle), rendered under the heading. */
+  modeControl?: React.ReactNode;
 }
 
 const CLOSED: PaymentEditorState = { open: false };
@@ -59,6 +61,7 @@ export function PaymentsPanel({
   nameOf,
   viewerParticipantId,
   claimHref,
+  modeControl,
 }: PaymentsPanelProps) {
   const [state, setState] = useState<PaymentEditorState>(CLOSED);
 
@@ -96,6 +99,7 @@ export function PaymentsPanel({
   return (
     <section className="mt-12">
       <SectionHeading>{copy.heading}</SectionHeading>
+      {modeControl}
 
       {transfers.length === 0 ? (
         <div className="receipt-card receipt-lined mt-4 p-8 pb-9 text-center">

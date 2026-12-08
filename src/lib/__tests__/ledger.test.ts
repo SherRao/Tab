@@ -3,6 +3,7 @@ import {
   allocateByWeights,
   computeNetBalances,
   computeParticipantBreakdown,
+  directTransfers,
   equalSplit,
   simplifyDebts,
   type LedgerExpense,
@@ -796,5 +797,166 @@ describe("computeParticipantBreakdown parity", () => {
     expect(
       itemSum + bAlice.taxShareCents + bAlice.tipShareCents + bAlice.otherExtrasShareCents,
     ).toBe(bAlice.totalConsumedCents);
+  });
+});
+
+describe("directTransfers", () => {
+  const A = P(1, "A");
+  const B = P(2, "B");
+  const C = P(3, "C");
+  const people = [A, B, C];
+
+  /** An "as a total" receipt split equally among `consumers`, in that order. */
+  const evenExpense = (
+    payerId: number,
+    totalCents: number,
+    consumers: number[],
+  ): LedgerExpense => ({
+    payerId,
+    taxCents: 0,
+    tipCents: 0,
+    totalCents,
+    splitMode: "even",
+    lineItems: [],
+    shares: consumers.map((participantId) => ({
+      participantId,
+      weightType: "equal",
+      weightValue: 1,
+    })),
+  });
+  const pay = (from: number, to: number, amountCents: number): LedgerPayment => ({
+    fromParticipantId: from,
+    toParticipantId: to,
+    amountCents,
+  });
+
+  it("does not collapse a chain through a third participant", () => {
+    const expenses = [evenExpense(2, 1000, [1]), evenExpense(3, 1000, [2])];
+    expect(directTransfers(people, expenses)).toEqual([
+      { fromId: 1, toId: 2, amountCents: 1000 },
+      { fromId: 2, toId: 3, amountCents: 1000 },
+    ]);
+    // Simplified mode collapses the same chain into one transfer.
+    expect(simplifyDebts(computeNetBalances(people, expenses))).toEqual([
+      { fromId: 1, toId: 3, amountCents: 1000 },
+    ]);
+  });
+
+  it("nets mutual debts within a pair: $10.00 vs $4.00 becomes A pays B $6.00", () => {
+    const expenses = [evenExpense(2, 1000, [1]), evenExpense(1, 400, [2])];
+    expect(directTransfers(people, expenses)).toEqual([{ fromId: 1, toId: 2, amountCents: 600 }]);
+  });
+
+  it("keeps the rounding remainder with the consumer who got it", () => {
+    // B pays $10.00 split equally among A, B, C: shares 334 / 333 / 333.
+    const expenses = [evenExpense(2, 1000, [1, 2, 3])];
+    expect(directTransfers(people, expenses)).toEqual([
+      { fromId: 1, toId: 2, amountCents: 334 },
+      { fromId: 3, toId: 2, amountCents: 333 },
+    ]);
+    expect(computeNetBalances(people, expenses).get(2)).toBe(667);
+  });
+
+  it("a payment reduces the debt between its two parties", () => {
+    const expenses = [evenExpense(2, 1000, [1])];
+    expect(directTransfers(people, expenses, undefined, [pay(1, 2, 400)])).toEqual([
+      { fromId: 1, toId: 2, amountCents: 600 },
+    ]);
+  });
+
+  it("a payment to someone not owed directly makes them owe it back", () => {
+    expect(directTransfers(people, [], undefined, [pay(1, 3, 500)])).toEqual([
+      { fromId: 3, toId: 1, amountCents: 500 },
+    ]);
+  });
+
+  it("returns no transfers when everything is settled", () => {
+    const expenses = [evenExpense(2, 1000, [1])];
+    expect(directTransfers(people, [])).toEqual([]);
+    expect(directTransfers(people, expenses, undefined, [pay(1, 2, 1000)])).toEqual([]);
+    // Paying only for yourself creates no debt.
+    expect(directTransfers(people, [evenExpense(1, 1000, [1])])).toEqual([]);
+  });
+
+  it("shows all settled after paying the simplified suggestion, not a loop", () => {
+    // B paid for A, C paid for B; simplified mode suggested A pays C, and A did.
+    const expenses = [evenExpense(2, 1000, [1]), evenExpense(3, 1000, [2])];
+    const payments = [pay(1, 3, 1000)];
+    expect([...computeNetBalances(people, expenses, undefined, payments).values()]).toEqual([
+      0, 0, 0,
+    ]);
+    expect(directTransfers(people, expenses, undefined, payments)).toEqual([]);
+  });
+
+  it("reduces a partial loop by its smallest debt", () => {
+    // After pair netting: A owes B 1000, B owes C 600, C owes A 400.
+    const expenses = [
+      evenExpense(2, 1000, [1]),
+      evenExpense(3, 600, [2]),
+      evenExpense(1, 400, [3]),
+    ];
+    expect(directTransfers(people, expenses)).toEqual([
+      { fromId: 1, toId: 2, amountCents: 600 },
+      { fromId: 2, toId: 3, amountCents: 200 },
+    ]);
+  });
+
+  it("reconciles with computeNetBalances to the cent, in both modes", () => {
+    const D = P(4, "D");
+    const all = [A, B, C, D];
+    const groups = new Map([[10, [2, 3]]]);
+    const lookup = (id: number) => groups.get(id) ?? [];
+    const expenses: LedgerExpense[] = [
+      // Itemized with tax, tip, and an unassigned item (falls back to everyone).
+      {
+        payerId: 1,
+        taxCents: 133,
+        tipCents: 250,
+        totalCents: 1000 + 701 + 333 + 133 + 250,
+        splitMode: "itemized",
+        lineItems: [
+          { id: 1, name: "Pizza", amountCents: 1000, participantIds: [] },
+          { id: 2, name: "Wings", amountCents: 701, participantIds: [] },
+          { id: 3, name: "Fries", amountCents: 333, participantIds: [] },
+        ],
+        shares: [
+          { participantId: 1, lineItemId: 1, weightType: "equal", weightValue: 1 },
+          { participantId: 2, lineItemId: 1, weightType: "equal", weightValue: 1 },
+          { participantId: 3, lineItemId: 1, weightType: "equal", weightValue: 1 },
+          { groupId: 10, lineItemId: 2, weightType: "equal", weightValue: 1 },
+        ],
+      },
+      // As a total with custom percent weights.
+      {
+        payerId: 3,
+        taxCents: 0,
+        tipCents: 0,
+        totalCents: 2501,
+        splitMode: "even",
+        lineItems: [],
+        shares: [
+          { participantId: 1, weightType: "percent", weightValue: 5000 },
+          { participantId: 2, weightType: "percent", weightValue: 3000 },
+          { participantId: 4, weightType: "percent", weightValue: 2000 },
+        ],
+      },
+      evenExpense(4, 999, [1, 2, 3, 4]),
+    ];
+    const payments = [pay(2, 1, 300), pay(4, 2, 125)];
+
+    const nets = computeNetBalances(all, expenses, lookup, payments);
+    const sumOf = (transfers: { fromId: number; toId: number; amountCents: number }[]) => {
+      const flow = new Map(all.map((p) => [p.id, 0]));
+      for (const t of transfers) {
+        flow.set(t.toId, flow.get(t.toId)! + t.amountCents);
+        flow.set(t.fromId, flow.get(t.fromId)! - t.amountCents);
+      }
+      return flow;
+    };
+
+    const direct = directTransfers(all, expenses, lookup, payments);
+    expect(direct.every((t) => Number.isInteger(t.amountCents) && t.amountCents > 0)).toBe(true);
+    expect(sumOf(direct)).toEqual(nets);
+    expect(sumOf(simplifyDebts(nets))).toEqual(nets);
   });
 });

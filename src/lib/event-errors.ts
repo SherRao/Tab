@@ -1,6 +1,6 @@
 /**
  * Errors shown on /e/[token]. URLs carry a stable code (`?addError=`,
- * `?claimError=`, `?deleteError=`); the display text lives in
+ * `?claimError=`, `?deleteError=`, `?settingsError=`); the display text lives in
  * `content/en/event.ts` and can change without touching URLs.
  */
 import { event } from "@/content/en/event";
@@ -18,6 +18,7 @@ const MESSAGE_KEY = {
   only_owner_can_decide_claims: "onlyOwnerCanDecideClaims",
   invite_email_failed: "inviteEmailFailed",
   only_owner: "deleteOnlyOwner",
+  only_owner_can_change_settings: "settingsOnlyOwner",
 } as const satisfies Record<string, keyof typeof event.errors>;
 
 export type EventErrorCode = keyof typeof MESSAGE_KEY;
@@ -32,10 +33,10 @@ export function resolveEventError(...codes: Array<string | undefined>): string |
   return undefined;
 }
 
-/** The event page URL that shows `code` (add, claim, or delete error slot). */
+/** The event page URL that shows `code` (add, claim, delete, or settings error slot). */
 export function eventErrorPath(
   token: string,
-  slot: "add" | "claim" | "delete",
+  slot: "add" | "claim" | "delete" | "settings",
   code: EventErrorCode,
 ): string {
   return `/e/${token}?${slot}Error=${code}`;
