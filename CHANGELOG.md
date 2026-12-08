@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.2](https://github.com/SherRao/Tab/compare/v0.4.1...v0.4.2) (2026-12-08)
+
+
+### Bug Fixes
+
+* **ui:** let tailwind utilities override design-system classes ([#187](https://github.com/SherRao/Tab/issues/187)) ([99e4cb8](https://github.com/SherRao/Tab/commit/99e4cb89ceaa44d622c43f911c1919fb5eabe5a1))
+
+
+### Code Refactoring
+
+* **layout:** type app frame widths and fix agents note ([#188](https://github.com/SherRao/Tab/issues/188)) ([24002fa](https://github.com/SherRao/Tab/commit/24002fa0749a5bc9fc1605a55d6de4546388ae79))
+
 ## [0.4.1](https://github.com/SherRao/Tab/compare/v0.4.0...v0.4.1) (2026-12-08)
 
 
