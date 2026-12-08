@@ -6,6 +6,7 @@ export const payment = {
   fields: {
     from: "From",
     to: "To",
+    senderLabel: "Sender",
     recipientLabel: "Recipient",
     pickPerson: "Pick a person…",
     amount: "Amount",
@@ -15,6 +16,7 @@ export const payment = {
   },
   errors: {
     amount: "Enter an amount greater than $0.",
+    sender: "Pick who paid.",
     recipient: "Pick a recipient.",
   },
   deleteConfirm: "Delete this payment?",

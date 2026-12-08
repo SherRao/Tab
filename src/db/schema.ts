@@ -273,6 +273,10 @@ export const payments = pgTable(
       .references(() => participants.id, { onDelete: "restrict" }),
     amountCents: integer("amount_cents").notNull(),
     note: text("note"),
+    // Who wrote the row. NULL on rows that predate tracking means "the payer".
+    recordedByUserId: integer("recorded_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
     createdAt: timestamp("created_at")
       .notNull()
       .$defaultFn(() => new Date()),

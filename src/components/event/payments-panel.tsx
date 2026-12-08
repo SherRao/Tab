@@ -29,6 +29,10 @@ export interface PanelPaymentRow {
   amountCents: number;
   note: string | null;
   createdAt: Date;
+  /** Set only when someone other than the payer recorded the payment. */
+  recordedByName: string | null;
+  /** Whether the current viewer may edit or delete this payment. */
+  editable: boolean;
 }
 
 interface PaymentsPanelProps {
@@ -37,7 +41,12 @@ interface PaymentsPanelProps {
   history: PanelPaymentRow[];
   participants: EditorParticipant[];
   nameOf: Map<number, string>;
-  viewerParticipantId: number | null;
+  /** Senders the viewer may record a payment for (just themselves unless they own the tab). */
+  recordableSenderIds: number[];
+  /** For each recordable sender, the recipients the viewer may pick. */
+  recipientsBySender: Record<number, number[]>;
+  /** The viewer's own participant when they may record for it, else null. */
+  defaultSenderId: number | null;
   claimHref: string;
   /** Simplified-payments status (and the owner's toggle), rendered under the heading. */
   modeControl?: React.ReactNode;
@@ -53,23 +62,28 @@ function formatWhen(d: Date): string {
   });
 }
 
+function historyMeta(row: PanelPaymentRow): string {
+  const date = formatWhen(row.createdAt);
+  const name = row.recordedByName;
+  if (row.note && name) return fill(copy.recordedByWithNote, { date, note: row.note, name });
+  if (row.note) return fill(copy.whenWithNote, { date, note: row.note });
+  if (name) return fill(copy.recordedBy, { date, name });
+  return date;
+}
+
 export function PaymentsPanel({
   token,
   transfers,
   history,
   participants,
   nameOf,
-  viewerParticipantId,
+  recordableSenderIds,
+  recipientsBySender,
+  defaultSenderId,
   claimHref,
   modeControl,
 }: PaymentsPanelProps) {
   const [state, setState] = useState<PaymentEditorState>(CLOSED);
-
-  const viewerParticipant =
-    viewerParticipantId != null
-      ? (participants.find((p) => p.id === viewerParticipantId) ?? null)
-      : null;
-  const otherParticipants = participants.filter((p) => p.id !== viewerParticipantId);
 
   function openFreeForm() {
     setState({ open: true });
@@ -78,6 +92,7 @@ export function PaymentsPanel({
   function openMarkAsPaid(transfer: PanelTransfer) {
     setState({
       open: true,
+      initialFromId: transfer.fromId,
       initialToId: transfer.toId,
       initialAmountCents: transfer.amountCents,
     });
@@ -87,14 +102,15 @@ export function PaymentsPanel({
     setState({
       open: true,
       editingPaymentId: row.id,
+      initialFromId: row.fromParticipantId,
       initialToId: row.toParticipantId,
       initialAmountCents: row.amountCents,
       initialNote: row.note,
     });
   }
 
-  const canPayFromRow = (fromId: number) =>
-    viewerParticipantId != null && fromId === viewerParticipantId;
+  const canRecordTransfer = (t: PanelTransfer) =>
+    recipientsBySender[t.fromId]?.includes(t.toId) ?? false;
 
   return (
     <section className="mt-12">
@@ -109,7 +125,7 @@ export function PaymentsPanel({
       ) : (
         <ul className="mt-4 space-y-2">
           {transfers.map((t, i) => {
-            const iCanPay = canPayFromRow(t.fromId);
+            const iCanPay = canRecordTransfer(t);
             return (
               <li key={i} className="paper-card flex items-center justify-between px-4 py-3">
                 <span className="text-sm">
@@ -149,9 +165,11 @@ export function PaymentsPanel({
         token={token}
         state={state}
         onClose={() => setState(CLOSED)}
-        viewerParticipant={viewerParticipant}
+        participants={participants}
+        recordableSenderIds={recordableSenderIds}
+        recipientsBySender={recipientsBySender}
+        defaultSenderId={defaultSenderId}
         claimHref={claimHref}
-        otherParticipants={otherParticipants}
       />
 
       {history.length > 0 && (
@@ -159,8 +177,6 @@ export function PaymentsPanel({
           <h3 className="label-mono text-xs uppercase text-stone-500">{copy.historyHeading}</h3>
           <ul className="mt-3 space-y-2">
             {history.map((row) => {
-              const mine =
-                viewerParticipantId != null && row.fromParticipantId === viewerParticipantId;
               return (
                 <li
                   key={row.id}
@@ -181,16 +197,9 @@ export function PaymentsPanel({
                         }}
                       />
                     </span>
-                    <span className="font-mono text-[11px] text-stone-400">
-                      {row.note
-                        ? fill(copy.whenWithNote, {
-                            date: formatWhen(row.createdAt),
-                            note: row.note,
-                          })
-                        : formatWhen(row.createdAt)}
-                    </span>
+                    <span className="font-mono text-[11px] text-stone-400">{historyMeta(row)}</span>
                   </span>
-                  {mine && (
+                  {row.editable && (
                     <button
                       type="button"
                       onClick={() => openEdit(row)}

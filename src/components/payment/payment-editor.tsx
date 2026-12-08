@@ -19,6 +19,7 @@ export interface EditorParticipant {
 export interface PaymentEditorState {
   open: boolean;
   editingPaymentId?: number;
+  initialFromId?: number;
   initialToId?: number;
   initialAmountCents?: number;
   initialNote?: string | null;
@@ -28,9 +29,13 @@ interface PaymentEditorProps {
   token: string;
   state: PaymentEditorState;
   onClose: () => void;
-  viewerParticipant: EditorParticipant | null;
+  participants: EditorParticipant[];
+  /** Senders the viewer may record for; empty means they need to sign in or claim. */
+  recordableSenderIds: number[];
+  recipientsBySender: Record<number, number[]>;
+  /** Pre-selected sender for a new payment (the viewer's own participant, if any). */
+  defaultSenderId: number | null;
   claimHref: string;
-  otherParticipants: EditorParticipant[];
 }
 
 export function PaymentEditor(props: PaymentEditorProps) {
@@ -44,10 +49,15 @@ function PaymentEditorOpen({
   token,
   state,
   onClose,
-  viewerParticipant,
+  participants,
+  recordableSenderIds,
+  recipientsBySender,
+  defaultSenderId,
   claimHref,
-  otherParticipants,
 }: PaymentEditorProps) {
+  const [fromId, setFromId] = useState<number | null>(
+    state.initialFromId ?? defaultSenderId ?? recordableSenderIds[0] ?? null,
+  );
   const [toId, setToId] = useState<number | null>(state.initialToId ?? null);
   const [amount, setAmount] = useState<string>(
     state.initialAmountCents != null ? toFixedMoney(state.initialAmountCents) : "",
@@ -57,8 +67,20 @@ function PaymentEditorOpen({
   const [pending, startTransition] = useTransition();
 
   const isEditing = state.editingPaymentId != null;
+  const nameOf = (id: number | null) => participants.find((p) => p.id === id)?.displayName ?? "";
+  const senders = participants.filter((p) => recordableSenderIds.includes(p.id));
+  const allowedTo =
+    fromId == null
+      ? []
+      : (recipientsBySender[fromId] ?? participants.map((p) => p.id).filter((id) => id !== fromId));
+  const recipients = participants.filter((p) => allowedTo.includes(p.id));
 
-  if (!viewerParticipant) {
+  function changeSender(id: number | null) {
+    setFromId(id);
+    if (id == null || !(recipientsBySender[id] ?? []).includes(toId ?? -1)) setToId(null);
+  }
+
+  if (!isEditing && recordableSenderIds.length === 0) {
     return (
       <div className="paper-card mt-4 p-6">
         <p className="font-mono text-sm text-stone-600">{copy.needsClaim}</p>
@@ -81,6 +103,10 @@ function PaymentEditorOpen({
       setError(copy.errors.amount);
       return;
     }
+    if (fromId == null) {
+      setError(copy.errors.sender);
+      return;
+    }
     if (toId == null) {
       setError(copy.errors.recipient);
       return;
@@ -96,6 +122,7 @@ function PaymentEditorOpen({
           });
         } else {
           await createPaymentAction(token, {
+            fromParticipantId: fromId,
             toParticipantId: toId,
             amountCents: cents,
             note: trimmedNote,
@@ -143,9 +170,23 @@ function PaymentEditorOpen({
           <span className="label-mono text-[10px] uppercase text-stone-500">
             {copy.fields.from}
           </span>
-          <div className="input-ink mt-1.5 bg-stone-50 text-stone-700">
-            {viewerParticipant.displayName}
-          </div>
+          {!isEditing && senders.length > 1 ? (
+            <select
+              value={fromId ?? ""}
+              onChange={(e) => changeSender(e.target.value ? Number(e.target.value) : null)}
+              className="input-ink mt-1.5"
+              aria-label={copy.fields.senderLabel}
+            >
+              <option value="">{copy.fields.pickPerson}</option>
+              {senders.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.displayName}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <div className="input-ink mt-1.5 bg-stone-50 text-stone-700">{nameOf(fromId)}</div>
+          )}
         </label>
 
         <label className="block">
@@ -157,7 +198,7 @@ function PaymentEditorOpen({
             aria-label={copy.fields.recipientLabel}
           >
             <option value="">{copy.fields.pickPerson}</option>
-            {otherParticipants.map((p) => (
+            {recipients.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.displayName}
               </option>

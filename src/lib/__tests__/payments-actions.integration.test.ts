@@ -49,7 +49,11 @@ async function setupEvent() {
 
   const [event] = await dbModule.db
     .insert(schema.events)
-    .values({ name: "Trip", shareToken: `tok-${Date.now()}-${Math.random()}` })
+    .values({
+      name: "Trip",
+      shareToken: `tok-${Date.now()}-${Math.random()}`,
+      ownerId: owner.id,
+    })
     .returning();
   const [ownerP] = await dbModule.db
     .insert(schema.participants)
@@ -215,5 +219,180 @@ describe.skipIf(!hasDb)("updatePaymentAction / deletePaymentAction", () => {
     await expect(actions.deletePaymentAction(event.shareToken, row.id)).rejects.toThrow(
       /Only the payer/,
     );
+  });
+});
+
+function signInAs(user: { id: number; email: string; username: string; displayName: string }) {
+  currentUser = {
+    id: user.id,
+    email: user.email,
+    username: user.username,
+    displayName: user.displayName,
+  };
+}
+
+async function netsFor(eventId: number, ids: number[]) {
+  const { computeNetBalances } = await import("@/lib/ledger");
+  const rows = await queries.getPaymentsForEvent(eventId);
+  const nets = computeNetBalances(
+    ids.map((id) => ({ id, name: String(id) })),
+    [],
+    () => [],
+    rows,
+  );
+  return ids.map((id) => nets.get(id));
+}
+
+async function addThird(eventId: number) {
+  const third = await seedUser(`c-${Date.now()}@t.dev`, `c${Date.now()}`);
+  const [thirdP] = await dbModule.db
+    .insert(schema.participants)
+    .values({ eventId, name: "Third", userId: third.id })
+    .returning();
+  return { third, thirdP };
+}
+
+describe.skipIf(!hasDb)("owner-recorded payments", () => {
+  it("owner records a payment received from a linked participant, with exact cents", async () => {
+    const { event, owner, ownerP, friendP } = await setupEvent();
+    signInAs(owner);
+    await actions.createPaymentAction(event.shareToken, {
+      fromParticipantId: friendP.id,
+      toParticipantId: ownerP.id,
+      amountCents: 1234,
+    });
+    const [row] = await queries.getPaymentsForEvent(event.id);
+    expect(row).toMatchObject({
+      fromParticipantId: friendP.id,
+      toParticipantId: ownerP.id,
+      amountCents: 1234,
+      recordedByUserId: owner.id,
+      recordedByName: owner.displayName,
+    });
+    expect(await netsFor(event.id, [ownerP.id, friendP.id])).toEqual([-1234, 1234]);
+  });
+
+  it("owner records a payment from a guest to another participant", async () => {
+    const { event, owner, friendP, guestP } = await setupEvent();
+    signInAs(owner);
+    await actions.createPaymentAction(event.shareToken, {
+      fromParticipantId: guestP.id,
+      toParticipantId: friendP.id,
+      amountCents: 2000,
+    });
+    const [row] = await queries.getPaymentsForEvent(event.id);
+    expect(row).toMatchObject({ fromParticipantId: guestP.id, recordedByUserId: owner.id });
+    expect(await netsFor(event.id, [guestP.id, friendP.id])).toEqual([2000, -2000]);
+  });
+
+  it("payer-recorded rows store the payer as recorder", async () => {
+    const { event, friend, ownerP } = await setupEvent();
+    signInAs(friend);
+    await actions.createPaymentAction(event.shareToken, {
+      toParticipantId: ownerP.id,
+      amountCents: 700,
+    });
+    const [row] = await queries.getPaymentsForEvent(event.id);
+    expect(row.recordedByUserId).toBe(friend.id);
+  });
+
+  it("rejects the owner recording between two other linked participants", async () => {
+    const { event, owner, friendP } = await setupEvent();
+    const { thirdP } = await addThird(event.id);
+    signInAs(owner);
+    await expect(
+      actions.createPaymentAction(event.shareToken, {
+        fromParticipantId: friendP.id,
+        toParticipantId: thirdP.id,
+        amountCents: 100,
+      }),
+    ).rejects.toThrow(/can't record this payment/);
+    expect(await queries.getPaymentsForEvent(event.id)).toEqual([]);
+  });
+
+  it("rejects a non-owner recording for a guest", async () => {
+    const { event, friend, ownerP, guestP } = await setupEvent();
+    signInAs(friend);
+    await expect(
+      actions.createPaymentAction(event.shareToken, {
+        fromParticipantId: guestP.id,
+        toParticipantId: ownerP.id,
+        amountCents: 100,
+      }),
+    ).rejects.toThrow(/can't record this payment/);
+    expect(await queries.getPaymentsForEvent(event.id)).toEqual([]);
+  });
+
+  it("owner edits a payment they recorded for a guest from 2000 to 1500 cents", async () => {
+    const { event, owner, friendP, guestP } = await setupEvent();
+    signInAs(owner);
+    await actions.createPaymentAction(event.shareToken, {
+      fromParticipantId: guestP.id,
+      toParticipantId: friendP.id,
+      amountCents: 2000,
+    });
+    const [row] = await queries.getPaymentsForEvent(event.id);
+    await actions.updatePaymentAction(event.shareToken, row.id, { amountCents: 1500 });
+    expect(await netsFor(event.id, [guestP.id, friendP.id])).toEqual([1500, -1500]);
+    await actions.deletePaymentAction(event.shareToken, row.id);
+    expect(await queries.getPaymentsForEvent(event.id)).toEqual([]);
+  });
+
+  it("rejects the owner editing or deleting a payer's own record", async () => {
+    const { event, owner, friend, ownerP } = await setupEvent();
+    signInAs(friend);
+    await actions.createPaymentAction(event.shareToken, {
+      toParticipantId: ownerP.id,
+      amountCents: 3000,
+    });
+    const [row] = await queries.getPaymentsForEvent(event.id);
+    signInAs(owner);
+    await expect(
+      actions.updatePaymentAction(event.shareToken, row.id, { amountCents: 10 }),
+    ).rejects.toThrow(/Only the payer/);
+    await expect(actions.deletePaymentAction(event.shareToken, row.id)).rejects.toThrow(
+      /Only the payer/,
+    );
+  });
+
+  it("rejects an owner edit that moves the payment outside the owner rules", async () => {
+    const { event, owner, ownerP, friendP } = await setupEvent();
+    const { thirdP } = await addThird(event.id);
+    signInAs(owner);
+    await actions.createPaymentAction(event.shareToken, {
+      fromParticipantId: friendP.id,
+      toParticipantId: ownerP.id,
+      amountCents: 1000,
+    });
+    const [row] = await queries.getPaymentsForEvent(event.id);
+    await expect(
+      actions.updatePaymentAction(event.shareToken, row.id, { toParticipantId: thirdP.id }),
+    ).rejects.toThrow(/can't send this payment/);
+  });
+
+  it("a guest who claims their participant later can edit the owner-recorded row", async () => {
+    const { event, owner, friendP, guestP } = await setupEvent();
+    signInAs(owner);
+    await actions.createPaymentAction(event.shareToken, {
+      fromParticipantId: guestP.id,
+      toParticipantId: friendP.id,
+      amountCents: 2000,
+    });
+    const [row] = await queries.getPaymentsForEvent(event.id);
+
+    const claimer = await seedUser(`g-${Date.now()}@t.dev`, `g${Date.now()}`);
+    await dbModule.db
+      .update(schema.participants)
+      .set({ userId: claimer.id })
+      .where(eq(schema.participants.id, guestP.id));
+
+    signInAs(claimer);
+    await actions.updatePaymentAction(event.shareToken, row.id, { amountCents: 1999 });
+    expect(await netsFor(event.id, [guestP.id, friendP.id])).toEqual([1999, -1999]);
+
+    signInAs(owner);
+    await expect(
+      actions.updatePaymentAction(event.shareToken, row.id, { amountCents: 5 }),
+    ).rejects.toThrow(/Only the payer/);
   });
 });

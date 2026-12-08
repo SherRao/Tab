@@ -78,8 +78,9 @@ on **Node 22**.
     entry point + payment history), `receipt-list`, `unassigned-warnings`,
     `delete-tab-button`).
   - `payment/` — `payment-editor` (client component driving create/edit/delete
-    against `createPaymentAction` etc.). Payment writes are payer-only: a
-    signed-in viewer whose user is linked to a participant on the event.
+    against `createPaymentAction` etc.). Who may write which payment is
+    decided by `src/lib/payments-access.ts` (see the access tiers below); the
+    event page computes the allowed senders and recipients on the server.
   - `expense/` — `expense-editor.tsx` (the shared new/edit expense form, client
     component; exports `EditorItem`/`EditorParticipant`) plus
     `split-mode-selector`, `split-mode-label` (shared "By items" / "As a total
@@ -146,10 +147,14 @@ on **Node 22**.
     participant. `/create` redirects signed-out viewers to `/signin`.
   - **Restricted writes:** deleting an event and approving or denying claims
     are owner-only (`events.ownerId`). Payment records (`createPaymentAction`,
-    `updatePaymentAction`, `deletePaymentAction`) need a signed-in viewer
-    whose user is linked to a participant on the event, and the "from" side
-    comes from the session, never the client. Don't extend the payer-only
-    rule to other endpoints without a similar reason.
+    `updatePaymentAction`, `deletePaymentAction`) go through
+    `src/lib/payments-access.ts`: the payer (the user linked to the "from"
+    participant) can always record and edit their own. The owner can also
+    record a payment the owner received, or one from a participant with no
+    linked account (guest or invited), and can edit only the payments they
+    recorded while those still fit one of those cases. A client-supplied
+    "from" is always checked against these rules, never trusted. Don't widen
+    payment access, or copy it to other endpoints, without a similar reason.
 
 ## Adding code
 

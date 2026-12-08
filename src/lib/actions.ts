@@ -37,6 +37,12 @@ import {
   type CreateParticipantEntry,
 } from "./participants";
 import { eventErrorPath } from "./event-errors";
+import {
+  canModifyPayment,
+  canRecordPayment,
+  recordableSenders,
+  type PaymentAccessContext,
+} from "./payments-access";
 import { assertValidShares } from "./share-rules";
 import { parseEventDates } from "./event-dates";
 import { event as eventCopy } from "@/content/en/event";
@@ -631,26 +637,31 @@ export async function deleteGroupAction(token: string, groupId: number): Promise
 const MAX_PAYMENT_NOTE_LEN = 200;
 
 export interface PaymentInput {
+  /** Defaults to the viewer's linked participant. The owner may pick another sender. */
+  fromParticipantId?: number;
   toParticipantId: number;
   amountCents: number;
   note?: string | null;
 }
 
 /**
- * Resolve the acting participant for (session user, event). Only a viewer
- * signed in with an account linked to a participant in this event may write
- * payment records — see design.md D3.
+ * Load what payment authorization needs for (session user, event). Who may
+ * write which payment is decided by `payments-access.ts`; the client's choice
+ * of sender is checked there, never trusted.
  */
-async function requirePayerParticipant(token: string) {
+async function requirePaymentContext(token: string) {
   const user = await requireSession(`/e/${token}`);
   const detail = await getEventByToken(token);
   if (!detail) throw new Error("Event not found");
-  const linked = await findLinkedParticipant(detail.event.id, user.id);
-  if (!linked) {
-    throw new Error("Sign in and claim your participant on this tab before recording a payment.");
-  }
-  return { detail, actingParticipant: linked };
+  const ctx: PaymentAccessContext = {
+    viewerUserId: user.id,
+    ownerUserId: detail.event.ownerId,
+    participants: detail.participants.map((p) => ({ id: p.id, userId: p.userId })),
+  };
+  return { user, detail, ctx };
 }
+
+const CLAIM_FIRST = "Sign in and claim your participant on this tab before recording a payment.";
 
 function normalizePaymentNote(note: string | null | undefined): string | null {
   if (note == null) return null;
@@ -668,25 +679,42 @@ function assertPositiveCents(value: number, label: string) {
   }
 }
 
-export async function createPaymentAction(token: string, input: PaymentInput): Promise<void> {
-  const { detail, actingParticipant } = await requirePayerParticipant(token);
-  const validIds = new Set(detail.participants.map((p) => p.id));
-
-  if (!validIds.has(input.toParticipantId)) {
+function assertRecipient(ctx: PaymentAccessContext, fromId: number, toId: number) {
+  if (!ctx.participants.some((p) => p.id === toId)) {
     throw new Error("Recipient is not a participant of this event");
   }
-  if (input.toParticipantId === actingParticipant.id) {
+  if (toId === fromId) {
     throw new Error("You can't record a payment to yourself");
+  }
+}
+
+export async function createPaymentAction(token: string, input: PaymentInput): Promise<void> {
+  const { user, detail, ctx } = await requirePaymentContext(token);
+
+  let fromId = input.fromParticipantId;
+  if (fromId == null) {
+    const linked = ctx.participants.find((p) => p.userId === user.id);
+    if (!linked) throw new Error(CLAIM_FIRST);
+    fromId = linked.id;
+  } else if (!ctx.participants.some((p) => p.id === fromId)) {
+    throw new Error("Sender is not a participant of this event");
+  }
+
+  assertRecipient(ctx, fromId, input.toParticipantId);
+  if (!canRecordPayment(ctx, fromId, input.toParticipantId)) {
+    if (recordableSenders(ctx).length === 0) throw new Error(CLAIM_FIRST);
+    throw new Error("You can't record this payment");
   }
   assertPositiveCents(input.amountCents, "Amount");
   const note = normalizePaymentNote(input.note);
 
   await db.insert(payments).values({
     eventId: detail.event.id,
-    fromParticipantId: actingParticipant.id,
+    fromParticipantId: fromId,
     toParticipantId: input.toParticipantId,
     amountCents: input.amountCents,
     note,
+    recordedByUserId: user.id,
   });
 
   revalidatePath(`/e/${token}`);
@@ -703,25 +731,22 @@ export async function updatePaymentAction(
   paymentId: number,
   input: PaymentUpdateInput,
 ): Promise<void> {
-  const { detail, actingParticipant } = await requirePayerParticipant(token);
+  const { detail, ctx } = await requirePaymentContext(token);
   const [row] = await db.select().from(payments).where(eq(payments.id, paymentId));
   if (!row || row.eventId !== detail.event.id) throw new Error("Payment not found");
-  if (row.fromParticipantId !== actingParticipant.id) {
-    throw new Error("Only the payer can edit this payment");
+  if (!canModifyPayment(ctx, row)) {
+    throw new Error("Only the payer or the owner who recorded it can edit this payment");
   }
 
-  const validIds = new Set(detail.participants.map((p) => p.id));
   const patch: Partial<typeof payments.$inferInsert> = {};
   if (input.amountCents != null) {
     assertPositiveCents(input.amountCents, "Amount");
     patch.amountCents = input.amountCents;
   }
   if (input.toParticipantId != null) {
-    if (!validIds.has(input.toParticipantId)) {
-      throw new Error("Recipient is not a participant of this event");
-    }
-    if (input.toParticipantId === actingParticipant.id) {
-      throw new Error("You can't record a payment to yourself");
+    assertRecipient(ctx, row.fromParticipantId, input.toParticipantId);
+    if (!canModifyPayment(ctx, row, { toParticipantId: input.toParticipantId })) {
+      throw new Error("You can't send this payment to that recipient");
     }
     patch.toParticipantId = input.toParticipantId;
   }
@@ -735,11 +760,11 @@ export async function updatePaymentAction(
 }
 
 export async function deletePaymentAction(token: string, paymentId: number): Promise<void> {
-  const { detail, actingParticipant } = await requirePayerParticipant(token);
+  const { detail, ctx } = await requirePaymentContext(token);
   const [row] = await db.select().from(payments).where(eq(payments.id, paymentId));
   if (!row || row.eventId !== detail.event.id) throw new Error("Payment not found");
-  if (row.fromParticipantId !== actingParticipant.id) {
-    throw new Error("Only the payer can delete this payment");
+  if (!canModifyPayment(ctx, row)) {
+    throw new Error("Only the payer or the owner who recorded it can delete this payment");
   }
   await db.delete(payments).where(eq(payments.id, paymentId));
   revalidatePath(`/e/${token}`);
