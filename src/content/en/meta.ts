@@ -3,6 +3,8 @@
  * imported by layouts and pages, never by a "use client" module.
  */
 export const meta = {
+  /** Site name for link previews and the installed-app (web manifest) label. */
+  app: { name: "Tab", shortName: "Tab" },
   root: {
     title: "Tab: split expenses, not friendships",
     description: "Track itemized receipts for trips and events, and see exactly who owes whom.",
