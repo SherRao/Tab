@@ -11,6 +11,7 @@ export const event = {
   },
 
   viewerSummary: {
+    heading: "Your balance",
     notInTab: "You're not in this tab yet",
     settled: "You're all settled",
     getBack: {
@@ -46,11 +47,11 @@ export const event = {
   },
 
   breakdown: {
-    byReceipt: "Your share by receipt",
+    byReceipt: "Share by receipt",
     receiptFallback: "Receipt",
     /** Row name for a whole-receipt share when the receipt has no description. */
     wholeReceiptItem: "Split",
-    yourShare: "Your share",
+    itemShare: "Share",
     splitMarker: "· split",
     ofAmount: "of {amount}",
     extrasHeading: "Tax & tip share",

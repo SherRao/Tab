@@ -1,6 +1,7 @@
 import { createEventAction } from "@/lib/actions";
 import { getSessionUser } from "@/lib/auth";
 import { CreateTabForm } from "@/components/create-tab-form";
+import AppFrame from "@/components/layout/app-frame";
 import { delayStyle } from "@/lib/motion";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
@@ -19,7 +20,7 @@ export default async function CreatePage({
   if (!viewer) redirect("/signin?next=%2Fcreate");
 
   return (
-    <main className="relative mx-auto w-full max-w-2xl flex-1 px-6 pt-8 pb-20">
+    <AppFrame className="relative pb-20">
       <p className="label-mono rise-in text-accent-strong">{common.brand.wordmark}</p>
       <h1 className="display rise-in mt-3 text-5xl sm:text-6xl" style={delayStyle(90)}>
         {create.page.heading}
@@ -32,6 +33,6 @@ export default async function CreatePage({
       </p>
 
       <CreateTabForm action={createEventAction} error={error} />
-    </main>
+    </AppFrame>
   );
 }

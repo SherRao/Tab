@@ -1,6 +1,7 @@
 import { getEventByToken, getGroupsForEvent } from "@/lib/queries";
 import { notFound } from "next/navigation";
 import NewExpenseFlow from "@/components/expense/new-expense-flow";
+import AppFrame from "@/components/layout/app-frame";
 import type { EditorParticipant } from "@/components/expense/expense-editor";
 import Link from "next/link";
 import { fill } from "@/content/format";
@@ -18,7 +19,7 @@ export default async function NewExpensePage({ params }: { params: Promise<{ tok
   const groups = await getGroupsForEvent(detail.event.id);
 
   return (
-    <main className="mx-auto w-full max-w-xl flex-1 px-6 pt-8 pb-16">
+    <AppFrame width="max-w-xl" className="pb-16">
       <Link
         href={`/e/${token}`}
         className="label-mono text-stone-400 transition hover:text-foreground"
@@ -44,6 +45,6 @@ export default async function NewExpensePage({ params }: { params: Promise<{ tok
           }}
         />
       </div>
-    </main>
+    </AppFrame>
   );
 }

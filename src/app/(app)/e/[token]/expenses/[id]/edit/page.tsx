@@ -2,6 +2,7 @@ import { getEventByToken, getExpenses, getGroupsForEvent } from "@/lib/queries";
 import { toFixedMoney } from "@/lib/format";
 import { notFound } from "next/navigation";
 import ExpenseEditor from "@/components/expense/expense-editor";
+import AppFrame from "@/components/layout/app-frame";
 import Link from "next/link";
 import { fill } from "@/content/format";
 import { expense as copy } from "@/content/en/expense";
@@ -27,7 +28,7 @@ export default async function EditExpensePage({
   const selectedGroupIds = hydrateSelectedGroupIds(shares);
 
   return (
-    <main className="mx-auto w-full max-w-xl flex-1 px-6 pt-8 pb-16">
+    <AppFrame width="max-w-xl" className="pb-16">
       <Link
         href={`/e/${token}`}
         className="label-mono text-stone-400 transition hover:text-foreground"
@@ -62,6 +63,6 @@ export default async function EditExpensePage({
           }}
         />
       </div>
-    </main>
+    </AppFrame>
   );
 }

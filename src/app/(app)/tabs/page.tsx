@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { getOwnedEvents, getParticipatingEvents } from "@/lib/queries";
 import { getSessionUser } from "@/lib/auth";
 import { formatEventDates } from "@/lib/event-dates";
+import { SectionHeading } from "@/components/ui/section-heading";
+import AppFrame from "@/components/layout/app-frame";
 import type { Metadata } from "next";
 import { meta } from "@/content/en/meta";
 import { common } from "@/content/en/common";
@@ -60,13 +62,11 @@ export default async function TabsPage() {
   const shared = participating.filter((e) => !ownedIds.has(e.id));
 
   return (
-    <main className="mx-auto w-full max-w-2xl flex-1 px-6 pt-8 pb-20">
+    <AppFrame className="pb-20">
       <h1 className="display text-5xl sm:text-6xl">{tabs.heading}</h1>
 
       <section className="mt-12">
-        <h2 className="label-mono border-b border-foreground/15 pb-2 text-stone-400">
-          {tabs.owned.heading}
-        </h2>
+        <SectionHeading>{tabs.owned.heading}</SectionHeading>
         {owned.length === 0 ? (
           <div className="mt-4 border border-dashed border-foreground/25 p-10 text-center">
             <p className="font-medium text-stone-500">{tabs.owned.empty}</p>
@@ -92,12 +92,10 @@ export default async function TabsPage() {
 
       {shared.length > 0 && (
         <section className="mt-12">
-          <h2 className="label-mono border-b border-foreground/15 pb-2 text-stone-400">
-            {tabs.shared.heading}
-          </h2>
+          <SectionHeading>{tabs.shared.heading}</SectionHeading>
           <EventList events={shared} />
         </section>
       )}
-    </main>
+    </AppFrame>
   );
 }

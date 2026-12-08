@@ -1,5 +1,5 @@
 import { decideClaimAction } from "@/lib/actions";
-import { SectionHeading } from "@/components/ui/section-heading";
+import { SectionCard } from "@/components/ui/section-card";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { common } from "@/content/en/common";
 import { fill } from "@/content/format";
@@ -25,15 +25,14 @@ export function ClaimRequests({
   if (claims.length === 0) return null;
 
   return (
-    <section className="mt-8">
-      <SectionHeading>{copy.heading}</SectionHeading>
-      <ul className="mt-3 space-y-2">
+    <SectionCard heading={copy.heading}>
+      <ul className="divide-y divide-dashed divide-foreground/10">
         {claims.map((claim) => {
           const guestName = guestNameOf(claim.participantId);
           return (
             <li
               key={claim.id}
-              className="paper-card flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3"
+              className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0"
             >
               <span className="text-sm">
                 <strong>{fill(copy.requester, { username: claim.requesterUsername })}</strong>
@@ -68,6 +67,6 @@ export function ClaimRequests({
           );
         })}
       </ul>
-    </section>
+    </SectionCard>
   );
 }
