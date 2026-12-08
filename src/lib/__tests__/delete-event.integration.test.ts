@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { hasDb } from "./test-db";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 
@@ -45,11 +45,15 @@ beforeAll(async () => {
 
   const [owner] = await dbModule.db
     .insert(schema.users)
-    .values({ email: "owner@test.dev", username: "owner", displayName: "Owner" })
+    .values({ email: "delete-owner@test.dev", username: "deleteowner", displayName: "Owner" })
     .returning();
   const [stranger] = await dbModule.db
     .insert(schema.users)
-    .values({ email: "stranger@test.dev", username: "stranger", displayName: "Stranger" })
+    .values({
+      email: "delete-stranger@test.dev",
+      username: "deletestranger",
+      displayName: "Stranger",
+    })
     .returning();
   ownerId = owner.id;
   strangerId = stranger.id;
@@ -76,7 +80,11 @@ describe.skipIf(!hasDb)("deleteEventAction", () => {
       shares: [],
     });
 
-    expect(await queries.getExpenses(event.id)).toHaveLength(1);
+    const expenseRows = await queries.getExpenses(event.id);
+    expect(expenseRows).toHaveLength(1);
+    // Other test files share the database, so check only this event's rows.
+    const lineItemIds = expenseRows[0].items.map((i) => i.item.id);
+    expect(lineItemIds).toHaveLength(1);
 
     await expect(actions.deleteEventAction(token)).rejects.toThrow("NEXT_REDIRECT:/tabs");
     expect(redirectCalls.at(-1)).toBe("/tabs");
@@ -94,8 +102,18 @@ describe.skipIf(!hasDb)("deleteEventAction", () => {
     expect(
       await dbModule.db.select().from(schema.expenses).where(eq(schema.expenses.eventId, event.id)),
     ).toHaveLength(0);
-    expect(await dbModule.db.select().from(schema.lineItems)).toHaveLength(0);
-    expect(await dbModule.db.select().from(schema.lineItemShares)).toHaveLength(0);
+    expect(
+      await dbModule.db
+        .select()
+        .from(schema.lineItems)
+        .where(inArray(schema.lineItems.id, lineItemIds)),
+    ).toHaveLength(0);
+    expect(
+      await dbModule.db
+        .select()
+        .from(schema.lineItemShares)
+        .where(inArray(schema.lineItemShares.lineItemId, lineItemIds)),
+    ).toHaveLength(0);
 
     // Owner's other events are untouched.
     const remaining = await queries.getOwnedEvents(ownerId);

@@ -6,6 +6,13 @@
 >
 > The `participant-groups` change was archived as superseded on the same date;
 > the groups work it described now lives in sections 4 and 6 here.
+>
+> **Re-audited 2026-12-07.** The C1–C31 fix series landed after the audit above
+> without this list being updated. Items it resolved are now ticked, citing the
+> commit. 3.7, 5.7 and 8.1c are fixed on `fix/split-ux-close-out`. Per-line-item
+> custom weights (5.3, 5.4, 5.8, the open half of 7.3, and the duplicate
+> item-assignment storage left over from 9.1d) moved to the
+> `line-item-custom-shares` change. Only manual QA (12.3) is left before archive.
 
 ## 1. Schema & Migration
 
@@ -15,7 +22,7 @@
 - [x] 1.4 Applied to `data/app.db` (148 share rows across 10 expenses; backup at `data/app.db.bak.20260904_123326`)
 - [x] 1.5 `SPLIT_MODES = ["itemized", "even"]` (`schema.ts:151`); `splitMode` defaults to `itemized` (`:168`)
 - [x] 1.6 `even_participant_ids` and `group_ids` dropped in `drizzle/0003_tricky_satana.sql`; absent from schema and the live DB
-- [ ] 1.7 **NEW —** `migrate-shares.ts` is now inoperable: 1.6 dropped the very columns it reads at `:29-31`, so every `even` expense silently falls through to the all-participants branch. It is also not idempotent (SQLite treats NULLs as distinct in `expense_shares_unique_idx`, so a re-run duplicates every total-level row). Either delete the script now that `data/app.db` is migrated, or gate it on the columns still existing and make it idempotent
+- [x] 1.7 **CLOSED —** `migrate-shares.ts` was deleted in `dc53e6f` (C25), and the database has since moved to PostgreSQL, so there is nothing left to gate or make idempotent
 
 ## 2. Ledger Math
 
@@ -29,7 +36,7 @@
 - [x] 2.8 `resolveShares` (`ledger.ts:81`) is genuinely shared by `computeConsumption` (`:181`, `:215`) and `computeParticipantBreakdown` (`:367`, `:430`)
 - [x] 2.9 Breakdown uses the shared helper; parity tests at `ledger.test.ts:420`
 - [x] 2.10 `getGroupMemberLookup` (`queries.ts`) now feeds both `computeNetBalances` and `computeParticipantBreakdown` on the event page, so `groupId` shares resolve to live membership. Integration-tested in `groups-flow.integration.test.ts`
-- [ ] 2.11 **NEW —** Only the *inner* duplication was removed in 2.8. `computeParticipantBreakdown:359-536` still re-implements the even/itemized branching, the no-shares fallback, and tax/tip allocation using a different algorithm (`Math.round(ratio * extra)` at `:459`, `:383`) than `computeConsumption` (`allocateByWeights` at `:234`). The two paths can disagree by a cent — extract the extras allocation too
+- [x] 2.11 **FIXED in `eee9046` (C5)** — `computeParticipantBreakdown` no longer re-allocates tax/tip; it reads the extras straight from `computeConsumption` (`ledger.ts`, "Extras are allocated in computeConsumption"), so the two paths can no longer disagree by a cent
 - [x] 2.12 **NEW —** `resolveShares` treated equal weights as additive, so a participant in two overlapping selected groups (or picked explicitly *and* via a group) was double-charged. Equal weight is now presence-based (a `Set`), matching the spec's "group members union". Covered by the overlap test in `groups-flow.integration.test.ts`
 
 ## 3. Actions & Queries
@@ -40,7 +47,7 @@
 - [x] 3.4 Percent-sums-to-10000 / amount-sums-to-total validation exists (`actions.ts:167-180`, duplicated at `:246-259`)
 - [x] 3.5 `getExpenses` fetches shares (`queries.ts:126`), returned on `ExpenseWithItems.shares`
 - [x] 3.6 Integration tests pass
-- [ ] 3.7 **NEW (partly addressed) —** 13.1 corrected the *classification* so item-scoped shares are no longer mistaken for total-level ones (`actions.ts:172`, `:253`). Two holes remain: line-item-level percent/amount shares are still never validated (note that a strict per-item sum would wrongly reject legitimate rounding like 3333×3, so this needs normalization, not a bare equality check), and percent/amount are still checked independently, so a mixed set demands the percents alone reach 10000 — contradicting `resolveShares` (`ledger.ts:120-139`). De-duplicate the two copies while fixing
+- [x] 3.7 **FIXED (`fix/split-ux-close-out`)** — both actions now call one `assertValidShares` (`src/lib/share-rules.ts`), whose total-level rules mirror `resolveShares`: amounts come off the top (≤ total), percents split the remainder and must total 100%, amounts alone must cover the total, and percent+equal is rejected (the ledger weighs equal as 100%). "A fixed amount, the rest equal" is now accepted; it used to throw. Item-level shares are checked for one weight type (no amounts) and a positive weight, not an exact sum, since per-unit percents round. A raw client `lineItemId` or an out-of-range `itemIndex` is rejected (one used to be stored unchecked, the other silently became a total-level share)
 
 ## 4. Editor UI: Split between + groups
 
@@ -56,11 +63,11 @@
 
 - [x] 5.1 `TotalSharesPanel` (`total-shares-panel.tsx:23`), wired at `expense-editor.tsx:276`, shown when `splitMode === "even"`
 - [x] 5.2 Share editor modal — shipped as an internal `ShareEditorModal` inside `total-shares-panel.tsx:94`, not as `share-editor.tsx`. Equal/Percent/Amount toggle (`:147`), live remaining (`:163`, `:184`), save gated on validity (`:199`)
-- [ ] 5.3 Add "Adjust shares" to `LineItemRow` — still absent; `line-item-row.tsx` has only assignee chips (`:75`) and the integer quantity splitter (`:91`), and `EditorItem` (`:6-12`) carries no share state
-- [ ] 5.4 Make the share editor reusable per line item — currently impossible: `ShareEditorModal` is not exported, and `ShareConfig` (`total-shares-panel.tsx:10`) has no `lineItemId` field
+- [x] 5.3 **MOVED** to `line-item-custom-shares`
+- [x] 5.4 **MOVED** to `line-item-custom-shares`
 - [x] 5.6 Default state: all participants selected, all shares equal (`expense-editor.tsx:57-71`), re-synced on toggle (`:261`)
-- [ ] 5.7 **NEW —** `TotalSharesPanel` has no live aggregate validation bar (5.1 called for one). Over/under is only surfaced inside the modal (`:119-125`), so the panel can show an invalid set with no warning
-- [ ] 5.8 **NEW (optional) —** percent entry is a plain number input; the original task specified a slider alongside it
+- [x] 5.7 **FIXED** — over-budget amounts were blocked in `6ceb821`; the editor now runs the same `checkTotalShares` as the server and blocks Save with a reason for under-budget amounts, percents that miss 100%, and percent+equal mixes
+- [x] 5.8 **MOVED** (optional slider) to `line-item-custom-shares`
 
 ## 6. Event Page: Group Management
 
@@ -73,13 +80,13 @@
 
 - [x] 7.1 `getModeLabel` in `receipt-list.tsx:34` returns "By items" / "As a total · Equal" / "As a total · Custom"; rendered at `:95`
 - [x] 7.2 `MODE_LABELS` removed — zero references remain in `src/`
-- [x] 7.3 (mostly) Each receipt group in the breakdown now shows a `splitLabel` — "By items" / "As a total · Equal|Custom" — derived in `computeParticipantBreakdown` and surfaced in `balance-breakdown.tsx`. **Still open:** per-person, per-share Equal/%/$ badges (needs each participant's weight type threaded through the breakdown item). `balance-list.tsx` left as-is: its rows are net positions, not per-split, so split vocabulary doesn't belong there
+- [x] 7.3 Each receipt group in the breakdown now shows a `splitLabel` — "By items" / "As a total · Equal|Custom" — derived in `computeParticipantBreakdown` and surfaced in `balance-breakdown.tsx`. Per-person Equal/%/$ badges **moved** to `line-item-custom-shares`. `balance-list.tsx` left as-is: its rows are net positions, not per-split, so split vocabulary doesn't belong there
 
 ## 8. Scan Flow Integration
 
 - [x] 8.1a Default to `itemized` after scan (`new-expense-flow.tsx:38`, `:64`)
 - [x] 8.1b Pre-select all participants (`new-expense-flow.tsx:39`, `:65`), consumed by the editor's chip section
-- [ ] 8.1c **NOT DONE (was wrongly ticked)** — scanned line items are created with `participantIds: []` (`new-expense-flow.tsx:53`), so every scanned item is unassigned and trips the "no assignees yet" warning (`expense-editor.tsx:303`). They should default to all participants, equally
+- [x] 8.1c **FIXED (`fix/split-ux-close-out`)** — scanned line items now start assigned to every participant (`new-expense-flow.tsx`), so a fresh scan no longer trips the "no assignees yet" warning on every line
 - [x] 8.2 Scan → edit shape covered by `receipt-editor-flow.test.ts:10`. Note it builds its own `toEditorInitial` rather than exercising `NewExpenseFlow.applyDraft`, and asserts nothing about shares
 
 ## 9. Edit Expense Page
@@ -87,7 +94,7 @@
 - [x] 9.1a `selectedParticipantIds` reconstructed from total-level shares (`edit/page.tsx:21-24`)
 - [x] 9.1b Group selections are reconstructed on edit via `hydrateSelectedGroupIds`, fed to the editor's new `initial.selectedGroupIds`. Round-trip covered in `groups-flow.integration.test.ts`
 - [x] 9.1c Weight types and values are now hydrated for whole-expense splits via `hydrateTotalShares` (see 13.2). Itemized per-unit weights remain lossy — see 9.1d
-- [ ] 9.1d **NEW —** line-item assignees are hydrated from the legacy `line_item_shares` table (`edit/page.tsx:43`, `queries.ts:141`) rather than from `expense_shares`, and per-unit quantities are not persisted at all, so editing an itemized expense silently flattens it to an equal item split. Reconcile once 5.3/5.4 land
+- [x] 9.1d **FIXED in `7a96c5e` (C16, C18)** — per-person quantities are saved on `line_item_shares.quantity` and loaded back on edit (`edit/page.tsx` passes `participantQuantities`), so editing an itemized expense no longer flattens it. Item assignments still live in both `line_item_shares` and item-level `expense_shares`; merging them into one moved to `line-item-custom-shares`
 
 ## 10. TypeScript Types & Cleanup
 
@@ -105,15 +112,17 @@
 - [x] 11.4 `groups-flow.integration.test.ts` drives the real actions and `participantGroup` table: create + resolve, live add, live remove, and the validation guards. This is the integration coverage that 2.10/6.4 lacked
 - [x] 11.5 `npm test` — 57 passing
 - [x] 11.6 `npm run lint` — 0 errors (one pre-existing unrelated warning in `commitlint.config.mjs`)
-- [ ] 11.7 Migration test for legacy `even` expenses — nothing imports or exercises `migrate-shares.ts`; its legacy `group_ids` branch (`:93-100`) has never been executed. See 1.7: decide the script's fate first
+- [x] 11.7 **CLOSED** — moot since `migrate-shares.ts` was deleted (see 1.7)
 - [x] 11.8 Parity tests (`ledger.test.ts:420`). Note they compare `totalConsumedCents`, which the breakdown copies straight from `computeConsumption` (`ledger.ts:348`), so the assertion is partly tautological and does not cross-check the duplicated tax/tip math in 2.11
 - [x] 11.9 Regression tests added ahead of the fixes: `flow.integration.test.ts` (quantity weights survive, multi-item weighted saves are accepted, total-level validation still bites, custom split survives an edit, equal-share/legacy equivalence) and `expense-hydrate.test.ts`. Suite is 65 passing, up from 57
+
+- [x] 11.10 `share-rules.test.ts` unit-tests the shared validator (it runs without a database, unlike the integration suite), and `flow.integration.test.ts` adds the "a fixed amount, the rest equal" round trip
 
 ## 12. Documentation & Polish
 
 - [x] 12.1 No stale split-mode comments remain in `src/lib`, `src/components`, or `src/app`
 - [x] 12.2 The "birthday mode" split-mode label is gone. The remaining "birthday"/"birthdays" strings (`create-tab-form.tsx:67`, `marketing/how-it-works.tsx:5`) are event-type examples in marketing copy, unrelated to the split mode — intentionally kept
-- [ ] 12.3 Manual QA: create event, add expenses in both modes, create/use/edit a group, verify settle-up. 13.1/13.2 are fixed; the group UI compiles, type-checks, and has integration coverage but has **not been visually QA'd in a browser**
+- [ ] 12.3 Manual QA: create event, add expenses in both modes, create/use/edit a group, verify settle-up. 13.1/13.2 are fixed; the group UI compiles, type-checks, and has integration coverage but has **not been visually QA'd in a browser**. Also check the close-out fixes: a scanned receipt's items start assigned to everyone; "Alice $10, rest Equal" saves; setting one person to a percent while others stay Equal shows the mix warning and blocks Save
 - [x] 12.4 The stale "will be set by the action" comment is gone — `buildShares` was rewritten as part of 13.1
 
 ## 13. Defects found during the audit

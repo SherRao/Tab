@@ -203,6 +203,11 @@ body {
   border-color: var(--accent);
   color: var(--accent-strong);
 }
+.chip[aria-pressed="true"] {
+  border-color: var(--accent-strong);
+  background: rgb(14 122 84 / 0.1);
+  color: var(--accent-strong);
+}
 
 /* ---- motion ---------------------------------------------------------- */
 

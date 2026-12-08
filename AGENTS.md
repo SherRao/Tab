@@ -46,11 +46,14 @@ on **Node 22**.
   participant. `src/lib/warnings.ts` — unassigned-item warnings.
   `src/lib/expense-hydrate.ts` — rebuilds editor share state from stored
   shares. `src/lib/use-scroll-progress.ts` — client scroll hook for
-  `ui/parallax`.
+  `ui/parallax`. `src/lib/event-dates.ts` — parses and formats an event's
+  optional date or range (`YYYY-MM-DD` strings, formatted in UTC).
 - `src/db/schema.ts` — drizzle schema, PostgreSQL via postgres.js:
   - accounts: `users`, `sessions`, `auth_tokens` (purpose `signin` or
     `invite`);
-  - events: `events` (has an `ownerId`), `participants` (optional `userId`
+  - events: `events` (has an `ownerId`, optional `startsOn` / `endsOn`
+    calendar dates, and a `simplifyDebts` setting, default on),
+    `participants` (optional `userId`
     link and `email`), `participant_claims` (a signed-in user asks to be
     linked to an existing participant; the owner approves or denies),
     `groups` + `participantGroup` (named sets of participants);
@@ -113,7 +116,8 @@ on **Node 22**.
 - Design system lives in `src/app/globals.css`: paper/ink tokens
   (`--background`, `--paper`, `--accent`), and utilities `receipt-card`,
   `receipt-edge`, `receipt-lined`, `label-mono`, `leader-dots`, `paper-card`,
-  `input-ink`, `btn-ink`, `btn-ghost`. Use these instead of one-off styles;
+  `input-ink`, `btn-ink`, `btn-ghost`, `chip` (set `aria-pressed` for a
+  selected toggle chip). Use these instead of one-off styles;
   Tailwind v4 `@theme inline` maps them to `bg-paper`, `text-accent`, etc.
 - Server components by default; `"use client"` only where state is needed.
 - Copy is never hardcoded in components or routes. Add it to the page's
@@ -191,7 +195,13 @@ database are `*.integration.test.ts` and use `src/lib/__tests__/test-db.ts`.
   against a database and say so in the PR's Testing Notes. With `pnpm dev`
   running (it starts Postgres and migrates), run
   `POSTGRES_URL=postgresql://tab:tab@localhost:5432/tab pnpm test`; vitest does
-  not load `.env`.
+  not load `.env`. The test run doesn't use that database directly:
+  `src/lib/__tests__/global-setup.ts` drops and recreates a sibling
+  `<db>_test` database (here `tab_test`), migrates it once, and points every
+  test file at it, so your dev data is untouched and each run starts empty.
+  Test files run in parallel against that one database, so seed users with
+  emails and usernames unique to the file, use the seeded row's real `id`
+  rather than assuming `1`, and scope assertions to your own rows.
 - Anything that changes money math (`ledger.ts`, splitting, payments) needs a
   test that asserts exact cent amounts, including the rounding remainder.
 - New pure logic in `src/lib/` gets unit tests. UI-only changes don't need

@@ -9,6 +9,9 @@ describe("resolveEventError", () => {
     expect(resolveEventError(undefined, undefined, "only_owner")).toBe(
       "Only the event owner can delete this event",
     );
+    expect(
+      resolveEventError(undefined, undefined, undefined, "only_owner_can_change_settings"),
+    ).toBe(event.errors.settingsOnlyOwner);
   });
 
   it("ignores unknown query values, including raw display text", () => {
@@ -24,5 +27,8 @@ describe("eventErrorPath", () => {
   it("puts the code in the matching query slot", () => {
     expect(eventErrorPath("abc", "claim", "cannot_claim")).toBe("/e/abc?claimError=cannot_claim");
     expect(eventErrorPath("abc", "delete", "only_owner")).toBe("/e/abc?deleteError=only_owner");
+    expect(eventErrorPath("abc", "settings", "only_owner_can_change_settings")).toBe(
+      "/e/abc?settingsError=only_owner_can_change_settings",
+    );
   });
 });

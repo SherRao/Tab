@@ -13,13 +13,18 @@ let ownerId: number;
 
 vi.mock("@/lib/auth", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/auth")>();
-  const session = {
-    id: 1,
-    email: "owner@test.dev",
-    username: "owner",
+  // Resolved lazily: ownerId is the seeded user's real id, not an assumed 1.
+  const session = () => ({
+    id: ownerId,
+    email: "groups-owner@test.dev",
+    username: "groupsowner",
     displayName: "Owner",
+  });
+  return {
+    ...actual,
+    requireSession: async () => session(),
+    getSessionUser: async () => session(),
   };
-  return { ...actual, requireSession: async () => session, getSessionUser: async () => session };
 });
 
 beforeAll(async () => {
@@ -32,7 +37,7 @@ beforeAll(async () => {
   const schema = await import("@/db/schema");
   const [user] = await dbModule.db
     .insert(schema.users)
-    .values({ email: "owner@test.dev", username: "owner", displayName: "Owner" })
+    .values({ email: "groups-owner@test.dev", username: "groupsowner", displayName: "Owner" })
     .returning();
   ownerId = user.id;
 });

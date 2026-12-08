@@ -14,6 +14,7 @@ import {
 } from "@/db/schema";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { addParticipant, toAddParticipantInput, type CreateParticipantEntry } from "./participants";
+import type { EventDates } from "./event-dates";
 
 export type ParticipantView = typeof participants.$inferSelect & {
   /** Account display name when linked; null otherwise. */
@@ -134,6 +135,8 @@ export async function getParticipatingEvents(userId: number) {
       name: events.name,
       shareToken: events.shareToken,
       createdAt: events.createdAt,
+      startsOn: events.startsOn,
+      endsOn: events.endsOn,
       ownerId: events.ownerId,
     })
     .from(participants)
@@ -242,11 +245,18 @@ export async function createEventRecord(
   name: string,
   entries: Array<string | CreateParticipantEntry>,
   ownerId?: number | null,
+  dates: EventDates = { startsOn: null, endsOn: null },
 ) {
   const { nanoid } = await import("nanoid");
   const [event] = await db
     .insert(events)
-    .values({ name, shareToken: nanoid(16), ownerId: ownerId ?? null })
+    .values({
+      name,
+      shareToken: nanoid(16),
+      ownerId: ownerId ?? null,
+      startsOn: dates.startsOn,
+      endsOn: dates.endsOn,
+    })
     .returning();
 
   // Same validation as the add-person flow: required names, email format,

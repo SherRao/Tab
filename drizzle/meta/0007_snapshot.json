@@ -1,5 +1,5 @@
 {
-  "id": "d1ae3db4-a12a-4b79-b189-717eee114a43",
+  "id": "cb910c80-1ae7-4274-855e-cbedd434d700",
   "prevId": "cdbca225-d984-4321-a92b-439019d19f84",
   "version": "7",
   "dialect": "postgresql",
@@ -123,6 +123,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "starts_on": {
+          "name": "starts_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ends_on": {
+          "name": "ends_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp",
@@ -157,7 +169,12 @@
         }
       },
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "events_dates_check": {
+          "name": "events_dates_check",
+          "value": "\"events\".\"ends_on\" IS NULL OR (\"events\".\"starts_on\" IS NOT NULL AND \"events\".\"ends_on\" > \"events\".\"starts_on\")"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.expense_shares": {
@@ -973,12 +990,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "recorded_by_user_id": {
-          "name": "recorded_by_user_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp",
@@ -1041,19 +1052,6 @@
             "id"
           ],
           "onDelete": "restrict",
-          "onUpdate": "no action"
-        },
-        "payments_recorded_by_user_id_users_id_fk": {
-          "name": "payments_recorded_by_user_id_users_id_fk",
-          "tableFrom": "payments",
-          "tableTo": "users",
-          "columnsFrom": [
-            "recorded_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },

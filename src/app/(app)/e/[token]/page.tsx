@@ -11,6 +11,7 @@ import {
   computeNetBalances,
   simplifyDebts,
   computeParticipantBreakdown,
+  directTransfers,
   type LedgerParticipant,
   type LedgerExpense,
   type LedgerPayment,
@@ -34,6 +35,7 @@ import {
 import type { ParticipantBreakdownView } from "@/components/event/balance-breakdown";
 import { ClaimRequests } from "@/components/event/claim-requests";
 import { PaymentsPanel } from "@/components/event/payments-panel";
+import { SettleModeToggle } from "@/components/event/settle-mode-toggle";
 import { ReceiptList, type ReceiptCardData } from "@/components/event/receipt-list";
 import { GroupManager } from "@/components/event/group-manager";
 import { UnassignedWarnings } from "@/components/event/unassigned-warnings";
@@ -53,9 +55,14 @@ export default async function EventPage({
   searchParams,
 }: {
   params: Promise<{ token: string }>;
-  searchParams: Promise<{ addError?: string; claimError?: string; deleteError?: string }>;
+  searchParams: Promise<{
+    addError?: string;
+    claimError?: string;
+    deleteError?: string;
+    settingsError?: string;
+  }>;
 }) {
-  const [{ token }, { addError, claimError, deleteError }] = await Promise.all([
+  const [{ token }, { addError, claimError, deleteError, settingsError }] = await Promise.all([
     params,
     searchParams,
   ]);
@@ -68,7 +75,7 @@ export default async function EventPage({
     notFound();
   }
 
-  const errorMessage = resolveEventError(addError, claimError, deleteError);
+  const errorMessage = resolveEventError(addError, claimError, deleteError, settingsError);
 
   const viewer = await getSessionUser();
   const isOwner = viewer != null && detail.event.ownerId === viewer.id;
@@ -112,8 +119,14 @@ export default async function EventPage({
 
   // PaymentRow is structurally a LedgerPayment (extra eventId is ignored).
   const ledgerPayments: LedgerPayment[] = paymentRows;
+  const ledgerParticipants: LedgerParticipant[] = people.map((p) => ({
+    id: p.id,
+    name: p.userDisplayName ?? p.name,
+  }));
   const nets = computeNetBalances(people, ledgerExpenses, groupMemberLookup, ledgerPayments);
-  const transfers = simplifyDebts(nets);
+  const transfers = event.simplifyDebts
+    ? simplifyDebts(nets)
+    : directTransfers(ledgerParticipants, ledgerExpenses, groupMemberLookup, ledgerPayments);
   const viewerParticipantId = viewer
     ? (people.find((p) => p.userId === viewer.id)?.id ?? null)
     : null;
@@ -193,11 +206,6 @@ export default async function EventPage({
     })),
   }));
 
-  const ledgerParticipants: LedgerParticipant[] = people.map((p) => ({
-    id: p.id,
-    name: p.userDisplayName ?? p.name,
-  }));
-
   const consumption = computeConsumption(ledgerParticipants, ledgerExpenses, groupMemberLookup);
   const breakdowns = new Map<number, ParticipantBreakdownView>();
   for (const p of people) {
@@ -228,6 +236,8 @@ export default async function EventPage({
         viewerSignedIn={viewer != null}
         receiptCount={expenseRows.length}
         grandTotalCents={grandTotal}
+        startsOn={event.startsOn}
+        endsOn={event.endsOn}
       />
 
       {errorMessage && <ErrorNote variant="page">{errorMessage}</ErrorNote>}
@@ -277,6 +287,13 @@ export default async function EventPage({
                 : null
             }
             claimHref={`/signin?next=${encodeURIComponent(`/e/${token}`)}`}
+            modeControl={
+              <SettleModeToggle
+                token={token}
+                simplifyDebts={event.simplifyDebts}
+                isOwner={isOwner}
+              />
+            }
           />
 
           <section className="mt-12">

@@ -5,6 +5,8 @@ export const event = {
     share: "Share",
     readOnly: "You're viewing read-only.",
     signInToEdit: "Sign in to edit →",
+    /** Accessible name for the date line under the tab name. */
+    dates: "When it took place",
     receiptCount: { one: "{count} receipt on file", other: "{count} receipts on file" },
   },
 
@@ -103,6 +105,16 @@ export const event = {
     whenWithNote: "{date} · {note}",
     recordedBy: "{date} · recorded by {name}",
     recordedByWithNote: "{date} · {note} · recorded by {name}",
+    /** Simplified-payments setting, shown under the heading. */
+    mode: {
+      statusOn: "Simplified payments: on",
+      statusOff: "Simplified payments: off",
+      describeOn: "Fewest transfers. You might pay someone other than the person who covered you.",
+      describeOff: "Everyone pays back the people who covered them, directly.",
+      turnOff: "Turn off",
+      turnOn: "Turn on",
+      saving: "Saving…",
+    },
   },
 
   groups: {
@@ -136,5 +148,6 @@ export const event = {
     onlyOwnerCanDecideClaims: "Only the event owner can decide claims",
     inviteEmailFailed: "Couldn't send the invite email. Share the tab link with them instead",
     deleteOnlyOwner: "Only the event owner can delete this event",
+    settingsOnlyOwner: "Only the event owner can change this setting",
   },
 };

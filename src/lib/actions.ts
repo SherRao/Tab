@@ -43,6 +43,8 @@ import {
   recordableSenders,
   type PaymentAccessContext,
 } from "./payments-access";
+import { assertValidShares } from "./share-rules";
+import { parseEventDates } from "./event-dates";
 import { event as eventCopy } from "@/content/en/event";
 import { invitationEmail } from "@/content/en/email";
 
@@ -111,9 +113,18 @@ export async function createEventAction(formData: FormData) {
     redirect("/create?error=1");
   }
 
+  const dates = parseEventDates(
+    String(formData.get("startsOn") ?? ""),
+    String(formData.get("endsOn") ?? ""),
+  );
+  if (!dates.ok) redirect("/create?error=dates");
+
   let event, created;
   try {
-    ({ event, participants: created } = await createEventRecord(name, entries, user.id));
+    ({ event, participants: created } = await createEventRecord(name, entries, user.id, {
+      startsOn: dates.startsOn,
+      endsOn: dates.endsOn,
+    }));
   } catch (e) {
     if (e instanceof ParticipantError) redirect("/create?error=1");
     throw e;
@@ -253,7 +264,7 @@ async function insertExpenseShares(
       expenseId,
       participantId: s.participantId ?? null,
       groupId: s.groupId ?? null,
-      lineItemId: s.itemIndex != null ? (lineItemIds[s.itemIndex] ?? null) : (s.lineItemId ?? null),
+      lineItemId: s.itemIndex != null ? lineItemIds[s.itemIndex] : null,
       weightType: s.weightType,
       weightValue: s.weightValue,
     })),
@@ -276,22 +287,7 @@ export async function saveExpenseAction(token: string, payload: ExpensePayload) 
     assertSafeCents(item.amountCents, "Item amount");
   }
 
-  // Validate shares
-  if (payload.shares.length > 0) {
-    const totalLevelShares = payload.shares.filter(
-      (s) => s.lineItemId == null && s.itemIndex == null,
-    );
-    const percentShares = totalLevelShares.filter((s) => s.weightType === "percent");
-    if (percentShares.length > 0) {
-      const sum = percentShares.reduce((a, s) => a + s.weightValue, 0);
-      if (sum !== 10000) throw new Error("Percent shares must sum to 100%");
-    }
-    const amountShares = totalLevelShares.filter((s) => s.weightType === "amount");
-    if (amountShares.length > 0) {
-      const sum = amountShares.reduce((a, s) => a + s.weightValue, 0);
-      if (sum !== payload.totalCents) throw new Error("Amount shares must sum to total");
-    }
-  }
+  assertValidShares(payload.shares, payload.totalCents, payload.items.length);
 
   const validGroupIds = new Set((await getGroupsForEvent(detail.event.id)).map((g) => g.id));
 
@@ -364,22 +360,7 @@ export async function updateExpenseAction(
     assertSafeCents(item.amountCents, "Item amount");
   }
 
-  // Validate shares
-  if (payload.shares.length > 0) {
-    const totalLevelShares = payload.shares.filter(
-      (s) => s.lineItemId == null && s.itemIndex == null,
-    );
-    const percentShares = totalLevelShares.filter((s) => s.weightType === "percent");
-    if (percentShares.length > 0) {
-      const sum = percentShares.reduce((a, s) => a + s.weightValue, 0);
-      if (sum !== 10000) throw new Error("Percent shares must sum to 100%");
-    }
-    const amountShares = totalLevelShares.filter((s) => s.weightType === "amount");
-    if (amountShares.length > 0) {
-      const sum = amountShares.reduce((a, s) => a + s.weightValue, 0);
-      if (sum !== payload.totalCents) throw new Error("Amount shares must sum to total");
-    }
-  }
+  assertValidShares(payload.shares, payload.totalCents, payload.items.length);
 
   const validGroupIds = new Set((await getGroupsForEvent(detail.event.id)).map((g) => g.id));
 
@@ -474,6 +455,22 @@ export async function deleteEventAction(token: string) {
   revalidatePath("/");
   revalidatePath("/tabs");
   redirect("/tabs");
+}
+
+/** Owner-only: turn simplified payments (fewest-transfers settle-up) on or off. */
+export async function setSimplifyDebtsAction(formData: FormData) {
+  const user = await requireSession();
+  const token = String(formData.get("token") ?? "");
+  const enabled = formData.get("enabled") === "true";
+  const detail = await getEventByToken(token);
+  if (!detail) redirect("/");
+
+  if (detail.event.ownerId !== user.id) {
+    redirect(eventErrorPath(token, "settings", "only_owner_can_change_settings"));
+  }
+
+  await db.update(events).set({ simplifyDebts: enabled }).where(eq(events.id, detail.event.id));
+  revalidatePath(`/e/${token}`);
 }
 
 /** A signed-in user asks to claim a bare-name guest as themselves. */
