@@ -101,6 +101,8 @@ export const event = {
     historyHeading: "Payment history",
     historyLine: "{from} paid {to} {amount}",
     whenWithNote: "{date} · {note}",
+    recordedBy: "{date} · recorded by {name}",
+    recordedByWithNote: "{date} · {note} · recorded by {name}",
   },
 
   groups: {
