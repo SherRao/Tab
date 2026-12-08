@@ -16,7 +16,21 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = meta.root;
+const appUrl = process.env.NEXT_APP_URL;
+
+export const metadata: Metadata = {
+  ...meta.root,
+  // Social images need an absolute URL. On Vercel, Next falls back to the
+  // deployment URL when this is unset.
+  metadataBase: appUrl ? new URL(appUrl) : undefined,
+  openGraph: {
+    type: "website",
+    siteName: meta.app.name,
+    title: meta.root.title,
+    description: meta.root.description,
+  },
+  twitter: { card: "summary_large_image" },
+};
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
