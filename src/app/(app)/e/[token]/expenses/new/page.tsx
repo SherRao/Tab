@@ -1,6 +1,7 @@
 import { getEventByToken, getGroupsForEvent } from "@/lib/queries";
 import { notFound } from "next/navigation";
 import NewExpenseFlow from "@/components/expense/new-expense-flow";
+import AppFrame from "@/components/layout/app-frame";
 import type { EditorParticipant } from "@/components/expense/expense-editor";
 import Link from "next/link";
 import { fill } from "@/content/format";
@@ -18,32 +19,34 @@ export default async function NewExpensePage({ params }: { params: Promise<{ tok
   const groups = await getGroupsForEvent(detail.event.id);
 
   return (
-    <main className="mx-auto w-full max-w-xl flex-1 px-6 pt-8 pb-16">
-      <Link
-        href={`/e/${token}`}
-        className="label-mono text-stone-400 transition hover:text-foreground"
-      >
-        {fill(copy.page.back, { eventName: detail.event.name })}
-      </Link>
-      <h1 className="display mt-3 text-4xl sm:text-5xl">{copy.page.newHeading}</h1>
-      <div className="mt-8 pb-4">
-        <NewExpenseFlow
-          token={token}
-          participants={editorParticipants}
-          groups={groups}
-          eventName={detail.event.name}
-          editorInitial={{
-            description: "",
-            payerId: undefined,
-            items: [],
-            tax: "",
-            tip: "",
-            total: "",
-            splitMode: "itemized",
-            selectedParticipantIds: editorParticipants.map((p) => p.id),
-          }}
-        />
-      </div>
-    </main>
+    <AppFrame width="max-w-xl">
+      <main className="mx-auto w-full max-w-xl flex-1 px-6 pt-8 pb-16">
+        <Link
+          href={`/e/${token}`}
+          className="label-mono text-stone-400 transition hover:text-foreground"
+        >
+          {fill(copy.page.back, { eventName: detail.event.name })}
+        </Link>
+        <h1 className="display mt-3 text-4xl sm:text-5xl">{copy.page.newHeading}</h1>
+        <div className="mt-8 pb-4">
+          <NewExpenseFlow
+            token={token}
+            participants={editorParticipants}
+            groups={groups}
+            eventName={detail.event.name}
+            editorInitial={{
+              description: "",
+              payerId: undefined,
+              items: [],
+              tax: "",
+              tip: "",
+              total: "",
+              splitMode: "itemized",
+              selectedParticipantIds: editorParticipants.map((p) => p.id),
+            }}
+          />
+        </div>
+      </main>
+    </AppFrame>
   );
 }

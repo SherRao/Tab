@@ -36,6 +36,7 @@ import { UnassignedWarnings } from "@/components/event/unassigned-warnings";
 import { ViewerSummary } from "@/components/event/viewer-summary";
 import { ErrorNote } from "@/components/ui/error-note";
 import { SectionCard } from "@/components/ui/section-card";
+import AppFrame from "@/components/layout/app-frame";
 import { resolveEventError } from "@/lib/event-errors";
 import { unassignedItemWarnings } from "@/lib/warnings";
 import type { Metadata } from "next";
@@ -194,86 +195,88 @@ export default async function EventPage({
   }
 
   return (
-    <main className="mx-auto w-full max-w-6xl flex-1 px-6 pt-8 pb-20">
-      <EventHeader
-        token={token}
-        eventName={event.name}
-        viewerSignedIn={viewer != null}
-        receiptCount={expenseRows.length}
-        grandTotalCents={grandTotal}
-        startsOn={event.startsOn}
-        endsOn={event.endsOn}
-      />
+    <AppFrame width="max-w-6xl">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-6 pt-8 pb-20">
+        <EventHeader
+          token={token}
+          eventName={event.name}
+          viewerSignedIn={viewer != null}
+          receiptCount={expenseRows.length}
+          grandTotalCents={grandTotal}
+          startsOn={event.startsOn}
+          endsOn={event.endsOn}
+        />
 
-      {errorMessage && <ErrorNote variant="page">{errorMessage}</ErrorNote>}
+        {errorMessage && <ErrorNote variant="page">{errorMessage}</ErrorNote>}
 
-      <UnassignedWarnings warnings={warnings} />
+        <UnassignedWarnings warnings={warnings} />
 
-      <div className="mt-8 lg:grid lg:grid-cols-[1fr_minmax(340px,420px)] lg:gap-10">
-        <div>
-          <ReceiptList token={token} receipts={receipts} nameOf={nameOf} />
-        </div>
+        <div className="mt-8 lg:grid lg:grid-cols-[1fr_minmax(340px,420px)] lg:gap-10">
+          <div>
+            <ReceiptList token={token} receipts={receipts} nameOf={nameOf} />
+          </div>
 
-        <aside>
-          <ViewerSummary
-            viewer={viewer ? { id: viewer.id } : null}
-            viewerParticipantId={viewerParticipantId}
-            nets={nets}
-            transfers={transfers}
-          />
-
-          <BalanceList
-            token={token}
-            people={balancePeople}
-            nets={nets}
-            pendingClaims={claimRows}
-            viewerClaimedIds={viewerClaimedIds}
-            viewer={viewer ? { id: viewer.id, displayName: viewer.displayName } : null}
-            addAction={addParticipantAction}
-            breakdowns={breakdowns}
-          />
-
-          <ClaimRequests token={token} claims={claimRows} guestNameOf={guestNameOf} />
-
-          <PaymentsPanel
-            token={token}
-            transfers={transfers}
-            history={paymentRows}
-            participants={people.map((p) => ({
-              id: p.id,
-              displayName: p.userDisplayName ?? p.name,
-            }))}
-            nameOf={nameOf}
-            viewerParticipantId={viewerParticipantId}
-            claimHref={`/signin?next=${encodeURIComponent(`/e/${token}`)}`}
-            modeControl={
-              <SettleModeToggle
-                token={token}
-                simplifyDebts={event.simplifyDebts}
-                isOwner={isOwner}
-              />
-            }
-          />
-
-          <SectionCard heading={copy.groups.heading}>
-            <p className="mb-4 font-mono text-[11px] leading-relaxed text-stone-500">
-              {copy.groups.intro}
-            </p>
-            <GroupManager
-              token={token}
-              eventName={event.name}
-              participants={people.map((p) => ({ id: p.id, name: p.userDisplayName ?? p.name }))}
-              groups={eventGroups}
+          <aside>
+            <ViewerSummary
+              viewer={viewer ? { id: viewer.id } : null}
+              viewerParticipantId={viewerParticipantId}
+              nets={nets}
+              transfers={transfers}
             />
-          </SectionCard>
 
-          {isOwner && (
-            <SectionCard heading={copy.actions.heading}>
-              <DeleteTabButton token={token} eventName={event.name} />
+            <BalanceList
+              token={token}
+              people={balancePeople}
+              nets={nets}
+              pendingClaims={claimRows}
+              viewerClaimedIds={viewerClaimedIds}
+              viewer={viewer ? { id: viewer.id, displayName: viewer.displayName } : null}
+              addAction={addParticipantAction}
+              breakdowns={breakdowns}
+            />
+
+            <ClaimRequests token={token} claims={claimRows} guestNameOf={guestNameOf} />
+
+            <PaymentsPanel
+              token={token}
+              transfers={transfers}
+              history={paymentRows}
+              participants={people.map((p) => ({
+                id: p.id,
+                displayName: p.userDisplayName ?? p.name,
+              }))}
+              nameOf={nameOf}
+              viewerParticipantId={viewerParticipantId}
+              claimHref={`/signin?next=${encodeURIComponent(`/e/${token}`)}`}
+              modeControl={
+                <SettleModeToggle
+                  token={token}
+                  simplifyDebts={event.simplifyDebts}
+                  isOwner={isOwner}
+                />
+              }
+            />
+
+            <SectionCard heading={copy.groups.heading}>
+              <p className="mb-4 font-mono text-[11px] leading-relaxed text-stone-500">
+                {copy.groups.intro}
+              </p>
+              <GroupManager
+                token={token}
+                eventName={event.name}
+                participants={people.map((p) => ({ id: p.id, name: p.userDisplayName ?? p.name }))}
+                groups={eventGroups}
+              />
             </SectionCard>
-          )}
-        </aside>
-      </div>
-    </main>
+
+            {isOwner && (
+              <SectionCard heading={copy.actions.heading}>
+                <DeleteTabButton token={token} eventName={event.name} />
+              </SectionCard>
+            )}
+          </aside>
+        </div>
+      </main>
+    </AppFrame>
   );
 }
