@@ -9,5 +9,7 @@ export default defineConfig({
   },
   test: {
     exclude: ["node_modules", "tab-review", ".opencode"],
+    // Recreates a dedicated `<db>_test` database per run when a DB URL is set.
+    globalSetup: ["./src/lib/__tests__/global-setup.ts"],
   },
 });

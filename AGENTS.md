@@ -189,7 +189,13 @@ database are `*.integration.test.ts` and use `src/lib/__tests__/test-db.ts`.
   against a database and say so in the PR's Testing Notes. With `pnpm dev`
   running (it starts Postgres and migrates), run
   `POSTGRES_URL=postgresql://tab:tab@localhost:5432/tab pnpm test`; vitest does
-  not load `.env`.
+  not load `.env`. The test run doesn't use that database directly:
+  `src/lib/__tests__/global-setup.ts` drops and recreates a sibling
+  `<db>_test` database (here `tab_test`), migrates it once, and points every
+  test file at it, so your dev data is untouched and each run starts empty.
+  Test files run in parallel against that one database, so seed users with
+  emails and usernames unique to the file, use the seeded row's real `id`
+  rather than assuming `1`, and scope assertions to your own rows.
 - Anything that changes money math (`ledger.ts`, splitting, payments) needs a
   test that asserts exact cent amounts, including the rounding remainder.
 - New pure logic in `src/lib/` gets unit tests. UI-only changes don't need
