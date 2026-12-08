@@ -68,7 +68,8 @@ on **Node 22**.
 - `src/components/` — UI lives here, not in route files; pages fetch data and
   compose. Folders:
   - `ui/` — shared primitives used across domains (`error-note`, `field`,
-    `section-heading`, `empty-state`, `watermark`, `money-input`,
+    `section-heading`, `section-card` (paper surface for a dashboard section),
+    `empty-state`, `watermark`, `money-input`,
     `chip-toggle-group`, `copy-link-button`, `reveal`, `fill`, `release-tag`,
     `submit-button` and `confirm-delete-button` (pending-aware form buttons),
     `parallax`, `smooth-scroll` (Lenis)). If a pattern repeats, it goes here.
@@ -114,10 +115,11 @@ on **Node 22**.
   `toFixedMoney`/`toCents`.
 - Design system lives in `src/app/globals.css`: paper/ink tokens
   (`--background`, `--paper`, `--accent`), and utilities `receipt-card`,
-  `receipt-edge`, `receipt-lined`, `label-mono`, `leader-dots`, `paper-card`,
-  `input-ink`, `btn-ink`, `btn-ghost`, `chip` (set `aria-pressed` for a
-  selected toggle chip). Use these instead of one-off styles;
-  Tailwind v4 `@theme inline` maps them to `bg-paper`, `text-accent`, etc.
+  `receipt-edge`, `receipt-lined`, `label-mono`, `section-heading`,
+  `leader-dots`, `paper-card`, `input-ink`, `btn-ink`, `btn-ghost`, `chip` (set
+  `aria-pressed` for a selected toggle chip). Use these instead of one-off
+  styles; Tailwind v4 `@theme inline` maps them to `bg-paper`, `text-accent`,
+  etc.
 - Server components by default; `"use client"` only where state is needed.
 - Copy is never hardcoded in components or routes. Add it to the page's
   `src/content/en/<page>.ts` module under the section that renders it, or to

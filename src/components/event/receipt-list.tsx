@@ -55,7 +55,7 @@ export function ReceiptList({
   nameOf: Map<number, string>;
 }) {
   return (
-    <section className="mt-12">
+    <section>
       <SectionHeading>{copy.heading}</SectionHeading>
       {receipts.length === 0 ? (
         <EmptyState
@@ -101,7 +101,7 @@ function ReceiptCard({
           <h3 className="text-lg font-semibold tracking-tight">
             {expense.description || copy.untitled}
           </h3>
-          <p className="label-mono mt-1 text-stone-400">
+          <p className="label-mono mt-1 text-stone-500">
             {fill(copy.meta, {
               name: nameOf.get(expense.payerId) ?? "",
               mode: getModeLabel(expense.splitMode, shares),
@@ -119,20 +119,20 @@ function ReceiptCard({
           <ul className="mt-2 space-y-1.5 font-mono text-[13px] tabular-nums">
             {items.map((item) => (
               <li key={item.id} className="flex items-baseline gap-2">
-                <span className="shrink-0">
+                <span className="min-w-0">
                   {item.name}
                   {item.participantNames.length > 0 && (
-                    <span className="ml-2 text-[11px] text-stone-400">
+                    <span className="ml-2 text-[11px] text-stone-500">
                       ({item.participantNames.join(", ")})
                     </span>
                   )}
                 </span>
-                <span className="leader-dots" />
-                <span>{formatCents(item.amountCents)}</span>
+                <span className="leader-dots hidden sm:block" />
+                <span className="ml-auto shrink-0">{formatCents(item.amountCents)}</span>
               </li>
             ))}
             {(expense.taxCents > 0 || expense.tipCents > 0) && (
-              <li className="flex items-baseline gap-2 pt-0.5 text-[11px] text-stone-400">
+              <li className="flex items-baseline gap-2 pt-0.5 text-[11px] text-stone-500">
                 <span>
                   {[
                     expense.taxCents > 0 &&
@@ -150,7 +150,7 @@ function ReceiptCard({
         </>
       )}
 
-      <div className="mt-4 flex items-center gap-1 opacity-60 transition group-hover:opacity-100">
+      <div className="mt-4 flex items-center gap-2 opacity-70 transition group-hover:opacity-100">
         <Link
           href={`/e/${token}/expenses/${expense.id}/edit`}
           className="label-mono px-1 py-0.5 transition hover:text-accent-strong hover:underline"

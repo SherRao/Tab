@@ -35,7 +35,7 @@ import { GroupManager } from "@/components/event/group-manager";
 import { UnassignedWarnings } from "@/components/event/unassigned-warnings";
 import { ViewerSummary } from "@/components/event/viewer-summary";
 import { ErrorNote } from "@/components/ui/error-note";
-import { SectionHeading } from "@/components/ui/section-heading";
+import { SectionCard } from "@/components/ui/section-card";
 import { resolveEventError } from "@/lib/event-errors";
 import { unassignedItemWarnings } from "@/lib/warnings";
 import type { Metadata } from "next";
@@ -207,10 +207,10 @@ export default async function EventPage({
 
       {errorMessage && <ErrorNote variant="page">{errorMessage}</ErrorNote>}
 
+      <UnassignedWarnings warnings={warnings} />
+
       <div className="mt-8 lg:grid lg:grid-cols-[1fr_minmax(340px,420px)] lg:gap-10">
         <div>
-          <UnassignedWarnings warnings={warnings} />
-
           <ReceiptList token={token} receipts={receipts} nameOf={nameOf} />
         </div>
 
@@ -255,9 +255,8 @@ export default async function EventPage({
             }
           />
 
-          <section className="mt-12">
-            <SectionHeading>{copy.groups.heading}</SectionHeading>
-            <p className="mt-2 mb-4 font-mono text-[11px] leading-relaxed text-stone-400">
+          <SectionCard heading={copy.groups.heading}>
+            <p className="mb-4 font-mono text-[11px] leading-relaxed text-stone-500">
               {copy.groups.intro}
             </p>
             <GroupManager
@@ -266,15 +265,12 @@ export default async function EventPage({
               participants={people.map((p) => ({ id: p.id, name: p.userDisplayName ?? p.name }))}
               groups={eventGroups}
             />
-          </section>
+          </SectionCard>
 
           {isOwner && (
-            <section className="mt-12">
-              <SectionHeading>{copy.actions.heading}</SectionHeading>
-              <div className="mt-4">
-                <DeleteTabButton token={token} eventName={event.name} />
-              </div>
-            </section>
+            <SectionCard heading={copy.actions.heading}>
+              <DeleteTabButton token={token} eventName={event.name} />
+            </SectionCard>
           )}
         </aside>
       </div>

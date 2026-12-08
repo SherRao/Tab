@@ -15,7 +15,7 @@ export function SettleModeToggle({
   isOwner: boolean;
 }) {
   return (
-    <div className="mt-3 flex items-start justify-between gap-3">
+    <div className="flex items-start justify-between gap-3">
       <p className="font-mono text-[11px] leading-relaxed text-stone-500">
         <span className="font-semibold text-stone-600">
           {simplifyDebts ? copy.statusOn : copy.statusOff}

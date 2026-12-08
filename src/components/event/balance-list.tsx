@@ -2,7 +2,7 @@ import { participantState } from "@/lib/participants";
 import { formatCents } from "@/lib/format";
 import { requestClaimAction } from "@/lib/actions";
 import { AddSomeoneControl } from "@/components/people/add-someone-control";
-import { SectionHeading } from "@/components/ui/section-heading";
+import { SectionCard } from "@/components/ui/section-card";
 import { SubmitButton } from "@/components/ui/submit-button";
 import {
   BalanceBreakdown,
@@ -62,8 +62,7 @@ export function BalanceList({
   const pendingByParticipant = new Map(pendingClaims.map((c) => [c.participantId, c]));
 
   return (
-    <section className="mt-12">
-      <SectionHeading>{copy.heading}</SectionHeading>
+    <SectionCard heading={copy.heading}>
       <ul className="divide-y divide-dashed divide-foreground/10">
         {people.map((p) => {
           const net = nets.get(p.id) ?? 0;
@@ -76,7 +75,7 @@ export function BalanceList({
           const breakdown = breakdowns.get(p.id);
 
           return (
-            <li key={p.id} className="group/balance py-2.5">
+            <li key={p.id} className="group/balance">
               <BalanceBreakdown
                 participantId={p.id}
                 netCents={net}
@@ -88,12 +87,14 @@ export function BalanceList({
                         net > 0 ? "bg-accent" : net < 0 ? "bg-orange-500" : "bg-stone-300"
                       }`}
                     />
-                    <span className="truncate font-medium">{p.displayName}</span>
-                    {badge && (
-                      <span className="label-mono shrink-0 border border-dashed border-stone-300 px-1.5 py-0.5 text-[10px] text-stone-400">
-                        {badge}
-                      </span>
-                    )}
+                    <span className="min-w-0">
+                      <span className="block truncate font-medium">{p.displayName}</span>
+                      {badge && (
+                        <span className="label-mono mt-0.5 block text-[10px] text-stone-500">
+                          {badge}
+                        </span>
+                      )}
+                    </span>
                   </span>
                 }
                 right={
@@ -102,8 +103,8 @@ export function BalanceList({
                       net > 0
                         ? "text-accent-strong"
                         : net < 0
-                          ? "text-orange-600"
-                          : "text-stone-400"
+                          ? "text-orange-700"
+                          : "text-stone-500"
                     }`}
                   >
                     {net > 0
@@ -115,9 +116,9 @@ export function BalanceList({
                 }
               />
               {state === "guest" && viewer && viewer.id !== p.userId && (
-                <div className="mt-1 pl-[18px] opacity-0 transition-opacity group-hover/balance:opacity-100 focus-within:opacity-100">
+                <div className="mt-1 mb-1 pl-[18px] opacity-0 transition-opacity group-hover/balance:opacity-100 focus-within:opacity-100">
                   {pendingByParticipant.has(p.id) ? (
-                    <span className="label-mono text-[11px] text-stone-400">
+                    <span className="label-mono text-[11px] text-stone-500">
                       {fill(copy.claim.pending, {
                         who:
                           pendingByParticipant.get(p.id)?.requesterDisplayName ===
@@ -127,7 +128,7 @@ export function BalanceList({
                       })}
                     </span>
                   ) : viewerClaimedIds.has(p.id) ? (
-                    <span className="label-mono text-[11px] text-stone-300">
+                    <span className="label-mono text-[11px] text-stone-400">
                       {copy.claim.alreadyClaimed}
                     </span>
                   ) : (
@@ -135,7 +136,7 @@ export function BalanceList({
                       <input type="hidden" name="token" value={token} />
                       <input type="hidden" name="participantId" value={p.id} />
                       <SubmitButton
-                        className="label-mono text-[11px] text-stone-400 transition hover:text-accent-strong hover:underline"
+                        className="label-mono text-[11px] text-stone-500 transition hover:text-accent-strong hover:underline"
                         pendingText={copy.claim.requesting}
                       >
                         {fill(copy.claim.request, { name: p.displayName })}
@@ -155,8 +156,8 @@ export function BalanceList({
           addAction={addAction}
         />
       ) : (
-        <p className="label-mono mt-3 text-stone-300">{copy.signInToAdd}</p>
+        <p className="label-mono mt-3 text-stone-400">{copy.signInToAdd}</p>
       )}
-    </section>
+    </SectionCard>
   );
 }

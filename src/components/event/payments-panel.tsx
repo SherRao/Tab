@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { formatCents } from "@/lib/format";
-import { SectionHeading } from "@/components/ui/section-heading";
+import { SectionCard } from "@/components/ui/section-card";
 import {
   PaymentEditor,
   type EditorParticipant,
@@ -97,33 +97,34 @@ export function PaymentsPanel({
     viewerParticipantId != null && fromId === viewerParticipantId;
 
   return (
-    <section className="mt-12">
-      <SectionHeading>{copy.heading}</SectionHeading>
+    <SectionCard heading={copy.heading}>
       {modeControl}
 
       {transfers.length === 0 ? (
-        <div className="receipt-card receipt-lined mt-4 p-8 pb-9 text-center">
+        <div className="mt-4 border border-dashed border-foreground/20 px-4 py-8 text-center">
           <span className="stamp">{copy.allSettled}</span>
-          <p className="mt-3 font-mono text-xs text-stone-400">{copy.nothingToTransfer}</p>
+          <p className="mt-3 font-mono text-xs text-stone-500">{copy.nothingToTransfer}</p>
         </div>
       ) : (
-        <ul className="mt-4 space-y-2">
+        <ul className="mt-4 divide-y divide-dashed divide-foreground/10 border-y border-dashed border-foreground/15">
           {transfers.map((t, i) => {
             const iCanPay = canPayFromRow(t.fromId);
             return (
-              <li key={i} className="paper-card flex items-center justify-between px-4 py-3">
-                <span className="text-sm">
-                  <strong>{nameOf.get(t.fromId)}</strong>
-                  <span className="mx-2 inline-block -translate-y-[1px] font-mono text-accent">
-                    ⟶
+              <li key={i} className="py-3">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                  <span className="text-sm">
+                    <strong>{nameOf.get(t.fromId)}</strong>
+                    <span className="mx-2 inline-block -translate-y-[1px] font-mono text-accent">
+                      ⟶
+                    </span>
+                    <strong>{nameOf.get(t.toId)}</strong>
                   </span>
-                  <strong>{nameOf.get(t.toId)}</strong>
-                </span>
-                <span className="flex items-center gap-2">
-                  <span className="border border-accent-strong/60 px-2 py-0.5 font-mono text-sm font-semibold tabular-nums text-accent-strong">
+                  <span className="shrink-0 border border-accent-strong/60 px-2 py-0.5 font-mono text-sm font-semibold tabular-nums text-accent-strong">
                     {formatCents(t.amountCents)}
                   </span>
-                  {iCanPay && (
+                </div>
+                {iCanPay && (
+                  <div className="mt-2 flex justify-end">
                     <button
                       type="button"
                       onClick={() => openMarkAsPaid(t)}
@@ -131,8 +132,8 @@ export function PaymentsPanel({
                     >
                       {copy.markAsPaid}
                     </button>
-                  )}
-                </span>
+                  </div>
+                )}
               </li>
             );
           })}
@@ -140,7 +141,7 @@ export function PaymentsPanel({
       )}
 
       <div className="mt-4">
-        <button type="button" onClick={openFreeForm} className="btn-ink px-3 py-1.5 text-sm">
+        <button type="button" onClick={openFreeForm} className="btn-ink w-full px-3 py-2 text-sm">
           {payment.recordAPayment}
         </button>
       </div>
@@ -155,17 +156,14 @@ export function PaymentsPanel({
       />
 
       {history.length > 0 && (
-        <div className="mt-8">
-          <h3 className="label-mono text-xs uppercase text-stone-500">{copy.historyHeading}</h3>
-          <ul className="mt-3 space-y-2">
+        <div className="mt-6 border-t border-dashed border-foreground/15 pt-5">
+          <h3 className="label-mono text-stone-600">{copy.historyHeading}</h3>
+          <ul className="mt-3 divide-y divide-dashed divide-foreground/10">
             {history.map((row) => {
               const mine =
                 viewerParticipantId != null && row.fromParticipantId === viewerParticipantId;
               return (
-                <li
-                  key={row.id}
-                  className="paper-card flex flex-wrap items-center justify-between gap-3 px-4 py-3"
-                >
+                <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                   <span className="flex flex-col text-sm">
                     <span>
                       <Fill
@@ -181,7 +179,7 @@ export function PaymentsPanel({
                         }}
                       />
                     </span>
-                    <span className="font-mono text-[11px] text-stone-400">
+                    <span className="font-mono text-[11px] text-stone-500">
                       {row.note
                         ? fill(copy.whenWithNote, {
                             date: formatWhen(row.createdAt),
@@ -205,6 +203,6 @@ export function PaymentsPanel({
           </ul>
         </div>
       )}
-    </section>
+    </SectionCard>
   );
 }
