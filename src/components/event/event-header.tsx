@@ -1,6 +1,7 @@
 import Link from "next/link";
 import CopyLinkButton from "@/components/ui/copy-link-button";
 import { formatCents } from "@/lib/format";
+import { formatEventDates } from "@/lib/event-dates";
 import { fillPlural } from "@/content/format";
 import { event } from "@/content/en/event";
 
@@ -12,13 +13,18 @@ export function EventHeader({
   viewerSignedIn,
   receiptCount,
   grandTotalCents,
+  startsOn = null,
+  endsOn = null,
 }: {
   token: string;
   eventName: string;
   viewerSignedIn: boolean;
   receiptCount: number;
   grandTotalCents: number;
+  startsOn?: string | null;
+  endsOn?: string | null;
 }) {
+  const dates = formatEventDates({ startsOn, endsOn }, { withYear: true });
   return (
     <header>
       <div className="flex justify-end">
@@ -27,6 +33,11 @@ export function EventHeader({
         </Link>
       </div>
       <h1 className="display mt-4 text-5xl sm:text-6xl">{eventName}</h1>
+      {dates && (
+        <p className="label-mono mt-3 text-stone-500" aria-label={copy.dates}>
+          {dates}
+        </p>
+      )}
 
       {/* share strip */}
       <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 border-y border-dashed border-foreground/25 py-2.5">

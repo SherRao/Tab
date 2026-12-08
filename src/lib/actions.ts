@@ -38,6 +38,7 @@ import {
 } from "./participants";
 import { eventErrorPath } from "./event-errors";
 import { assertValidShares } from "./share-rules";
+import { parseEventDates } from "./event-dates";
 import { event as eventCopy } from "@/content/en/event";
 import { invitationEmail } from "@/content/en/email";
 
@@ -106,9 +107,18 @@ export async function createEventAction(formData: FormData) {
     redirect("/create?error=1");
   }
 
+  const dates = parseEventDates(
+    String(formData.get("startsOn") ?? ""),
+    String(formData.get("endsOn") ?? ""),
+  );
+  if (!dates.ok) redirect("/create?error=dates");
+
   let event, created;
   try {
-    ({ event, participants: created } = await createEventRecord(name, entries, user.id));
+    ({ event, participants: created } = await createEventRecord(name, entries, user.id, {
+      startsOn: dates.startsOn,
+      endsOn: dates.endsOn,
+    }));
   } catch (e) {
     if (e instanceof ParticipantError) redirect("/create?error=1");
     throw e;

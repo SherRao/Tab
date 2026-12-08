@@ -46,11 +46,13 @@ on **Node 22**.
   participant. `src/lib/warnings.ts` — unassigned-item warnings.
   `src/lib/expense-hydrate.ts` — rebuilds editor share state from stored
   shares. `src/lib/use-scroll-progress.ts` — client scroll hook for
-  `ui/parallax`.
+  `ui/parallax`. `src/lib/event-dates.ts` — parses and formats an event's
+  optional date or range (`YYYY-MM-DD` strings, formatted in UTC).
 - `src/db/schema.ts` — drizzle schema, PostgreSQL via postgres.js:
   - accounts: `users`, `sessions`, `auth_tokens` (purpose `signin` or
     `invite`);
-  - events: `events` (has an `ownerId`), `participants` (optional `userId`
+  - events: `events` (has an `ownerId` and optional `startsOn` / `endsOn`
+    calendar dates), `participants` (optional `userId`
     link and `email`), `participant_claims` (a signed-in user asks to be
     linked to an existing participant; the owner approves or denies),
     `groups` + `participantGroup` (named sets of participants);
@@ -112,7 +114,8 @@ on **Node 22**.
 - Design system lives in `src/app/globals.css`: paper/ink tokens
   (`--background`, `--paper`, `--accent`), and utilities `receipt-card`,
   `receipt-edge`, `receipt-lined`, `label-mono`, `leader-dots`, `paper-card`,
-  `input-ink`, `btn-ink`, `btn-ghost`. Use these instead of one-off styles;
+  `input-ink`, `btn-ink`, `btn-ghost`, `chip` (set `aria-pressed` for a
+  selected toggle chip). Use these instead of one-off styles;
   Tailwind v4 `@theme inline` maps them to `bg-paper`, `text-accent`, etc.
 - Server components by default; `"use client"` only where state is needed.
 - Copy is never hardcoded in components or routes. Add it to the page's

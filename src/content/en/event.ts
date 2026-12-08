@@ -5,6 +5,8 @@ export const event = {
     share: "Share",
     readOnly: "You're viewing read-only.",
     signInToEdit: "Sign in to edit →",
+    /** Accessible name for the date line under the tab name. */
+    dates: "When it took place",
     receiptCount: { one: "{count} receipt on file", other: "{count} receipts on file" },
   },
 

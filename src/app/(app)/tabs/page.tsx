@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getOwnedEvents, getParticipatingEvents } from "@/lib/queries";
 import { getSessionUser } from "@/lib/auth";
+import { formatEventDates } from "@/lib/event-dates";
 import type { Metadata } from "next";
 import { meta } from "@/content/en/meta";
 import { common } from "@/content/en/common";
@@ -12,7 +13,14 @@ export const metadata: Metadata = meta.tabs;
 function EventList({
   events,
 }: {
-  events: { id: number; name: string; shareToken: string; createdAt: Date }[];
+  events: {
+    id: number;
+    name: string;
+    shareToken: string;
+    createdAt: Date;
+    startsOn: string | null;
+    endsOn: string | null;
+  }[];
 }) {
   return (
     <ul className="divide-y divide-dashed divide-foreground/10">
@@ -26,10 +34,11 @@ function EventList({
               {event.name}
             </span>
             <span className="label-mono shrink-0 text-stone-400">
-              {event.createdAt.toLocaleDateString("en-US", {
-                month: "short",
-                day: "numeric",
-              })}
+              {formatEventDates(event, { withYear: false }) ??
+                event.createdAt.toLocaleDateString("en-US", {
+                  month: "short",
+                  day: "numeric",
+                })}
               <span className="ml-3 inline-block transition group-hover:translate-x-0.5">→</span>
             </span>
           </Link>
