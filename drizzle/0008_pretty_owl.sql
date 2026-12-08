@@ -1,1 +1,1 @@
-ALTER TABLE "events" ADD COLUMN "simplify_debts" boolean DEFAULT true NOT NULL;
+ALTER TABLE "events" ADD COLUMN IF NOT EXISTS "simplify_debts" boolean DEFAULT true NOT NULL;
