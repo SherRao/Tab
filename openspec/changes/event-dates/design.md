@@ -75,12 +75,20 @@ day, and two `chip` buttons ("One day" / "A few days", `aria-pressed`) that
 toggle range mode. In range mode a second date input appears for the end
 day, with `min` set to the day after the start.
 
+- `.chip` is unlayered CSS, so Tailwind utilities can't restyle it. The
+  selected state is a new `.chip[aria-pressed="true"]` rule in `globals.css`
+  (accent border, tinted background), reusable by any toggle chip.
+- `min` makes the browser block Continue with its own bubble. The end input's
+  `onInvalid` cancels that bubble and shows the inline message instead, so
+  the picker still greys out invalid days.
+
 - State `startsOn`, `endsOn`, `isRange` lives in `CreateTabForm` next to
   `name`, so "Back" restores it. Switching to one day clears `endsOn`.
 - `canContinueToPeople(name, dates)` also runs `parseEventDates`; an invalid
-  range blocks Continue and shows an inline `ErrorNote` ("The end date has to
-  be after the start date"). A range with only a start day is treated as a
-  single day rather than an error, so a half-filled range never blocks.
+  range blocks Continue and shows an inline `ErrorNote`: "The end date has to
+  be after the start date", or "Pick a start date too" when only the end is
+  set. A range with only a start day is treated as a single day rather than
+  an error, so a half-filled range never blocks.
 - Step 2 posts `startsOn` / `endsOn` hidden inputs beside the existing hidden
   `name`.
 - Native date inputs give an accessible, mobile-friendly picker with no new
@@ -111,7 +119,8 @@ most users skip would slow the common path.
 ### Copy
 
 - `src/content/en/create.ts` → `form.date`: `label`, `hint`, `single`,
-  `range`, `start`, `end`, `endBeforeStart`; `form.errors.dates`.
+  `range`, `day`, `start`, `end`, `startNeeded`, `endBeforeStart`;
+  `form.errors.dates`.
 - No new copy in `event.ts`: the date line is a formatted value, not text.
   An `aria-label` for it ("Event dates") goes under `event.header.dates`.
 

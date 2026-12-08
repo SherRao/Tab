@@ -193,6 +193,8 @@ export default async function EventPage({
         viewerSignedIn={viewer != null}
         receiptCount={expenseRows.length}
         grandTotalCents={grandTotal}
+        startsOn={event.startsOn}
+        endsOn={event.endsOn}
       />
 
       {errorMessage && <ErrorNote variant="page">{errorMessage}</ErrorNote>}

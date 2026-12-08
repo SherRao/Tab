@@ -36,6 +36,11 @@ The name step SHALL offer an optional date field for when the event took place. 
 - **WHEN** the user picks a range whose end day is on or before its start day
 - **THEN** the form does not advance and shows that the end must be after the start
 
+#### Scenario: Range end without a start
+
+- **WHEN** the user picks a range end day but leaves the start day empty
+- **THEN** the form does not advance and asks for a start day
+
 ### Requirement: Server validates the tab date
 
 The server SHALL accept a submitted date only as a valid calendar day in `YYYY-MM-DD` form. An end day SHALL be rejected without a start day, or when it is on or before the start day. A rejected date SHALL return the user to `/create` with an inline error about the date, and no tab is created.

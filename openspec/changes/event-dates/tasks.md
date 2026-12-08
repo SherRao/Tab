@@ -16,19 +16,19 @@
 
 ## 4. Create flow UI and copy
 
-- [ ] 4.1 Add copy to `src/content/en/create.ts`: `form.date` (`label`, `hint`, `single`, `range`, `start`, `end`, `endBeforeStart`) and `form.errors.dates`. Verify: `src/content/__tests__/` tests still pass.
-- [ ] 4.2 In `src/components/create-tab-form.tsx`, add `startsOn` / `endsOn` / `isRange` state, the optional date field under the name suggestions (native `<input type="date" className="input-ink">`, "One day" / "A few days" `chip` buttons with `aria-pressed`, end input with `min` = start + 1 day), clear `endsOn` when switching to one day, and post `startsOn` / `endsOn` as hidden inputs on step 2. Map `error === "dates"` to `copy.errors.dates`. Verify: manually in `pnpm dev`, the date persists across Continue → Back, and creating with blank, single, and range dates succeeds.
-- [ ] 4.3 Extend `canContinueToPeople(name, dates)` to reject an invalid range and show `copy.date.endBeforeStart` in an `ErrorNote`; a range with only a start day continues as a single day. Verify: update `src/components/create-tab-form.test.ts` with blank-date, single-day, valid-range, start-only-range, and end-before-start cases.
+- [x] 4.1 Add copy to `src/content/en/create.ts`: `form.date` (`label`, `hint`, `single`, `range`, `day`, `start`, `end`, `startNeeded`, `endBeforeStart`) and `form.errors.dates`. Verify: `src/content/__tests__/` tests still pass.
+- [x] 4.2 In `src/components/create-tab-form.tsx`, add `startsOn` / `endsOn` / `isRange` state, the optional date field under the name suggestions (native `<input type="date" className="input-ink">`, "One day" / "A few days" `chip` buttons with `aria-pressed` styled by a new `.chip[aria-pressed="true"]` rule in `src/app/globals.css`, end input with `min` = start + 1 day), clear `endsOn` when switching to one day, and post `startsOn` / `endsOn` as hidden inputs on step 2. Map `error === "dates"` to `copy.errors.dates`. Verify: manually in `pnpm dev`, the date persists across Continue → Back, and creating with blank, single, and range dates succeeds.
+- [x] 4.3 Extend `canContinueToPeople(name, dates)` to reject an invalid range and show `copy.date.endBeforeStart` in an `ErrorNote`; a range with only a start day continues as a single day. Verify: update `src/components/create-tab-form.test.ts` with blank-date, single-day, valid-range, start-only-range, and end-before-start cases.
 
 ## 5. Display
 
-- [ ] 5.1 Add optional `startsOn` / `endsOn` props to `src/components/event/event-header.tsx` that render `formatEventDates(..., { withYear: true })` as a `label-mono` line under the `<h1>` (with `aria-label` from new `event.header.dates` copy in `src/content/en/event.ts`); pass them from `src/app/(app)/e/[token]/page.tsx`. Verify: manually, a dated tab shows "Jul 4 – 6, 2026" under the name and an undated tab shows no line.
-- [ ] 5.2 In `src/app/(app)/tabs/page.tsx`, widen `EventList`'s event type with `startsOn` / `endsOn` and show `formatEventDates(..., { withYear: false })`, falling back to the existing `createdAt` format. Verify: manually, `/tabs` shows the range for a dated tab and the created-at day for an undated one.
+- [x] 5.1 Add optional `startsOn` / `endsOn` props to `src/components/event/event-header.tsx` that render `formatEventDates(..., { withYear: true })` as a `label-mono` line under the `<h1>` (with `aria-label` from new `event.header.dates` copy in `src/content/en/event.ts`); pass them from `src/app/(app)/e/[token]/page.tsx`. Verify: manually, a dated tab shows "Jul 4 – 6, 2026" under the name and an undated tab shows no line.
+- [x] 5.2 In `src/app/(app)/tabs/page.tsx`, widen `EventList`'s event type with `startsOn` / `endsOn` and show `formatEventDates(..., { withYear: false })`, falling back to the existing `createdAt` format. Verify: manually, `/tabs` shows the range for a dated tab and the created-at day for an undated one.
 
 ## 6. Spec sync and final checks
 
-- [ ] 6.1 Confirm `openspec/changes/event-dates/specs/` still describes what shipped (update with `/opsx:update` if anything changed). No AGENTS.md update is needed unless a new folder, primitive, or convention was added; if `src/lib/event-dates.ts` is mentioned anywhere it belongs in the `src/lib/` architecture list. Verify: `openspec validate event-dates --strict` passes.
-- [ ] 6.2 Run `pnpm lint:ox && pnpm lint:format && pnpm test && pnpm build`, plus the integration suite against a local database. Verify: all pass.
+- [x] 6.1 Confirm `openspec/changes/event-dates/specs/` still describes what shipped (update with `/opsx:update` if anything changed). No AGENTS.md update is needed unless a new folder, primitive, or convention was added; if `src/lib/event-dates.ts` is mentioned anywhere it belongs in the `src/lib/` architecture list. Verify: `openspec validate event-dates --strict` passes.
+- [x] 6.2 Run `pnpm lint:ox && pnpm lint:format && pnpm test && pnpm build`, plus the integration suite against a local database. Verify: all pass.
 
 ## Workflow follow-up
 
