@@ -51,8 +51,9 @@ on **Node 22**.
 - `src/db/schema.ts` — drizzle schema, PostgreSQL via postgres.js:
   - accounts: `users`, `sessions`, `auth_tokens` (purpose `signin` or
     `invite`);
-  - events: `events` (has an `ownerId` and optional `startsOn` / `endsOn`
-    calendar dates), `participants` (optional `userId`
+  - events: `events` (has an `ownerId`, optional `startsOn` / `endsOn`
+    calendar dates, and a `simplifyDebts` setting, default on),
+    `participants` (optional `userId`
     link and `email`), `participant_claims` (a signed-in user asks to be
     linked to an existing participant; the owner approves or denies),
     `groups` + `participantGroup` (named sets of participants);

@@ -1,5 +1,6 @@
 import { relations, sql } from "drizzle-orm";
 import {
+  boolean,
   check,
   date,
   index,
@@ -58,6 +59,8 @@ export const events = pgTable(
     // startsOn; a range sets both with endsOn after startsOn.
     startsOn: date("starts_on", { mode: "string" }),
     endsOn: date("ends_on", { mode: "string" }),
+    /** Settle-up suggests the fewest transfers when on; direct pairwise debts when off. */
+    simplifyDebts: boolean("simplify_debts").notNull().default(true),
     createdAt: timestamp("created_at")
       .notNull()
       .$defaultFn(() => new Date()),

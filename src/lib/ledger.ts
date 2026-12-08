@@ -407,6 +407,58 @@ export function simplifyDebts(nets: Map<number, number>): Transfer[] {
   return transfers;
 }
 
+/**
+ * Direct (unsimplified) settlement: each participant pays back the payers of
+ * what they consumed, netted only within each pair and never routed through a
+ * third participant. Payments reduce the debt between their two parties.
+ *
+ * Consumption is computed one expense at a time through computeConsumption, so
+ * splitting, rounding and extras allocation match the net balances exactly; per
+ * participant, incoming minus outgoing transfers equals computeNetBalances.
+ */
+export function directTransfers(
+  participants: LedgerParticipant[],
+  expenses: LedgerExpense[],
+  groupMemberLookup: (groupId: number) => number[] = () => [],
+  payments: LedgerPayment[] = [],
+): Transfer[] {
+  // owed.get(from).get(to): cents `from` owes `to`, before pair netting.
+  const owed = new Map<number, Map<number, number>>();
+  const add = (from: number, to: number, cents: number) => {
+    if (from === to || cents === 0) return;
+    const row = owed.get(from) ?? new Map<number, number>();
+    row.set(to, (row.get(to) ?? 0) + cents);
+    owed.set(from, row);
+  };
+
+  for (const expense of expenses) {
+    const { consumedCents } = computeConsumption(participants, [expense], groupMemberLookup);
+    for (const [id, cents] of consumedCents) add(id, expense.payerId, cents);
+  }
+  for (const pay of payments) add(pay.fromParticipantId, pay.toParticipantId, -pay.amountCents);
+
+  const ids = new Set<number>();
+  for (const [from, row] of owed) {
+    ids.add(from);
+    for (const to of row.keys()) ids.add(to);
+  }
+  const sorted = Array.from(ids).sort((a, b) => a - b);
+
+  const transfers: Transfer[] = [];
+  for (let i = 0; i < sorted.length; i++) {
+    for (let j = i + 1; j < sorted.length; j++) {
+      const a = sorted[i];
+      const b = sorted[j];
+      const d = (owed.get(a)?.get(b) ?? 0) - (owed.get(b)?.get(a) ?? 0);
+      if (d > 0) transfers.push({ fromId: a, toId: b, amountCents: d });
+      else if (d < 0) transfers.push({ fromId: b, toId: a, amountCents: -d });
+    }
+  }
+  return transfers.sort(
+    (x, y) => y.amountCents - x.amountCents || x.fromId - y.fromId || x.toId - y.toId,
+  );
+}
+
 export interface ParticipantBreakdown {
   participantId: number;
   items: {

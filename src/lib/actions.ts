@@ -451,6 +451,22 @@ export async function deleteEventAction(token: string) {
   redirect("/tabs");
 }
 
+/** Owner-only: turn simplified payments (fewest-transfers settle-up) on or off. */
+export async function setSimplifyDebtsAction(formData: FormData) {
+  const user = await requireSession();
+  const token = String(formData.get("token") ?? "");
+  const enabled = formData.get("enabled") === "true";
+  const detail = await getEventByToken(token);
+  if (!detail) redirect("/");
+
+  if (detail.event.ownerId !== user.id) {
+    redirect(eventErrorPath(token, "settings", "only_owner_can_change_settings"));
+  }
+
+  await db.update(events).set({ simplifyDebts: enabled }).where(eq(events.id, detail.event.id));
+  revalidatePath(`/e/${token}`);
+}
+
 /** A signed-in user asks to claim a bare-name guest as themselves. */
 export async function requestClaimAction(formData: FormData) {
   const user = await requireSession();
