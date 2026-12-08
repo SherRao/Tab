@@ -28,43 +28,41 @@ export default async function EditExpensePage({
   const selectedGroupIds = hydrateSelectedGroupIds(shares);
 
   return (
-    <AppFrame width="max-w-xl">
-      <main className="mx-auto w-full max-w-xl flex-1 px-6 pt-8 pb-16">
-        <Link
-          href={`/e/${token}`}
-          className="label-mono text-stone-400 transition hover:text-foreground"
-        >
-          {fill(copy.page.back, { eventName: detail.event.name })}
-        </Link>
-        <h1 className="display mt-3 text-4xl sm:text-5xl">{copy.page.editHeading}</h1>
-        <div className="mt-8 pb-4">
-          <ExpenseEditor
-            token={token}
-            participants={detail.participants}
-            groups={groups}
-            eventName={detail.event.name}
-            expenseId={expense.id}
-            initial={{
-              description: expense.description ?? "",
-              payerId: expense.payerId,
-              items: items.map((i) => ({
-                name: i.item.name,
-                amount: toFixedMoney(i.item.amountCents),
-                participantIds: i.participantIds,
-                quantity: i.item.quantity > 0 ? String(i.item.quantity) : "",
-                participantQuantities: i.participantQuantities,
-              })),
-              tax: toFixedMoney(expense.taxCents),
-              tip: toFixedMoney(expense.tipCents),
-              total: toFixedMoney(expense.totalCents),
-              splitMode: expense.splitMode as "itemized" | "even",
-              selectedParticipantIds,
-              selectedGroupIds,
-              shares: editorShares,
-            }}
-          />
-        </div>
-      </main>
+    <AppFrame width="max-w-xl" className="pb-16">
+      <Link
+        href={`/e/${token}`}
+        className="label-mono text-stone-400 transition hover:text-foreground"
+      >
+        {fill(copy.page.back, { eventName: detail.event.name })}
+      </Link>
+      <h1 className="display mt-3 text-4xl sm:text-5xl">{copy.page.editHeading}</h1>
+      <div className="mt-8 pb-4">
+        <ExpenseEditor
+          token={token}
+          participants={detail.participants}
+          groups={groups}
+          eventName={detail.event.name}
+          expenseId={expense.id}
+          initial={{
+            description: expense.description ?? "",
+            payerId: expense.payerId,
+            items: items.map((i) => ({
+              name: i.item.name,
+              amount: toFixedMoney(i.item.amountCents),
+              participantIds: i.participantIds,
+              quantity: i.item.quantity > 0 ? String(i.item.quantity) : "",
+              participantQuantities: i.participantQuantities,
+            })),
+            tax: toFixedMoney(expense.taxCents),
+            tip: toFixedMoney(expense.tipCents),
+            total: toFixedMoney(expense.totalCents),
+            splitMode: expense.splitMode as "itemized" | "even",
+            selectedParticipantIds,
+            selectedGroupIds,
+            shares: editorShares,
+          }}
+        />
+      </div>
     </AppFrame>
   );
 }

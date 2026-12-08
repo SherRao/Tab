@@ -20,21 +20,19 @@ export default async function CreatePage({
   if (!viewer) redirect("/signin?next=%2Fcreate");
 
   return (
-    <AppFrame>
-      <main className="relative mx-auto w-full max-w-2xl flex-1 px-6 pt-8 pb-20">
-        <p className="label-mono rise-in text-accent-strong">{common.brand.wordmark}</p>
-        <h1 className="display rise-in mt-3 text-5xl sm:text-6xl" style={delayStyle(90)}>
-          {create.page.heading}
-        </h1>
-        <p
-          className="rise-in mt-3 max-w-md text-lg leading-relaxed text-stone-600"
-          style={delayStyle(180)}
-        >
-          {create.page.body}
-        </p>
+    <AppFrame className="relative pb-20">
+      <p className="label-mono rise-in text-accent-strong">{common.brand.wordmark}</p>
+      <h1 className="display rise-in mt-3 text-5xl sm:text-6xl" style={delayStyle(90)}>
+        {create.page.heading}
+      </h1>
+      <p
+        className="rise-in mt-3 max-w-md text-lg leading-relaxed text-stone-600"
+        style={delayStyle(180)}
+      >
+        {create.page.body}
+      </p>
 
-        <CreateTabForm action={createEventAction} error={error} />
-      </main>
+      <CreateTabForm action={createEventAction} error={error} />
     </AppFrame>
   );
 }
