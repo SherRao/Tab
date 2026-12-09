@@ -2,6 +2,7 @@
 export const event = {
   header: {
     addExpense: "+ Add expense",
+    settings: "Settings",
     share: "Share",
     readOnly: "You're viewing read-only.",
     signInToEdit: "Sign in to edit →",
@@ -112,9 +113,6 @@ export const event = {
       statusOff: "Simplified payments: off",
       describeOn: "Fewest transfers. You might pay someone other than the person who covered you.",
       describeOff: "Everyone pays back the people who covered them, directly.",
-      turnOff: "Turn off",
-      turnOn: "Turn on",
-      saving: "Saving…",
     },
   },
 
@@ -125,11 +123,43 @@ export const event = {
     noMembers: "no members",
   },
 
-  actions: {
-    heading: "Actions",
-    deleteTab: "Delete tab",
-    deleteConfirm: 'Are you sure you want to permanently delete "{name}"? This cannot be undone.',
-    deleteFailed: "Could not delete this tab.",
+  /** Owner-only settings page (`/e/[token]/settings`), section by section. */
+  settings: {
+    back: "← Back to {eventName}",
+    heading: "Tab settings",
+    details: {
+      heading: "Details",
+      name: "Name",
+      currency: "Currency",
+      currencyOption: "US dollar ({symbol})",
+    },
+    settleUp: {
+      heading: "Settle-up",
+      simplify: "Simplify payments",
+      simplifyHint:
+        "Fewest transfers. Turn off to have everyone pay back the people who covered them, directly.",
+      settled: "Mark as settled",
+      settledHint: "Lock the tab once everyone's paid up.",
+    },
+    sharing: {
+      heading: "Sharing",
+      link: "Share link",
+      regenerate: "Regenerate",
+      regenerateHint: "Make a new link. The old one stops working.",
+      owner: "Owner",
+      ownerHint: "Hand this tab to another person.",
+    },
+    danger: {
+      heading: "Danger zone",
+      deleteTab: "Delete tab",
+      deleteConfirm: 'Are you sure you want to permanently delete "{name}"? This cannot be undone.',
+      deleteFailed: "Could not delete this tab.",
+    },
+    /** Keyed by the settings page's `?error=` value; other values are ignored. */
+    errors: {
+      name: "Give the tab a name of up to 100 characters.",
+      dates: "That date didn't look right. Check it and try again.",
+    },
   },
 
   /** Name given to the owner's own participant when their account can't be linked. */

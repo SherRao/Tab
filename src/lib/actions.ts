@@ -457,11 +457,15 @@ export async function deleteEventAction(token: string) {
   redirect("/tabs");
 }
 
-/** Owner-only: turn simplified payments (fewest-transfers settle-up) on or off. */
-export async function setSimplifyDebtsAction(formData: FormData) {
-  const user = await requireSession();
+/**
+ * Owner-only: save the tab's name, date, and simplified-payments setting from
+ * `/e/[token]/settings`. Reads only those fields; anything else in the form
+ * (the disabled planned settings, a forged owner or token) is ignored.
+ */
+export async function updateEventSettingsAction(formData: FormData) {
   const token = String(formData.get("token") ?? "");
-  const enabled = formData.get("enabled") === "true";
+  const settingsPath = `/e/${token}/settings`;
+  const user = await requireSession(settingsPath);
   const detail = await getEventByToken(token);
   if (!detail) redirect("/");
 
@@ -469,8 +473,29 @@ export async function setSimplifyDebtsAction(formData: FormData) {
     redirect(eventErrorPath(token, "settings", "only_owner_can_change_settings"));
   }
 
-  await db.update(events).set({ simplifyDebts: enabled }).where(eq(events.id, detail.event.id));
+  const name = String(formData.get("name") ?? "").trim();
+  if (!name || name.length > MAX_NAME_LEN) redirect(`${settingsPath}?error=name`);
+
+  const dates = parseEventDates(
+    String(formData.get("startsOn") ?? ""),
+    String(formData.get("endsOn") ?? ""),
+  );
+  if (!dates.ok) redirect(`${settingsPath}?error=dates`);
+
+  await db
+    .update(events)
+    .set({
+      name,
+      startsOn: dates.startsOn,
+      endsOn: dates.endsOn,
+      simplifyDebts: formData.get("simplifyDebts") != null,
+    })
+    .where(eq(events.id, detail.event.id));
+
   revalidatePath(`/e/${token}`);
+  revalidatePath(settingsPath);
+  revalidatePath("/tabs");
+  redirect(`/e/${token}`);
 }
 
 /** A signed-in user asks to claim a bare-name guest as themselves. */

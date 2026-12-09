@@ -30,7 +30,10 @@ on **Node 22**.
 
 - `src/app/` — App Router pages: `/` (landing), `(app)/create`, `(app)/tabs`,
   `(app)/e/[token]` (event dashboard: balances, settle-up, receipts),
-  `/e/[token]/expenses/new` and `/[id]/edit` (expense editor). Auth:
+  `/e/[token]/expenses/new` and `/[id]/edit` (expense editor),
+  `/e/[token]/settings` (owner-only tab settings: name, date, simplified
+  payments, delete; currency, settled, regenerate link, and owner are
+  rendered disabled until built). Auth:
   `/signin`, `/auth/verify` (magic-link route handler), `/auth/signup`
   (a new account picks a username and display name). `api/accounts/search` backs the add-people search.
 - `src/lib/ledger.ts` — core money math: `computeNetBalances`,
@@ -76,8 +79,10 @@ on **Node 22**.
   - `event/` — dashboard sections (`event-header`, `viewer-summary`,
     `balance-list`, `balance-breakdown`, `claim-requests`, `group-manager`,
     `payments-panel` (settle-up suggestions + record-payment
-    entry point + payment history), `receipt-list`, `unassigned-warnings`,
-    `delete-tab-button`).
+    entry point + payment history), `settle-mode-status`, `receipt-list`,
+    `unassigned-warnings`), plus the settings page's `event-settings-form`
+    and `delete-tab-button`. `event-date-fields` is the one date picker for
+    an event's day or range, shared by `/create` and settings.
   - `payment/` — `payment-editor` (client component driving create/edit/delete
     against `createPaymentAction` etc.). Who may write which payment is
     decided by `src/lib/payments-access.ts` (see the access tiers below); the
@@ -149,9 +154,11 @@ on **Node 22**.
     need a signed-in session (`requireSession()`) plus the token. Any
     signed-in user with the link can write; they don't have to be a
     participant. `/create` redirects signed-out viewers to `/signin`.
-  - **Restricted writes:** deleting an event and approving or denying claims
-    are owner-only (`events.ownerId`). Payment records (`createPaymentAction`,
-    `updatePaymentAction`, `deletePaymentAction`) go through
+  - **Restricted writes:** deleting an event, changing its settings
+    (`updateEventSettingsAction`: name, date, simplified payments), and
+    approving or denying claims are owner-only (`events.ownerId`). Payment
+    records (`createPaymentAction`, `updatePaymentAction`,
+    `deletePaymentAction`) go through
     `src/lib/payments-access.ts`: the payer (the user linked to the "from"
     participant) can always record and edit their own. The owner can also
     record a payment the owner received, or one from a participant with no
