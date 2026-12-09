@@ -90,7 +90,10 @@ migration sets `quantity = round(weight × line quantity / 10000)` on item
 any quantity under 10,000, and gives 0 (not `line_item_shares`' default of 1)
 for an assignee who had no units. The insert in decision 4 rounds in double
 precision with `floor(x + 0.5)`, the same arithmetic as `Math.round`, so a
-converted weight is identical to one the editor would save.
+converted weight is identical to one the editor would save. Both statements
+guard against malformed old rows so the migration can't fail on overflow: the
+insert caps units at the line's quantity (as the editor and save actions do),
+and the recovery skips weights above 100%, which never came from a unit split.
 
 **5. Remove the itemized fallback in the ledger in release 1.** After the
 backfill, every itemized expense with assignees has item rows. An itemized

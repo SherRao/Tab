@@ -419,4 +419,45 @@ describe.skipIf(!hasDb)("backfill item-level shares", () => {
       expected.map((s) => s.weightValue),
     );
   });
+  it("survives malformed old rows without overflowing", async () => {
+    const { event, participants } = await queries.createEventRecord(
+      "Malformed",
+      ["Alice", "Bob"],
+      ownerId,
+    );
+    const [A, B] = participants.map((p) => p.id);
+    // Pre-shares: units far above the line's quantity.
+    const legacy = await insertLegacyItemized(event.id, A, [
+      {
+        name: "Odd",
+        amountCents: 100,
+        quantity: 2,
+        assignees: [
+          [A, 2_000_000_000],
+          [B, 1],
+        ],
+      },
+    ]);
+    // Since-0002: an out-of-range percent weight on a huge quantity.
+    const crafted = await insertLegacyItemized(event.id, A, [
+      { name: "Huge", amountCents: 100, quantity: 1_000_000, assignees: [[A, 1]] },
+    ]);
+    await dbModule.db.insert(schema.expenseShares).values({
+      expenseId: crafted.expenseId,
+      participantId: A,
+      lineItemId: crafted.itemIds[0],
+      weightType: "percent",
+      weightValue: 100_000_000,
+    });
+
+    await runBackfill();
+
+    // Units are capped at the line's quantity, as the editor would.
+    expect((await sharesOf(legacy.expenseId)).map((s) => [s.weightValue, s.quantity])).toEqual([
+      [10000, 2],
+      [5000, 1],
+    ]);
+    // The out-of-range row is left without units rather than failing the migration.
+    expect((await sharesOf(crafted.expenseId)).map((s) => s.quantity)).toEqual([null]);
+  });
 });
