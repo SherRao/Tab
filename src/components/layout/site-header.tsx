@@ -2,8 +2,13 @@ import type { FrameWidth } from "@/components/layout/app-frame";
 import Link from "next/link";
 import { getSessionUser } from "@/lib/auth";
 import { signOutAction } from "@/lib/auth-actions";
+import { resolveAvatar } from "@/lib/avatars";
+import { Avatar } from "@/components/ui/avatar";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { common } from "@/content/en/common";
+
+const MENU_ITEM =
+  "label-mono block w-full px-4 py-2.5 text-left text-stone-600 transition hover:bg-foreground/5";
 
 export default async function SiteHeader({ width }: { width: FrameWidth }) {
   const viewer = await getSessionUser();
@@ -14,22 +19,41 @@ export default async function SiteHeader({ width }: { width: FrameWidth }) {
       </Link>
       <nav className="flex items-center gap-5">
         {viewer ? (
-          <>
-            <Link
-              href="/tabs"
-              className="label-mono text-stone-500 transition hover:text-foreground"
+          // <details> opens and closes with mouse and keyboard without client JS.
+          <details className="group relative">
+            <summary
+              aria-label={common.nav.accountMenu}
+              className="flex cursor-pointer list-none rounded-md transition hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden"
             >
-              {common.nav.myTabs}
-            </Link>
-            <form action={signOutAction}>
-              <SubmitButton
-                className="label-mono text-stone-400 transition hover:text-red-600"
-                pendingText={common.pending.ellipsis}
+              <Avatar
+                source={resolveAvatar({
+                  userId: viewer.id,
+                  avatar: viewer.avatar,
+                  name: viewer.displayName,
+                })}
+                size="md"
+              />
+            </summary>
+            <div className="paper-card absolute right-0 z-30 mt-2 w-48 py-1">
+              <Link href="/tabs" className={`${MENU_ITEM} hover:text-foreground`}>
+                {common.nav.myTabs}
+              </Link>
+              <Link href="/account" className={`${MENU_ITEM} hover:text-foreground`}>
+                {common.nav.account}
+              </Link>
+              <form
+                action={signOutAction}
+                className="mt-1 border-t border-dashed border-foreground/15 pt-1"
               >
-                {common.nav.signOut}
-              </SubmitButton>
-            </form>
-          </>
+                <SubmitButton
+                  className={`${MENU_ITEM} hover:text-red-600`}
+                  pendingText={common.pending.ellipsis}
+                >
+                  {common.nav.signOut}
+                </SubmitButton>
+              </form>
+            </div>
+          </details>
         ) : (
           <Link href="/signin" className="label-mono text-accent-strong transition hover:underline">
             {common.nav.signIn}

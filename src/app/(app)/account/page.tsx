@@ -1,0 +1,57 @@
+import type { Metadata } from "next";
+import { requireSession } from "@/lib/auth";
+import AppFrame from "@/components/layout/app-frame";
+import { ProfileForm } from "@/components/account/profile-form";
+import { SignInCard } from "@/components/account/sign-in-card";
+import { PreferencesCard } from "@/components/account/preferences-card";
+import { DataCard } from "@/components/account/data-card";
+import { ErrorNote } from "@/components/ui/error-note";
+import { ownValue } from "@/content/format";
+import { meta } from "@/content/en/meta";
+import { account as copy } from "@/content/en/account";
+
+export const metadata: Metadata = meta.account;
+
+export default async function AccountPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string; saved?: string }>;
+}) {
+  const user = await requireSession("/account");
+  const { error, saved } = await searchParams;
+  const errorMessage = ownValue(copy.errors, error);
+  const savedMessage = errorMessage ? undefined : ownValue(copy.saved, saved);
+
+  return (
+    <AppFrame width="max-w-xl" className="pb-16">
+      <h1 className="display text-4xl sm:text-5xl">{copy.heading}</h1>
+      <p className="mt-2 text-stone-500">{copy.intro}</p>
+
+      {errorMessage && (
+        <ErrorNote variant="form" className="mt-6">
+          {errorMessage}
+        </ErrorNote>
+      )}
+      {savedMessage && (
+        <p
+          role="status"
+          className="mt-6 border border-accent/30 bg-accent/10 px-3 py-2 font-mono text-xs text-accent-strong"
+        >
+          {savedMessage}
+        </p>
+      )}
+
+      <ProfileForm
+        // Remount after a save so the form shows the stored values.
+        key={`${user.displayName}|${user.username}|${user.avatar}`}
+        userId={user.id}
+        displayName={user.displayName}
+        username={user.username}
+        avatar={user.avatar}
+      />
+      <SignInCard email={user.email} />
+      <PreferencesCard />
+      <DataCard />
+    </AppFrame>
+  );
+}
