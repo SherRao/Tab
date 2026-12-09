@@ -43,6 +43,7 @@ import {
   recordableSenders,
   type PaymentAccessContext,
 } from "./payments-access";
+import { buildItemShares } from "./item-shares";
 import { assertValidShares } from "./share-rules";
 import { parseEventDates } from "./event-dates";
 import { event as eventCopy } from "@/content/en/event";
@@ -63,6 +64,38 @@ const MAX_DESCRIPTION_LEN = 200;
 const MAX_LINE_ITEMS = 200;
 
 /** Reject an expense payload whose text/array sizes exceed the C11 caps. */
+/**
+ * Item-level shares are the one record of who had each line item. When an
+ * itemized payload carries none (a caller that only sends `participantIds`),
+ * derive them from the items with the editor's rule so the expense is never
+ * stored without its assignments.
+ */
+function withItemShares(payload: ExpensePayload, validIds: Set<number>): ExpensePayload {
+  if (payload.splitMode !== "itemized" || payload.shares.some((s) => s.itemIndex != null)) {
+    return payload;
+  }
+  const derived = buildItemShares(
+    payload.items.map((item) => ({
+      participantIds: [...new Set(item.participantIds)].filter((id) => validIds.has(id)),
+      quantity: item.quantity ?? 0,
+      participantQuantities: item.participantQuantities ?? {},
+    })),
+  );
+  return { ...payload, shares: [...payload.shares, ...derived] };
+}
+
+/** A share's units must be a whole number within its line item's quantity. */
+function assertShareQuantities(payload: ExpensePayload) {
+  for (const s of payload.shares) {
+    if (s.quantity == null) continue;
+    const item = s.itemIndex != null ? payload.items[s.itemIndex] : undefined;
+    if (!item) throw new Error("Share quantity needs a line item");
+    if (!Number.isInteger(s.quantity) || s.quantity < 0 || s.quantity > (item.quantity ?? 0)) {
+      throw new Error("Share quantity is out of range");
+    }
+  }
+}
+
 function assertPayloadWithinLimits(payload: ExpensePayload) {
   if (payload.description.length > MAX_DESCRIPTION_LEN) throw new Error("Description is too long");
   if (payload.items.length > MAX_LINE_ITEMS) throw new Error("Too many line items");
@@ -238,6 +271,8 @@ export interface ExpensePayload {
     lineItemId?: number | null;
     weightType: "equal" | "percent" | "amount";
     weightValue: number;
+    /** Units on a per-unit line item; only valid on item-scoped shares. */
+    quantity?: number;
   }[];
 }
 
@@ -267,6 +302,7 @@ async function insertExpenseShares(
       lineItemId: s.itemIndex != null ? lineItemIds[s.itemIndex] : null,
       weightType: s.weightType,
       weightValue: s.weightValue,
+      quantity: s.quantity ?? null,
     })),
   );
 }
@@ -278,6 +314,7 @@ export async function saveExpenseAction(token: string, payload: ExpensePayload) 
   if (!SPLIT_MODES.includes(payload.splitMode)) throw new Error("Invalid split mode");
   const validIds = new Set(detail.participants.map((p) => p.id));
   if (!validIds.has(payload.payerId)) throw new Error("Payer is not a participant of this event");
+  payload = withItemShares(payload, validIds);
 
   assertSafeCents(payload.totalCents, "Total");
   assertSafeCents(payload.taxCents, "Tax");
@@ -288,6 +325,7 @@ export async function saveExpenseAction(token: string, payload: ExpensePayload) 
   }
 
   assertValidShares(payload.shares, payload.totalCents, payload.items.length);
+  assertShareQuantities(payload);
 
   const validGroupIds = new Set((await getGroupsForEvent(detail.event.id)).map((g) => g.id));
 
@@ -351,6 +389,7 @@ export async function updateExpenseAction(
   if (!existing) throw new Error("Expense not found");
   const validIds = new Set(detail.participants.map((p) => p.id));
   if (!validIds.has(payload.payerId)) throw new Error("Payer is not a participant of this event");
+  payload = withItemShares(payload, validIds);
 
   assertSafeCents(payload.totalCents, "Total");
   assertSafeCents(payload.taxCents, "Tax");
@@ -361,6 +400,7 @@ export async function updateExpenseAction(
   }
 
   assertValidShares(payload.shares, payload.totalCents, payload.items.length);
+  assertShareQuantities(payload);
 
   const validGroupIds = new Set((await getGroupsForEvent(detail.event.id)).map((g) => g.id));
 

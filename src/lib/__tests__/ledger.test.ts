@@ -78,7 +78,11 @@ describe("computeNetBalances", () => {
           tipCents: 0,
           totalCents: 3000,
           splitMode: "itemized",
-          lineItems: [{ name: "App", amountCents: 3000, participantIds: [1, 2] }],
+          lineItems: [{ id: 1, name: "App", amountCents: 3000, participantIds: [1, 2] }],
+          shares: [
+            { participantId: 1, lineItemId: 1, weightType: "equal", weightValue: 10000 },
+            { participantId: 2, lineItemId: 1, weightType: "equal", weightValue: 10000 },
+          ],
         },
       ],
     );
@@ -91,7 +95,11 @@ describe("computeNetBalances", () => {
           tipCents: 0,
           totalCents: 3000,
           splitMode: "itemized",
-          lineItems: [{ name: "App", amountCents: 3000, participantIds: [1, 2] }],
+          lineItems: [{ id: 1, name: "App", amountCents: 3000, participantIds: [1, 2] }],
+          shares: [
+            { participantId: 1, lineItemId: 1, weightType: "equal", weightValue: 10000 },
+            { participantId: 2, lineItemId: 1, weightType: "equal", weightValue: 10000 },
+          ],
         },
       ],
     );
@@ -100,6 +108,29 @@ describe("computeNetBalances", () => {
     expect(carolNets.get(1)).toBe(-1500);
     expect(carolNets.get(2)).toBe(-1500);
     expect(carolNets.get(3)).toBe(3000);
+  });
+
+  it("itemized expense with no shares splits each item across everyone", () => {
+    // participantIds alone no longer assign anything: item-level shares are the
+    // one record. With none, every item is unassigned and spread evenly.
+    const nets = computeNetBalances(
+      [alice, bob, carol],
+      [
+        {
+          payerId: 1,
+          taxCents: 0,
+          tipCents: 100,
+          totalCents: 1100,
+          splitMode: "itemized",
+          lineItems: [{ id: 1, name: "Pie", amountCents: 1000, participantIds: [2] }],
+        },
+      ],
+    );
+    // Pie 1000 -> 334/333/333; tip 100 by those subtotals -> 34/33/33.
+    expect(nets.get(1)).toBe(1100 - 368);
+    expect(nets.get(2)).toBe(-366);
+    expect(nets.get(3)).toBe(-366);
+    expect([...nets.values()].reduce((a, b) => a + b, 0)).toBe(0);
   });
 
   it("proportional tax allocation: A $60, B $30, tax $9 -> $6 and $3", () => {
@@ -113,8 +144,12 @@ describe("computeNetBalances", () => {
           totalCents: 9900,
           splitMode: "itemized",
           lineItems: [
-            { name: "A food", amountCents: 6000, participantIds: [1] },
-            { name: "B food", amountCents: 3000, participantIds: [2] },
+            { id: 1, name: "A food", amountCents: 6000, participantIds: [1] },
+            { id: 2, name: "B food", amountCents: 3000, participantIds: [2] },
+          ],
+          shares: [
+            { participantId: 1, lineItemId: 1, weightType: "equal", weightValue: 10000 },
+            { participantId: 2, lineItemId: 2, weightType: "equal", weightValue: 10000 },
           ],
         },
       ],

@@ -50,12 +50,17 @@ the ledger's math is unchanged for every expense that already has item
 shares, and the 3-units-at-3333 case stays exact through
 `allocateByWeights`.
 
-**3. The client sends units with each item share.** `buildShares` adds
-`quantity` to item-level shares it builds from units (0 for an assignee with
-no units), and `insertExpenseShares` stores it. The server does not trust it
-for money: weights are still validated by `assertValidShares`. A quantity
-must be a non-negative integer no larger than the line's quantity, checked
-alongside the existing payload limits.
+**3. The client sends units with each item share.** The item-level rule
+moves out of the editor's `buildShares` into `buildItemShares`
+(`src/lib/item-shares.ts`), which adds `quantity` to shares built from units
+(0 for an assignee with no units); `insertExpenseShares` stores it. The server
+does not trust it for money: weights are still validated by
+`assertValidShares`. A quantity must be a non-negative integer no larger than
+the line's quantity, checked alongside the existing payload limits. When an
+itemized payload carries no item-level shares at all (a caller that only sends
+`participantIds`, as several tests do), the save actions derive them with the
+same `buildItemShares`, so an expense is never stored without its
+assignments.
 
 **4. Backfill rule matches a new save.** In the migration, for each
 itemized expense with no `expense_shares` row where `line_item_id` is set:
@@ -68,6 +73,9 @@ itemized expense with no `expense_shares` row where `line_item_id` is set:
 
 Lines with no assignees get no rows, which the ledger already treats as
 unassigned (split across everyone, and flagged by the warnings).
+Legacy `line_item_shares` stored a missing unit count as 1, so on a per-unit
+line those rows are taken at face value (1 unit); the old rows can't tell
+"1 unit" from "not entered".
 *Alternative:* reproduce the old fallback exactly (equal among assignees,
 unassigned items consume nothing). Rejected: an item that consumes nothing
 leaves balances that don't sum to zero, and the fallback ignored quantities

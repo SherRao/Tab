@@ -4,7 +4,6 @@ import {
   expenses,
   expenseShares,
   groups,
-  lineItemShares,
   lineItems,
   participantClaims,
   participantGroup,
@@ -193,12 +192,8 @@ export async function getExpenses(eventId: number): Promise<ExpenseWithItems[]> 
       ),
     )
     .orderBy(asc(lineItems.id));
-  const itemIds = itemRows.map((i) => i.id);
-  const shareRows = itemIds.length
-    ? await db.select().from(lineItemShares).where(inArray(lineItemShares.lineItemId, itemIds))
-    : [];
-
-  // Fetch expense_shares for all expenses
+  // expense_shares is the one record of every split, including who had each
+  // line item (item-scoped rows) and their units on per-unit lines.
   const expenseShareRows = await db
     .select()
     .from(expenseShares)
@@ -207,19 +202,24 @@ export async function getExpenses(eventId: number): Promise<ExpenseWithItems[]> 
         expenseShares.expenseId,
         rows.map((r) => r.id),
       ),
-    );
+    )
+    .orderBy(asc(expenseShares.id));
 
   return rows.map((expense) => ({
     expense,
     items: itemRows
       .filter((i) => i.expenseId === expense.id)
       .map((item) => {
-        const itemShares = shareRows.filter((s) => s.lineItemId === item.id);
+        const itemShares = expenseShareRows.filter(
+          (s) => s.lineItemId === item.id && s.participantId != null,
+        );
         const pq: Record<number, number> = {};
-        for (const s of itemShares) pq[s.participantId] = s.quantity;
+        for (const s of itemShares) {
+          if (s.quantity != null) pq[s.participantId as number] = s.quantity;
+        }
         return {
           item,
-          participantIds: itemShares.map((s) => s.participantId),
+          participantIds: itemShares.map((s) => s.participantId as number),
           participantQuantities: pq,
         };
       }),
