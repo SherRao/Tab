@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.5.0](https://github.com/SherRao/Tab/compare/v0.4.3...v0.5.0) (2026-12-09)
+
+
+### Features
+
+* **event:** add owner-only tab settings page ([#196](https://github.com/SherRao/Tab/issues/196)) ([970bcc0](https://github.com/SherRao/Tab/commit/970bcc007d029eea574fc8046e6d7505c7a8e0a0))
+* **ui:** new t. app icon, link preview image, and web app manifest ([#192](https://github.com/SherRao/Tab/issues/192)) ([864c7d9](https://github.com/SherRao/Tab/commit/864c7d99c17d24861554f4d481f844d7aa622ee7))
+
+
+### Documentation
+
+* **openspec:** archive split-ux-redesign and optional-email-for-guests ([#193](https://github.com/SherRao/Tab/issues/193)) ([780c768](https://github.com/SherRao/Tab/commit/780c768d4d20e3e51a1e3ecf4923e40e99ce1cee))
+
 ## [0.4.3](https://github.com/SherRao/Tab/compare/v0.4.2...v0.4.3) (2026-12-08)
 
 
