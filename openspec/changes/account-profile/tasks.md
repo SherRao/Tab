@@ -2,7 +2,7 @@
 
 ## 1. Schema
 
-- [ ] 1.1 In `src/db/schema.ts`, add `avatar: text("avatar")` (nullable) to `users`. Run `pnpm db:generate` and commit the generated SQL in `drizzle/` in the same commit. Verify: the new migration only adds the column; `pnpm db:migrate` applies cleanly on a local database; `pnpm build` passes.
+- [x] 1.1 In `src/db/schema.ts`, add `avatar: text("avatar")` (nullable) to `users`. Run `pnpm db:generate` and commit the generated SQL in `drizzle/` in the same commit. Verify: the new migration only adds the column; `pnpm db:migrate` applies cleanly on a local database; `pnpm build` passes.
 
 ## 2. Avatar logic
 
