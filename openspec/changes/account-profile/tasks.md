@@ -46,7 +46,7 @@
 ## 8. Docs and checks
 
 - [x] 8.1 Update `AGENTS.md`: add `/account` to the routes, the `account/` component folder, `ui/avatar` to the primitives, `account.ts` to the content modules, `src/lib/avatars.ts` / `identicon.ts` / `avatar-presets.ts` / `account-rules.ts` / `account.ts` / `account-actions.ts` to the lib notes, `users.avatar` to the schema notes, account actions (self-only) under access tiers, and `public/avatars/` with its credits file. Verify: every file and route it names exists.
-- [ ] 8.2 Run `pnpm lint:ox && pnpm lint:format && pnpm test && pnpm build`, plus the full suite with `POSTGRES_URL=postgresql://tab:tab@localhost:5432/tab pnpm test`. Verify: all pass; record the integration run in the PR's Testing Notes.
+- [x] 8.2 Run `pnpm lint:ox && pnpm lint:format && pnpm test && pnpm build`, plus the full suite with `POSTGRES_URL=postgresql://tab:tab@localhost:5432/tab pnpm test`. Verify: all pass; record the integration run in the PR's Testing Notes.
 
 ## Workflow follow-up
 
