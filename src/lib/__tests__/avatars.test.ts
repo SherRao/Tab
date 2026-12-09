@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { AVATAR_PRESETS, isPresetSlug } from "@/lib/avatar-presets";
 import { presetFromValue, presetValue, resolveAvatar } from "@/lib/avatars";
+import { identicon } from "@/lib/identicon";
 
 describe("resolveAvatar", () => {
   it("gives a participant with no account their initial", () => {
@@ -26,6 +27,29 @@ describe("resolveAvatar", () => {
     });
   });
 
+  it("keeps flags and joined emoji whole", () => {
+    for (const emoji of ["🇺🇸", "👨‍👩‍👧", "👍🏽"]) {
+      expect(resolveAvatar({ userId: null, avatar: null, name: `${emoji} Sam` })).toEqual({
+        kind: "initial",
+        letter: emoji,
+      });
+    }
+  });
+
+  it("keeps one letter when uppercasing grows it", () => {
+    expect(resolveAvatar({ userId: null, avatar: null, name: "ßarah" })).toEqual({
+      kind: "initial",
+      letter: "S",
+    });
+  });
+
+  it("shows a placeholder for a blank name", () => {
+    expect(resolveAvatar({ userId: null, avatar: null, name: "   " })).toEqual({
+      kind: "initial",
+      letter: "?",
+    });
+  });
+
   it("ignores a stored picture when there is no account", () => {
     expect(resolveAvatar({ userId: null, avatar: "preset:otter", name: "Sam" }).kind).toBe(
       "initial",
@@ -44,9 +68,14 @@ describe("resolveAvatar", () => {
     for (const avatar of [null, "preset:dragon", "preset:", "otter", "upload:abc", ""]) {
       expect(resolveAvatar({ userId: 7, avatar, name: "Sam" })).toEqual({
         kind: "identicon",
-        userId: 7,
+        ...identicon(7),
       });
     }
+  });
+
+  it("describes the identicon by its grid, never by the account id", () => {
+    const source = resolveAvatar({ userId: 7, avatar: null, name: "Sam" });
+    expect(Object.keys(source).sort()).toEqual(["cells", "color", "kind"]);
   });
 });
 

@@ -1,6 +1,6 @@
 import Image from "next/image";
 import type { AvatarSource } from "@/lib/avatars";
-import { IDENTICON_PALETTE, IDENTICON_SIZE, identicon } from "@/lib/identicon";
+import { IDENTICON_PALETTE, IDENTICON_SIZE, type Identicon } from "@/lib/identicon";
 
 const SIZES = {
   sm: { px: 24, box: "size-6 rounded", text: "text-[0.6875rem]" },
@@ -13,9 +13,8 @@ export type AvatarSize = keyof typeof SIZES;
 /** Grid cells plus a one-cell margin on each side. */
 const VIEWBOX = `-1 -1 ${IDENTICON_SIZE + 2} ${IDENTICON_SIZE + 2}`;
 
-function IdenticonSvg({ userId }: { userId: number }) {
-  const { color, cells } = identicon(userId);
-  const { fg, bg } = IDENTICON_PALETTE[color];
+function IdenticonSvg({ color, cells }: Identicon) {
+  const { fg, bg } = IDENTICON_PALETTE[color] ?? IDENTICON_PALETTE[0];
   return (
     <svg viewBox={VIEWBOX} className="size-full" shapeRendering="crispEdges">
       <rect x={-1} y={-1} width={IDENTICON_SIZE + 2} height={IDENTICON_SIZE + 2} fill={bg} />
@@ -70,7 +69,7 @@ export function Avatar({
       {source.kind === "preset" ? (
         <Image src={source.src} alt="" width={px} height={px} className="size-full" />
       ) : (
-        <IdenticonSvg userId={source.userId} />
+        <IdenticonSvg color={source.color} cells={source.cells} />
       )}
     </span>
   );

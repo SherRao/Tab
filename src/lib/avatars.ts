@@ -1,4 +1,5 @@
 import { isPresetSlug, type AvatarPreset } from "@/lib/avatar-presets";
+import { identicon, type Identicon } from "@/lib/identicon";
 
 /**
  * What to draw for a person: a plain, serializable description that server and
@@ -7,7 +8,8 @@ import { isPresetSlug, type AvatarPreset } from "@/lib/avatar-presets";
 export type AvatarSource =
   | { kind: "initial"; letter: string }
   | { kind: "preset"; slug: AvatarPreset; src: string }
-  | { kind: "identicon"; userId: number };
+  /** The drawn grid, not the account id, so ids never reach the client. */
+  | ({ kind: "identicon" } & Identicon);
 
 const PRESET_PREFIX = "preset:";
 
@@ -23,10 +25,20 @@ export function presetFromValue(avatar: string | null | undefined): AvatarPreset
   return isPresetSlug(slug) ? slug : null;
 }
 
-/** First character of the trimmed name, uppercased, kept whole if it's an emoji. */
+const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+
+/** The first user-perceived character of `text`, so emoji sequences and flags stay whole. */
+function firstGrapheme(text: string): string | undefined {
+  return graphemes.segment(text)[Symbol.iterator]().next().value?.segment;
+}
+
+/**
+ * First character of the trimmed name, uppercased. Uppercasing can grow a
+ * letter ("ß" becomes "SS"), so only the first character of the result is kept.
+ */
 function initialOf(name: string): string {
-  const [first] = Array.from(name.trim());
-  return first ? first.toLocaleUpperCase() : "?";
+  const first = firstGrapheme(name.trim());
+  return first ? (firstGrapheme(first.toLocaleUpperCase()) ?? first) : "?";
 }
 
 /**
@@ -46,5 +58,5 @@ export function resolveAvatar({
   if (userId == null) return { kind: "initial", letter: initialOf(name) };
   const slug = presetFromValue(avatar);
   if (slug) return { kind: "preset", slug, src: `/avatars/${slug}.webp` };
-  return { kind: "identicon", userId };
+  return { kind: "identicon", ...identicon(userId) };
 }

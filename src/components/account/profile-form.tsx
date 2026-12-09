@@ -1,5 +1,9 @@
 import { updateProfileAction } from "@/lib/account-actions";
-import { DISPLAY_NAME_MAX_LENGTH, USERNAME_INPUT_PATTERN } from "@/lib/account-rules";
+import {
+  ACCOUNT_LIMITS,
+  DISPLAY_NAME_MAX_LENGTH,
+  USERNAME_INPUT_PATTERN,
+} from "@/lib/account-rules";
 import { AVATAR_PRESETS } from "@/lib/avatar-presets";
 import { presetFromValue, presetValue, resolveAvatar, type AvatarSource } from "@/lib/avatars";
 import { Avatar } from "@/components/ui/avatar";
@@ -7,6 +11,7 @@ import { SectionCard } from "@/components/ui/section-card";
 import { PLANNED, SettingRow } from "@/components/ui/setting-row";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { common } from "@/content/en/common";
+import { fill } from "@/content/format";
 import { account } from "@/content/en/account";
 
 const copy = account;
@@ -65,7 +70,9 @@ export function ProfileForm({
           <Avatar source={resolveAvatar({ userId, avatar, name: displayName })} size="lg" />
           <div className="min-w-0">
             <p className="truncate text-lg font-medium">{displayName}</p>
-            <p className="truncate font-mono text-sm text-stone-500">@{username}</p>
+            <p className="truncate font-mono text-sm text-stone-500">
+              {fill(copy.profile.handle, { username })}
+            </p>
           </div>
         </div>
 
@@ -104,7 +111,7 @@ export function ProfileForm({
             className="input-ink mt-1 font-mono"
           />
           <p id="account-username-hint" className="mt-1 text-sm text-stone-500">
-            {copy.profile.usernameHint}
+            {fill(copy.profile.usernameHint, ACCOUNT_LIMITS)}
           </p>
         </div>
       </SectionCard>
@@ -116,7 +123,7 @@ export function ProfileForm({
             <PictureOption
               value=""
               label={copy.picture.generated}
-              source={{ kind: "identicon", userId }}
+              source={resolveAvatar({ userId, avatar: null, name: displayName })}
               checked={current == null}
             />
             {AVATAR_PRESETS.map((slug) => (

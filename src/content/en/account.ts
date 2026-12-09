@@ -14,8 +14,9 @@ export const account = {
   },
   /** Keyed by the page's `?error=` value; other values are ignored. */
   errors: {
-    display_name_required: "Enter a display name of up to 60 characters.",
-    username_invalid: "Usernames are 2 to 24 letters, numbers, or underscores.",
+    display_name_required: "Enter a display name of up to {nameMax} characters.",
+    username_invalid:
+      "Usernames are {usernameMin} to {usernameMax} letters, numbers, or underscores.",
     username_taken: "That username is taken. Try another.",
     avatar_invalid: "That picture isn't one of the choices. Pick another.",
   },
@@ -24,9 +25,11 @@ export const account = {
     heading: "Profile",
     displayName: "Display name",
     displayNameHint: "Shown next to you in every tab.",
+    /** The username as shown under the display name. */
+    handle: "@{username}",
     username: "Username",
     usernameHint:
-      "Lets people find you when adding someone. 2 to 24 letters, numbers, or underscores.",
+      "Lets people find you when adding someone. {usernameMin} to {usernameMax} letters, numbers, or underscores.",
   },
 
   picture: {

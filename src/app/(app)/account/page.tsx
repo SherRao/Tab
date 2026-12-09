@@ -5,8 +5,10 @@ import { ProfileForm } from "@/components/account/profile-form";
 import { SignInCard } from "@/components/account/sign-in-card";
 import { PreferencesCard } from "@/components/account/preferences-card";
 import { DataCard } from "@/components/account/data-card";
+import { SavedNotice } from "@/components/account/saved-notice";
 import { ErrorNote } from "@/components/ui/error-note";
-import { ownValue } from "@/content/format";
+import { ACCOUNT_LIMITS } from "@/lib/account-rules";
+import { fill, ownValue } from "@/content/format";
 import { meta } from "@/content/en/meta";
 import { account as copy } from "@/content/en/account";
 
@@ -19,7 +21,8 @@ export default async function AccountPage({
 }) {
   const user = await requireSession("/account");
   const { error, saved } = await searchParams;
-  const errorMessage = ownValue(copy.errors, error);
+  const errorTemplate = ownValue(copy.errors, error);
+  const errorMessage = errorTemplate && fill(errorTemplate, ACCOUNT_LIMITS);
   const savedMessage = errorMessage ? undefined : ownValue(copy.saved, saved);
 
   return (
@@ -32,14 +35,7 @@ export default async function AccountPage({
           {errorMessage}
         </ErrorNote>
       )}
-      {savedMessage && (
-        <p
-          role="status"
-          className="mt-6 border border-accent/30 bg-accent/10 px-3 py-2 font-mono text-xs text-accent-strong"
-        >
-          {savedMessage}
-        </p>
-      )}
+      {savedMessage && <SavedNotice>{savedMessage}</SavedNotice>}
 
       <ProfileForm
         // Remount after a save so the form shows the stored values.

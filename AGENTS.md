@@ -115,7 +115,8 @@ on **Node 22**.
   - `people/` — account-search hook, `search-chooser`, and the two add-people
     controls (create-event input, event-page control).
   - `account/` — the account page's cards: `profile-form` (name, username,
-    picture grid), `sign-in-card`, `preferences-card`, `data-card`.
+    picture grid), `sign-in-card`, `preferences-card`, `data-card`, and
+    `saved-notice` (the page's success banner).
   - `auth/` — `sign-in-form`, `sign-up-form`. `marketing/` — landing blocks.
     `layout/` — `app-frame` (renders a page's `<main>` with the header and
     footer at one shared width; every `(app)` page wraps its content in it),
