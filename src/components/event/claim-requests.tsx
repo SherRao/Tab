@@ -1,4 +1,6 @@
 import { decideClaimAction } from "@/lib/actions";
+import type { AvatarSource } from "@/lib/avatars";
+import { Avatar } from "@/components/ui/avatar";
 import { SectionCard } from "@/components/ui/section-card";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { common } from "@/content/en/common";
@@ -11,16 +13,20 @@ export interface ClaimRequestRow {
   id: number;
   participantId: number;
   requesterUsername: string;
+  requesterAvatar: AvatarSource;
 }
 
 export function ClaimRequests({
   token,
   claims,
   guestNameOf,
+  avatarOf,
 }: {
   token: string;
   claims: ClaimRequestRow[];
   guestNameOf: (participantId: number) => string;
+  /** Pictures by participant id, for the guest being claimed. */
+  avatarOf: Map<number, AvatarSource>;
 }) {
   if (claims.length === 0) return null;
 
@@ -29,14 +35,17 @@ export function ClaimRequests({
       <ul className="divide-y divide-dashed divide-foreground/10">
         {claims.map((claim) => {
           const guestName = guestNameOf(claim.participantId);
+          const guestAvatar = avatarOf.get(claim.participantId);
           return (
             <li
               key={claim.id}
               className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0"
             >
-              <span className="text-sm">
+              <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm">
+                <Avatar source={claim.requesterAvatar} size="sm" />
                 <strong>{fill(copy.requester, { username: claim.requesterUsername })}</strong>
                 <span className="text-stone-500">{copy.saysTheyre}</span>
+                {guestAvatar && <Avatar source={guestAvatar} size="sm" />}
                 <strong>{guestName}</strong>
               </span>
               <span className="flex gap-2">

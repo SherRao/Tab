@@ -36,7 +36,7 @@
 ## 7. Pictures inside tabs
 
 - [x] 7.1 Return the avatar from the queries: `userAvatar` on `getEventByToken` participants, `requesterAvatar` (plus requester user id) on `getPendingClaims`, and `avatar` from `searchAccounts` and `src/app/api/accounts/search/route.ts`. Verify: `pnpm build` passes; existing integration tests pass against a local database.
-- [ ] 7.2 In `src/app/(app)/e/[token]/page.tsx`, build `avatarOf` (participant id → `AvatarSource`) with `resolveAvatar`, and pass it to `balance-list`, `payments-panel` (suggestions and history), and `claim-requests`. Render `Avatar` (`sm`) beside each name there and beside each result in `src/components/people/search-chooser.tsx`. Verify: `pnpm build` passes.
+- [x] 7.2 In `src/app/(app)/e/[token]/page.tsx`, build `avatarOf` (participant id → `AvatarSource`) with `resolveAvatar`, and pass it to `balance-list`, `payments-panel` (suggestions and history), and `claim-requests`. Render `Avatar` (`sm`) beside each name there and beside each result in `src/components/people/search-chooser.tsx`. Verify: `pnpm build` passes.
 - [ ] 7.3 Check by hand in `pnpm dev` with two accounts and a guest in one tab: linked people show their picture and the guest shows an initial in balances, settle-up, payment history, and claim requests; changing a picture on `/account` shows in the tab after reload; a screen reader (VoiceOver) reads each name once. Record these checks in the PR's Testing Notes.
 
 ## 8. Docs and checks

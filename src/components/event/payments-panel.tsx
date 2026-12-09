@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { formatCents } from "@/lib/format";
+import type { AvatarSource } from "@/lib/avatars";
+import { Avatar } from "@/components/ui/avatar";
 import { SectionCard } from "@/components/ui/section-card";
 import {
   PaymentEditor,
@@ -41,6 +43,8 @@ interface PaymentsPanelProps {
   history: PanelPaymentRow[];
   participants: EditorParticipant[];
   nameOf: Map<number, string>;
+  /** Pictures by participant id, shown beside each name. */
+  avatarOf: Map<number, AvatarSource>;
   /** Senders the viewer may record a payment for (just themselves unless they own the tab). */
   recordableSenderIds: number[];
   /** For each recordable sender, the recipients the viewer may pick. */
@@ -62,6 +66,16 @@ function formatWhen(d: Date): string {
   });
 }
 
+/** A participant's picture and bold name, kept together on one line. */
+function PersonName({ name, avatar }: { name: string | undefined; avatar?: AvatarSource }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 align-middle">
+      {avatar && <Avatar source={avatar} size="sm" />}
+      <strong>{name}</strong>
+    </span>
+  );
+}
+
 function historyMeta(row: PanelPaymentRow): string {
   const date = formatWhen(row.createdAt);
   const name = row.recordedByName;
@@ -77,6 +91,7 @@ export function PaymentsPanel({
   history,
   participants,
   nameOf,
+  avatarOf,
   recordableSenderIds,
   recipientsBySender,
   defaultSenderId,
@@ -129,11 +144,11 @@ export function PaymentsPanel({
               <li key={i} className="py-3">
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
                   <span className="text-sm">
-                    <strong>{nameOf.get(t.fromId)}</strong>
+                    <PersonName name={nameOf.get(t.fromId)} avatar={avatarOf.get(t.fromId)} />
                     <span className="mx-2 inline-block -translate-y-[1px] font-mono text-accent">
                       ⟶
                     </span>
-                    <strong>{nameOf.get(t.toId)}</strong>
+                    <PersonName name={nameOf.get(t.toId)} avatar={avatarOf.get(t.toId)} />
                   </span>
                   <span className="shrink-0 border border-accent-strong/60 px-2 py-0.5 font-mono text-sm font-semibold tabular-nums text-accent-strong">
                     {formatCents(t.amountCents)}
@@ -185,8 +200,18 @@ export function PaymentsPanel({
                       <Fill
                         template={copy.historyLine}
                         values={{
-                          from: <strong>{nameOf.get(row.fromParticipantId)}</strong>,
-                          to: <strong>{nameOf.get(row.toParticipantId)}</strong>,
+                          from: (
+                            <PersonName
+                              name={nameOf.get(row.fromParticipantId)}
+                              avatar={avatarOf.get(row.fromParticipantId)}
+                            />
+                          ),
+                          to: (
+                            <PersonName
+                              name={nameOf.get(row.toParticipantId)}
+                              avatar={avatarOf.get(row.toParticipantId)}
+                            />
+                          ),
                           amount: (
                             <span className="font-mono tabular-nums">
                               {formatCents(row.amountCents)}
