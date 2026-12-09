@@ -19,8 +19,22 @@ export function SmoothScroll() {
       // Let `href="#how"` links glide instead of jumping.
       anchors: { offset: -24 },
       autoRaf: true,
+      // Stop a glide when a link starts a route change, so its offset doesn't
+      // carry over to the next page.
+      stopInertiaOnNavigate: true,
     });
-    return () => lenis.destroy();
+
+    // A form submit starts a client-side navigation too, but Lenis can't see
+    // it as a link. Reset before the router handles the submit, while the
+    // glide is still in flight; otherwise Lenis re-applies this page's offset
+    // after the redirect, and the next page opens partway down.
+    const resetOnSubmit = () => lenis.reset();
+    document.addEventListener("submit", resetOnSubmit, true);
+
+    return () => {
+      document.removeEventListener("submit", resetOnSubmit, true);
+      lenis.destroy();
+    };
   }, []);
 
   return null;
