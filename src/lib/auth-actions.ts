@@ -25,8 +25,10 @@ import { signInEmail } from "@/content/en/email";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function loginUrl(token: string): string {
-  return `${appBaseUrl()}/auth/verify?token=${token}`;
+/** The magic link. `next` rides along so the verify step can return the person there. */
+function loginUrl(token: string, next: string | null): string {
+  const url = `${appBaseUrl()}/auth/verify?token=${token}`;
+  return next ? `${url}&next=${encodeURIComponent(next)}` : url;
 }
 
 /**
@@ -46,7 +48,10 @@ export async function requestSignInAction(formData: FormData) {
     let delivered = false;
     try {
       const token = await createLoginToken(email);
-      delivered = await sendEmail({ to: email, ...signInEmail({ url: loginUrl(token), next }) });
+      delivered = await sendEmail({
+        to: email,
+        ...signInEmail({ url: loginUrl(token, next), next }),
+      });
     } catch (err) {
       // e.g. NEXT_APP_URL missing in production — surface it as a send failure.
       console.error("[auth] sign-in email failed", err);
