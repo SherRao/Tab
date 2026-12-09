@@ -1,0 +1,131 @@
+# Spec Delta
+
+## Purpose
+
+Gives an event's owner one settings page for the tab: editing its name and
+date, choosing how settle-up works, deleting it, and the place where
+settings planned next will appear.
+
+## ADDED Requirements
+
+### Requirement: Owner opens settings from the event page
+
+The event page SHALL show a Settings control next to the add-expense control in its header, only when the viewer is the event's owner. It SHALL open the event's settings page.
+
+#### Scenario: Owner sees Settings
+
+- **WHEN** the event owner views their event
+- **THEN** a Settings control appears next to "+ Add expense" and opens the settings page
+
+#### Scenario: Others don't see Settings
+
+- **WHEN** a signed-out viewer, or a signed-in user who is not the owner, views the event
+- **THEN** no Settings control is shown
+
+### Requirement: Only the owner can open the settings page
+
+The settings page SHALL be available only to the event's owner. A signed-out visitor SHALL be sent to sign in and returned to the settings page afterward. A signed-in user who is not the owner SHALL be sent to the event page with an error saying only the owner can change settings.
+
+#### Scenario: Signed-out visitor
+
+- **WHEN** a signed-out visitor opens the settings page link
+- **THEN** they are sent to sign in, and after signing in they return to the settings page
+
+#### Scenario: Non-owner
+
+- **WHEN** a signed-in user who is not the owner opens the settings page link
+- **THEN** they land on the event page with an error saying only the owner can change settings
+
+#### Scenario: Unknown link
+
+- **WHEN** anyone opens the settings page for a token that matches no event
+- **THEN** the not-found page is shown
+
+### Requirement: Settings page shows the current values
+
+The settings page SHALL open with the event's current name, date (none, one day, or a range), and simplified-payments setting filled in.
+
+#### Scenario: Dated tab with simplification off
+
+- **WHEN** the owner opens settings for "Ski Trip", dated 2027-01-12 to 2027-01-15, with simplified payments off
+- **THEN** the name field reads "Ski Trip", the date is set to a range from 2027-01-12 to 2027-01-15, and simplified payments is unchecked
+
+#### Scenario: Undated tab
+
+- **WHEN** the owner opens settings for an undated tab
+- **THEN** the date fields are empty
+
+### Requirement: Owner saves name, date, and simplified payments together
+
+Saving the settings form SHALL update the event's name, date, and simplified-payments setting in one step. Afterward the owner SHALL land on the event page, which, along with the tabs list, shows the new values.
+
+#### Scenario: Rename and redate
+
+- **WHEN** the owner changes the name to "Ski Trip 2027", sets the date to 2027-02-01, and saves
+- **THEN** the event page and the owner's tabs list show "Ski Trip 2027" dated 2027-02-01
+
+#### Scenario: Clear the date
+
+- **WHEN** the owner clears the date of a dated tab and saves
+- **THEN** the tab is undated: the event page shows no date line and the tabs list shows its creation date
+
+#### Scenario: Turn simplification off
+
+- **WHEN** the owner unchecks simplified payments and saves
+- **THEN** every viewer's settle-up shows the direct settlement
+
+### Requirement: Settings input is validated like event creation
+
+The name SHALL be required after trimming whitespace and at most 100 characters. The date SHALL follow the event date rules: empty, one day, or a range whose end is after its start. Invalid input SHALL leave the event unchanged and show the settings page again with an error.
+
+#### Scenario: Blank name
+
+- **WHEN** the owner clears the name, or enters only spaces, and saves
+- **THEN** the event is unchanged and the settings page shows an error saying a name is required
+
+#### Scenario: Invalid range is flagged before saving
+
+- **WHEN** the owner edits a range so its start, 2027-03-01, falls after its end, 2027-01-15
+- **THEN** the settings page immediately shows an error under the date saying the end must be after the start, and Save is disabled until the range is valid again
+
+#### Scenario: Range ending before it starts
+
+- **WHEN** the owner sets a range from 2027-01-15 to 2027-01-12 and saves
+- **THEN** the event is unchanged and the settings page shows an error about the date
+
+### Requirement: Only the owner can save settings
+
+The system SHALL reject a settings save from anyone but the event's owner, leaving the event unchanged, even when the request is sent directly rather than through the page.
+
+#### Scenario: Non-owner submits a save
+
+- **WHEN** a signed-in user who is not the owner submits a settings save for the event
+- **THEN** the name, date, and simplified-payments setting are unchanged and they land on the event page with an error saying only the owner can change settings
+
+#### Scenario: Signed-out request
+
+- **WHEN** a request to save settings arrives with no session
+- **THEN** nothing changes and the visitor is sent to sign in
+
+### Requirement: Settings page holds the delete control
+
+The settings page SHALL end with a danger zone holding the "Delete tab" control, set apart from the other settings and separate from the save form.
+
+#### Scenario: Delete from settings
+
+- **WHEN** the owner clicks "Delete tab" on the settings page and confirms
+- **THEN** the tab is deleted as described by event deletion
+
+### Requirement: Planned settings appear disabled
+
+The settings page SHALL show controls for currency, mark as settled, regenerate share link, and transfer ownership, each in its group and styled like the working controls, but disabled. They SHALL show the event's current state where one exists, and saving SHALL never change anything through them.
+
+#### Scenario: Disabled controls render
+
+- **WHEN** the owner opens settings
+- **THEN** a currency control showing the app's currency, an unchecked "mark as settled" control, the share link with a regenerate control, and an owner control naming the current owner are shown, and none of them can be changed
+
+#### Scenario: Forged values are ignored
+
+- **WHEN** a save request includes values for currency, settled, share link, or owner
+- **THEN** those values are ignored: the event's token and owner are unchanged, and only name, date, and simplified payments are saved

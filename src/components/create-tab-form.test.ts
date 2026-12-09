@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { canContinueToPeople, dateDraftError, submittedDates } from "./create-tab-form";
+import { canContinueToPeople } from "./create-tab-form";
+import { dateDraftError, submittedDates } from "./event/event-date-fields";
 
 const blank = { startsOn: "", endsOn: "", isRange: false };
 

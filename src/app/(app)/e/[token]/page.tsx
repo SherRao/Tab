@@ -26,7 +26,6 @@ import {
 import { getSessionUser } from "@/lib/auth";
 import { notFound } from "next/navigation";
 import { EventHeader } from "@/components/event/event-header";
-import DeleteTabButton from "@/components/event/delete-tab-button";
 import {
   BalanceList,
   type BalancePerson,
@@ -35,7 +34,7 @@ import {
 import type { ParticipantBreakdownView } from "@/components/event/balance-breakdown";
 import { ClaimRequests } from "@/components/event/claim-requests";
 import { PaymentsPanel } from "@/components/event/payments-panel";
-import { SettleModeToggle } from "@/components/event/settle-mode-toggle";
+import { SettleModeStatus } from "@/components/event/settle-mode-status";
 import { ReceiptList, type ReceiptCardData } from "@/components/event/receipt-list";
 import { GroupManager } from "@/components/event/group-manager";
 import { UnassignedWarnings } from "@/components/event/unassigned-warnings";
@@ -239,6 +238,7 @@ export default async function EventPage({
         token={token}
         eventName={event.name}
         viewerSignedIn={viewer != null}
+        isOwner={isOwner}
         receiptCount={expenseRows.length}
         grandTotalCents={grandTotal}
         startsOn={event.startsOn}
@@ -292,13 +292,7 @@ export default async function EventPage({
                 : null
             }
             claimHref={`/signin?next=${encodeURIComponent(`/e/${token}`)}`}
-            modeControl={
-              <SettleModeToggle
-                token={token}
-                simplifyDebts={event.simplifyDebts}
-                isOwner={isOwner}
-              />
-            }
+            modeControl={<SettleModeStatus simplifyDebts={event.simplifyDebts} />}
           />
 
           <SectionCard heading={copy.groups.heading}>
@@ -312,12 +306,6 @@ export default async function EventPage({
               groups={eventGroups}
             />
           </SectionCard>
-
-          {isOwner && (
-            <SectionCard heading={copy.actions.heading}>
-              <DeleteTabButton token={token} eventName={event.name} />
-            </SectionCard>
-          )}
         </aside>
       </div>
     </AppFrame>

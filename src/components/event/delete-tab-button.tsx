@@ -7,7 +7,7 @@ import { common } from "@/content/en/common";
 import { fill } from "@/content/format";
 import { event } from "@/content/en/event";
 
-const copy = event.actions;
+const copy = event.settings.danger;
 
 export default function DeleteTabButton({
   token,
