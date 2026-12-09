@@ -29,6 +29,8 @@ export interface AccountSuggestion {
   id: number;
   username: string;
   displayName: string;
+  /** Stored picture choice (see `resolveAvatar`). */
+  avatar: string | null;
 }
 
 /**
@@ -45,6 +47,7 @@ export async function searchAccounts(query: string): Promise<AccountSuggestion[]
       id: users.id,
       username: users.username,
       displayName: users.displayName,
+      avatar: users.avatar,
     })
     .from(users)
     .where(or(sql`${users.username} ilike ${"%" + q + "%"}`, eq(users.email, q)))

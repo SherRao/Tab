@@ -182,6 +182,8 @@ export interface SessionUser {
   email: string;
   username: string;
   displayName: string;
+  /** Stored picture choice; resolve it with `resolveAvatar`. */
+  avatar: string | null;
 }
 
 export const getSessionUser = cache(async function getSessionUser(): Promise<SessionUser | null> {
@@ -197,6 +199,7 @@ export const getSessionUser = cache(async function getSessionUser(): Promise<Ses
       email: users.email,
       username: users.username,
       displayName: users.displayName,
+      avatar: users.avatar,
     })
     .from(sessions)
     .innerJoin(users, eq(sessions.userId, users.id))
@@ -216,8 +219,16 @@ export const getSessionUser = cache(async function getSessionUser(): Promise<Ses
     email: row.email,
     username: row.username,
     displayName: row.displayName,
+    avatar: row.avatar,
   };
 });
+
+/** Hash of this request's session token, or null when there's no session cookie. */
+export async function currentSessionTokenHash(): Promise<string | null> {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(SESSION_COOKIE)?.value;
+  return token ? hashToken(token) : null;
+}
 
 export async function requireSession(nextPath?: string): Promise<SessionUser> {
   const user = await getSessionUser();

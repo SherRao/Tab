@@ -18,13 +18,13 @@
 
 ## 4. Avatar primitive
 
-- [ ] 4.1 Add `src/components/ui/avatar.tsx` (`Avatar`: `source: AvatarSource`, `size: "sm" | "md" | "lg"`, optional `label`): a rounded square that draws the identicon as inline SVG, a preset through `next/image`, or an initial on `bg-stone-200`. `aria-hidden` unless `label` is given. No copy inside. Verify: `pnpm build` passes; checked visually in 6.2 and 7.3.
+- [x] 4.1 Add `src/components/ui/avatar.tsx` (`Avatar`: `source: AvatarSource`, `size: "sm" | "md" | "lg"`, optional `label`): a rounded square that draws the identicon as inline SVG, a preset through `next/image`, or an initial on `bg-stone-200`. `aria-hidden` unless `label` is given. No copy inside. Verify: `pnpm build` passes; checked visually in 6.2 and 7.3.
 
 ## 5. Account logic and actions
 
-- [ ] 5.1 Add `src/lib/account.ts` with `updateProfile(userId, { displayName, username, avatar })`, and `signOutOtherSessions(userId, currentTokenHash)`, as in design.md: profile returns `display_name_required` / `username_invalid` / `username_taken` (from the unique violation) / `avatar_invalid`. Verify: `pnpm build` passes.
-- [ ] 5.2 Add `src/lib/__tests__/account.integration.test.ts` with file-unique emails and usernames. Cover: renaming shows in `getEventByToken`; a taken username is rejected and nothing changes; saving an unchanged username succeeds; an unknown preset is rejected; sign-out-others keeps only the current session and leaves other users' sessions alone. Verify: `POSTGRES_URL=postgresql://tab:tab@localhost:5432/tab pnpm test src/lib/__tests__/account.integration.test.ts` passes against a local database.
-- [ ] 5.3 Add `src/lib/account-actions.ts` (`"use server"`): `updateProfileAction` and `signOutOtherSessionsAction`. Each calls `requireSession("/account")`, reads only its own form fields, never takes a user id from the form, redirects to `/account?error=<code>` or `/account?saved=<what>`, and revalidates the layout. Add `avatar` to `SessionUser` in `src/lib/auth.ts`. Verify: `pnpm build` passes; `src/lib/__tests__/accounts-flow.integration.test.ts` still passes against a local database.
+- [x] 5.1 Add `src/lib/account.ts` with `updateProfile(userId, { displayName, username, avatar })`, and `signOutOtherSessions(userId, currentTokenHash)`, as in design.md: profile returns `display_name_required` / `username_invalid` / `username_taken` (from the unique violation) / `avatar_invalid`. Verify: `pnpm build` passes.
+- [x] 5.2 Add `src/lib/__tests__/account.integration.test.ts` with file-unique emails and usernames. Cover: renaming shows in `getEventByToken`; a taken username is rejected and nothing changes; saving an unchanged username succeeds; an unknown preset is rejected; sign-out-others keeps only the current session and leaves other users' sessions alone. Verify: `POSTGRES_URL=postgresql://tab:tab@localhost:5432/tab pnpm test src/lib/__tests__/account.integration.test.ts` passes against a local database.
+- [x] 5.3 Add `src/lib/account-actions.ts` (`"use server"`): `updateProfileAction` and `signOutOtherSessionsAction`. Each calls `requireSession("/account")`, reads only its own form fields, never takes a user id from the form, redirects to `/account?error=<code>` or `/account?saved=<what>`, and revalidates the layout. Add `avatar` to `SessionUser` in `src/lib/auth.ts`. Verify: `pnpm build` passes; `src/lib/__tests__/accounts-flow.integration.test.ts` still passes against a local database.
 
 ## 6. Account page and header
 
@@ -35,7 +35,7 @@
 
 ## 7. Pictures inside tabs
 
-- [ ] 7.1 Return the avatar from the queries: `userAvatar` on `getEventByToken` participants, `requesterAvatar` (plus requester user id) on `getPendingClaims`, and `avatar` from `searchAccounts` and `src/app/api/accounts/search/route.ts`. Verify: `pnpm build` passes; existing integration tests pass against a local database.
+- [x] 7.1 Return the avatar from the queries: `userAvatar` on `getEventByToken` participants, `requesterAvatar` (plus requester user id) on `getPendingClaims`, and `avatar` from `searchAccounts` and `src/app/api/accounts/search/route.ts`. Verify: `pnpm build` passes; existing integration tests pass against a local database.
 - [ ] 7.2 In `src/app/(app)/e/[token]/page.tsx`, build `avatarOf` (participant id → `AvatarSource`) with `resolveAvatar`, and pass it to `balance-list`, `payments-panel` (suggestions and history), and `claim-requests`. Render `Avatar` (`sm`) beside each name there and beside each result in `src/components/people/search-chooser.tsx`. Verify: `pnpm build` passes.
 - [ ] 7.3 Check by hand in `pnpm dev` with two accounts and a guest in one tab: linked people show their picture and the guest shows an initial in balances, settle-up, payment history, and claim requests; changing a picture on `/account` shows in the tab after reload; a screen reader (VoiceOver) reads each name once. Record these checks in the PR's Testing Notes.
 
