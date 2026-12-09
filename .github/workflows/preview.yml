@@ -1,0 +1,85 @@
+name: Preview
+
+# Vercel doesn't deploy branches automatically (see vercel.json). The repository owner comments
+# "/preview" on a pull request to deploy its latest commit. GitHub runs issue_comment workflows
+# from the default branch, so edits to this file take effect only after they merge to main.
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  deploy:
+    name: Deploy Preview
+    if: >-
+      github.event.issue.pull_request &&
+      github.event.comment.user.login == github.repository_owner &&
+      startsWith(github.event.comment.body, '/preview')
+    runs-on: ubuntu-latest
+    concurrency:
+      group: preview-${{ github.event.issue.number }}
+      cancel-in-progress: true
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      PR_NUMBER: ${{ github.event.issue.number }}
+    steps:
+      - name: Acknowledge the request
+        env:
+          COMMENT_ID: ${{ github.event.comment.id }}
+        run: gh api "repos/$GH_REPO/issues/comments/$COMMENT_ID/reactions" -f content=eyes
+
+      # Fork code must never be deployed with this repository's Vercel token.
+      - name: Find the pull request's latest commit
+        id: pr
+        run: |
+          pr=$(gh pr view "$PR_NUMBER" --json isCrossRepository,headRefName,headRefOid)
+          if [ "$(jq -r .isCrossRepository <<<"$pr")" != "false" ]; then
+            echo "::error::Previews are not available for pull requests from forks."
+            exit 1
+          fi
+          echo "ref=$(jq -r .headRefName <<<"$pr")" >>"$GITHUB_OUTPUT"
+          echo "sha=$(jq -r .headRefOid <<<"$pr")" >>"$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.pr.outputs.sha }}
+          persist-credentials: false
+
+      # Vercel reads the branch name from git, which a checkout by SHA leaves detached.
+      - name: Name the branch
+        env:
+          REF: ${{ steps.pr.outputs.ref }}
+        run: git checkout -B "$REF"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      # The build runs on Vercel, so none of the pull request's dependencies are installed here.
+      - name: Deploy to Vercel
+        id: deploy
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          url=$(npx --yes vercel@68 deploy --yes --token="$VERCEL_TOKEN")
+          echo "url=$url" >>"$GITHUB_OUTPUT"
+
+      - name: Post the preview URL
+        env:
+          SHA: ${{ steps.pr.outputs.sha }}
+          URL: ${{ steps.deploy.outputs.url }}
+        run: gh pr comment "$PR_NUMBER" --body "Preview of $SHA is ready at $URL"
+
+      - name: Report a failure
+        if: failure()
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: gh pr comment "$PR_NUMBER" --body "The preview deployment failed. See $RUN_URL"
