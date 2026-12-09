@@ -23,7 +23,7 @@
 
 ## 5. Release 1 checks
 
-- [ ] 5.1 Before deploying, run on production and record the result in the PR: `SELECT count(*) FROM expenses e WHERE e.split_mode = 'itemized' AND NOT EXISTS (SELECT 1 FROM expense_shares s WHERE s.expense_id = e.id AND s.line_item_id IS NOT NULL) AND EXISTS (SELECT 1 FROM line_items li JOIN line_item_shares lis ON lis.line_item_id = li.id WHERE li.expense_id = e.id)`. Verify: the count is in the PR's Testing Notes as the number of expenses whose balances move.
+- [x] 5.1 Before deploying, run on production and record the result in the PR: `SELECT count(*) FROM expenses e WHERE e.split_mode = 'itemized' AND NOT EXISTS (SELECT 1 FROM expense_shares s WHERE s.expense_id = e.id AND s.line_item_id IS NOT NULL) AND EXISTS (SELECT 1 FROM line_items li JOIN line_item_shares lis ON lis.line_item_id = li.id WHERE li.expense_id = e.id)`. Verify: the count is in the PR's Testing Notes as the number of expenses whose balances move.
 - [x] 5.2 Run `pnpm lint:ox && pnpm lint:format && POSTGRES_URL=postgresql://tab:tab@localhost:5432/tab pnpm test && pnpm build`. Verify: all pass, with integration tests running (not skipped).
 
 ## 6. Drop line_item_shares (release 2, separate PR after release 1 ships)
