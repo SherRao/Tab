@@ -1,0 +1,114 @@
+# Design
+
+## Context
+
+See proposal.md (Why) for the drift this removes. Current state:
+
+- `saveExpenseAction` and `updateExpenseAction` (`src/lib/actions.ts`)
+  insert each line item, then a `line_item_shares` row per assignee
+  (`quantity: pq[id] ?? 1`), then `expense_shares` from the payload via
+  `insertExpenseShares`. Item-level weights come from `buildShares` in
+  `src/components/expense/expense-editor.tsx`: if the line has a quantity and
+  the assignees' units sum above zero, each assignee gets
+  `percent = round(units / quantity × 10000)`; otherwise `equal` 10000.
+- `getExpenses` (`src/lib/queries.ts`) builds `participantIds` and
+  `participantQuantities` per item from `line_item_shares`. These feed the
+  receipt list (`e/[token]/page.tsx`), the edit page, and the ledger's
+  no-shares fallback in `computeConsumption` and
+  `computeParticipantBreakdown`.
+- `unassignedItemWarnings` (`src/lib/warnings.ts`) already reads
+  `expense_shares`.
+- No migration has ever backfilled `expense_shares`; `0002` only created it.
+
+## Goals / Non-Goals
+
+**Goals:**
+- One table holds item assignees, units, and weights.
+- The backfill is a single SQL migration that is safe to re-run in effect:
+  it only touches itemized expenses with no item-level rows.
+- Each release can roll back to the previous one without data loss.
+
+**Non-Goals:**
+- Changing the ledger's math for any expense that already has item-level
+  shares.
+- Touching `even` expenses or their no-shares fallback.
+
+## Decisions
+
+**1. Add `expense_shares.quantity` (nullable integer) instead of deriving
+units from weights.** Units can be reconstructed from
+`percent × quantity / 10000` for small quantities, but the rounding makes it
+fragile and it cannot represent "assigned with no units" distinctly from
+"0%". A column says exactly what the user entered. It is null on total-level
+rows and on item rows for lines without a quantity.
+*Alternative:* keep `line_item_shares` only for quantities. Rejected: it
+leaves two tables describing one assignment, which is the problem.
+
+**2. Weights stay the ledger's input.** The ledger keeps reading
+`weightType`/`weightValue`; `quantity` is for display and editing only. So
+the ledger's math is unchanged for every expense that already has item
+shares, and the 3-units-at-3333 case stays exact through
+`allocateByWeights`.
+
+**3. The client sends units with each item share.** `buildShares` adds
+`quantity` to item-level shares it builds from units (0 for an assignee with
+no units), and `insertExpenseShares` stores it. The server does not trust it
+for money: weights are still validated by `assertValidShares`. A quantity
+must be a non-negative integer no larger than the line's quantity, checked
+alongside the existing payload limits.
+
+**4. Backfill rule matches a new save.** In the migration, for each
+itemized expense with no `expense_shares` row where `line_item_id` is set:
+- delete its total-level rows (`line_item_id IS NULL`), which the 13.1 bug
+  left behind and the itemized ledger branch never used correctly;
+- for each line item with `line_item_shares` rows: if `line_items.quantity >
+  0` and the assignees' quantities sum above zero, insert `percent`
+  `round(q / quantity × 10000)` with `quantity = q`; otherwise insert `equal`
+  10000 with null quantity.
+
+Lines with no assignees get no rows, which the ledger already treats as
+unassigned (split across everyone, and flagged by the warnings).
+*Alternative:* reproduce the old fallback exactly (equal among assignees,
+unassigned items consume nothing). Rejected: an item that consumes nothing
+leaves balances that don't sum to zero, and the fallback ignored quantities
+the user entered.
+
+**5. Remove the itemized fallback in the ledger in release 1.** After the
+backfill, every itemized expense with assignees has item rows. An itemized
+expense with no rows at all now goes through the normal per-item path (each
+item unassigned), matching a new expense saved with nothing assigned. The
+`even` no-shares fallback stays.
+
+**6. Readers switch in release 1, writers in release 2.** Release 1 reads
+only `expense_shares` but still writes `line_item_shares`, so rolling back
+to the previous release finds current data. Release 2 stops writing it and
+drops the table in its own migration. `getExpenses` keeps its
+`participantIds` / `participantQuantities` shape, built from item-level
+rows, so the pages and editor change minimally.
+
+Group rows: the "By items" editor only assigns participants to items, so
+item-level rows carry `participantId`. If a group row is ever scoped to an
+item, `participantIds` lists nobody for it; the ledger still resolves it.
+
+## Risks / Trade-offs
+
+- [Balances move for legacy and bug-window expenses] → Before deploying,
+  run the count query from tasks.md on production and note the number in
+  the PR. Every move is towards what the recorded assignments say.
+- [A rollback after release 2 has no `line_item_shares`] → Release 1 code
+  doesn't read it, so rolling back to release 1 is safe; rolling back to
+  anything older is not, and the release 2 PR says so.
+- [Backfill percent rounding] → Same `Math.round` as the editor, so a
+  converted expense equals one saved today; `allocateByWeights` keeps the
+  cents exact.
+
+## Migration Plan
+
+1. Release 1: migration adds `expense_shares.quantity` and runs the
+   backfill in the same file (hand-written `INSERT … SELECT` /
+   `DELETE` after the generated `ALTER TABLE`). Deploy code that reads only
+   `expense_shares` and writes both tables.
+2. Verify on production that no itemized expense with `line_item_shares`
+   rows lacks item-level `expense_shares`.
+3. Release 2: stop writing `line_item_shares`; drizzle migration drops it.
+   Update `AGENTS.md` to say splits live in one table.
