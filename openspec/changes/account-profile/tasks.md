@@ -38,10 +38,14 @@
 - [x] 7.1 Return the avatar from the queries: `userAvatar` on `getEventByToken` participants, `requesterAvatar` (plus requester user id) on `getPendingClaims`, and `avatar` from `searchAccounts` and `src/app/api/accounts/search/route.ts`. Verify: `pnpm build` passes; existing integration tests pass against a local database.
 - [x] 7.2 In `src/app/(app)/e/[token]/page.tsx`, build `avatarOf` (participant id → `AvatarSource`) with `resolveAvatar`, and pass it to `balance-list`, `payments-panel` (suggestions and history), and `claim-requests`. Render `Avatar` (`sm`) beside each name there and beside each result in `src/components/people/search-chooser.tsx`. Verify: `pnpm build` passes.
 - [ ] 7.3 Check by hand in `pnpm dev` with two accounts and a guest in one tab: linked people show their picture and the guest shows an initial in balances, settle-up, payment history, and claim requests; changing a picture on `/account` shows in the tab after reload; a screen reader (VoiceOver) reads each name once. Record these checks in the PR's Testing Notes.
+  - Checked in a browser against `pnpm dev`: pictures and initials in balances, settle-up, payment
+    history, claim requests, and account search; a picture change shows in the tab after reload;
+    the accessibility tree names each person once with every picture hidden. A real VoiceOver pass
+    is left to a human, so this task stays open.
 
 ## 8. Docs and checks
 
-- [ ] 8.1 Update `AGENTS.md`: add `/account` to the routes, the `account/` component folder, `ui/avatar` to the primitives, `account.ts` to the content modules, `src/lib/avatars.ts` / `identicon.ts` / `avatar-presets.ts` / `account-rules.ts` / `account.ts` / `account-actions.ts` to the lib notes, `users.avatar` to the schema notes, account actions (self-only) under access tiers, and `public/avatars/` with its credits file. Verify: every file and route it names exists.
+- [x] 8.1 Update `AGENTS.md`: add `/account` to the routes, the `account/` component folder, `ui/avatar` to the primitives, `account.ts` to the content modules, `src/lib/avatars.ts` / `identicon.ts` / `avatar-presets.ts` / `account-rules.ts` / `account.ts` / `account-actions.ts` to the lib notes, `users.avatar` to the schema notes, account actions (self-only) under access tiers, and `public/avatars/` with its credits file. Verify: every file and route it names exists.
 - [ ] 8.2 Run `pnpm lint:ox && pnpm lint:format && pnpm test && pnpm build`, plus the full suite with `POSTGRES_URL=postgresql://tab:tab@localhost:5432/tab pnpm test`. Verify: all pass; record the integration run in the PR's Testing Notes.
 
 ## Workflow follow-up
