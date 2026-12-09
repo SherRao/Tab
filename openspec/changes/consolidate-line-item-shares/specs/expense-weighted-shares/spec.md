@@ -52,7 +52,13 @@ Itemized expenses recorded before item-level shares existed, or recorded with on
 - **WHEN** an itemized expense has total-level shares for every participant and recorded assignees of Alice only on "Salad" ($12.00)
 - **THEN** after conversion its total-level shares are removed and Alice alone consumes the 1200 cents for "Salad"
 
+#### Scenario: Per-unit expense saved before units were stored
+
+- **WHEN** an itemized expense saved before this change has "Beers" ($9.00, quantity 3) split as Alice 2 units, Bob 1, and Carol with none, stored as weights only
+- **THEN** after conversion reopening it shows Alice 2, Bob 1, and Carol 0 units
+- **AND** Alice still consumes 600 cents, Bob 300, and Carol 0, before and after saving it again unchanged
+
 #### Scenario: Unaffected expenses keep their balances
 
 - **WHEN** an expense already has item-level shares, or is an "As a total" expense
-- **THEN** the conversion leaves its shares and every participant's balance unchanged to the cent
+- **THEN** the conversion leaves its weights and every participant's balance unchanged to the cent

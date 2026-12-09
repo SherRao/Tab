@@ -13,6 +13,7 @@
 
 - [x] 3.1 Add a custom migration (`pnpm drizzle-kit generate --custom --name backfill_item_shares`) implementing design decision 4: for itemized expenses with no item-level `expense_shares`, delete their total-level rows and insert item rows from `line_item_shares` (percent with `quantity`, or equal). Verify: re-running the statements against an already-migrated database inserts nothing.
 - [x] 3.2 Add `src/lib/__tests__/backfill-item-shares.integration.test.ts`: seed three expenses by raw insert (pre-shares with a quantity line and an unassigned line; total-level-only bug shape; already-correct itemized) plus one `even` expense, run the migration SQL, and assert exact cents per participant: the converted ones match the same expense saved through `saveExpenseAction`, the correct one and the `even` one are unchanged to the cent, and the 3-units-of-$10.00 case gives 334/333/333. Verify: passes with `POSTGRES_URL` set.
+- [x] 3.3 In the same migration, recover `quantity` on item `percent` rows saved since `0002` (design decision 4b), and round the insert's weights exactly as `Math.round` does. Verify: `backfill-item-shares.integration.test.ts` seeds a pre-change per-unit expense (Alice 2, Bob 1, Carol none) and asserts units 2/1/0, unchanged cents, and identical weights after reopening; a 57-of-800 line gets the same weight as `buildItemShares`.
 
 ## 4. Read assignments from expense_shares (release 1)
 

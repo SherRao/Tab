@@ -3,6 +3,7 @@ import path from "node:path";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { eq, inArray, sql } from "drizzle-orm";
 import { hasDb } from "./test-db";
+import { buildItemShares } from "@/lib/item-shares";
 
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
@@ -326,5 +327,96 @@ describe.skipIf(!hasDb)("backfill item-level shares", () => {
     const rowsBefore = await count();
     await runBackfill();
     expect(await count()).toBe(rowsBefore);
+  });
+  it("recovers units on per-unit rows saved since 0002, so re-saving keeps the split", async () => {
+    const { event, participants } = await queries.createEventRecord(
+      "Units Recovery",
+      ["Alice", "Bob", "Carol"],
+      ownerId,
+    );
+    const [A, B, C] = participants.map((p) => p.id);
+    const everyone = [A, B, C];
+
+    // The shape the app saved before this change: "Beers" ($9.00, quantity 3),
+    // Alice 2 units, Bob 1, Carol assigned with no units. line_item_shares
+    // stored Carol's missing units as 1; expense_shares holds the weights
+    // with no quantity.
+    const saved = await insertLegacyItemized(event.id, A, [
+      {
+        name: "Beers",
+        amountCents: 900,
+        quantity: 3,
+        assignees: [
+          [A, 2],
+          [B, 1],
+          [C, 1],
+        ],
+      },
+    ]);
+    const beers = saved.itemIds[0];
+    await dbModule.db.insert(schema.expenseShares).values(
+      [
+        [A, 6667],
+        [B, 3333],
+        [C, 0],
+      ].map(([participantId, weightValue]) => ({
+        expenseId: saved.expenseId,
+        participantId,
+        lineItemId: beers,
+        weightType: "percent" as const,
+        weightValue,
+      })),
+    );
+    const before = consumption(everyone, await queries.getExpenses(event.id), saved.expenseId);
+    expect(before).toEqual([600, 300, 0]);
+
+    await runBackfill();
+
+    // Units come back from the weights (Carol 0, not line_item_shares' 1),
+    // and nothing about the split moves.
+    expect((await sharesOf(saved.expenseId)).map((s) => [s.weightValue, s.quantity])).toEqual([
+      [6667, 2],
+      [3333, 1],
+      [0, 0],
+    ]);
+    const [row] = await queries.getExpenses(event.id);
+    expect(row.items[0].participantQuantities).toEqual({ [A]: 2, [B]: 1, [C]: 0 });
+    expect(consumption(everyone, [row], saved.expenseId)).toEqual(before);
+
+    // Reopening it in the editor and saving rebuilds exactly the same weights.
+    const reopened = row.items.map((i) => ({
+      participantIds: i.participantIds,
+      quantity: i.item.quantity,
+      participantQuantities: i.participantQuantities,
+    }));
+    expect(buildItemShares(reopened).map((s) => s.weightValue)).toEqual([6667, 3333, 0]);
+  });
+
+  it("rounds per-unit weights exactly as buildItemShares does", async () => {
+    const { event, participants } = await queries.createEventRecord(
+      "Rounding",
+      ["Alice", "Bob"],
+      ownerId,
+    );
+    const [A, B] = participants.map((p) => p.id);
+    // 57 of 800 is where numeric rounding (713) and Math.round (712) part ways.
+    const saved = await insertLegacyItemized(event.id, A, [
+      {
+        name: "Nuts",
+        amountCents: 8000,
+        quantity: 800,
+        assignees: [
+          [A, 57],
+          [B, 743],
+        ],
+      },
+    ]);
+    await runBackfill();
+    const expected = buildItemShares([
+      { participantIds: [A, B], quantity: 800, participantQuantities: { [A]: 57, [B]: 743 } },
+    ]);
+    expect((await sharesOf(saved.expenseId)).map((s) => s.weightValue)).toEqual(
+      expected.map((s) => s.weightValue),
+    );
   });
 });

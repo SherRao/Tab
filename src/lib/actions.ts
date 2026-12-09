@@ -63,7 +63,6 @@ const MAX_EMAIL_LEN = 254; // RFC 5321 address limit
 const MAX_DESCRIPTION_LEN = 200;
 const MAX_LINE_ITEMS = 200;
 
-/** Reject an expense payload whose text/array sizes exceed the C11 caps. */
 /**
  * Item-level shares are the one record of who had each line item. When an
  * itemized payload carries none (a caller that only sends `participantIds`),
@@ -90,12 +89,16 @@ function assertShareQuantities(payload: ExpensePayload) {
     if (s.quantity == null) continue;
     const item = s.itemIndex != null ? payload.items[s.itemIndex] : undefined;
     if (!item) throw new Error("Share quantity needs a line item");
+    if (s.weightType !== "percent" || s.participantId == null) {
+      throw new Error("Share quantity is only valid on a participant's per-unit share");
+    }
     if (!Number.isInteger(s.quantity) || s.quantity < 0 || s.quantity > (item.quantity ?? 0)) {
       throw new Error("Share quantity is out of range");
     }
   }
 }
 
+/** Reject an expense payload whose text/array sizes exceed the C11 caps. */
 function assertPayloadWithinLimits(payload: ExpensePayload) {
   if (payload.description.length > MAX_DESCRIPTION_LEN) throw new Error("Description is too long");
   if (payload.items.length > MAX_LINE_ITEMS) throw new Error("Too many line items");
@@ -314,12 +317,12 @@ export async function saveExpenseAction(token: string, payload: ExpensePayload) 
   if (!SPLIT_MODES.includes(payload.splitMode)) throw new Error("Invalid split mode");
   const validIds = new Set(detail.participants.map((p) => p.id));
   if (!validIds.has(payload.payerId)) throw new Error("Payer is not a participant of this event");
+  assertPayloadWithinLimits(payload);
   payload = withItemShares(payload, validIds);
 
   assertSafeCents(payload.totalCents, "Total");
   assertSafeCents(payload.taxCents, "Tax");
   assertSafeCents(payload.tipCents, "Tip");
-  assertPayloadWithinLimits(payload);
   for (const item of payload.items) {
     assertSafeCents(item.amountCents, "Item amount");
   }
@@ -389,12 +392,12 @@ export async function updateExpenseAction(
   if (!existing) throw new Error("Expense not found");
   const validIds = new Set(detail.participants.map((p) => p.id));
   if (!validIds.has(payload.payerId)) throw new Error("Payer is not a participant of this event");
+  assertPayloadWithinLimits(payload);
   payload = withItemShares(payload, validIds);
 
   assertSafeCents(payload.totalCents, "Total");
   assertSafeCents(payload.taxCents, "Tax");
   assertSafeCents(payload.tipCents, "Tip");
-  assertPayloadWithinLimits(payload);
   for (const item of payload.items) {
     assertSafeCents(item.amountCents, "Item amount");
   }

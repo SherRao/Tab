@@ -81,6 +81,17 @@ unassigned items consume nothing). Rejected: an item that consumes nothing
 leaves balances that don't sum to zero, and the fallback ignored quantities
 the user entered.
 
+**4b. Recover units on per-unit rows saved since `0002`.** Those expenses
+already have item-level rows, so decision 4 skips them, but their new
+`quantity` column is null. Without units the editor would reload them blank,
+and re-saving would turn their per-unit split into an equal one. The same
+migration sets `quantity = round(weight × line quantity / 10000)` on item
+`percent` rows with no quantity. It inverts the editor's rounding exactly for
+any quantity under 10,000, and gives 0 (not `line_item_shares`' default of 1)
+for an assignee who had no units. The insert in decision 4 rounds in double
+precision with `floor(x + 0.5)`, the same arithmetic as `Math.round`, so a
+converted weight is identical to one the editor would save.
+
 **5. Remove the itemized fallback in the ledger in release 1.** After the
 backfill, every itemized expense with assignees has item rows. An itemized
 expense with no rows at all now goes through the normal per-item path (each
@@ -112,10 +123,10 @@ item, `participantIds` lists nobody for it; the ledger still resolves it.
 
 ## Migration Plan
 
-1. Release 1: migration adds `expense_shares.quantity` and runs the
-   backfill in the same file (hand-written `INSERT … SELECT` /
-   `DELETE` after the generated `ALTER TABLE`). Deploy code that reads only
-   `expense_shares` and writes both tables.
+1. Release 1: generated migration `0010` adds `expense_shares.quantity`;
+   custom migration `0011` runs the backfill and the unit recovery
+   (decisions 4 and 4b). Deploy code that reads only `expense_shares` and
+   writes both tables.
 2. Verify on production that no itemized expense with `line_item_shares`
    rows lacks item-level `expense_shares`.
 3. Release 2: stop writing `line_item_shares`; drizzle migration drops it.

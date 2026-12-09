@@ -158,4 +158,20 @@ describe.skipIf(!hasDb)("item-level shares are the one record of assignments", (
     }
     expect(await queries.getExpenses(event.id)).toHaveLength(0);
   });
+
+  it("rejects units on a share that isn't a participant's per-unit share", async () => {
+    const { event, participants } = await queries.createEventRecord(
+      "Stray Units",
+      ["Alice", "Bob"],
+      ownerId,
+    );
+    const [A, B] = participants.map((p) => p.id);
+    const payload = beersPayload(A, B, {});
+    // No units entered, so the line splits equally; units on it would disagree.
+    expect(payload.shares[0].weightType).toBe("equal");
+    payload.shares[0] = { ...payload.shares[0], quantity: 2 };
+    await expect(actions.saveExpenseAction(event.shareToken, payload)).rejects.toThrow(
+      "Share quantity is only valid on a participant's per-unit share",
+    );
+  });
 });
