@@ -5,28 +5,17 @@ import { CreateEventPeopleInput } from "@/components/people/create-event-people-
 import { ErrorNote } from "@/components/ui/error-note";
 import { fill, fillPlural } from "@/content/format";
 import { create } from "@/content/en/create";
-import { nextCalendarDay, parseEventDates, isCalendarDay } from "@/lib/event-dates";
+import {
+  EventDateFields,
+  NO_DATE,
+  dateDraftError,
+  submittedDates,
+  type DateDraft,
+} from "@/components/event/event-date-fields";
 
 const copy = create.form;
 const STEP_COUNT = 2;
 const STAMP_MIN_MS = 500;
-
-export type DateDraft = { startsOn: string; endsOn: string; isRange: boolean };
-
-const NO_DATE: DateDraft = { startsOn: "", endsOn: "", isRange: false };
-
-/** The dates the form submits: one day drops the end; a range missing its end is one day. */
-export function submittedDates({ startsOn, endsOn, isRange }: DateDraft) {
-  return { startsOn, endsOn: isRange ? endsOn : "" };
-}
-
-/** Why the date field blocks Continue, or null when it is blank or valid. */
-export function dateDraftError(draft: DateDraft): "startNeeded" | "endBeforeStart" | null {
-  const { startsOn, endsOn } = submittedDates(draft);
-  if (parseEventDates(startsOn, endsOn).ok) return null;
-  if (!startsOn && endsOn) return "startNeeded";
-  return "endBeforeStart";
-}
 
 export function canContinueToPeople(name: string, dates: DateDraft = NO_DATE) {
   return Boolean(name.trim()) && dateDraftError(dates) === null;
@@ -52,16 +41,6 @@ export function CreateTabForm({
     else setShowDateError(dateDraftError(dates) !== null);
   }
 
-  function updateDates(next: Partial<DateDraft>) {
-    setDates((current) => {
-      const merged = { ...current, ...next };
-      // Switching back to one day discards the end day.
-      return merged.isRange ? merged : { ...merged, endsOn: "" };
-    });
-    setShowDateError(false);
-  }
-
-  const dateError = showDateError ? dateDraftError(dates) : null;
   const submitted = submittedDates(dates);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -135,60 +114,16 @@ export function CreateTabForm({
               </button>
             ))}
           </div>
-          <fieldset className="mt-8">
-            <legend className="label-mono text-stone-500">{copy.date.label}</legend>
-            <p className="mt-1 text-sm text-stone-500">{copy.date.hint}</p>
-            <div className="mt-3 flex gap-2">
-              {[false, true].map((isRange) => (
-                <button
-                  key={String(isRange)}
-                  type="button"
-                  aria-pressed={dates.isRange === isRange}
-                  onClick={() => updateDates({ isRange })}
-                  className="chip"
-                >
-                  {isRange ? copy.date.range : copy.date.single}
-                </button>
-              ))}
-            </div>
-            <div className={`mt-3 grid gap-3 ${dates.isRange ? "sm:grid-cols-2" : ""}`}>
-              <label className="block">
-                <span className="label-mono text-stone-400">
-                  {dates.isRange ? copy.date.start : copy.date.day}
-                </span>
-                <input
-                  type="date"
-                  value={dates.startsOn}
-                  onChange={(event) => updateDates({ startsOn: event.target.value })}
-                  className="input-ink mt-1"
-                />
-              </label>
-              {dates.isRange && (
-                <label className="block">
-                  <span className="label-mono text-stone-400">{copy.date.end}</span>
-                  <input
-                    type="date"
-                    value={dates.endsOn}
-                    min={
-                      isCalendarDay(dates.startsOn) ? nextCalendarDay(dates.startsOn) : undefined
-                    }
-                    onChange={(event) => updateDates({ endsOn: event.target.value })}
-                    onInvalid={(event) => {
-                      // Show our inline message instead of the browser's `min` bubble.
-                      event.preventDefault();
-                      setShowDateError(true);
-                    }}
-                    className="input-ink mt-1"
-                  />
-                </label>
-              )}
-            </div>
-            {dateError && (
-              <ErrorNote variant="form" className="mt-3">
-                {copy.date[dateError]}
-              </ErrorNote>
-            )}
-          </fieldset>
+          <EventDateFields
+            className="mt-8"
+            value={dates}
+            onChange={(next) => {
+              setDates(next);
+              setShowDateError(false);
+            }}
+            showError={showDateError}
+            onShowError={() => setShowDateError(true)}
+          />
           <button type="submit" className="btn-ink mt-6 w-full">
             {copy.name.continue}
           </button>

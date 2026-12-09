@@ -19,18 +19,6 @@ export const create = {
       suggestions: ["Dinner", "Weekend trip", "Apartment", "Bachelorette"],
       continue: "Continue →",
     },
-    /** Optional day or date range on the name step. */
-    date: {
-      label: "When was it?",
-      hint: "Optional. Pick a day, or a range for a trip.",
-      single: "One day",
-      range: "A few days",
-      day: "Date",
-      start: "From",
-      end: "To",
-      startNeeded: "Pick a start date too.",
-      endBeforeStart: "The end date has to be after the start date.",
-    },
     people: {
       heading: "Who's in on {name}?",
       headcount: {

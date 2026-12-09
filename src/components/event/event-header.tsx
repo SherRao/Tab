@@ -11,6 +11,7 @@ export function EventHeader({
   token,
   eventName,
   viewerSignedIn,
+  isOwner = false,
   receiptCount,
   grandTotalCents,
   startsOn = null,
@@ -19,6 +20,7 @@ export function EventHeader({
   token: string;
   eventName: string;
   viewerSignedIn: boolean;
+  isOwner?: boolean;
   receiptCount: number;
   grandTotalCents: number;
   startsOn?: string | null;
@@ -27,7 +29,12 @@ export function EventHeader({
   const dates = formatEventDates({ startsOn, endsOn }, { withYear: true });
   return (
     <header>
-      <div className="flex justify-end">
+      <div className="flex justify-end gap-3">
+        {isOwner && (
+          <Link href={`/e/${token}/settings`} className="btn-ghost px-4 py-2.5">
+            {copy.settings}
+          </Link>
+        )}
         <Link href={`/e/${token}/expenses/new`} className="btn-ink px-4 py-2.5">
           {copy.addExpense}
         </Link>
