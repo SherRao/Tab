@@ -6,9 +6,9 @@
 
 ## 2. Avatar logic
 
-- [ ] 2.1 Add `src/lib/identicon.ts`: `identicon(userId)` returning a palette index and a 5x5 left-right mirrored grid from an FNV-1a hash of `"tab:" + id`, with a fixed fallback when no cell is on. No `node:crypto`, so it runs on the client. Add `src/lib/__tests__/identicon.test.ts`. Verify: tests show the same id gives the same result, every grid is mirrored and non-empty, and ids 1–200 give at least 150 distinct grids.
+- [x] 2.1 Add `src/lib/identicon.ts`: `identicon(userId)` returning a palette index and a 5x5 left-right mirrored grid from an FNV-1a hash of `"tab:" + id`, with a fixed fallback when no cell is on. No `node:crypto`, so it runs on the client. Add `src/lib/__tests__/identicon.test.ts`. Verify: tests show the same id gives the same result, every grid is mirrored and non-empty, and ids 1–200 give at least 150 distinct grids.
 - [ ] 2.2 Add `src/lib/avatar-presets.ts` (ordered `AVATAR_PRESETS` slug list, `isPresetSlug`) and `src/lib/avatars.ts` (`AvatarSource` type, `resolveAvatar({ userId, avatar, name })`, `presetValue(slug)` → `"preset:<slug>"`) as in design.md. Add `src/lib/__tests__/avatars.test.ts`. Verify: tests cover no user → initial (`"sam"` → `"S"`, a leading emoji kept whole, leading spaces trimmed), a known preset → preset with `/avatars/<slug>.webp`, an unknown or malformed stored value → identicon, and `null` → identicon.
-- [ ] 2.3 Move the username and display-name rules from `src/lib/auth-actions.ts` into `src/lib/account-rules.ts` (`USERNAME_PATTERN`, `normalizeUsername`, `isValidDisplayName`) and use them in `completeSignUpAction`. Add `src/lib/__tests__/account-rules.test.ts`. Verify: the tests cover the 2/24-character bounds, uppercase normalizing, invalid characters, and blank or 61-character display names; signup still accepts and rejects the same inputs.
+- [x] 2.3 Move the username and display-name rules from `src/lib/auth-actions.ts` into `src/lib/account-rules.ts` (`USERNAME_PATTERN`, `normalizeUsername`, `isValidDisplayName`) and use them in `completeSignUpAction`. Add `src/lib/__tests__/account-rules.test.ts`. Verify: the tests cover the 2/24-character bounds, uppercase normalizing, invalid characters, and blank or 61-character display names; signup still accepts and rejects the same inputs.
 
 ## 3. Preset pictures
 

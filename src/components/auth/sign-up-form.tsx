@@ -1,4 +1,5 @@
 import { completeSignUpAction } from "@/lib/auth-actions";
+import { DISPLAY_NAME_MAX_LENGTH, USERNAME_INPUT_PATTERN } from "@/lib/account-rules";
 import { ErrorNote } from "@/components/ui/error-note";
 import { Field } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -22,7 +23,7 @@ export function SignUpForm({ error, next }: { error?: string; next?: string }) {
           id="username"
           name="username"
           required
-          pattern="[a-zA-Z0-9_]{2,24}"
+          pattern={USERNAME_INPUT_PATTERN}
           placeholder={copy.form.usernamePlaceholder}
           className="input-ink mt-1.5"
         />
@@ -32,7 +33,7 @@ export function SignUpForm({ error, next }: { error?: string; next?: string }) {
           id="displayName"
           name="displayName"
           required
-          maxLength={60}
+          maxLength={DISPLAY_NAME_MAX_LENGTH}
           placeholder={copy.form.displayNamePlaceholder}
           className="input-ink mt-1.5"
         />

@@ -18,6 +18,7 @@ import {
   findUserByEmail,
   normalizeEmail,
 } from "./auth";
+import { isValidDisplayName, isValidUsername, normalizeUsername } from "./account-rules";
 import { linkAccountToParticipant, ParticipantError } from "./participants";
 import { sendEmail } from "./email";
 import { signInEmail } from "@/content/en/email";
@@ -67,9 +68,7 @@ export async function requestSignInAction(formData: FormData) {
 export async function completeSignUpAction(formData: FormData): Promise<void> {
   // The token rides in an httpOnly cookie set at the verify step, not the URL (S10).
   const token = (await readSignupToken()) ?? "";
-  const username = String(formData.get("username") ?? "")
-    .trim()
-    .toLowerCase();
+  const username = normalizeUsername(String(formData.get("username") ?? ""));
   const displayName = String(formData.get("displayName") ?? "").trim();
   const next = safeNextPath(String(formData.get("next") ?? ""));
 
@@ -78,10 +77,10 @@ export async function completeSignUpAction(formData: FormData): Promise<void> {
   const retryUrl = (error: string) =>
     `/auth/signup?error=${error}` + (next ? `&next=${encodeURIComponent(next)}` : "");
 
-  if (!/^[a-z0-9_]{2,24}$/.test(username)) {
+  if (!isValidUsername(username)) {
     redirect(retryUrl("username"));
   }
-  if (!displayName || displayName.length > 60) {
+  if (!isValidDisplayName(displayName)) {
     redirect(retryUrl("name"));
   }
 
