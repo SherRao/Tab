@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1](https://github.com/SherRao/Tab/compare/v0.5.0...v0.5.1) (2026-12-09)
+
+
+### Continuous Integration
+
+* **previews:** deploy previews on demand with a /preview comment ([#197](https://github.com/SherRao/Tab/issues/197)) ([3672fd4](https://github.com/SherRao/Tab/commit/3672fd48a1f6bd2b69629a155308f09eec520b7c))
+
 ## [0.5.0](https://github.com/SherRao/Tab/compare/v0.4.3...v0.5.0) (2026-12-09)
 
 
