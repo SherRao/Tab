@@ -9,7 +9,6 @@ on:
     types: [created]
 
 permissions:
-  contents: read
   pull-requests: write
 
 jobs:
@@ -20,6 +19,7 @@ jobs:
       github.event.comment.user.login == github.repository_owner &&
       startsWith(github.event.comment.body, '/preview')
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     concurrency:
       group: preview-${{ github.event.issue.number }}
       cancel-in-progress: true
@@ -33,7 +33,8 @@ jobs:
           COMMENT_ID: ${{ github.event.comment.id }}
         run: gh api "repos/$GH_REPO/issues/comments/$COMMENT_ID/reactions" -f content=eyes
 
-      # Fork code must never be deployed with this repository's Vercel token.
+      # Vercel builds the commit straight from GitHub, so no pull request code is checked out
+      # or run here. Fork code must never be built with this project's environment variables.
       - name: Find the pull request's latest commit
         id: pr
         run: |
@@ -45,31 +46,43 @@ jobs:
           echo "ref=$(jq -r .headRefName <<<"$pr")" >>"$GITHUB_OUTPUT"
           echo "sha=$(jq -r .headRefOid <<<"$pr")" >>"$GITHUB_OUTPUT"
 
-      - uses: actions/checkout@v7
-        with:
-          ref: ${{ steps.pr.outputs.sha }}
-          persist-credentials: false
-
-      # Vercel reads the branch name from git, which a checkout by SHA leaves detached.
-      - name: Name the branch
-        env:
-          REF: ${{ steps.pr.outputs.ref }}
-        run: git checkout -B "$REF"
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: "24"
-
-      # The build runs on Vercel, so none of the pull request's dependencies are installed here.
       - name: Deploy to Vercel
         id: deploy
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          REPO_ID: ${{ github.event.repository.id }}
+          NAME: ${{ github.event.repository.name }}
+          REF: ${{ steps.pr.outputs.ref }}
+          SHA: ${{ steps.pr.outputs.sha }}
         run: |
-          url=$(npx --yes vercel@68 deploy --yes --token="$VERCEL_TOKEN")
+          vercel() {
+            curl --silent --show-error --fail-with-body \
+              --header "Authorization: Bearer $VERCEL_TOKEN" \
+              --header "Content-Type: application/json" "$@"
+          }
+          body=$(jq -n --arg name "${NAME,,}" --arg project "$VERCEL_PROJECT_ID" \
+            --arg ref "$REF" --arg sha "$SHA" --argjson repo "$REPO_ID" \
+            '{name: $name, project: $project, gitSource: {type: "github", repoId: $repo, ref: $ref, sha: $sha}}')
+          if ! res=$(vercel --data "$body" "https://api.vercel.com/v13/deployments?teamId=$VERCEL_ORG_ID"); then
+            echo "$res"
+            exit 1
+          fi
+          id=$(jq -r .id <<<"$res")
+          url="https://$(jq -r .url <<<"$res")"
+
+          while true; do
+            state=$(vercel "https://api.vercel.com/v13/deployments/$id?teamId=$VERCEL_ORG_ID" | jq -r .readyState)
+            case "$state" in
+              READY) break ;;
+              ERROR | CANCELED)
+                echo "::error::Deployment $id ended as $state."
+                exit 1
+                ;;
+            esac
+            sleep 10
+          done
           echo "url=$url" >>"$GITHUB_OUTPUT"
 
       - name: Post the preview URL
