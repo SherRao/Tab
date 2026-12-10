@@ -19,7 +19,7 @@ export default async function SignUpPage({
   if (!peeked) redirect("/signin?error=expired");
 
   return (
-    <main className="mx-auto w-full max-w-sm flex-1 px-6 pt-20 pb-20">
+    <main className="mx-auto w-full max-w-sm flex-1 px-6 pt-8 pb-20">
       <h1 className="display text-4xl">{auth.signUp.page.heading}</h1>
       <p className="mt-3 leading-relaxed text-stone-600">
         <Fill

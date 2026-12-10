@@ -18,7 +18,7 @@ export default async function SignInPage({
   if (user && !error) redirect("/tabs");
 
   return (
-    <main className="relative mx-auto flex w-full max-w-md flex-1 flex-col items-center px-6 pt-16 pb-20 sm:pt-24">
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center px-6 pt-8 pb-20 sm:pt-12">
       <p className="label-mono rise-in text-stone-500">{auth.signIn.page.eyebrow}</p>
       <h1 className="display rise-in mt-4 text-center text-5xl" style={delayStyle(90)}>
         {auth.signIn.page.heading}
