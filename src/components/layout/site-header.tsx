@@ -49,7 +49,9 @@ export default async function SiteHeader({
           <details className="group relative">
             <summary
               aria-label={common.nav.accountMenu}
-              className="flex cursor-pointer list-none rounded-md transition hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden"
+              // The negative margin lets the hover surface wrap the picture
+              // without making the header taller.
+              className="-m-1 flex cursor-pointer list-none items-center gap-1 rounded-md p-1 text-stone-500 transition-colors group-open:bg-foreground/5 group-open:text-foreground hover:bg-foreground/5 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden"
             >
               <Avatar
                 source={resolveAvatar({
@@ -59,6 +61,19 @@ export default async function SiteHeader({
                 })}
                 size="md"
               />
+              {/* Chevron: marks the picture as a menu; flips while it's open. */}
+              <svg
+                aria-hidden
+                viewBox="0 0 16 16"
+                className="size-4 transition-transform group-open:rotate-180"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.5}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="m4 6 4 4 4-4" />
+              </svg>
             </summary>
             <div className="paper-card absolute right-0 z-30 mt-2 w-56 py-1">
               <div className="border-b border-dashed border-foreground/15 px-4 pt-2.5 pb-3">
