@@ -1,5 +1,4 @@
--- Production applied 0013 early (a preview build migrated the shared
--- database) and line_item_shares was then restored by hand so the live code
--- kept working. 0013 is recorded as applied there and won't run again, so drop
--- the table here. On every other database 0013 already dropped it.
+-- Safety net for a database where line_item_shares was restored by hand after
+-- an earlier drop that drizzle still counts as applied, so 0013 would not run.
+-- Everywhere else 0013 has already dropped the table and this does nothing.
 DROP TABLE IF EXISTS "line_item_shares" CASCADE;
