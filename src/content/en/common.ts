@@ -11,6 +11,10 @@ export const common = {
     /** Accessible name for the header's profile-picture menu button. */
     accountMenu: "Account menu",
     startNewTab: "Start a new tab →",
+    /** Header button that starts a tab; short because it sits beside the picture menu. */
+    newTab: "New tab",
+    /** The signed-in account's handle, shown under its name at the top of the menu. */
+    handle: "@{username}",
   },
   actions: {
     cancel: "Cancel",

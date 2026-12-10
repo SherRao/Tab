@@ -1,10 +1,12 @@
 import { CHROME_WIDTH } from "@/components/layout/app-frame";
+import Image from "next/image";
 import Link from "next/link";
 import { getSessionUser } from "@/lib/auth";
 import { signOutAction } from "@/lib/auth-actions";
 import { resolveAvatar } from "@/lib/avatars";
 import { Avatar } from "@/components/ui/avatar";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { fill } from "@/content/format";
 import { common } from "@/content/en/common";
 
 const MENU_ITEM =
@@ -13,18 +15,35 @@ const MENU_ITEM =
 /**
  * The one header on every page, always at the chrome width so the wordmark and
  * account menu never move. `showSignIn={false}` hides the signed-out link on
- * the sign-in flow itself.
+ * the sign-in flow itself; `showNewTab={false}` hides "New tab" on `/create`.
  */
-export default async function SiteHeader({ showSignIn = true }: { showSignIn?: boolean }) {
+export default async function SiteHeader({
+  showSignIn = true,
+  showNewTab = true,
+}: {
+  showSignIn?: boolean;
+  showNewTab?: boolean;
+}) {
   const viewer = await getSessionUser();
   return (
     <header
-      className={`mx-auto flex w-full ${CHROME_WIDTH} items-center justify-between px-6 py-6`}
+      className={`mx-auto flex w-full ${CHROME_WIDTH} items-center justify-between px-6 py-4`}
     >
-      <Link href="/" className="font-mono text-lg font-semibold">
+      {/* Signed in, home is your tabs rather than the marketing page. */}
+      <Link
+        href={viewer ? "/tabs" : "/"}
+        className="flex items-center gap-2 font-mono text-lg font-semibold"
+      >
+        {/* The app icon; decorative, the wordmark next to it names the link. */}
+        <Image src="/icon.svg" alt="" width={24} height={24} unoptimized />
         {common.brand.wordmark}
       </Link>
-      <nav className="flex h-8 items-center gap-5">
+      <nav className="flex h-8 items-center gap-4">
+        {viewer && showNewTab && (
+          <Link href="/create" className="btn-ghost btn-sm">
+            {common.nav.newTab}
+          </Link>
+        )}
         {viewer ? (
           // <details> opens and closes with mouse and keyboard without client JS.
           <details className="group relative">
@@ -41,7 +60,13 @@ export default async function SiteHeader({ showSignIn = true }: { showSignIn?: b
                 size="md"
               />
             </summary>
-            <div className="paper-card absolute right-0 z-30 mt-2 w-48 py-1">
+            <div className="paper-card absolute right-0 z-30 mt-2 w-56 py-1">
+              <div className="border-b border-dashed border-foreground/15 px-4 pt-2.5 pb-3">
+                <p className="truncate text-sm font-medium">{viewer.displayName}</p>
+                <p className="label-mono truncate text-stone-500">
+                  {fill(common.nav.handle, { username: viewer.username })}
+                </p>
+              </div>
               <Link href="/tabs" className={`${MENU_ITEM} hover:text-foreground`}>
                 {common.nav.myTabs}
               </Link>
