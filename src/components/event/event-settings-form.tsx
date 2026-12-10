@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { updateEventSettingsAction } from "@/lib/actions";
 import {
@@ -10,6 +10,7 @@ import {
   submittedDates,
 } from "@/components/event/event-date-fields";
 import { SectionCard } from "@/components/ui/section-card";
+import { PLANNED, SettingRow } from "@/components/ui/setting-row";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { CURRENCY_SYMBOL } from "@/lib/format";
 import { common } from "@/content/en/common";
@@ -17,34 +18,6 @@ import { fill } from "@/content/format";
 import { event } from "@/content/en/event";
 
 const copy = event.settings;
-
-/** Disabled-control look for settings that aren't built yet. */
-const PLANNED = "disabled:cursor-not-allowed disabled:opacity-50";
-
-/** A labelled settings row: label and hint on the left, the control on the right. */
-function SettingRow({
-  label,
-  hint,
-  htmlFor,
-  children,
-}: {
-  label: string;
-  hint?: string;
-  htmlFor?: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
-      <div className="min-w-0 flex-1">
-        <label htmlFor={htmlFor} className="label-mono text-stone-500">
-          {label}
-        </label>
-        {hint && <p className="mt-1 text-sm text-stone-500">{hint}</p>}
-      </div>
-      <div className="shrink-0">{children}</div>
-    </div>
-  );
-}
 
 /**
  * The owner's settings form: name, date, and simplified payments save

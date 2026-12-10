@@ -26,7 +26,7 @@ export default function CopyLinkButton({ path }: { path: string }) {
     <button
       type="button"
       onClick={copy}
-      className="label-mono border border-foreground/25 px-3 py-1.5 transition hover:border-accent hover:text-accent-strong active:scale-[0.97]"
+      className="label-mono rounded-md border border-foreground/25 px-3 py-1.5 transition hover:border-accent hover:text-accent-strong active:scale-[0.97]"
     >
       {copied ? common.copyLink.copied : common.copyLink.idle}
     </button>

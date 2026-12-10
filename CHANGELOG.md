@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.6.0](https://github.com/SherRao/Tab/compare/v0.5.1...v0.6.0) (2026-12-10)
+
+
+### Features
+
+* **account:** add account page and profile pictures ([#211](https://github.com/SherRao/Tab/issues/211)) ([e10bb52](https://github.com/SherRao/Tab/commit/e10bb52dc5b3678a10030257753fe26ae5d1d78f))
+
+
+### Documentation
+
+* **openspec:** archive account-profile and sync its specs ([#213](https://github.com/SherRao/Tab/issues/213)) ([94d1fdb](https://github.com/SherRao/Tab/commit/94d1fdb3e6f9d219a9b264a85d9685d777dc9a54))
+
+
+### Styles
+
+* **ui:** quiet the chrome around the receipt look ([#214](https://github.com/SherRao/Tab/issues/214)) ([e16b735](https://github.com/SherRao/Tab/commit/e16b735c9e39b8b8337ac55797ad79d6349adbfd))
+
 ## [0.5.1](https://github.com/SherRao/Tab/compare/v0.5.0...v0.5.1) (2026-12-09)
 
 

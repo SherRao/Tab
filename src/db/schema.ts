@@ -20,6 +20,8 @@ export const users = pgTable(
     email: text("email").notNull(),
     username: text("username").notNull(),
     displayName: text("display_name").notNull(),
+    /** Chosen picture: null is the generated identicon, `preset:<slug>` a preset. */
+    avatar: text("avatar"),
     createdAt: timestamp("created_at")
       .notNull()
       .$defaultFn(() => new Date()),

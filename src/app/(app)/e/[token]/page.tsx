@@ -44,6 +44,7 @@ import { SectionCard } from "@/components/ui/section-card";
 import AppFrame from "@/components/layout/app-frame";
 import { resolveEventError } from "@/lib/event-errors";
 import { unassignedItemWarnings } from "@/lib/warnings";
+import { resolveAvatar } from "@/lib/avatars";
 import type { Metadata } from "next";
 import { meta } from "@/content/en/meta";
 import { event as copy } from "@/content/en/event";
@@ -135,6 +136,12 @@ export default async function EventPage({
     ? (people.find((p) => p.userId === viewer.id)?.id ?? null)
     : null;
   const nameOf = new Map(people.map((p) => [p.id, p.userDisplayName ?? p.name]));
+  const avatarOf = new Map(
+    people.map((p) => [
+      p.id,
+      resolveAvatar({ userId: p.userId, avatar: p.userAvatar, name: p.userDisplayName ?? p.name }),
+    ]),
+  );
 
   // Payment access is decided here, on the server, so user ids never reach the client.
   const paymentCtx: PaymentAccessContext | null = viewer
@@ -181,6 +188,11 @@ export default async function EventPage({
     participantId: c.participantId,
     requesterUsername: c.requesterUsername,
     requesterDisplayName: c.requesterDisplayName,
+    requesterAvatar: resolveAvatar({
+      userId: c.requesterUserId,
+      avatar: c.requesterAvatar,
+      name: c.requesterDisplayName,
+    }),
   }));
   const guestNameOf = (participantId: number) =>
     people.find((p) => p.id === participantId)?.name ?? "?";
@@ -271,9 +283,15 @@ export default async function EventPage({
             viewer={viewer ? { id: viewer.id, displayName: viewer.displayName } : null}
             addAction={addParticipantAction}
             breakdowns={breakdowns}
+            avatarOf={avatarOf}
           />
 
-          <ClaimRequests token={token} claims={claimRows} guestNameOf={guestNameOf} />
+          <ClaimRequests
+            token={token}
+            claims={claimRows}
+            guestNameOf={guestNameOf}
+            avatarOf={avatarOf}
+          />
 
           <PaymentsPanel
             token={token}
@@ -284,6 +302,7 @@ export default async function EventPage({
               displayName: p.userDisplayName ?? p.name,
             }))}
             nameOf={nameOf}
+            avatarOf={avatarOf}
             recordableSenderIds={recordableSenderIds}
             recipientsBySender={recipientsBySender}
             defaultSenderId={
@@ -296,7 +315,7 @@ export default async function EventPage({
           />
 
           <SectionCard heading={copy.groups.heading}>
-            <p className="mb-4 font-mono text-[11px] leading-relaxed text-stone-500">
+            <p className="mb-4 font-mono text-xs leading-relaxed text-stone-500">
               {copy.groups.intro}
             </p>
             <GroupManager

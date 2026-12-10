@@ -152,9 +152,7 @@ function PaymentEditorOpen({
   return (
     <div className="paper-card mt-4 p-5">
       <div className="mb-3 flex items-center justify-between">
-        <h3 className="label-mono text-xs uppercase">
-          {isEditing ? copy.editPayment : copy.recordAPayment}
-        </h3>
+        <h3 className="label-mono text-xs">{isEditing ? copy.editPayment : copy.recordAPayment}</h3>
         <button
           type="button"
           onClick={onClose}
@@ -167,9 +165,7 @@ function PaymentEditorOpen({
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label className="block">
-          <span className="label-mono text-[10px] uppercase text-stone-500">
-            {copy.fields.from}
-          </span>
+          <span className="label-mono text-xs text-stone-500">{copy.fields.from}</span>
           {!isEditing && senders.length > 1 ? (
             <select
               value={fromId ?? ""}
@@ -190,7 +186,7 @@ function PaymentEditorOpen({
         </label>
 
         <label className="block">
-          <span className="label-mono text-[10px] uppercase text-stone-500">{copy.fields.to}</span>
+          <span className="label-mono text-xs text-stone-500">{copy.fields.to}</span>
           <select
             value={toId ?? ""}
             onChange={(e) => setToId(e.target.value ? Number(e.target.value) : null)}
@@ -207,16 +203,12 @@ function PaymentEditorOpen({
         </label>
 
         <label className="block">
-          <span className="label-mono text-[10px] uppercase text-stone-500">
-            {copy.fields.amount}
-          </span>
+          <span className="label-mono text-xs text-stone-500">{copy.fields.amount}</span>
           <MoneyInput value={amount} onChange={setAmount} ariaLabel={copy.fields.amount} />
         </label>
 
         <label className="block">
-          <span className="label-mono text-[10px] uppercase text-stone-500">
-            {copy.fields.note}
-          </span>
+          <span className="label-mono text-xs text-stone-500">{copy.fields.note}</span>
           <input
             value={note}
             onChange={(e) => setNote(e.target.value)}

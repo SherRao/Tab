@@ -14,7 +14,8 @@ export default async function NewExpensePage({ params }: { params: Promise<{ tok
 
   const editorParticipants: EditorParticipant[] = detail.participants.map((p) => ({
     id: p.id,
-    name: p.name,
+    // A linked account's current display name, as on the tab dashboard.
+    name: p.userDisplayName ?? p.name,
   }));
   const groups = await getGroupsForEvent(detail.event.id);
 

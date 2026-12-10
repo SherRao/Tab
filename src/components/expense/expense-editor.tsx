@@ -421,7 +421,7 @@ export default function ExpenseEditor({
               ))}
             </ul>
             <div className="mt-2 flex items-center justify-between">
-              <p className="font-mono text-[11px] tracking-wide text-stone-400 tabular-nums uppercase">
+              <p className="font-mono text-xs text-stone-400 tabular-nums">
                 {fill(copy.itemsSoFar, { amount: toFixedMoney(computed.itemsSum) })}
               </p>
               <button
@@ -487,7 +487,7 @@ export default function ExpenseEditor({
             />
 
             {usingGroups ? (
-              <p className="mt-4 border-l-4 border-l-accent/40 bg-accent/5 px-4 py-3 font-mono text-[11px] leading-relaxed text-stone-500">
+              <p className="mt-4 border-l-4 border-l-accent/40 bg-accent/5 px-4 py-3 font-mono text-xs leading-relaxed text-stone-500">
                 {fillPlural(resolvedHeadIds.length, copy.groupSplitNote)}
               </p>
             ) : (
@@ -548,7 +548,7 @@ export default function ExpenseEditor({
           {common.actions.cancel}
         </button>
       </div>
-      <p className="pb-6 text-center font-mono text-[11px] text-stone-400 sm:pb-7">
+      <p className="pb-6 text-center font-mono text-xs text-stone-400 sm:pb-7">
         {fill(copy.footerNote, { mode: expense.splitModes[splitMode].label })}
       </p>
     </div>

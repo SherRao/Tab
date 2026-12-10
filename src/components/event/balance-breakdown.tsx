@@ -42,7 +42,7 @@ function AmountRow({
   return (
     <div
       className={`flex justify-between gap-2 ${
-        strong ? "font-medium text-stone-800" : "text-[13px] text-stone-600"
+        strong ? "font-medium text-stone-800" : "text-sm text-stone-600"
       }`}
     >
       <span>{label}</span>
@@ -81,18 +81,18 @@ function BreakdownPanel({ breakdown }: { breakdown: ParticipantBreakdownView }) 
                   <span className="truncate text-xs font-semibold text-stone-700">
                     {receipt || copy.receiptFallback}
                   </span>
-                  <span className="shrink-0 font-mono text-[10px] tracking-wide text-stone-500 uppercase">
+                  <span className="shrink-0 font-mono text-xs text-stone-500">
                     {items[0] && splitModeLabel(items[0].splitMode, items[0].customWeights)}
                   </span>
                 </div>
                 <ul className="mt-1 space-y-1">
                   {items.map((item, i) => (
-                    <li key={i} className="flex items-baseline justify-between gap-2 text-[13px]">
-                      <span className="truncate italic text-stone-700">
+                    <li key={i} className="flex items-baseline justify-between gap-2 text-sm">
+                      <span className="truncate text-stone-700">
                         {item.itemName ?? (receipt ? copy.itemShare : copy.wholeReceiptItem)}
                         <span className="not-italic">
                           {item.itemAmountCents > item.shareCents && (
-                            <span className="ml-1.5 text-[10px] uppercase text-stone-500">
+                            <span className="ml-1.5 text-xs text-stone-500">
                               {copy.splitMarker}
                             </span>
                           )}
@@ -101,7 +101,7 @@ function BreakdownPanel({ breakdown }: { breakdown: ParticipantBreakdownView }) 
                       <span className="font-mono tabular-nums text-stone-700 shrink-0">
                         {formatCents(item.shareCents)}
                         {item.itemAmountCents > item.shareCents && (
-                          <span className="ml-1 text-[11px] text-stone-500">
+                          <span className="ml-1 text-xs text-stone-500">
                             {fill(copy.ofAmount, { amount: formatCents(item.itemAmountCents) })}
                           </span>
                         )}

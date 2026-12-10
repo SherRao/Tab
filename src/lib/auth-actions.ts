@@ -18,14 +18,17 @@ import {
   findUserByEmail,
   normalizeEmail,
 } from "./auth";
+import { isValidDisplayName, isValidUsername, normalizeUsername } from "./account-rules";
 import { linkAccountToParticipant, ParticipantError } from "./participants";
 import { sendEmail } from "./email";
 import { signInEmail } from "@/content/en/email";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function loginUrl(token: string): string {
-  return `${appBaseUrl()}/auth/verify?token=${token}`;
+/** The magic link. `next` rides along so the verify step can return the person there. */
+function loginUrl(token: string, next: string | null): string {
+  const url = `${appBaseUrl()}/auth/verify?token=${token}`;
+  return next ? `${url}&next=${encodeURIComponent(next)}` : url;
 }
 
 /**
@@ -45,7 +48,10 @@ export async function requestSignInAction(formData: FormData) {
     let delivered = false;
     try {
       const token = await createLoginToken(email);
-      delivered = await sendEmail({ to: email, ...signInEmail({ url: loginUrl(token), next }) });
+      delivered = await sendEmail({
+        to: email,
+        ...signInEmail({ url: loginUrl(token, next), next }),
+      });
     } catch (err) {
       // e.g. NEXT_APP_URL missing in production — surface it as a send failure.
       console.error("[auth] sign-in email failed", err);
@@ -67,9 +73,7 @@ export async function requestSignInAction(formData: FormData) {
 export async function completeSignUpAction(formData: FormData): Promise<void> {
   // The token rides in an httpOnly cookie set at the verify step, not the URL (S10).
   const token = (await readSignupToken()) ?? "";
-  const username = String(formData.get("username") ?? "")
-    .trim()
-    .toLowerCase();
+  const username = normalizeUsername(String(formData.get("username") ?? ""));
   const displayName = String(formData.get("displayName") ?? "").trim();
   const next = safeNextPath(String(formData.get("next") ?? ""));
 
@@ -78,10 +82,10 @@ export async function completeSignUpAction(formData: FormData): Promise<void> {
   const retryUrl = (error: string) =>
     `/auth/signup?error=${error}` + (next ? `&next=${encodeURIComponent(next)}` : "");
 
-  if (!/^[a-z0-9_]{2,24}$/.test(username)) {
+  if (!isValidUsername(username)) {
     redirect(retryUrl("username"));
   }
-  if (!displayName || displayName.length > 60) {
+  if (!isValidDisplayName(displayName)) {
     redirect(retryUrl("name"));
   }
 

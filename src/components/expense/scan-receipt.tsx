@@ -85,7 +85,7 @@ export default function ScanReceipt({
   return (
     <div className="receipt-card receipt-edge">
       <div className="receipt-lined p-6 pb-8">
-        <h2 className="text-lg font-semibold tracking-tight">{copy.heading}</h2>
+        <h2 className="text-lg font-semibold">{copy.heading}</h2>
         <p className="mt-1 text-sm text-stone-500">{copy.intro}</p>
 
         <input

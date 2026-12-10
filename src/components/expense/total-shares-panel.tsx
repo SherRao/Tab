@@ -63,7 +63,7 @@ export function TotalSharesPanel({
                 <button
                   type="button"
                   onClick={() => setEditingId(share.participantId)}
-                  className="label-mono text-[11px] text-accent-strong transition hover:underline"
+                  className="label-mono text-xs text-accent-strong transition hover:underline"
                 >
                   {copy.adjust}
                 </button>
@@ -176,7 +176,7 @@ function ShareEditorModal({
                 <span className="font-mono text-xs text-stone-400">{copy.modal.percentUnit}</span>
               </div>
             </Field>
-            <p className="mt-1 font-mono text-[11px] text-stone-400">
+            <p className="mt-1 font-mono text-xs text-stone-400">
               {fill(copy.modal.remainingPercent, {
                 percent: (remainingPercent / 100).toFixed(1),
               })}
@@ -189,7 +189,7 @@ function ShareEditorModal({
             <Field label={copy.modal.amount}>
               <MoneyInput value={amountValue} onChange={setAmountValue} />
             </Field>
-            <p className="mt-1 font-mono text-[11px] text-stone-400">
+            <p className="mt-1 font-mono text-xs text-stone-400">
               {fill(copy.modal.remainingAmount, { amount: formatCents(remainingAmount) })}
             </p>
           </div>

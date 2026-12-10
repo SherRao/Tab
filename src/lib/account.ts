@@ -1,0 +1,70 @@
+import { and, eq, ne } from "drizzle-orm";
+import { db } from "@/db";
+import { sessions, users } from "@/db/schema";
+import { isValidDisplayName, isValidUsername, normalizeUsername } from "@/lib/account-rules";
+import { isPresetSlug } from "@/lib/avatar-presets";
+import { presetValue } from "@/lib/avatars";
+
+/** Error codes the account page maps to copy (`/account?error=<code>`). */
+export type ProfileError =
+  | "display_name_required"
+  | "username_invalid"
+  | "username_taken"
+  | "avatar_invalid";
+
+export type ProfileResult = { ok: true } | { ok: false; error: ProfileError };
+
+export interface ProfileInput {
+  displayName: string;
+  username: string;
+  /** `""` for the generated identicon, or a preset slug. */
+  avatar: string;
+}
+
+/** True when a Postgres error (possibly wrapped by drizzle) is a unique violation on `constraint`. */
+function isUniqueViolation(err: unknown, constraint: string): boolean {
+  for (let e: unknown = err; e && typeof e === "object"; e = (e as { cause?: unknown }).cause) {
+    const { code, constraint_name } = e as { code?: unknown; constraint_name?: unknown };
+    if (code === "23505") return constraint_name === constraint;
+  }
+  return false;
+}
+
+/**
+ * Save the user's display name, username, and picture together. The unique
+ * index on `username` decides whether a new username is free, so saving one's
+ * own unchanged username never reports it as taken.
+ */
+export async function updateProfile(userId: number, input: ProfileInput): Promise<ProfileResult> {
+  const displayName = input.displayName.trim();
+  if (!isValidDisplayName(displayName)) return { ok: false, error: "display_name_required" };
+
+  const username = normalizeUsername(input.username);
+  if (!isValidUsername(username)) return { ok: false, error: "username_invalid" };
+
+  let avatar: string | null = null;
+  if (input.avatar !== "") {
+    if (!isPresetSlug(input.avatar)) return { ok: false, error: "avatar_invalid" };
+    avatar = presetValue(input.avatar);
+  }
+
+  try {
+    await db.update(users).set({ displayName, username, avatar }).where(eq(users.id, userId));
+  } catch (err) {
+    if (isUniqueViolation(err, "users_username_unique")) {
+      return { ok: false, error: "username_taken" };
+    }
+    throw err;
+  }
+  return { ok: true };
+}
+
+/** End every session of this user except the one making the request. */
+export async function signOutOtherSessions(
+  userId: number,
+  currentTokenHash: string,
+): Promise<void> {
+  await db
+    .delete(sessions)
+    .where(and(eq(sessions.userId, userId), ne(sessions.tokenHash, currentTokenHash)));
+}

@@ -91,7 +91,7 @@ export default function NewExpenseFlow({
 
   if (stage === "choose") {
     return (
-      <div className="space-y-4">
+      <div className="space-y-6">
         <ScanReceipt onDone={handleOutcome} onCancel={() => setStage("editor")} />
         <button type="button" onClick={() => setStage("editor")} className="btn-ghost w-full">
           {copy.skipScan}
@@ -103,7 +103,7 @@ export default function NewExpenseFlow({
   return (
     <div className="space-y-4">
       {scanNotice && (
-        <div className="flex items-start justify-between gap-3 border border-accent/40 bg-accent/10 px-4 py-3 font-mono text-xs text-accent-strong">
+        <div className="flex items-start justify-between gap-3 rounded-md border border-accent/40 bg-accent/10 px-4 py-3 font-mono text-xs text-accent-strong">
           <span>✓ {scanNotice}</span>
           <button
             type="button"
@@ -112,7 +112,7 @@ export default function NewExpenseFlow({
               setInitial(undefined);
               setStage("choose");
             }}
-            className="shrink-0 px-2 py-0.5 font-semibold uppercase transition hover:underline"
+            className="shrink-0 px-2 py-0.5 font-medium transition hover:underline"
           >
             {copy.rescan}
           </button>

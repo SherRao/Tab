@@ -3,7 +3,7 @@ import type { ComparisonRow, Feature, SampleReceipt, Step } from "../types";
 /** Landing page (`/`), section by section in render order. */
 export const landing = {
   header: {
-    tagline: "expense ledger",
+    tagline: "Expense ledger",
     howItWorks: "How it works ↓",
   },
 

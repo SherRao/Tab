@@ -13,7 +13,7 @@ export function HowItWorks() {
       <ol className="mt-12 grid gap-10 md:grid-cols-3">
         {howItWorks.steps.map(({ title, copy }, i) => (
           <Reveal key={title} as="li" delay={i * 120}>
-            <p className="font-mono text-5xl font-bold tracking-tight text-accent">
+            <p className="font-mono text-5xl font-medium tracking-tight text-accent">
               {String(i + 1).padStart(2, "0")}
             </p>
             <h3 className="mt-4 text-xl font-semibold">{title}</h3>
