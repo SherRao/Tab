@@ -2,6 +2,8 @@ import { participantState } from "@/lib/participants";
 import type { AvatarSource } from "@/lib/avatars";
 import { Avatar } from "@/components/ui/avatar";
 import { formatCents } from "@/lib/format";
+import { Fill } from "@/components/ui/fill";
+import { NetBar } from "@/components/event/net-bar";
 import { requestClaimAction } from "@/lib/actions";
 import { AddSomeoneControl } from "@/components/people/add-someone-control";
 import { SectionCard } from "@/components/ui/section-card";
@@ -24,14 +26,6 @@ export interface BalancePerson {
   invitedAt: Date | null;
 }
 
-export interface PendingClaimRow {
-  id: number;
-  participantId: number;
-  requesterUsername: string;
-  requesterDisplayName: string;
-  requesterAvatar: AvatarSource;
-}
-
 export interface BalanceViewer {
   id: number;
   displayName: string;
@@ -47,9 +41,9 @@ export function BalanceList({
   token,
   people,
   nets,
-  pendingClaims,
   viewerClaimedIds,
   viewer,
+  viewerParticipantId,
   addAction,
   breakdowns,
   avatarOf,
@@ -57,14 +51,16 @@ export function BalanceList({
   token: string;
   people: BalancePerson[];
   nets: Map<number, number>;
-  pendingClaims: PendingClaimRow[];
   viewerClaimedIds: Set<number>;
   viewer: BalanceViewer | null;
+  /** The viewer's own participant; someone already on the tab can't claim a guest. */
+  viewerParticipantId: number | null;
   addAction: (formData: FormData) => void | Promise<void>;
   breakdowns: Map<number, ParticipantBreakdownView>;
   avatarOf: Map<number, AvatarSource>;
 }) {
-  const pendingByParticipant = new Map(pendingClaims.map((c) => [c.participantId, c]));
+  // Every bar is scaled to the largest balance, either way, so lengths compare.
+  const peakCents = Math.max(0, ...people.map((p) => Math.abs(nets.get(p.id) ?? 0)));
 
   return (
     <SectionCard heading={copy.heading}>
@@ -80,13 +76,13 @@ export function BalanceList({
           const breakdown = breakdowns.get(p.id);
 
           return (
-            <li key={p.id} className="group/balance">
+            <li key={p.id}>
               <BalanceBreakdown
                 participantId={p.id}
                 netCents={net}
                 breakdown={breakdown as ParticipantBreakdownView}
                 left={
-                  <span className="flex min-w-0 items-center gap-2.5">
+                  <>
                     <Avatar
                       source={avatarOf.get(p.id) ?? { kind: "initial", letter: "?" }}
                       size="sm"
@@ -94,61 +90,39 @@ export function BalanceList({
                     <span className="min-w-0">
                       <span className="block truncate font-medium">{p.displayName}</span>
                       {badge && (
-                        <span className="label-mono mt-0.5 block text-xs text-stone-500">
-                          {badge}
-                        </span>
+                        <span className="label-mono mt-0.5 block text-stone-500">{badge}</span>
                       )}
                     </span>
-                  </span>
+                  </>
                 }
                 right={
-                  <span
-                    className={`shrink-0 font-mono text-sm font-medium tabular-nums ${
-                      net > 0
-                        ? "text-accent-strong"
-                        : net < 0
-                          ? "text-orange-700"
-                          : "text-stone-500"
-                    }`}
-                  >
-                    {net > 0
-                      ? fill(copy.net.getsBack, { amount: formatCents(net) })
-                      : net < 0
-                        ? fill(copy.net.owes, { amount: formatCents(-net) })
-                        : copy.net.settled}
+                  <span className="shrink-0 text-sm text-stone-500">
+                    {net === 0 ? (
+                      copy.net.settled
+                    ) : (
+                      <Fill
+                        template={net > 0 ? copy.net.getsBack : copy.net.owes}
+                        values={{
+                          amount: (
+                            <span className="font-mono font-medium text-foreground tabular-nums">
+                              {formatCents(Math.abs(net))}
+                            </span>
+                          ),
+                        }}
+                      />
+                    )}
                   </span>
                 }
+                bar={<NetBar netCents={net} peakCents={peakCents} />}
               />
-              {state === "guest" && viewer && viewer.id !== p.userId && (
-                <div className="mt-1 mb-1 pl-[52px] opacity-0 transition-opacity group-hover/balance:opacity-100 focus-within:opacity-100">
-                  {pendingByParticipant.has(p.id) ? (
-                    <span className="label-mono text-xs text-stone-500">
-                      {fill(copy.claim.pending, {
-                        who:
-                          pendingByParticipant.get(p.id)?.requesterDisplayName ===
-                          viewer.displayName
-                            ? copy.claim.waitingOnOwner
-                            : copy.claim.waitingOnApproval,
-                      })}
-                    </span>
-                  ) : viewerClaimedIds.has(p.id) ? (
-                    <span className="label-mono text-xs text-stone-400">
-                      {copy.claim.alreadyClaimed}
-                    </span>
-                  ) : (
-                    <form action={requestClaimAction}>
-                      <input type="hidden" name="token" value={token} />
-                      <input type="hidden" name="participantId" value={p.id} />
-                      <SubmitButton
-                        className="label-mono text-xs text-stone-500 transition hover:text-accent-strong hover:underline"
-                        pendingText={copy.claim.requesting}
-                      >
-                        {fill(copy.claim.request, { name: p.displayName })}
-                      </SubmitButton>
-                    </form>
-                  )}
-                </div>
-              )}
+              <ClaimLine
+                token={token}
+                person={p}
+                isGuest={state === "guest"}
+                viewer={viewer}
+                viewerParticipantId={viewerParticipantId}
+                alreadyClaimed={viewerClaimedIds.has(p.id)}
+              />
             </li>
           );
         })}
@@ -160,8 +134,51 @@ export function BalanceList({
           addAction={addAction}
         />
       ) : (
-        <p className="label-mono mt-3 text-stone-400">{copy.signInToAdd}</p>
+        <p className="label-mono mt-3 text-stone-500">{copy.signInToAdd}</p>
       )}
     </SectionCard>
   );
+}
+
+/**
+ * Under a guest's row, for a signed-in viewer who isn't on the tab yet: the
+ * button to claim them, or a note that the viewer already has. The owner
+ * decides claims in the claim requests card instead.
+ */
+function ClaimLine({
+  token,
+  person,
+  isGuest,
+  viewer,
+  viewerParticipantId,
+  alreadyClaimed,
+}: {
+  token: string;
+  person: BalancePerson;
+  isGuest: boolean;
+  viewer: BalanceViewer | null;
+  viewerParticipantId: number | null;
+  alreadyClaimed: boolean;
+}) {
+  if (!isGuest || !viewer || viewer.id === person.userId) return null;
+
+  let line: React.ReactNode = null;
+  if (alreadyClaimed) {
+    line = <span className="text-stone-500">{copy.claim.alreadyClaimed}</span>;
+  } else if (viewerParticipantId == null) {
+    line = (
+      <form action={requestClaimAction}>
+        <input type="hidden" name="token" value={token} />
+        <input type="hidden" name="participantId" value={person.id} />
+        <SubmitButton
+          className="text-accent-strong underline-offset-4 transition-colors hover:underline"
+          pendingText={copy.claim.requesting}
+        >
+          {fill(copy.claim.request, { name: person.displayName })}
+        </SubmitButton>
+      </form>
+    );
+  }
+
+  return line && <div className="label-mono -mt-1 pb-2.5 pl-9">{line}</div>;
 }

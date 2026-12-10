@@ -37,9 +37,6 @@ export const event = {
       settled: "Settled",
     },
     claim: {
-      pending: "Claim requested, waiting on {who}",
-      waitingOnOwner: "the owner",
-      waitingOnApproval: "owner approval",
       alreadyClaimed: "You already have a claim here",
       request: 'Claim "{name}" as me',
       requesting: "Requesting…",

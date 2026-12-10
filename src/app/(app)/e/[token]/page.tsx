@@ -26,13 +26,9 @@ import {
 import { getSessionUser } from "@/lib/auth";
 import { notFound } from "next/navigation";
 import { EventHeader } from "@/components/event/event-header";
-import {
-  BalanceList,
-  type BalancePerson,
-  type PendingClaimRow,
-} from "@/components/event/balance-list";
+import { BalanceList, type BalancePerson } from "@/components/event/balance-list";
 import type { ParticipantBreakdownView } from "@/components/event/balance-breakdown";
-import { ClaimRequests } from "@/components/event/claim-requests";
+import { ClaimRequests, type ClaimRequestRow } from "@/components/event/claim-requests";
 import { PaymentsPanel } from "@/components/event/payments-panel";
 import { SettleModeStatus } from "@/components/event/settle-mode-status";
 import { ReceiptList, type ReceiptCardData } from "@/components/event/receipt-list";
@@ -183,11 +179,10 @@ export default async function EventPage({
     invitedAt: p.invitedAt,
   }));
 
-  const claimRows: PendingClaimRow[] = pendingClaims.map((c) => ({
+  const claimRows: ClaimRequestRow[] = pendingClaims.map((c) => ({
     id: c.id,
     participantId: c.participantId,
     requesterUsername: c.requesterUsername,
-    requesterDisplayName: c.requesterDisplayName,
     requesterAvatar: resolveAvatar({
       userId: c.requesterUserId,
       avatar: c.requesterAvatar,
@@ -278,9 +273,9 @@ export default async function EventPage({
             token={token}
             people={balancePeople}
             nets={nets}
-            pendingClaims={claimRows}
             viewerClaimedIds={viewerClaimedIds}
             viewer={viewer ? { id: viewer.id, displayName: viewer.displayName } : null}
+            viewerParticipantId={viewerParticipantId}
             addAction={addParticipantAction}
             breakdowns={breakdowns}
             avatarOf={avatarOf}
