@@ -1,1 +1,1 @@
-ALTER TABLE "expense_shares" ADD COLUMN "quantity" integer;
+ALTER TABLE "expense_shares" ADD COLUMN IF NOT EXISTS "quantity" integer;
