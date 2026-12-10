@@ -55,7 +55,9 @@ on **Node 22**.
   `guest`), adding people, account search, linking an account to a
   participant. `src/lib/warnings.ts` — unassigned-item warnings.
   `src/lib/expense-hydrate.ts` — rebuilds editor share state from stored
-  shares. `src/lib/use-scroll-progress.ts` — client scroll hook for
+  shares. `src/lib/item-shares.ts` — `buildItemShares`, the one rule turning
+  a line's assignees and units into item-level shares (editor, save actions,
+  and the `0012` backfill migration). `src/lib/use-scroll-progress.ts` — client scroll hook for
   `ui/reveal` and the landing ledger demo. `src/lib/event-dates.ts` — parses and formats an event's
   optional date or range (`YYYY-MM-DD` strings, formatted in UTC).
 - Profile pictures: `src/lib/avatars.ts` — `resolveAvatar` turns an account's

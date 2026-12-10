@@ -244,6 +244,9 @@ export const expenseShares = pgTable(
     }),
     weightType: text("weight_type", { enum: WEIGHT_TYPES }).notNull(),
     weightValue: integer("weight_value").notNull(),
+    // Units this participant had of the line item, for per-unit splits. Null
+    // on total-level rows and on item rows for lines without a quantity.
+    quantity: integer("quantity"),
     createdAt: timestamp("created_at")
       .notNull()
       .$defaultFn(() => new Date()),
