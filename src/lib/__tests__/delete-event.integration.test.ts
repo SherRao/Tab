@@ -111,8 +111,8 @@ describe.skipIf(!hasDb)("deleteEventAction", () => {
     expect(
       await dbModule.db
         .select()
-        .from(schema.lineItemShares)
-        .where(inArray(schema.lineItemShares.lineItemId, lineItemIds)),
+        .from(schema.expenseShares)
+        .where(inArray(schema.expenseShares.lineItemId, lineItemIds)),
     ).toHaveLength(0);
 
     // Owner's other events are untouched.

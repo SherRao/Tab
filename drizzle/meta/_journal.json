@@ -92,6 +92,20 @@
       "when": 1796879141395,
       "tag": "0012_backfill_item_shares",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796879406496,
+      "tag": "0013_lush_vector",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796879418743,
+      "tag": "0014_drop_line_item_shares_if_restored",
+      "breakpoints": true
     }
   ]
 }

@@ -209,20 +209,6 @@ export const lineItems = pgTable(
   (t) => [index("line_items_expense_idx").on(t.expenseId)],
 );
 
-export const lineItemShares = pgTable(
-  "line_item_shares",
-  {
-    lineItemId: integer("line_item_id")
-      .notNull()
-      .references(() => lineItems.id, { onDelete: "cascade" }),
-    participantId: integer("participant_id")
-      .notNull()
-      .references(() => participants.id, { onDelete: "cascade" }),
-    quantity: integer("quantity").notNull().default(1),
-  },
-  (t) => [primaryKey({ columns: [t.lineItemId, t.participantId] })],
-);
-
 export const WEIGHT_TYPES = ["equal", "percent", "amount"] as const;
 export type WeightType = (typeof WEIGHT_TYPES)[number];
 
@@ -351,18 +337,7 @@ export const lineItemsRelations = relations(lineItems, ({ one, many }) => ({
     fields: [lineItems.expenseId],
     references: [expenses.id],
   }),
-  shares: many(lineItemShares),
-}));
-
-export const lineItemSharesRelations = relations(lineItemShares, ({ one }) => ({
-  lineItem: one(lineItems, {
-    fields: [lineItemShares.lineItemId],
-    references: [lineItems.id],
-  }),
-  participant: one(participants, {
-    fields: [lineItemShares.participantId],
-    references: [participants.id],
-  }),
+  shares: many(expenseShares),
 }));
 
 export const expenseSharesRelations = relations(expenseShares, ({ one }) => ({
