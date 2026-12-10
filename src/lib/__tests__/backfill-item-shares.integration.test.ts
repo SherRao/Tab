@@ -27,7 +27,7 @@ let actions: typeof import("@/lib/actions");
 let ledger: typeof import("@/lib/ledger");
 
 const backfillSql = readFileSync(
-  path.join(__dirname, "../../../drizzle/0011_backfill_item_shares.sql"),
+  path.join(__dirname, "../../../drizzle/0012_backfill_item_shares.sql"),
   "utf8",
 );
 

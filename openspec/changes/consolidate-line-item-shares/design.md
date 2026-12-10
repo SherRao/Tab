@@ -126,8 +126,8 @@ item, `participantIds` lists nobody for it; the ledger still resolves it.
 
 ## Migration Plan
 
-1. Release 1: generated migration `0010` adds `expense_shares.quantity`;
-   custom migration `0011` runs the backfill and the unit recovery
+1. Release 1: generated migration `0011` adds `expense_shares.quantity`;
+   custom migration `0012` runs the backfill and the unit recovery
    (decisions 4 and 4b). Deploy code that reads only `expense_shares` and
    writes both tables.
 2. Verify on production that no itemized expense with `line_item_shares`
