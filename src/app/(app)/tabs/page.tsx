@@ -80,10 +80,7 @@ export default async function TabsPage() {
         ) : (
           <>
             <EventList events={owned} />
-            <Link
-              href="/create"
-              className="label-mono mt-4 inline-block text-accent-strong hover:underline"
-            >
+            <Link href="/create" className="btn-ink mt-6">
               {common.nav.startNewTab}
             </Link>
           </>

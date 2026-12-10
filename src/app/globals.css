@@ -216,6 +216,14 @@ body {
     background: rgb(28 26 23 / 0.06);
   }
 
+  /* compact size for btn-ink / btn-ghost inside a row (mark as paid, edit, copy link) */
+  .btn-sm {
+    gap: 0.375rem;
+    padding: 0.375rem 0.75rem;
+    font-size: 0.75rem;
+    line-height: 1rem;
+  }
+
   .chip {
     display: inline-flex;
     align-items: center;

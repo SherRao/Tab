@@ -93,7 +93,7 @@ on **Node 22**.
     `setting-row` (label, hint, and control row for settings pages, plus the
     `PLANNED` disabled look), `avatar` (a person's picture at `sm`/`md`/`lg`,
     decorative unless given a `label`),
-    `empty-state`, `watermark`, `money-input`,
+    `empty-state`, `money-input`,
     `chip-toggle-group`, `copy-link-button`, `reveal`, `fill`, `release-tag`,
     `submit-button` and `confirm-delete-button` (pending-aware form buttons),
     `smooth-scroll` (Lenis)). If a pattern repeats, it goes here.
@@ -149,7 +149,8 @@ on **Node 22**.
   (`--background`, `--paper`, `--accent`), and utilities `receipt-card`,
   `receipt-edge`, `receipt-lined`, `label-mono`, `receipt-print`,
   `section-heading`, `leader-dots`, `paper-card`, `input-ink`, `btn-ink`,
-  `btn-ghost`, `chip` (set `aria-pressed` for a selected toggle chip). Use these
+  `btn-ghost`, `btn-sm` (add to either button for the compact size used inside
+  rows), `chip` (set `aria-pressed` for a selected toggle chip). Use these
   instead of one-off styles; Tailwind v4 `@theme inline` maps them to
   `bg-paper`, `text-accent`, etc.
 - Chrome text is sentence case: no `uppercase` or wide `tracking-*` on labels,

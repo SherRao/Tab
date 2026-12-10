@@ -266,7 +266,7 @@ export default async function EventPage({
           <ReceiptList token={token} receipts={receipts} nameOf={nameOf} />
         </div>
 
-        <aside>
+        <aside className="mt-10 lg:mt-0">
           <ViewerSummary
             viewer={viewer ? { id: viewer.id } : null}
             viewerParticipantId={viewerParticipantId}
@@ -315,9 +315,7 @@ export default async function EventPage({
           />
 
           <SectionCard heading={copy.groups.heading}>
-            <p className="mb-4 font-mono text-xs leading-relaxed text-stone-500">
-              {copy.groups.intro}
-            </p>
+            <p className="mb-4 text-sm leading-relaxed text-stone-500">{copy.groups.intro}</p>
             <GroupManager
               token={token}
               eventName={event.name}

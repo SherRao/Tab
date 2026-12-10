@@ -7,7 +7,6 @@ export const auth = {
       body: "We'll email you a magic link to sign in, so there's no password to remember.",
     },
     form: {
-      stamp: "no password",
       emailLabel: "Email",
       emailPlaceholder: "you@example.com",
       submit: "Email me a magic link →",
