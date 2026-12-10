@@ -26,11 +26,13 @@ export function HowItWorks() {
           </Reveal>
         ))}
       </ol>
-      <Reveal delay={360}>
-        <Link href="/create" className="btn-ink mt-12">
+      {/* No scroll reveal here: this sits at the page bottom, where the scroll
+          can run out before a reveal finishes and leave the button faded. */}
+      <div className="mt-12">
+        <Link href="/create" className="btn-ink">
           {howItWorks.cta}
         </Link>
-      </Reveal>
+      </div>
     </section>
   );
 }
