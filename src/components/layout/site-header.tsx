@@ -21,7 +21,8 @@ export default async function SiteHeader({ showSignIn = true }: { showSignIn?: b
     <header
       className={`mx-auto flex w-full ${CHROME_WIDTH} items-center justify-between px-6 py-6`}
     >
-      <Link href="/" className="font-mono text-lg font-semibold">
+      {/* Signed in, home is your tabs rather than the marketing page. */}
+      <Link href={viewer ? "/tabs" : "/"} className="font-mono text-lg font-semibold">
         {common.brand.wordmark}
       </Link>
       <nav className="flex h-8 items-center gap-5">
