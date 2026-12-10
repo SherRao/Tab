@@ -19,7 +19,7 @@ export default async function CreatePage({
   if (!viewer) redirect("/signin?next=%2Fcreate");
 
   return (
-    <AppFrame className="relative pb-20">
+    <AppFrame className="relative pb-20" showNewTab={false}>
       <h1 className="display rise-in text-5xl sm:text-6xl" style={delayStyle(90)}>
         {create.page.heading}
       </h1>

@@ -124,8 +124,9 @@ on **Node 22**.
     `layout/` — `app-frame` (renders the header, a page's `<main>` at its
     `width`, and the footer; every `(app)` page wraps its content in it),
     `site-header` (the one header on every page, landing and sign-in
-    included, always at `CHROME_WIDTH` so it never shifts; the signed-in
-    picture menu), `site-footer` (live release tag via `src/lib/release.ts`,
+    included, always at `CHROME_WIDTH` so it never shifts: the app mark and
+    wordmark (linking to `/tabs` when signed in), a "New tab" button, and the
+    signed-in picture menu headed by the account's name), `site-footer` (live release tag via `src/lib/release.ts`,
     read from `package.json`).
   - `create-tab-form.tsx` sits at the root for historical reasons (the
     `/create` form, with a colocated test). Don't add more root-level files;

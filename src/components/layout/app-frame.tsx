@@ -16,15 +16,18 @@ export const CHROME_WIDTH = "max-w-6xl";
 export default function AppFrame({
   width = "max-w-2xl",
   className,
+  showNewTab = true,
   children,
 }: {
   width?: FrameWidth;
   className: string;
+  /** Hide the header's "New tab" button, on the page that already is one. */
+  showNewTab?: boolean;
   children: ReactNode;
 }) {
   return (
     <>
-      <SiteHeader />
+      <SiteHeader showNewTab={showNewTab} />
       <main className={`mx-auto w-full ${width} flex-1 px-6 pt-8 ${className}`}>{children}</main>
       <SiteFooter />
     </>
