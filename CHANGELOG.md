@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.1](https://github.com/SherRao/Tab/compare/v0.7.0...v0.7.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **ui:** show that the header picture opens the account menu ([#232](https://github.com/SherRao/Tab/issues/232)) ([44b5db8](https://github.com/SherRao/Tab/commit/44b5db86ea30be04ece2dab04f5a3df494fb264e))
+
 ## [0.7.0](https://github.com/SherRao/Tab/compare/v0.6.2...v0.7.0) (2026-12-10)
 
 
