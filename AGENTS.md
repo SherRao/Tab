@@ -160,7 +160,7 @@ on **Node 22**.
   (`--background`, `--paper`, `--accent`, and `--debit` for what someone
   owes), the `--ease-out` curve every transition uses (also Tailwind's
   default timing), and utilities `receipt-card`,
-  `receipt-edge`, `receipt-lined`, `label-mono`, `receipt-print`,
+  `receipt-edge`, `label-mono`, `receipt-print`,
   `section-heading`, `leader-dots`, `paper-card`, `input-ink`, `btn-ink`,
   `btn-ghost`, `btn-sm` (add to either button for the compact size used inside
   rows), `chip` (set `aria-pressed` for a selected toggle chip). Use these

@@ -165,7 +165,7 @@ function Narrative({ chapter }: { chapter: number }) {
 
 function DemoReceipt({ beat }: { beat: number }) {
   return (
-    <div className="receipt-card receipt-edge receipt-lined self-start p-6 pb-8">
+    <div className="receipt-card receipt-edge self-start p-6 pb-8">
       <p className="receipt-print text-center text-stone-500">{DINNER.description}</p>
       <p className="receipt-print mt-1 text-center text-stone-400">
         {fill(ledgerDemo.receipt.paidBy, { name: nameOf(DINNER.payerId) })}

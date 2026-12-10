@@ -95,7 +95,7 @@ function ReceiptCard({
   nameOf: Map<number, string>;
 }) {
   return (
-    <article className="receipt-card receipt-edge receipt-lined group p-5 pb-7 sm:p-6 sm:pb-8">
+    <article className="receipt-card receipt-edge group p-5 pb-7 sm:p-6 sm:pb-8">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <h3 className="text-lg font-medium">{expense.description || copy.untitled}</h3>

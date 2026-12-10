@@ -15,7 +15,7 @@ function MiniReceipt({
   className?: string;
 }) {
   return (
-    <div className={`receipt-card receipt-edge receipt-lined w-64 p-5 pb-7 ${className}`}>
+    <div className={`receipt-card receipt-edge w-64 p-5 pb-7 ${className}`}>
       <p className="receipt-print text-center text-stone-500">{title}</p>
       <p className="receipt-print mt-1 text-center text-stone-400">{date}</p>
       <div className="rule-dashed mt-3" />

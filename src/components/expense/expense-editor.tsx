@@ -340,7 +340,7 @@ export default function ExpenseEditor({
           }}
         />
       )}
-      <div className="receipt-lined space-y-7 p-6 pb-8 sm:p-8 sm:pb-9">
+      <div className="space-y-7 p-6 pb-8 sm:p-8 sm:pb-9">
         <Field label={copy.description}>
           <input
             value={description}
