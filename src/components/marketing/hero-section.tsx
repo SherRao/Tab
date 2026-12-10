@@ -11,7 +11,7 @@ export function HeroSection({ viewerSignedIn }: { viewerSignedIn: boolean }) {
       <p className="label-mono rise-in text-accent-strong" style={delayStyle(0)}>
         {hero.eyebrow}
       </p>
-      <h1 className="display rise-in mt-5 text-6xl sm:text-7xl lg:text-8xl" style={delayStyle(90)}>
+      <h1 className="display rise-in mt-5 text-6xl sm:text-7xl lg:text-8xl" style={delayStyle(50)}>
         {hero.headline.line1}
         <br />
         {hero.headline.line2}
@@ -19,7 +19,7 @@ export function HeroSection({ viewerSignedIn }: { viewerSignedIn: boolean }) {
       </h1>
       <p
         className="rise-in mt-6 max-w-md text-lg leading-relaxed text-stone-600"
-        style={delayStyle(180)}
+        style={delayStyle(100)}
       >
         {hero.body}
       </p>
@@ -32,12 +32,9 @@ export function HeroSection({ viewerSignedIn }: { viewerSignedIn: boolean }) {
 
 function CtaCard({ viewerSignedIn }: { viewerSignedIn: boolean }) {
   return (
-    <div className="paper-card rise-in mt-10 max-w-lg p-6" id="start" style={delayStyle(280)}>
+    <div className="paper-card rise-in mt-10 max-w-lg p-6" id="start" style={delayStyle(150)}>
       {viewerSignedIn ? (
-        <Link
-          href="/create"
-          className="label-mono block text-center text-accent-strong transition hover:underline"
-        >
+        <Link href="/create" className="btn-ink w-full">
           {common.nav.startNewTab}
         </Link>
       ) : (

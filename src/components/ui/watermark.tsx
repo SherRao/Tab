@@ -15,7 +15,7 @@ export function Watermark({
   // classes glued to a `${` interpolation, which dropped the 6% ink colour.
   const className = [
     "pointer-events-none absolute -z-10 select-none",
-    "font-mono font-bold leading-none tracking-tight text-foreground/[0.06]",
+    "font-mono font-semibold leading-none tracking-tight text-foreground/[0.06]",
     center && "text-center",
     position,
     size,

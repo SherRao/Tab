@@ -166,8 +166,8 @@ function Narrative({ chapter }: { chapter: number }) {
 function DemoReceipt({ beat }: { beat: number }) {
   return (
     <div className="receipt-card receipt-edge receipt-lined self-start p-6 pb-8">
-      <p className="label-mono text-center text-stone-500">{DINNER.description}</p>
-      <p className="label-mono mt-1 text-center text-stone-400">
+      <p className="receipt-print text-center text-stone-500">{DINNER.description}</p>
+      <p className="receipt-print mt-1 text-center text-stone-400">
         {fill(ledgerDemo.receipt.paidBy, { name: nameOf(DINNER.payerId) })}
       </p>
       <div className="rule-dashed mt-4" />
@@ -188,7 +188,7 @@ function DemoReceipt({ beat }: { beat: number }) {
               {item.participantIds.map((id) => (
                 <span
                   key={id}
-                  className="border border-accent/40 bg-accent/5 px-1.5 py-0.5 text-[10px] tracking-wide text-accent-strong"
+                  className="rounded-sm border border-accent/40 bg-accent/5 px-1.5 py-0.5 text-xs text-accent-strong"
                 >
                   {nameOf(id)}
                 </span>

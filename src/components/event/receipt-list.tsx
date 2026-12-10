@@ -98,9 +98,7 @@ function ReceiptCard({
     <article className="receipt-card receipt-edge receipt-lined group p-5 pb-7 transition-transform duration-200 sm:p-6 sm:pb-8">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
-          <h3 className="text-lg font-semibold tracking-tight">
-            {expense.description || copy.untitled}
-          </h3>
+          <h3 className="text-lg font-semibold">{expense.description || copy.untitled}</h3>
           <p className="label-mono mt-1 text-stone-500">
             {fill(copy.meta, {
               name: nameOf.get(expense.payerId) ?? "",
@@ -108,7 +106,7 @@ function ReceiptCard({
             })}
           </p>
         </div>
-        <span className="font-mono text-xl font-bold tracking-tight tabular-nums">
+        <span className="font-mono text-xl font-semibold tabular-nums">
           {formatCents(expense.totalCents)}
         </span>
       </div>
@@ -116,13 +114,13 @@ function ReceiptCard({
       {items.length > 0 && (
         <>
           <div className="rule-dashed mt-4" />
-          <ul className="mt-2 space-y-1.5 font-mono text-[13px] tabular-nums">
+          <ul className="mt-2 space-y-1.5 font-mono text-sm tabular-nums">
             {items.map((item) => (
               <li key={item.id} className="flex items-baseline gap-2">
                 <span className="min-w-0">
                   {item.name}
                   {item.participantNames.length > 0 && (
-                    <span className="ml-2 text-[11px] text-stone-500">
+                    <span className="ml-2 text-xs text-stone-500">
                       ({item.participantNames.join(", ")})
                     </span>
                   )}
@@ -132,7 +130,7 @@ function ReceiptCard({
               </li>
             ))}
             {(expense.taxCents > 0 || expense.tipCents > 0) && (
-              <li className="flex items-baseline gap-2 pt-0.5 text-[11px] text-stone-500">
+              <li className="flex items-baseline gap-2 pt-0.5 text-xs text-stone-500">
                 <span>
                   {[
                     expense.taxCents > 0 &&

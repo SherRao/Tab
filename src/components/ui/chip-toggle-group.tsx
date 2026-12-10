@@ -3,7 +3,7 @@
 import { common } from "@/content/en/common";
 
 const SIZE_CLASSES = {
-  sm: "px-2.5 py-1 text-[11px]",
+  sm: "px-2.5 py-1 text-xs",
   md: "px-3 py-1.5 text-xs",
 } as const;
 
@@ -45,9 +45,9 @@ export function ChipToggleGroup({
               }
             }
           }}
-          className={`rounded-full ${SIZE_CLASSES[size]} font-mono font-medium tracking-wide uppercase transition active:scale-[0.95] border ${
+          className={`rounded-md ${SIZE_CLASSES[size]} font-mono font-medium transition active:scale-[0.97] border ${
             allSelected
-              ? "border-dashed border-accent-strong bg-accent/15 text-accent-strong"
+              ? "border-dashed border-accent-strong bg-accent/10 text-accent-strong"
               : "border-dashed border-stone-400 bg-transparent text-stone-500 hover:border-accent hover:text-accent-strong"
           }`}
         >
@@ -65,12 +65,12 @@ export function ChipToggleGroup({
             aria-pressed={on}
             onClick={() => onToggle(p.id)}
             title={locked ? common.chips.lockedByGroup : undefined}
-            className={`rounded-full ${SIZE_CLASSES[size]} font-mono font-medium tracking-wide uppercase transition ${
+            className={`rounded-md ${SIZE_CLASSES[size]} font-mono font-medium transition ${
               locked
-                ? "bg-accent text-white shadow-sm opacity-60 cursor-not-allowed"
+                ? "border border-accent-strong/40 bg-accent/10 text-accent-strong opacity-60 cursor-not-allowed"
                 : on
-                  ? "bg-accent text-white shadow-sm active:scale-[0.95]"
-                  : "bg-stone-200/70 text-stone-600 hover:bg-stone-300/70 active:scale-[0.95]"
+                  ? "border border-accent-strong/40 bg-accent/10 text-accent-strong active:scale-[0.97]"
+                  : "border border-transparent bg-stone-200/70 text-stone-600 hover:bg-stone-300/70 active:scale-[0.97]"
             }`}
           >
             {on && "✓ "}

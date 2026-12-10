@@ -6,7 +6,7 @@ export function LandingHeader({ viewerSignedIn }: { viewerSignedIn: boolean }) {
   return (
     <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-6 py-6">
       <Link href="/" className="flex items-baseline gap-2">
-        <span className="font-mono text-lg font-bold tracking-tight">{common.brand.wordmark}</span>
+        <span className="font-mono text-lg font-semibold">{common.brand.wordmark}</span>
         <span className="label-mono hidden text-stone-400 sm:inline">{landing.header.tagline}</span>
       </Link>
       <nav className="flex items-center gap-5">

@@ -1,6 +1,5 @@
 import { Reveal } from "@/components/ui/reveal";
-import { Parallax } from "@/components/ui/parallax";
-import type { CSSProperties } from "react";
+import { delayStyle } from "@/lib/motion";
 import { landing } from "@/content/en/landing";
 import type { SampleReceipt } from "@/content/types";
 
@@ -17,12 +16,12 @@ function MiniReceipt({
 }) {
   return (
     <div
-      className={`receipt-card receipt-edge receipt-lined w-64 translate-y-0 p-5 pb-7 transition-transform duration-300 ease-out hover:-translate-y-1.5 hover:rotate-0 ${className}`}
+      className={`receipt-card receipt-edge receipt-lined w-64 translate-y-0 p-5 pb-7 transition-transform duration-200 ease-out hover:-translate-y-1 ${className}`}
     >
-      <p className="label-mono text-center text-stone-500">{title}</p>
-      <p className="label-mono mt-1 text-center text-stone-400">{date}</p>
+      <p className="receipt-print text-center text-stone-500">{title}</p>
+      <p className="receipt-print mt-1 text-center text-stone-400">{date}</p>
       <div className="rule-dashed mt-3" />
-      <ul className="mt-2 space-y-1.5 font-mono text-[11px] tabular-nums">
+      <ul className="mt-2 space-y-1.5 font-mono text-xs tabular-nums">
         {items.map(({ name, price }) => (
           <li key={name} className="flex gap-2">
             <span className="truncate">{name}</span>
@@ -42,39 +41,16 @@ function MiniReceipt({
 
 export function ReceiptStack() {
   return (
-    <div className="relative hidden min-h-[520px] select-none lg:col-span-5 lg:block">
-      {/* Each slip drifts at its own rate as the hero scrolls away, so the
-          stack separates into layers instead of moving as one block. */}
-      <Parallax distance={-140} className="absolute top-0 left-2">
-        <div className="rise-in" style={{ "--delay": "420ms" } as CSSProperties}>
-          <div
-            className="sway"
-            style={{ "--sway-duration": "7s", "--sway-delay": "-2s" } as CSSProperties}
-          >
-            <MiniReceipt {...receipts[0]} className="-rotate-6" />
-          </div>
-        </div>
-      </Parallax>
-      <Parallax distance={-260} className="absolute top-36 right-0">
-        <div className="rise-in" style={{ "--delay": "540ms" } as CSSProperties}>
-          <div
-            className="sway"
-            style={{ "--sway-duration": "9s", "--sway-delay": "-5s" } as CSSProperties}
-          >
-            <MiniReceipt {...receipts[1]} className="rotate-3" />
-          </div>
-        </div>
-      </Parallax>
-      <Parallax distance={-60} className="absolute top-72 left-8">
-        <div className="rise-in" style={{ "--delay": "660ms" } as CSSProperties}>
-          <div
-            className="sway"
-            style={{ "--sway-duration": "8s", "--sway-delay": "-3.5s" } as CSSProperties}
-          >
-            <MiniReceipt {...receipts[2]} className="rotate-[-2deg]" />
-          </div>
-        </div>
-      </Parallax>
+    <div className="relative hidden min-h-150 select-none lg:col-span-5 lg:block">
+      <div className="rise-in absolute top-0 left-0" style={delayStyle(200)}>
+        <MiniReceipt {...receipts[0]} className="-rotate-6" />
+      </div>
+      <div className="rise-in absolute top-48 right-0" style={delayStyle(200)}>
+        <MiniReceipt {...receipts[1]} className="rotate-3" />
+      </div>
+      <div className="rise-in absolute top-108 left-4" style={delayStyle(200)}>
+        <MiniReceipt {...receipts[2]} className="-rotate-2" />
+      </div>
       <Reveal variant="stamp" delay={500} className="absolute right-6 bottom-2">
         <span className="stamp">{landing.receiptStack.stamp}</span>
       </Reveal>

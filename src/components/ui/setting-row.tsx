@@ -6,7 +6,7 @@ export const PLANNED = "disabled:cursor-not-allowed disabled:opacity-50";
 /** Small tag beside a label, e.g. marking a control that isn't built yet. */
 function SettingNote({ children }: { children: ReactNode }) {
   return (
-    <span className="label-mono ml-2 border border-dashed border-foreground/20 px-1.5 py-0.5 text-[10px] text-stone-400">
+    <span className="label-mono ml-2 rounded-sm border border-dashed border-foreground/20 px-1.5 py-0.5 text-xs text-stone-400">
       {children}
     </span>
   );
