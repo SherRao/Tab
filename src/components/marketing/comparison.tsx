@@ -17,7 +17,7 @@ export function Comparison() {
     <section id="compare" className="border-t border-foreground/10">
       <div className="mx-auto w-full max-w-6xl px-6 py-20">
         <Reveal>
-          <p className="label-mono text-accent-strong">{comparison.eyebrow}</p>
+          <p className="label-mono text-stone-500">{comparison.eyebrow}</p>
           <h2 className="display mt-4 max-w-2xl text-4xl sm:text-5xl">{comparison.heading}</h2>
           <p className="mt-5 max-w-xl leading-relaxed text-stone-600">{comparison.body}</p>
         </Reveal>

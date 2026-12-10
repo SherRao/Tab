@@ -9,15 +9,14 @@ function MiniReceipt({
   title,
   date,
   items,
+  tax,
   total,
   className,
 }: SampleReceipt & {
   className?: string;
 }) {
   return (
-    <div
-      className={`receipt-card receipt-edge receipt-lined w-64 translate-y-0 p-5 pb-7 transition-transform duration-200 ease-out hover:-translate-y-1 ${className}`}
-    >
+    <div className={`receipt-card receipt-edge receipt-lined w-64 p-5 pb-7 ${className}`}>
       <p className="receipt-print text-center text-stone-500">{title}</p>
       <p className="receipt-print mt-1 text-center text-stone-400">{date}</p>
       <div className="rule-dashed mt-3" />
@@ -31,6 +30,12 @@ function MiniReceipt({
         ))}
       </ul>
       <div className="rule-dashed mt-2" />
+      {tax && (
+        <p className="mt-2 flex justify-between font-mono text-xs tabular-nums text-stone-500">
+          <span>{landing.receiptStack.taxLabel}</span>
+          <span>{tax}</span>
+        </p>
+      )}
       <div className="mt-2 flex items-baseline justify-between font-mono text-sm font-semibold tabular-nums">
         <span>{landing.receiptStack.totalLabel}</span>
         <span>${total}</span>

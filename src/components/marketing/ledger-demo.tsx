@@ -135,7 +135,7 @@ export function LedgerDemo() {
 function Narrative({ chapter }: { chapter: number }) {
   return (
     <div className="lg:col-span-5">
-      <p className="label-mono text-accent-strong">{ledgerDemo.eyebrow}</p>
+      <p className="label-mono text-stone-500">{ledgerDemo.eyebrow}</p>
       <h2 className="display mt-4 text-4xl sm:text-5xl">
         {headlineLine(PEOPLE.length, ledgerDemo.headline.people)}
         <br />
@@ -152,7 +152,7 @@ function Narrative({ chapter }: { chapter: number }) {
           >
             <span className="label-mono pt-1 text-stone-400">{String(i + 1).padStart(2, "0")}</span>
             <div>
-              <p className="font-semibold">{title}</p>
+              <p className="font-medium">{title}</p>
               <p className="text-sm leading-relaxed text-stone-600">{copy}</p>
             </div>
           </li>
