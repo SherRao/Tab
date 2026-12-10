@@ -7,8 +7,8 @@
  * points, rounded) and keeps their unit count. Any other assigned line splits
  * equally between its assignees, with no units. Unassigned lines emit nothing.
  *
- * The backfill migration `drizzle/0012_backfill_item_shares.sql` applies the
- * same rule to legacy rows; keep the two in step.
+ * `drizzle/0012_backfill_item_shares.sql` applied the same rule once to
+ * legacy rows when `line_item_shares` was retired.
  */
 
 export interface ItemSplitInput {

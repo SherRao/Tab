@@ -20,7 +20,7 @@ describe("unassignedItemWarnings", () => {
   });
 
   it("does not warn for an item that has an expense_shares row (C2)", () => {
-    // The dangerous case: line_item_shares absent but expense_shares present.
+    // The dangerous case: the item is assigned only through an expense_shares row.
     const w = unassignedItemWarnings([
       row({
         items: [{ item: { id: 1, name: "Fries" } }],
