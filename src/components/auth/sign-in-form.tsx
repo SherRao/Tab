@@ -40,10 +40,8 @@ export function SignInForm({
       className="paper-card receipt-edge rise-in mt-10 w-full space-y-4 p-7"
       style={delayStyle(280)}
     >
-      <span className="stamp absolute top-5 right-5">{copy.form.stamp}</span>
       {error && (
-        // mt-6 clears the absolutely positioned "no password" stamp above.
-        <ErrorNote variant="form" className="mt-6">
+        <ErrorNote variant="form">
           {ownValue(copy.errors, error) ?? common.errors.generic}
         </ErrorNote>
       )}

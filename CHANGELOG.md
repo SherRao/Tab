@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.7.0](https://github.com/SherRao/Tab/compare/v0.6.2...v0.7.0) (2026-12-10)
+
+
+### Features
+
+* **ui:** add the app mark, a new-tab button and the account name to the header ([#223](https://github.com/SherRao/Tab/issues/223)) ([f698d47](https://github.com/SherRao/Tab/commit/f698d47f28af4bf4926ab3c5b6d09c516c52ddd9))
+
+
+### Bug Fixes
+
+* **ui:** use one site header at one width on every page ([#222](https://github.com/SherRao/Tab/issues/222)) ([9f934fd](https://github.com/SherRao/Tab/commit/9f934fd37588313530797bb6cda688c910f3f631))
+
+
+### Documentation
+
+* **openspec:** archive consolidate-line-item-shares and sync its spec ([#218](https://github.com/SherRao/Tab/issues/218)) ([7fca4b2](https://github.com/SherRao/Tab/commit/7fca4b2591a9f7d2fc0d7607e17653d0414b09c7))
+
+
+### Styles
+
+* **landing:** quiet the accent and unbox the hero action ([#219](https://github.com/SherRao/Tab/issues/219)) ([c9a9270](https://github.com/SherRao/Tab/commit/c9a927095417277ffa97fc24d65104af752d498b))
+* **ui:** polish the app screens ([#221](https://github.com/SherRao/Tab/issues/221)) ([771b3de](https://github.com/SherRao/Tab/commit/771b3de088adb8b5f2da347268f95cf7ffda1b04))
+
 ## [0.6.2](https://github.com/SherRao/Tab/compare/v0.6.1...v0.6.2) (2026-12-10)
 
 

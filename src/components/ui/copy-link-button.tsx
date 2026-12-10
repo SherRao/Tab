@@ -23,11 +23,7 @@ export default function CopyLinkButton({ path }: { path: string }) {
   }
 
   return (
-    <button
-      type="button"
-      onClick={copy}
-      className="label-mono rounded-md border border-foreground/25 px-3 py-1.5 transition hover:border-accent hover:text-accent-strong active:scale-[0.97]"
-    >
+    <button type="button" onClick={copy} className="btn-ghost btn-sm">
       {copied ? common.copyLink.copied : common.copyLink.idle}
     </button>
   );

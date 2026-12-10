@@ -103,7 +103,7 @@ export const event = {
     nothingToTransfer: "Nothing to transfer right now",
     markAsPaid: "Mark as paid",
     historyHeading: "Payment history",
-    historyLine: "{from} paid {to} {amount}",
+    historyLine: "{from} paid {to}",
     whenWithNote: "{date} · {note}",
     recordedBy: "{date} · recorded by {name}",
     recordedByWithNote: "{date} · {note} · recorded by {name}",
