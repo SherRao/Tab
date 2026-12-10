@@ -28,23 +28,23 @@ export const event = {
   balances: {
     heading: "Balances",
     badges: {
-      invited: "invited",
-      guest: "no account",
+      invited: "Invited",
+      guest: "No account",
     },
     net: {
-      getsBack: "gets back {amount}",
-      owes: "owes {amount}",
-      settled: "settled",
+      getsBack: "Gets back {amount}",
+      owes: "Owes {amount}",
+      settled: "Settled",
     },
     claim: {
-      pending: "claim requested, waiting on {who}",
+      pending: "Claim requested, waiting on {who}",
       waitingOnOwner: "the owner",
       waitingOnApproval: "owner approval",
-      alreadyClaimed: "you already have a claim here",
+      alreadyClaimed: "You already have a claim here",
       request: 'Claim "{name}" as me',
       requesting: "Requesting…",
     },
-    signInToAdd: "sign in to add people",
+    signInToAdd: "Sign in to add people",
   },
 
   breakdown: {
@@ -80,15 +80,15 @@ export const event = {
     empty: "No receipts yet.",
     addFirst: "Add the first one →",
     untitled: "Untitled",
-    meta: "paid by {name} · {mode}",
+    meta: "Paid by {name} · {mode}",
     /** "As a total" receipts note whether the split is equal or custom. */
     weighted: "{mode} · {weighting}",
     weightings: {
       custom: "Custom",
       equal: "Equal",
     },
-    tax: "tax {amount}",
-    tip: "tip {amount}",
+    tax: "Tax {amount}",
+    tip: "Tip {amount}",
     deleteConfirm: "Delete this receipt? This cannot be undone.",
   },
 
@@ -99,8 +99,8 @@ export const event = {
 
   payments: {
     heading: "Settle up",
-    allSettled: "all settled ✓",
-    nothingToTransfer: "nothing to transfer right now",
+    allSettled: "All settled ✓",
+    nothingToTransfer: "Nothing to transfer right now",
     markAsPaid: "Mark as paid",
     historyHeading: "Payment history",
     historyLine: "{from} paid {to} {amount}",
@@ -120,7 +120,7 @@ export const event = {
     heading: "Groups",
     intro:
       "Saved sets of people you can split a receipt between. Changing a group's members also changes past receipts that use it.",
-    noMembers: "no members",
+    noMembers: "No members",
   },
 
   /** Owner-only settings page (`/e/[token]/settings`), section by section. */

@@ -73,7 +73,7 @@ export function LineItemRow({
         <button
           type="button"
           onClick={onAssignAll}
-          className="rounded-full border border-dashed border-stone-400 px-2.5 py-1 font-mono text-[11px] tracking-wide text-stone-500 uppercase transition hover:border-accent hover:text-accent-strong"
+          className="rounded-md border border-dashed border-stone-400 px-2.5 py-1 font-mono text-xs text-stone-500 transition hover:border-accent hover:text-accent-strong"
         >
           {common.actions.everyone}
         </button>
@@ -87,7 +87,7 @@ export function LineItemRow({
           <button
             type="button"
             onClick={onRemove}
-            className="ml-auto rounded-md px-2 py-1 font-mono text-[11px] tracking-wide text-red-400 uppercase transition hover:text-red-600"
+            className="ml-auto rounded-md px-2 py-1 font-mono text-xs text-red-400 transition hover:text-red-600"
           >
             {copy.remove}
           </button>
@@ -95,7 +95,7 @@ export function LineItemRow({
       </div>
       {hasQuantity && hasMultipleAssignees && (
         <div className="mt-2.5 border-t border-dashed border-foreground/10 pt-2.5">
-          <p className="label-mono text-[11px] text-stone-400">
+          <p className="label-mono text-xs text-stone-400">
             {fill(copy.assignQuantity, {
               quantity: totalQuantity,
               count: assignedParticipants.length,
@@ -123,7 +123,7 @@ export function LineItemRow({
             );
             if (assignedTotal !== totalQuantity) {
               return (
-                <p className="mt-1 font-mono text-[11px] text-amber-600">
+                <p className="mt-1 font-mono text-xs text-amber-600">
                   {fill(copy.assignedOf, { assigned: assignedTotal, quantity: totalQuantity })}
                 </p>
               );

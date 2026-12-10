@@ -9,11 +9,11 @@ export const people = {
     inputLabel: "Add people by username, email, or name",
     guestWithEmail: "{name} ({email})",
     remove: "Remove",
-    needOne: "add one other person",
+    needOne: "Add one other person",
     badges: {
-      account: "account",
-      guest: "no account",
-      invite: "invited",
+      account: "Account",
+      guest: "No account",
+      invite: "Invited",
     },
   },
   chooser: {

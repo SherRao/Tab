@@ -99,7 +99,7 @@ export function BalanceList({
                     <span className="min-w-0">
                       <span className="block truncate font-medium">{p.displayName}</span>
                       {badge && (
-                        <span className="label-mono mt-0.5 block text-[10px] text-stone-500">
+                        <span className="label-mono mt-0.5 block text-xs text-stone-500">
                           {badge}
                         </span>
                       )}
@@ -127,7 +127,7 @@ export function BalanceList({
               {state === "guest" && viewer && viewer.id !== p.userId && (
                 <div className="mt-1 mb-1 pl-[52px] opacity-0 transition-opacity group-hover/balance:opacity-100 focus-within:opacity-100">
                   {pendingByParticipant.has(p.id) ? (
-                    <span className="label-mono text-[11px] text-stone-500">
+                    <span className="label-mono text-xs text-stone-500">
                       {fill(copy.claim.pending, {
                         who:
                           pendingByParticipant.get(p.id)?.requesterDisplayName ===
@@ -137,7 +137,7 @@ export function BalanceList({
                       })}
                     </span>
                   ) : viewerClaimedIds.has(p.id) ? (
-                    <span className="label-mono text-[11px] text-stone-400">
+                    <span className="label-mono text-xs text-stone-400">
                       {copy.claim.alreadyClaimed}
                     </span>
                   ) : (
@@ -145,7 +145,7 @@ export function BalanceList({
                       <input type="hidden" name="token" value={token} />
                       <input type="hidden" name="participantId" value={p.id} />
                       <SubmitButton
-                        className="label-mono text-[11px] text-stone-500 transition hover:text-accent-strong hover:underline"
+                        className="label-mono text-xs text-stone-500 transition hover:text-accent-strong hover:underline"
                         pendingText={copy.claim.requesting}
                       >
                         {fill(copy.claim.request, { name: p.displayName })}

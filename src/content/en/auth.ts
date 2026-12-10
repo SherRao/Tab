@@ -2,7 +2,7 @@
 export const auth = {
   signIn: {
     page: {
-      eyebrow: "tab. · expense ledger",
+      eyebrow: "tab. · Expense ledger",
       heading: "Sign in to tab.",
       body: "We'll email you a magic link to sign in, so there's no password to remember.",
     },

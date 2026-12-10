@@ -39,7 +39,7 @@ export function CreateEventPeopleInput({ onChange }: { onChange?: (count: number
         <ul className="mt-2 flex flex-wrap gap-1.5">
           {entries.map((e, i) => (
             <li key={i}>
-              <span className="label-mono inline-flex items-center gap-2 border border-foreground/25 px-2 py-1">
+              <span className="label-mono inline-flex items-center gap-2 rounded-md border border-foreground/25 px-2 py-1">
                 {e.mode === "guest" && e.email
                   ? fill(copy.guestWithEmail, { name: e.name, email: e.email })
                   : e.label}

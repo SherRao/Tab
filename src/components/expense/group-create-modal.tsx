@@ -50,7 +50,7 @@ export function GroupCreateModal({
         <h3 className="font-mono text-sm font-semibold">
           {initialName ? copy.editTitle : copy.newTitle}
         </h3>
-        <p className="mt-1 font-mono text-[11px] text-stone-400">{eventName}</p>
+        <p className="mt-1 font-mono text-xs text-stone-400">{eventName}</p>
 
         <div className="mt-4">
           <label className="label-mono block text-stone-500">{copy.nameLabel}</label>
@@ -82,7 +82,7 @@ export function GroupCreateModal({
         </div>
 
         {error && (
-          <p className="mt-4 border-l-4 border-l-red-400 bg-red-50 px-3 py-2 font-mono text-[11px] text-red-700">
+          <p className="mt-4 border-l-4 border-l-red-400 bg-red-50 px-3 py-2 font-mono text-xs text-red-700">
             {error}
           </p>
         )}
@@ -105,7 +105,7 @@ export function GroupCreateModal({
           <button
             type="button"
             onClick={onDelete}
-            className="mt-3 w-full py-1.5 font-mono text-[11px] tracking-wide text-red-400 uppercase transition hover:text-red-600"
+            className="mt-3 w-full py-1.5 font-mono text-xs text-red-400 transition hover:text-red-600"
           >
             {copy.deleteGroup}
           </button>

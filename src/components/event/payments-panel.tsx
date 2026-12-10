@@ -220,7 +220,7 @@ export function PaymentsPanel({
                         }}
                       />
                     </span>
-                    <span className="font-mono text-[11px] text-stone-500">{historyMeta(row)}</span>
+                    <span className="font-mono text-xs text-stone-500">{historyMeta(row)}</span>
                   </span>
                   {row.editable && (
                     <button

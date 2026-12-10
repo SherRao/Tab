@@ -56,7 +56,7 @@ on **Node 22**.
   participant. `src/lib/warnings.ts` — unassigned-item warnings.
   `src/lib/expense-hydrate.ts` — rebuilds editor share state from stored
   shares. `src/lib/use-scroll-progress.ts` — client scroll hook for
-  `ui/parallax`. `src/lib/event-dates.ts` — parses and formats an event's
+  `ui/reveal` and the landing ledger demo. `src/lib/event-dates.ts` — parses and formats an event's
   optional date or range (`YYYY-MM-DD` strings, formatted in UTC).
 - Profile pictures: `src/lib/avatars.ts` — `resolveAvatar` turns an account's
   stored `users.avatar` (or no account) into a serializable `AvatarSource`
@@ -93,7 +93,7 @@ on **Node 22**.
     `empty-state`, `watermark`, `money-input`,
     `chip-toggle-group`, `copy-link-button`, `reveal`, `fill`, `release-tag`,
     `submit-button` and `confirm-delete-button` (pending-aware form buttons),
-    `parallax`, `smooth-scroll` (Lenis)). If a pattern repeats, it goes here.
+    `smooth-scroll` (Lenis)). If a pattern repeats, it goes here.
   - `event/` — dashboard sections (`event-header`, `viewer-summary`,
     `balance-list`, `balance-breakdown`, `claim-requests`, `group-manager`,
     `payments-panel` (settle-up suggestions + record-payment
@@ -144,11 +144,16 @@ on **Node 22**.
   `toFixedMoney`/`toCents`.
 - Design system lives in `src/app/globals.css`: paper/ink tokens
   (`--background`, `--paper`, `--accent`), and utilities `receipt-card`,
-  `receipt-edge`, `receipt-lined`, `label-mono`, `section-heading`,
-  `leader-dots`, `paper-card`, `input-ink`, `btn-ink`, `btn-ghost`, `chip` (set
-  `aria-pressed` for a selected toggle chip). Use these instead of one-off
-  styles; Tailwind v4 `@theme inline` maps them to `bg-paper`, `text-accent`,
-  etc.
+  `receipt-edge`, `receipt-lined`, `label-mono`, `receipt-print`,
+  `section-heading`, `leader-dots`, `paper-card`, `input-ink`, `btn-ink`,
+  `btn-ghost`, `chip` (set `aria-pressed` for a selected toggle chip). Use these
+  instead of one-off styles; Tailwind v4 `@theme inline` maps them to
+  `bg-paper`, `text-accent`, etc.
+- Chrome text is sentence case: no `uppercase` or wide `tracking-*` on labels,
+  buttons, or headings, and nothing smaller than `text-xs`. Uppercase mono
+  belongs only to printed receipt objects, via `receipt-print` (store name,
+  date, `TOTAL`) and `stamp`. Controls and chips use `rounded-md`, paper cards
+  10px; receipts stay square.
 - Server components by default; `"use client"` only where state is needed.
 - Copy is never hardcoded in components or routes. Add it to the page's
   `src/content/en/<page>.ts` module under the section that renders it, or to

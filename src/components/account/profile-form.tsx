@@ -136,7 +136,7 @@ export function ProfileForm({
               />
             ))}
           </div>
-          <p className="mt-3 font-mono text-[11px] text-stone-500">{copy.picture.generatedHint}</p>
+          <p className="mt-3 font-mono text-xs text-stone-500">{copy.picture.generatedHint}</p>
         </fieldset>
 
         <div className="mt-6 border-t border-dashed border-foreground/15 pt-4">

@@ -32,13 +32,13 @@ export function SplitModeSelector({
             }`}
           >
             <span
-              className={`block font-mono text-[13px] font-semibold ${
+              className={`block font-mono text-sm font-semibold ${
                 value === m.value ? "text-accent-strong" : ""
               }`}
             >
               {m.label}
             </span>
-            <span className="mt-1 block text-[11px] leading-snug text-stone-400">{m.hint}</span>
+            <span className="mt-1 block text-xs leading-snug text-stone-400">{m.hint}</span>
           </button>
         ))}
       </div>

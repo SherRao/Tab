@@ -315,7 +315,7 @@ export default async function EventPage({
           />
 
           <SectionCard heading={copy.groups.heading}>
-            <p className="mb-4 font-mono text-[11px] leading-relaxed text-stone-500">
+            <p className="mb-4 font-mono text-xs leading-relaxed text-stone-500">
               {copy.groups.intro}
             </p>
             <GroupManager
