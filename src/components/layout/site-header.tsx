@@ -1,4 +1,4 @@
-import type { FrameWidth } from "@/components/layout/app-frame";
+import { CHROME_WIDTH } from "@/components/layout/app-frame";
 import Link from "next/link";
 import { getSessionUser } from "@/lib/auth";
 import { signOutAction } from "@/lib/auth-actions";
@@ -10,14 +10,21 @@ import { common } from "@/content/en/common";
 const MENU_ITEM =
   "label-mono block w-full px-4 py-2.5 text-left text-stone-600 transition hover:bg-foreground/5";
 
-export default async function SiteHeader({ width }: { width: FrameWidth }) {
+/**
+ * The one header on every page, always at the chrome width so the wordmark and
+ * account menu never move. `showSignIn={false}` hides the signed-out link on
+ * the sign-in flow itself.
+ */
+export default async function SiteHeader({ showSignIn = true }: { showSignIn?: boolean }) {
   const viewer = await getSessionUser();
   return (
-    <header className={`mx-auto flex w-full ${width} items-center justify-between px-6 py-6`}>
+    <header
+      className={`mx-auto flex w-full ${CHROME_WIDTH} items-center justify-between px-6 py-6`}
+    >
       <Link href="/" className="font-mono text-lg font-semibold">
         {common.brand.wordmark}
       </Link>
-      <nav className="flex items-center gap-5">
+      <nav className="flex h-8 items-center gap-5">
         {viewer ? (
           // <details> opens and closes with mouse and keyboard without client JS.
           <details className="group relative">
@@ -55,9 +62,14 @@ export default async function SiteHeader({ width }: { width: FrameWidth }) {
             </div>
           </details>
         ) : (
-          <Link href="/signin" className="label-mono text-accent-strong transition hover:underline">
-            {common.nav.signIn}
-          </Link>
+          showSignIn && (
+            <Link
+              href="/signin"
+              className="label-mono text-foreground underline-offset-4 transition-colors hover:underline"
+            >
+              {common.nav.signIn}
+            </Link>
+          )
         )}
       </nav>
     </header>

@@ -2,11 +2,6 @@ import type { ComparisonRow, Feature, SampleReceipt, Step } from "../types";
 
 /** Landing page (`/`), section by section in render order. */
 export const landing = {
-  header: {
-    tagline: "Expense ledger",
-    howItWorks: "How it works ↓",
-  },
-
   hero: {
     eyebrow: "Receipts in, balances out.",
     headline: {

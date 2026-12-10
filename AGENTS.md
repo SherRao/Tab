@@ -121,9 +121,11 @@ on **Node 22**.
     picture grid), `sign-in-card`, `preferences-card`, `data-card`, and
     `saved-notice` (the page's success banner).
   - `auth/` — `sign-in-form`, `sign-up-form`. `marketing/` — landing blocks.
-    `layout/` — `app-frame` (renders a page's `<main>` with the header and
-    footer at one shared width; every `(app)` page wraps its content in it),
-    `site-header` (the signed-in picture menu), `site-footer` (live release tag via `src/lib/release.ts`,
+    `layout/` — `app-frame` (renders the header, a page's `<main>` at its
+    `width`, and the footer; every `(app)` page wraps its content in it),
+    `site-header` (the one header on every page, landing and sign-in
+    included, always at `CHROME_WIDTH` so it never shifts; the signed-in
+    picture menu), `site-footer` (live release tag via `src/lib/release.ts`,
     read from `package.json`).
   - `create-tab-form.tsx` sits at the root for historical reasons (the
     `/create` form, with a colocated test). Don't add more root-level files;
