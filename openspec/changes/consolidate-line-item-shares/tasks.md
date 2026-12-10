@@ -28,9 +28,9 @@
 
 ## 6. Drop line_item_shares (release 2, separate PR after release 1 ships)
 
-- [ ] 6.1 Remove the `line_item_shares` inserts and deletes from `saveExpenseAction` / `updateExpenseAction` in `src/lib/actions.ts`, and `lineItemShares` plus its relations from `src/db/schema.ts`; run `pnpm db:generate` and commit the drop migration with it. Update tests that seed or assert `lineItemShares` (`receipt-editor-flow.test.ts`, `delete-event.integration.test.ts`). Verify: `grep -rn lineItemShares src` returns nothing and the integration suite passes.
-- [ ] 6.2 Update `AGENTS.md`: splits live in `expense_shares` only (remove the two-table note and the "read both" warning). Verify: the Architecture section names one table.
-- [ ] 6.3 Run `pnpm lint:ox && pnpm lint:format && POSTGRES_URL=postgresql://tab:tab@localhost:5432/tab pnpm test && pnpm build`. Verify: all pass, with integration tests running.
+- [x] 6.1 Remove the `line_item_shares` inserts and deletes from `saveExpenseAction` / `updateExpenseAction` in `src/lib/actions.ts`, and `lineItemShares` plus its relations from `src/db/schema.ts`; run `pnpm db:generate` and commit the drop migration with it. Update tests that seed or assert `lineItemShares` (`delete-event.integration.test.ts` now checks `expense_shares` cascade), and remove `backfill-item-shares.integration.test.ts`: it re-runs migration `0011`, which reads the dropped table, and its job ended when `0011` ran. Verify: `grep -rn lineItemShares src` returns nothing and the integration suite passes.
+- [x] 6.2 Update `AGENTS.md`: splits live in `expense_shares` only (remove the two-table note and the "read both" warning). Verify: the Architecture section names one table.
+- [x] 6.3 Run `pnpm lint:ox && pnpm lint:format && POSTGRES_URL=postgresql://tab:tab@localhost:5432/tab pnpm test && pnpm build`. Verify: all pass, with integration tests running.
 
 ## Workflow follow-up
 

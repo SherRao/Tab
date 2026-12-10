@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.2](https://github.com/SherRao/Tab/compare/v0.6.1...v0.6.2) (2026-12-10)
+
+
+### Bug Fixes
+
+* **db:** drop line_item_shares ([#208](https://github.com/SherRao/Tab/issues/208)) ([cfb1cbd](https://github.com/SherRao/Tab/commit/cfb1cbd0524f39569487570f1bca5c9d7a8df36b))
+
 ## [0.6.1](https://github.com/SherRao/Tab/compare/v0.6.0...v0.6.1) (2026-12-10)
 
 

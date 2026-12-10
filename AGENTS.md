@@ -56,8 +56,8 @@ on **Node 22**.
   participant. `src/lib/warnings.ts` — unassigned-item warnings.
   `src/lib/expense-hydrate.ts` — rebuilds editor share state from stored
   shares. `src/lib/item-shares.ts` — `buildItemShares`, the one rule turning
-  a line's assignees and units into item-level shares (editor, save actions,
-  and the `0012` backfill migration). `src/lib/use-scroll-progress.ts` — client scroll hook for
+  a line's assignees and units into item-level shares (editor and save
+  actions). `src/lib/use-scroll-progress.ts` — client scroll hook for
   `ui/reveal` and the landing ledger demo. `src/lib/event-dates.ts` — parses and formats an event's
   optional date or range (`YYYY-MM-DD` strings, formatted in UTC).
 - Profile pictures: `src/lib/avatars.ts` — `resolveAvatar` turns an account's
@@ -78,11 +78,12 @@ on **Node 22**.
     linked to an existing participant; the owner approves or denies),
     `groups` + `participantGroup` (named sets of participants);
   - money: `expenses` (`splitMode` `itemized` or `even`, tax/tip/total in
-    cents), `line_items`, `payments`. Splits live in two tables:
-    `line_item_shares` holds per-item assignees and unit quantities;
-    `expense_shares` holds weighted shares (`equal` / `percent` / `amount`)
-    for a participant or group, at total level or per line item. Read both
-    `saveExpenseAction` and the ledger before changing either.
+    cents), `line_items`, `payments`. Every split lives in
+    `expense_shares`: weighted shares (`equal` / `percent` / `amount`) for a
+    participant or group, at total level or per line item. Item-level rows
+    are the only record of who had each line item, and per-unit rows also
+    carry the assignee's `quantity`. Read `saveExpenseAction` and the ledger
+    before changing it.
 - `src/lib/receipt-parse.ts` + `src/lib/image-preprocess.ts` — on-device
   receipt OCR (tesseract.js, client-side only).
 - `src/components/` — UI lives here, not in route files; pages fetch data and

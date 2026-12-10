@@ -5,7 +5,6 @@ import {
   expenses,
   expenseShares,
   groups,
-  lineItemShares,
   lineItems,
   participantClaims,
   participantGroup,
@@ -17,7 +16,7 @@ import {
 } from "@/db/schema";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { createEventRecord, getEventByToken, getGroupsForEvent } from "./queries";
 import {
   requireSession,
@@ -358,17 +357,6 @@ export async function saveExpenseAction(token: string, payload: ExpensePayload) 
         })
         .returning();
       lineItemIds.push(row.id);
-      const shares = [...new Set(item.participantIds)].filter((id) => validIds.has(id));
-      if (shares.length) {
-        const pq = item.participantQuantities ?? {};
-        await tx.insert(lineItemShares).values(
-          shares.map((participantId) => ({
-            lineItemId: row.id,
-            participantId,
-            quantity: pq[participantId] ?? 1,
-          })),
-        );
-      }
     }
 
     await insertExpenseShares(tx, expense.id, payload.shares, lineItemIds, validIds, validGroupIds);
@@ -427,12 +415,6 @@ export async function updateExpenseAction(
       .from(lineItems)
       .where(eq(lineItems.expenseId, expenseId));
     if (oldItems.length) {
-      await tx.delete(lineItemShares).where(
-        inArray(
-          lineItemShares.lineItemId,
-          oldItems.map((i) => i.id),
-        ),
-      );
       await tx.delete(lineItems).where(eq(lineItems.expenseId, expenseId));
     }
 
@@ -448,17 +430,6 @@ export async function updateExpenseAction(
         })
         .returning();
       lineItemIds.push(row.id);
-      const shares = [...new Set(item.participantIds)].filter((id) => validIds.has(id));
-      if (shares.length) {
-        const pq = item.participantQuantities ?? {};
-        await tx.insert(lineItemShares).values(
-          shares.map((participantId) => ({
-            lineItemId: row.id,
-            participantId,
-            quantity: pq[participantId] ?? 1,
-          })),
-        );
-      }
     }
 
     await insertExpenseShares(tx, expenseId, payload.shares, lineItemIds, validIds, validGroupIds);
