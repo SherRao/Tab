@@ -1,4 +1,6 @@
 import { participantState } from "@/lib/participants";
+import type { AvatarSource } from "@/lib/avatars";
+import { Avatar } from "@/components/ui/avatar";
 import { formatCents } from "@/lib/format";
 import { requestClaimAction } from "@/lib/actions";
 import { AddSomeoneControl } from "@/components/people/add-someone-control";
@@ -27,6 +29,7 @@ export interface PendingClaimRow {
   participantId: number;
   requesterUsername: string;
   requesterDisplayName: string;
+  requesterAvatar: AvatarSource;
 }
 
 export interface BalanceViewer {
@@ -49,6 +52,7 @@ export function BalanceList({
   viewer,
   addAction,
   breakdowns,
+  avatarOf,
 }: {
   token: string;
   people: BalancePerson[];
@@ -58,6 +62,7 @@ export function BalanceList({
   viewer: BalanceViewer | null;
   addAction: (formData: FormData) => void | Promise<void>;
   breakdowns: Map<number, ParticipantBreakdownView>;
+  avatarOf: Map<number, AvatarSource>;
 }) {
   const pendingByParticipant = new Map(pendingClaims.map((c) => [c.participantId, c]));
 
@@ -86,6 +91,10 @@ export function BalanceList({
                       className={`h-2 w-2 shrink-0 rounded-full ${
                         net > 0 ? "bg-accent" : net < 0 ? "bg-orange-500" : "bg-stone-300"
                       }`}
+                    />
+                    <Avatar
+                      source={avatarOf.get(p.id) ?? { kind: "initial", letter: "?" }}
+                      size="sm"
                     />
                     <span className="min-w-0">
                       <span className="block truncate font-medium">{p.displayName}</span>
@@ -116,7 +125,7 @@ export function BalanceList({
                 }
               />
               {state === "guest" && viewer && viewer.id !== p.userId && (
-                <div className="mt-1 mb-1 pl-[18px] opacity-0 transition-opacity group-hover/balance:opacity-100 focus-within:opacity-100">
+                <div className="mt-1 mb-1 pl-[52px] opacity-0 transition-opacity group-hover/balance:opacity-100 focus-within:opacity-100">
                   {pendingByParticipant.has(p.id) ? (
                     <span className="label-mono text-[11px] text-stone-500">
                       {fill(copy.claim.pending, {

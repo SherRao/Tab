@@ -39,7 +39,11 @@ export default async function EditExpensePage({
       <div className="mt-8 pb-4">
         <ExpenseEditor
           token={token}
-          participants={detail.participants}
+          participants={detail.participants.map((p) => ({
+            id: p.id,
+            // A linked account's current display name, as on the tab dashboard.
+            name: p.userDisplayName ?? p.name,
+          }))}
           groups={groups}
           eventName={detail.event.name}
           expenseId={expense.id}

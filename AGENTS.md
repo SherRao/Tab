@@ -33,7 +33,10 @@ on **Node 22**.
   `/e/[token]/expenses/new` and `/[id]/edit` (expense editor),
   `/e/[token]/settings` (owner-only tab settings: name, date, simplified
   payments, delete; currency, settled, regenerate link, and owner are
-  rendered disabled until built). Auth:
+  rendered disabled until built), `(app)/account` (signed-in user's own
+  account: display name, username, picture, sign out other sessions; upload,
+  email change, payment handles, currency, notifications, export, and delete
+  account are rendered disabled until built). Auth:
   `/signin`, `/auth/verify` (magic-link route handler), `/auth/signup`
   (a new account picks a username and display name). `api/accounts/search` backs the add-people search.
 - `src/lib/ledger.ts` — core money math: `computeNetBalances`,
@@ -41,6 +44,10 @@ on **Node 22**.
 - `src/lib/queries.ts` — read queries; `src/lib/actions.ts` — server actions
   (event create/delete, participants, expenses, claims, groups, payments).
   `src/lib/auth-actions.ts` — sign-in request, sign-up completion, sign-out.
+  `src/lib/account.ts` — `updateProfile`, `signOutOtherSessions`;
+  `src/lib/account-actions.ts` — their server actions (errors travel as
+  `/account?error=<code>`). `src/lib/account-rules.ts` — the username and
+  display-name rules shared by signup and the account page.
 - `src/lib/auth.ts` — magic-link tokens (hashed, 15-minute TTL, rate-limited
   per email), sessions (`tab_session` cookie, 30-day sliding), and
   `getSessionUser` / `requireSession`. `src/lib/email.ts` sends via Resend.
@@ -51,8 +58,16 @@ on **Node 22**.
   shares. `src/lib/use-scroll-progress.ts` — client scroll hook for
   `ui/parallax`. `src/lib/event-dates.ts` — parses and formats an event's
   optional date or range (`YYYY-MM-DD` strings, formatted in UTC).
+- Profile pictures: `src/lib/avatars.ts` — `resolveAvatar` turns an account's
+  stored `users.avatar` (or no account) into a serializable `AvatarSource`
+  (`initial`, `preset`, or `identicon`); `src/lib/avatar-presets.ts` — the
+  ordered preset slugs; `src/lib/identicon.ts` — the generated picture, pure
+  and client-safe. Preset files live in `public/avatars/<slug>.webp` with
+  credits in `public/avatars/CREDITS.md`; a test keeps files and slugs in
+  step, and `content/en/account.ts` labels each slug.
 - `src/db/schema.ts` — drizzle schema, PostgreSQL via postgres.js:
-  - accounts: `users`, `sessions`, `auth_tokens` (purpose `signin` or
+  - accounts: `users` (`avatar` is null for the generated picture or
+    `preset:<slug>`), `sessions`, `auth_tokens` (purpose `signin` or
     `invite`);
   - events: `events` (has an `ownerId`, optional `startsOn` / `endsOn`
     calendar dates, and a `simplifyDebts` setting, default on),
@@ -72,6 +87,9 @@ on **Node 22**.
   compose. Folders:
   - `ui/` — shared primitives used across domains (`error-note`, `field`,
     `section-heading`, `section-card` (paper surface for a dashboard section),
+    `setting-row` (label, hint, and control row for settings pages, plus the
+    `PLANNED` disabled look), `avatar` (a person's picture at `sm`/`md`/`lg`,
+    decorative unless given a `label`),
     `empty-state`, `watermark`, `money-input`,
     `chip-toggle-group`, `copy-link-button`, `reveal`, `fill`, `release-tag`,
     `submit-button` and `confirm-delete-button` (pending-aware form buttons),
@@ -96,10 +114,13 @@ on **Node 22**.
     create groups while splitting).
   - `people/` — account-search hook, `search-chooser`, and the two add-people
     controls (create-event input, event-page control).
+  - `account/` — the account page's cards: `profile-form` (name, username,
+    picture grid), `sign-in-card`, `preferences-card`, `data-card`, and
+    `saved-notice` (the page's success banner).
   - `auth/` — `sign-in-form`, `sign-up-form`. `marketing/` — landing blocks.
     `layout/` — `app-frame` (renders a page's `<main>` with the header and
     footer at one shared width; every `(app)` page wraps its content in it),
-    `site-header`, `site-footer` (live release tag via `src/lib/release.ts`,
+    `site-header` (the signed-in picture menu), `site-footer` (live release tag via `src/lib/release.ts`,
     read from `package.json`).
   - `create-tab-form.tsx` sits at the root for historical reasons (the
     `/create` form, with a colocated test). Don't add more root-level files;
@@ -109,7 +130,7 @@ on **Node 22**.
   `src/lib/motion.ts` — `delayStyle` for rise-in animations.
 - `src/content/` — all user-visible copy. `en/` holds one module per page
   (`landing`, `auth`, `create`, `tabs`, `event`, `expense`, `payment`,
-  `people`) plus shared `common`, and server-only `email` and `meta`. Inside a
+  `people`, `account`) plus shared `common`, and server-only `email` and `meta`. Inside a
   module, copy is nested by section in render order (`event.balances.claim`,
   `landing.comparison.rows`). `format.ts` has `fill` (`{placeholder}`
   templates), `plural`/`fillPlural` (`{ one, other }` records), and
@@ -166,6 +187,9 @@ on **Node 22**.
     recorded while those still fit one of those cases. A client-supplied
     "from" is always checked against these rules, never trusted. Don't widen
     payment access, or copy it to other endpoints, without a similar reason.
+  - **Account writes** (`updateProfileAction`, `signOutOtherSessionsAction`)
+    act only on the signed-in user's own row from `requireSession()`; they
+    never take a user id from the form.
 
 ## Adding code
 

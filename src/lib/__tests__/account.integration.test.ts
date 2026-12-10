@@ -1,0 +1,237 @@
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { hasDb } from "./test-db";
+
+vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
+vi.mock("next/navigation", () => ({
+  redirect: (url: string) => {
+    throw new Error(`NEXT_REDIRECT:${url}`);
+  },
+}));
+
+// The signed-in identity for action tests; resolved lazily per call.
+let sessionUserId = 0;
+vi.mock("@/lib/auth", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/auth")>();
+  const userFor = (id: number) => ({
+    id,
+    email: `user${id}@test.dev`,
+    username: `user${id}`,
+    displayName: `User ${id}`,
+    avatar: null,
+  });
+  return {
+    ...actual,
+    requireSession: async () => userFor(sessionUserId),
+    getSessionUser: async () => userFor(sessionUserId),
+    currentSessionTokenHash: async () => null,
+  };
+});
+
+let dbModule: typeof import("@/db");
+let schema: typeof import("@/db/schema");
+let account: typeof import("@/lib/account");
+let accountActions: typeof import("@/lib/account-actions");
+let queries: typeof import("@/lib/queries");
+let participantsLib: typeof import("@/lib/participants");
+let eq: typeof import("drizzle-orm").eq;
+
+// Usernames must fit the 24-character rule, so keep the per-run suffix short.
+const run = Math.random().toString(36).slice(2, 8);
+let seq = 0;
+
+async function seedUser(label: string) {
+  const n = ++seq;
+  const [user] = await dbModule.db
+    .insert(schema.users)
+    .values({
+      email: `acct-${label}-${n}-${run}@test.dev`,
+      username: `ac${n}_${run}`,
+      displayName: `Acct ${label}`,
+    })
+    .returning();
+  return user;
+}
+
+async function userRow(id: number) {
+  const [row] = await dbModule.db.select().from(schema.users).where(eq(schema.users.id, id));
+  return row;
+}
+
+beforeAll(async () => {
+  if (!hasDb) return;
+  dbModule = await import("@/db");
+  await dbModule.runMigrations();
+  schema = await import("@/db/schema");
+  account = await import("@/lib/account");
+  accountActions = await import("@/lib/account-actions");
+  queries = await import("@/lib/queries");
+  participantsLib = await import("@/lib/participants");
+  ({ eq } = await import("drizzle-orm"));
+});
+
+describe.skipIf(!hasDb)("updateProfile", () => {
+  it("renames the account and every tab where it's linked shows the new name", async () => {
+    const user = await seedUser("rename");
+    const [event] = await dbModule.db
+      .insert(schema.events)
+      .values({ name: "Trip", shareToken: `acct-${run}-rename`, ownerId: user.id })
+      .returning();
+    await dbModule.db
+      .insert(schema.participants)
+      .values({ eventId: event.id, name: "Old name", userId: user.id });
+
+    const result = await account.updateProfile(user.id, {
+      displayName: "  Sam R.  ",
+      username: user.username,
+      avatar: "otter",
+    });
+    expect(result).toEqual({ ok: true });
+
+    const detail = await queries.getEventByToken(event.shareToken);
+    const linked = detail!.participants.find((p) => p.userId === user.id)!;
+    expect(linked.userDisplayName).toBe("Sam R.");
+    expect(linked.userAvatar).toBe("preset:otter");
+  });
+
+  it("lowercases a new username and account search finds it", async () => {
+    const user = await seedUser("newname");
+    const wanted = `Sam_${run}`;
+    expect(
+      await account.updateProfile(user.id, {
+        displayName: "Sam",
+        username: wanted,
+        avatar: "",
+      }),
+    ).toEqual({ ok: true });
+    expect((await userRow(user.id)).username).toBe(wanted.toLowerCase());
+    const found = await participantsLib.searchAccounts(wanted.toLowerCase());
+    expect(found.map((a) => a.id)).toContain(user.id);
+  });
+
+  it("rejects a username another account has and changes nothing", async () => {
+    const taker = await seedUser("taker");
+    const holder = await seedUser("holder");
+    const result = await account.updateProfile(taker.id, {
+      displayName: "Changed",
+      username: holder.username.toUpperCase(),
+      avatar: "fox",
+    });
+    expect(result).toEqual({ ok: false, error: "username_taken" });
+    const row = await userRow(taker.id);
+    expect(row.username).toBe(taker.username);
+    expect(row.displayName).toBe(taker.displayName);
+    expect(row.avatar).toBeNull();
+  });
+
+  it("saves an unchanged username without reporting it taken", async () => {
+    const user = await seedUser("same");
+    expect(
+      await account.updateProfile(user.id, {
+        displayName: "Same",
+        username: user.username,
+        avatar: "",
+      }),
+    ).toEqual({ ok: true });
+    expect((await userRow(user.id)).displayName).toBe("Same");
+  });
+
+  it("rejects invalid names and usernames", async () => {
+    const user = await seedUser("invalid");
+    const base = { displayName: "Ok", username: user.username, avatar: "" };
+    expect(await account.updateProfile(user.id, { ...base, displayName: "   " })).toEqual({
+      ok: false,
+      error: "display_name_required",
+    });
+    expect(await account.updateProfile(user.id, { ...base, displayName: "x".repeat(61) })).toEqual({
+      ok: false,
+      error: "display_name_required",
+    });
+    for (const username of ["a", "sam r!"]) {
+      expect(await account.updateProfile(user.id, { ...base, username })).toEqual({
+        ok: false,
+        error: "username_invalid",
+      });
+    }
+    expect((await userRow(user.id)).displayName).toBe(user.displayName);
+  });
+
+  it("rejects an unknown preset and keeps the current picture", async () => {
+    const user = await seedUser("preset");
+    const base = { displayName: "P", username: user.username };
+    await account.updateProfile(user.id, { ...base, avatar: "otter" });
+    expect(await account.updateProfile(user.id, { ...base, avatar: "dragon" })).toEqual({
+      ok: false,
+      error: "avatar_invalid",
+    });
+    expect((await userRow(user.id)).avatar).toBe("preset:otter");
+
+    // Choosing the generated picture again clears the preset.
+    expect(await account.updateProfile(user.id, { ...base, avatar: "" })).toEqual({ ok: true });
+    expect((await userRow(user.id)).avatar).toBeNull();
+  });
+});
+
+describe.skipIf(!hasDb)("updateProfileAction", () => {
+  it("only ever changes the signed-in user's own account", async () => {
+    const me = await seedUser("me");
+    const other = await seedUser("other");
+    sessionUserId = me.id;
+
+    const form = new FormData();
+    form.set("userId", String(other.id));
+    form.set("displayName", "Mine");
+    form.set("username", me.username);
+    form.set("avatar", "owl");
+    form.set("email", "hijack@test.dev");
+    await expect(accountActions.updateProfileAction(form)).rejects.toThrow(
+      "NEXT_REDIRECT:/account?saved=profile",
+    );
+
+    const mine = await userRow(me.id);
+    expect(mine.displayName).toBe("Mine");
+    expect(mine.avatar).toBe("preset:owl");
+    expect(mine.email).toBe(me.email);
+    const theirs = await userRow(other.id);
+    expect(theirs.displayName).toBe(other.displayName);
+    expect(theirs.avatar).toBeNull();
+  });
+
+  it("sends errors back to the account page as codes", async () => {
+    const me = await seedUser("errs");
+    sessionUserId = me.id;
+    const form = new FormData();
+    form.set("displayName", "");
+    form.set("username", me.username);
+    await expect(accountActions.updateProfileAction(form)).rejects.toThrow(
+      "NEXT_REDIRECT:/account?error=display_name_required",
+    );
+  });
+});
+
+describe.skipIf(!hasDb)("signOutOtherSessions", () => {
+  it("keeps only the current session and leaves other users' sessions alone", async () => {
+    const me = await seedUser("sessions");
+    const someone = await seedUser("bystander");
+    const expiresAt = new Date(Date.now() + 60_000);
+    const hash = (label: string) => `acct-${run}-${label}`;
+    await dbModule.db.insert(schema.sessions).values([
+      { userId: me.id, tokenHash: hash("current"), expiresAt },
+      { userId: me.id, tokenHash: hash("laptop"), expiresAt },
+      { userId: me.id, tokenHash: hash("phone"), expiresAt },
+      { userId: someone.id, tokenHash: hash("theirs"), expiresAt },
+    ]);
+
+    await account.signOutOtherSessions(me.id, hash("current"));
+
+    const mine = await dbModule.db
+      .select({ tokenHash: schema.sessions.tokenHash })
+      .from(schema.sessions)
+      .where(eq(schema.sessions.userId, me.id));
+    expect(mine).toEqual([{ tokenHash: hash("current") }]);
+    const theirs = await dbModule.db
+      .select({ tokenHash: schema.sessions.tokenHash })
+      .from(schema.sessions)
+      .where(eq(schema.sessions.userId, someone.id));
+    expect(theirs).toEqual([{ tokenHash: hash("theirs") }]);
+  });
+});

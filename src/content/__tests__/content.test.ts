@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { AVATAR_PRESETS } from "@/lib/avatar-presets";
+import { account } from "@/content/en/account";
 import { auth } from "@/content/en/auth";
 import { common } from "@/content/en/common";
 import { create } from "@/content/en/create";
@@ -38,7 +40,19 @@ function pluralRecords(node: unknown, path = ""): Array<{ path: string; record: 
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
 /** Every string section of the locale (email copy is built by functions, tested separately). */
-const content = { common, meta, landing, auth, create, tabs, event, expense, payment, people };
+const content = {
+  common,
+  meta,
+  landing,
+  auth,
+  create,
+  tabs,
+  event,
+  expense,
+  payment,
+  people,
+  account,
+};
 const strings = leaves(content).filter(
   (e): e is { path: string; value: string } => typeof e.value === "string",
 );
@@ -72,6 +86,11 @@ describe("en content", () => {
       expect(typeof forms.other, `${path}.other`).toBe("string");
       expect(placeholders(forms.one as string), path).toEqual(placeholders(forms.other as string));
     }
+  });
+
+  it("labels every preset picture, and nothing else", () => {
+    const labels = account.picture.presets as Record<string, string>;
+    expect(Object.keys(labels).sort()).toEqual([...AVATAR_PRESETS].sort());
   });
 
   it("keeps the comparison table rectangular", () => {

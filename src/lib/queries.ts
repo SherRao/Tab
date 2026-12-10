@@ -19,6 +19,8 @@ import type { EventDates } from "./event-dates";
 export type ParticipantView = typeof participants.$inferSelect & {
   /** Account display name when linked; null otherwise. */
   userDisplayName: string | null;
+  /** Account's stored picture choice when linked; null otherwise (see `resolveAvatar`). */
+  userAvatar: string | null;
 };
 
 export interface EventDetail {
@@ -30,14 +32,22 @@ export async function getEventByToken(token: string): Promise<EventDetail | null
   const [event] = await db.select().from(events).where(eq(events.shareToken, token));
   if (!event) return null;
   const rows = await db
-    .select({ participant: participants, userDisplayName: users.displayName })
+    .select({
+      participant: participants,
+      userDisplayName: users.displayName,
+      userAvatar: users.avatar,
+    })
     .from(participants)
     .leftJoin(users, eq(participants.userId, users.id))
     .where(eq(participants.eventId, event.id))
     .orderBy(asc(participants.id));
   return {
     event,
-    participants: rows.map((r) => ({ ...r.participant, userDisplayName: r.userDisplayName })),
+    participants: rows.map((r) => ({
+      ...r.participant,
+      userDisplayName: r.userDisplayName,
+      userAvatar: r.userAvatar,
+    })),
   };
 }
 
@@ -89,6 +99,7 @@ export interface ClaimView {
   requesterUserId: number;
   requesterUsername: string;
   requesterDisplayName: string;
+  requesterAvatar: string | null;
 }
 
 export async function getPendingClaims(eventId: number): Promise<ClaimView[]> {
@@ -99,6 +110,7 @@ export async function getPendingClaims(eventId: number): Promise<ClaimView[]> {
       requesterUserId: participantClaims.requesterUserId,
       requesterUsername: users.username,
       requesterDisplayName: users.displayName,
+      requesterAvatar: users.avatar,
     })
     .from(participantClaims)
     .innerJoin(participants, eq(participantClaims.participantId, participants.id))

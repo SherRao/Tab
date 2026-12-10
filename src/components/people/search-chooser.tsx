@@ -2,13 +2,15 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useAccountSearch, type AccountMatch } from "./use-account-search";
+import { resolveAvatar, type AvatarSource } from "@/lib/avatars";
+import { Avatar } from "@/components/ui/avatar";
 import { fill } from "@/content/format";
 import { people } from "@/content/en/people";
 
 const copy = people.chooser;
 
 export type EntryChoice =
-  | { mode: "account"; userId: number; label: string }
+  | { mode: "account"; userId: number; label: string; avatar: AvatarSource }
   | { mode: "guest"; name: string; email?: string; label: string }
   | { mode: "invite"; name: string; email: string; label: string };
 
@@ -23,6 +25,7 @@ function buildChoices(raw: string, matches: AccountMatch[]): EntryChoice[] {
       mode: "account",
       userId: m.id,
       label: fill(copy.account, { username: m.username, displayName: m.displayName }),
+      avatar: resolveAvatar({ userId: m.id, avatar: m.avatar, name: m.displayName }),
     });
   }
   // Detect "Name email@domain.com" pattern for guest-with-email
@@ -118,7 +121,12 @@ export function SearchChooser({
                   }`}
                 >
                   {c.mode === "account" ? (
-                    <span className="font-medium">
+                    <span className="flex items-center gap-2 font-medium">
+                      <Avatar
+                        source={c.avatar}
+                        size="sm"
+                        className={disabled ? "opacity-40" : ""}
+                      />
                       {disabled ? fill(copy.alreadyAdded, { label: c.label }) : c.label}
                     </span>
                   ) : (

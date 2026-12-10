@@ -7,6 +7,8 @@ export interface AccountMatch {
   id: number;
   username: string;
   displayName: string;
+  /** Stored picture choice; resolve it with `resolveAvatar`. */
+  avatar: string | null;
 }
 
 export function useAccountSearch(query: string, enabled: boolean) {

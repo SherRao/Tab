@@ -7,6 +7,9 @@ export const common = {
     signIn: "Sign in",
     signOut: "Sign out",
     myTabs: "My tabs",
+    account: "Account",
+    /** Accessible name for the header's profile-picture menu button. */
+    accountMenu: "Account menu",
     startNewTab: "Start a new tab →",
   },
   actions: {
