@@ -96,9 +96,9 @@ function ReceiptCard({
 }) {
   return (
     <article className="receipt-card receipt-edge receipt-lined group p-5 pb-7 transition-transform duration-200 sm:p-6 sm:pb-8">
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+      <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <h3 className="text-lg font-semibold">{expense.description || copy.untitled}</h3>
+          <h3 className="text-lg font-medium">{expense.description || copy.untitled}</h3>
           <p className="label-mono mt-1 text-stone-500">
             {fill(copy.meta, {
               name: nameOf.get(expense.payerId) ?? "",
@@ -106,7 +106,7 @@ function ReceiptCard({
             })}
           </p>
         </div>
-        <span className="font-mono text-xl font-semibold tabular-nums">
+        <span className="shrink-0 font-mono text-xl font-semibold tabular-nums">
           {formatCents(expense.totalCents)}
         </span>
       </div>

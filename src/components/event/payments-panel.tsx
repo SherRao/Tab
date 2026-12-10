@@ -71,7 +71,7 @@ function PersonName({ name, avatar }: { name: string | undefined; avatar?: Avata
   return (
     <span className="inline-flex items-center gap-1.5 align-middle">
       {avatar && <Avatar source={avatar} size="sm" />}
-      <strong>{name}</strong>
+      <span className="font-medium">{name}</span>
     </span>
   );
 }
@@ -159,7 +159,7 @@ export function PaymentsPanel({
                     <button
                       type="button"
                       onClick={() => openMarkAsPaid(t)}
-                      className="btn-ghost px-2 py-1 text-xs"
+                      className="btn-ghost btn-sm"
                     >
                       {copy.markAsPaid}
                     </button>
@@ -194,42 +194,43 @@ export function PaymentsPanel({
           <ul className="mt-3 divide-y divide-dashed divide-foreground/10">
             {history.map((row) => {
               return (
-                <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                  <span className="flex flex-col text-sm">
-                    <span>
-                      <Fill
-                        template={copy.historyLine}
-                        values={{
-                          from: (
-                            <PersonName
-                              name={nameOf.get(row.fromParticipantId)}
-                              avatar={avatarOf.get(row.fromParticipantId)}
-                            />
-                          ),
-                          to: (
-                            <PersonName
-                              name={nameOf.get(row.toParticipantId)}
-                              avatar={avatarOf.get(row.toParticipantId)}
-                            />
-                          ),
-                          amount: (
-                            <span className="font-mono tabular-nums">
-                              {formatCents(row.amountCents)}
-                            </span>
-                          ),
-                        }}
-                      />
-                    </span>
-                    <span className="font-mono text-xs text-stone-500">{historyMeta(row)}</span>
+                <li
+                  key={row.id}
+                  className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-3"
+                >
+                  <span className="text-sm">
+                    <Fill
+                      template={copy.historyLine}
+                      values={{
+                        from: (
+                          <PersonName
+                            name={nameOf.get(row.fromParticipantId)}
+                            avatar={avatarOf.get(row.fromParticipantId)}
+                          />
+                        ),
+                        to: (
+                          <PersonName
+                            name={nameOf.get(row.toParticipantId)}
+                            avatar={avatarOf.get(row.toParticipantId)}
+                          />
+                        ),
+                      }}
+                    />
                   </span>
-                  {row.editable && (
+                  <span className="text-right font-mono text-sm tabular-nums">
+                    {formatCents(row.amountCents)}
+                  </span>
+                  <span className="font-mono text-xs text-stone-500">{historyMeta(row)}</span>
+                  {row.editable ? (
                     <button
                       type="button"
                       onClick={() => openEdit(row)}
-                      className="btn-ghost px-2 py-1 text-xs"
+                      className="btn-ghost btn-sm justify-self-end"
                     >
                       {common.actions.edit}
                     </button>
+                  ) : (
+                    <span />
                   )}
                 </li>
               );

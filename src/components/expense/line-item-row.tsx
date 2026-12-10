@@ -45,7 +45,7 @@ export function LineItemRow({
   }
 
   return (
-    <li className="border border-dashed border-foreground/25 bg-background/60 p-3.5">
+    <li className="rounded-lg border border-foreground/10 bg-background/60 p-3">
       <div className="flex gap-2">
         <input
           value={item.name}
@@ -66,7 +66,7 @@ export function LineItemRow({
           placeholder={copy.qtyPlaceholder}
           type="number"
           min="0"
-          className="input-ink w-16 py-2 text-center"
+          className="input-ink w-16 px-2 py-2 text-center"
         />
       </div>
       <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
@@ -87,7 +87,7 @@ export function LineItemRow({
           <button
             type="button"
             onClick={onRemove}
-            className="ml-auto rounded-md px-2 py-1 font-mono text-xs text-red-400 transition hover:text-red-600"
+            className="ml-auto rounded-md px-2 py-1 font-mono text-xs text-stone-500 transition-colors hover:text-red-700"
           >
             {copy.remove}
           </button>

@@ -29,22 +29,26 @@ export function EventHeader({
   const dates = formatEventDates({ startsOn, endsOn }, { withYear: true });
   return (
     <header>
-      <div className="flex justify-end gap-3">
-        {isOwner && (
-          <Link href={`/e/${token}/settings`} className="btn-ghost px-4 py-2.5">
-            {copy.settings}
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+        <div className="min-w-0">
+          <h1 className="display text-5xl sm:text-6xl">{eventName}</h1>
+          {dates && (
+            <p className="label-mono mt-3 text-stone-500" aria-label={copy.dates}>
+              {dates}
+            </p>
+          )}
+        </div>
+        <div className="flex gap-3">
+          {isOwner && (
+            <Link href={`/e/${token}/settings`} className="btn-ghost px-4 py-2.5">
+              {copy.settings}
+            </Link>
+          )}
+          <Link href={`/e/${token}/expenses/new`} className="btn-ink px-4 py-2.5">
+            {copy.addExpense}
           </Link>
-        )}
-        <Link href={`/e/${token}/expenses/new`} className="btn-ink px-4 py-2.5">
-          {copy.addExpense}
-        </Link>
+        </div>
       </div>
-      <h1 className="display mt-4 text-5xl sm:text-6xl">{eventName}</h1>
-      {dates && (
-        <p className="label-mono mt-3 text-stone-500" aria-label={copy.dates}>
-          {dates}
-        </p>
-      )}
 
       {/* share strip */}
       <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 border-y border-dashed border-foreground/25 py-2.5">

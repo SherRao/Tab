@@ -87,11 +87,6 @@ export function BalanceList({
                 breakdown={breakdown as ParticipantBreakdownView}
                 left={
                   <span className="flex min-w-0 items-center gap-2.5">
-                    <span
-                      className={`h-2 w-2 shrink-0 rounded-full ${
-                        net > 0 ? "bg-accent" : net < 0 ? "bg-orange-500" : "bg-stone-300"
-                      }`}
-                    />
                     <Avatar
                       source={avatarOf.get(p.id) ?? { kind: "initial", letter: "?" }}
                       size="sm"
@@ -108,7 +103,7 @@ export function BalanceList({
                 }
                 right={
                   <span
-                    className={`font-mono text-sm font-semibold tabular-nums ${
+                    className={`shrink-0 font-mono text-sm font-medium tabular-nums ${
                       net > 0
                         ? "text-accent-strong"
                         : net < 0
