@@ -16,13 +16,14 @@ export const landing = {
     },
     body: 'Add an itemized receipt or snap a photo of one, tag who got what, and Tab works out exactly who owes whom. No password or spreadsheet, and no more "wait, what do I owe you again?"',
     cta: {
-      signedOutTitle: "Sign in to start a tab",
-      signedOutNote: "Magic link, no password. You'll get a shareable link anyone can view.",
-      signIn: "Sign in →",
+      signedOutNote:
+        "Sign in with a magic link, no password. You'll get a shareable link anyone can view.",
+      signIn: "Start a tab →",
     },
   },
 
   receiptStack: {
+    taxLabel: "Tax",
     totalLabel: "TOTAL",
     stamp: "settled ✓",
     receipts: [
@@ -60,17 +61,14 @@ export const landing = {
     heading: "Built for the group chat",
     items: [
       {
-        num: "01",
         title: "Itemized to the line",
         copy: "Assign each line on the receipt, down to the last taco, to the people who had it.",
       },
       {
-        num: "02",
         title: "Scan, don't type",
         copy: "Photograph the paper receipt and Tab reads the lines, tax, and tip on your device, so the photo never leaves your phone.",
       },
       {
-        num: "03",
         title: "Fewest payments possible",
         copy: "Tab nets everything out and suggests the fewest transfers that settle the group.",
       },

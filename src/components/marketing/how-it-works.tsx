@@ -12,20 +12,22 @@ export function HowItWorks() {
       </Reveal>
       <ol className="mt-12 grid gap-10 md:grid-cols-3">
         {howItWorks.steps.map(({ title, copy }, i) => (
-          <Reveal key={title} as="li" delay={i * 120}>
-            <p className="font-mono text-5xl font-medium tracking-tight text-accent">
+          <Reveal
+            key={title}
+            as="li"
+            delay={i * 120}
+            className="border-t border-foreground/15 pt-4"
+          >
+            <p className="label-mono tabular-nums text-stone-400">
               {String(i + 1).padStart(2, "0")}
             </p>
-            <h3 className="mt-4 text-xl font-semibold">{title}</h3>
+            <h3 className="mt-6 text-xl font-medium">{title}</h3>
             <p className="mt-2 leading-relaxed text-stone-600">{copy}</p>
           </Reveal>
         ))}
       </ol>
       <Reveal delay={360}>
-        <Link
-          href="/create"
-          className="label-mono mt-14 inline-block text-accent-strong transition hover:underline"
-        >
+        <Link href="/create" className="btn-ink mt-12">
           {howItWorks.cta}
         </Link>
       </Reveal>

@@ -10,15 +10,24 @@ export function LandingHeader({ viewerSignedIn }: { viewerSignedIn: boolean }) {
         <span className="label-mono hidden text-stone-400 sm:inline">{landing.header.tagline}</span>
       </Link>
       <nav className="flex items-center gap-5">
-        <a href="#how" className="label-mono text-stone-500 transition hover:text-foreground">
+        <a
+          href="#how"
+          className="label-mono text-stone-500 transition-colors hover:text-foreground"
+        >
           {landing.header.howItWorks}
         </a>
         {viewerSignedIn ? (
-          <Link href="/tabs" className="label-mono text-accent-strong transition hover:underline">
+          <Link
+            href="/tabs"
+            className="label-mono text-foreground underline-offset-4 transition-colors hover:underline"
+          >
             {common.nav.myTabs}
           </Link>
         ) : (
-          <Link href="/signin" className="label-mono text-accent-strong transition hover:underline">
+          <Link
+            href="/signin"
+            className="label-mono text-foreground underline-offset-4 transition-colors hover:underline"
+          >
             {common.nav.signIn}
           </Link>
         )}

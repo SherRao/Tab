@@ -10,7 +10,6 @@ export interface ComparisonRow {
 }
 
 export interface Feature {
-  num: string;
   title: string;
   copy: string;
 }

@@ -8,7 +8,7 @@ const { hero } = landing;
 export function HeroSection({ viewerSignedIn }: { viewerSignedIn: boolean }) {
   return (
     <div className="lg:col-span-7">
-      <p className="label-mono rise-in text-accent-strong" style={delayStyle(0)}>
+      <p className="label-mono rise-in text-stone-500" style={delayStyle(0)}>
         {hero.eyebrow}
       </p>
       <h1 className="display rise-in mt-5 text-6xl sm:text-7xl lg:text-8xl" style={delayStyle(50)}>
@@ -25,31 +25,27 @@ export function HeroSection({ viewerSignedIn }: { viewerSignedIn: boolean }) {
       </p>
 
       {/* create-event CTA */}
-      <CtaCard viewerSignedIn={viewerSignedIn} />
+      <HeroAction viewerSignedIn={viewerSignedIn} />
     </div>
   );
 }
 
-function CtaCard({ viewerSignedIn }: { viewerSignedIn: boolean }) {
+function HeroAction({ viewerSignedIn }: { viewerSignedIn: boolean }) {
   return (
-    <div className="paper-card rise-in mt-10 max-w-lg p-6" id="start" style={delayStyle(150)}>
+    <div className="rise-in mt-10" id="start" style={delayStyle(150)}>
       {viewerSignedIn ? (
-        <Link href="/create" className="btn-ink w-full">
+        <Link href="/create" className="btn-ink">
           {common.nav.startNewTab}
         </Link>
       ) : (
-        <div className="py-2 text-center">
-          <p className="font-medium">{hero.cta.signedOutTitle}</p>
-          <p className="mt-2 font-mono text-xs leading-relaxed text-stone-500">
-            {hero.cta.signedOutNote}
-          </p>
-          <Link
-            href={`/signin?next=${encodeURIComponent("/create")}`}
-            className="btn-ink mt-4 inline-flex w-full justify-center"
-          >
+        <>
+          <Link href={`/signin?next=${encodeURIComponent("/create")}`} className="btn-ink">
             {hero.cta.signIn}
           </Link>
-        </div>
+          <p className="mt-4 max-w-sm font-mono text-xs leading-relaxed text-stone-500">
+            {hero.cta.signedOutNote}
+          </p>
+        </>
       )}
     </div>
   );
