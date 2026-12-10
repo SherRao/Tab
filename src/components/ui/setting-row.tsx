@@ -6,7 +6,7 @@ export const PLANNED = "disabled:cursor-not-allowed disabled:opacity-50";
 /** Small tag beside a label, e.g. marking a control that isn't built yet. */
 function SettingNote({ children }: { children: ReactNode }) {
   return (
-    <span className="label-mono ml-2 rounded-sm border border-dashed border-foreground/20 px-1.5 py-0.5 text-xs text-stone-400">
+    <span className="label-mono ml-2 inline-block rounded-sm border border-dashed border-foreground/20 px-1.5 text-stone-500">
       {children}
     </span>
   );
@@ -30,13 +30,13 @@ export function SettingRow({
   children: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4 first:pt-0 last:pb-0">
       <div className="min-w-0 flex-1">
-        <label htmlFor={htmlFor} className="label-mono text-stone-500">
+        <label htmlFor={htmlFor} className="text-sm font-medium">
           {label}
         </label>
         {note && <SettingNote>{note}</SettingNote>}
-        {hint && <p className="mt-1 text-sm text-stone-500">{hint}</p>}
+        {hint && <p className="mt-0.5 text-sm leading-relaxed text-stone-500">{hint}</p>}
       </div>
       <div className="shrink-0">{children}</div>
     </div>

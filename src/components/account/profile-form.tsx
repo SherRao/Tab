@@ -31,7 +31,7 @@ function PictureOption({
   return (
     <label
       title={label}
-      className="flex cursor-pointer justify-center rounded-lg p-1 ring-accent-strong transition hover:bg-foreground/5 has-checked:ring-2 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
+      className="flex cursor-pointer justify-center rounded-lg p-1 ring-accent-strong transition-colors hover:bg-foreground/5 has-checked:ring-2 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
     >
       <input
         type="radio"
@@ -87,7 +87,7 @@ export function ProfileForm({
             maxLength={DISPLAY_NAME_MAX_LENGTH}
             defaultValue={displayName}
             aria-describedby="account-display-name-hint"
-            className="input-ink mt-1"
+            className="input-ink mt-1.5"
           />
           <p id="account-display-name-hint" className="mt-1 text-sm text-stone-500">
             {copy.profile.displayNameHint}
@@ -108,7 +108,7 @@ export function ProfileForm({
             autoComplete="username"
             spellCheck={false}
             aria-describedby="account-username-hint"
-            className="input-ink mt-1 font-mono"
+            className="input-ink mt-1.5 font-mono"
           />
           <p id="account-username-hint" className="mt-1 text-sm text-stone-500">
             {fill(copy.profile.usernameHint, ACCOUNT_LIMITS)}
@@ -136,11 +136,15 @@ export function ProfileForm({
               />
             ))}
           </div>
-          <p className="mt-3 font-mono text-xs text-stone-500">{copy.picture.generatedHint}</p>
+          <p className="mt-3 text-sm text-stone-500">{copy.picture.generatedHint}</p>
         </fieldset>
 
         <div className="mt-6 border-t border-dashed border-foreground/15 pt-4">
-          <SettingRow label={copy.picture.upload} note={copy.comingLater} htmlFor="account-upload">
+          <SettingRow
+            label={copy.picture.upload}
+            note={common.comingLater}
+            htmlFor="account-upload"
+          >
             <input
               id="account-upload"
               type="file"

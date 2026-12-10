@@ -1,5 +1,6 @@
 import Link from "next/link";
 import CopyLinkButton from "@/components/ui/copy-link-button";
+import { Notice } from "@/components/ui/notice";
 import { formatCents } from "@/lib/format";
 import { formatEventDates } from "@/lib/event-dates";
 import { fillPlural } from "@/content/format";
@@ -45,33 +46,36 @@ export function EventHeader({
             </Link>
           )}
           <Link href={`/e/${token}/expenses/new`} className="btn-ink px-4 py-2.5">
-            {copy.addExpense}
+            {copy.addReceipt}
           </Link>
         </div>
       </div>
 
       {/* share strip */}
       <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 border-y border-dashed border-foreground/25 py-2.5">
-        <span className="label-mono text-stone-400">{copy.share}</span>
+        <span className="label-mono text-stone-500">{copy.share}</span>
         <code className="min-w-0 flex-1 truncate font-mono text-sm text-stone-600">/e/{token}</code>
         <CopyLinkButton path={`/e/${token}`} />
       </div>
 
       {!viewerSignedIn && (
-        <p className="paper-card mt-4 flex flex-wrap items-center justify-between gap-2 p-3 font-mono text-xs text-stone-500">
+        <Notice
+          tone="neutral"
+          className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2"
+        >
           <span>{copy.readOnly}</span>
           <Link
             href={`/signin?next=${encodeURIComponent(`/e/${token}`)}`}
-            className="label-mono text-accent-strong hover:underline"
+            className="font-medium text-accent-strong underline-offset-4 hover:underline"
           >
             {copy.signInToEdit}
           </Link>
-        </p>
+        </Notice>
       )}
 
       {receiptCount > 0 && (
         <div className="mt-4 flex items-baseline justify-between font-mono text-sm tabular-nums">
-          <span className="label-mono text-stone-400">
+          <span className="label-mono text-stone-500">
             {fillPlural(receiptCount, copy.receiptCount)}
           </span>
           <span className="font-semibold">{formatCents(grandTotalCents)}</span>

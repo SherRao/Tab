@@ -19,7 +19,7 @@ export const expense = {
     reading: "Reading receipt… {progress}%",
     scanning: "Scanning…",
     rescan: "Re-scan",
-    choosePhoto: "Take / choose photo",
+    choosePhoto: "Add a photo",
     enterManually: "Enter manually",
     errors: {
       unreadableImage: "Could not read that image. Try another photo.",
@@ -28,7 +28,6 @@ export const expense = {
   },
 
   flow: {
-    skipScan: "Skip and type it in",
     scanned: "Scanned from your receipt. Check the details before you save.",
     unreadable:
       "We couldn't read that receipt clearly. Here's what we got; fill in the rest by hand.",

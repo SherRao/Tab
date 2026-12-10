@@ -6,6 +6,7 @@ import { toFixedMoney } from "@/lib/format";
 import type { EditorItem } from "./expense-editor";
 import ExpenseEditor, { type EditorParticipant, type EditorGroup } from "./expense-editor";
 import ScanReceipt, { type ScanOutcome } from "./scan-receipt";
+import { Notice } from "@/components/ui/notice";
 import { expense } from "@/content/en/expense";
 
 const copy = expense.flow;
@@ -51,7 +52,7 @@ export default function NewExpenseFlow({
     },
   );
   const [stage, setStage] = useState<Stage>("choose");
-  const [scanNotice, setScanNotice] = useState<string | null>(null);
+  const [scanNotice, setScanNotice] = useState<{ ok: boolean; text: string } | null>(null);
 
   function applyDraft(
     draft: ReceiptDraft,
@@ -80,7 +81,11 @@ export default function NewExpenseFlow({
       splitMode: "itemized",
       selectedParticipantIds: participants.map((p) => p.id),
     });
-    setScanNotice(outcome === "success" ? copy.scanned : copy.unreadable);
+    setScanNotice(
+      outcome === "success"
+        ? { ok: true, text: copy.scanned }
+        : { ok: false, text: copy.unreadable },
+    );
     setStage("editor");
   }
 
@@ -90,21 +95,18 @@ export default function NewExpenseFlow({
   }
 
   if (stage === "choose") {
-    return (
-      <div className="space-y-6">
-        <ScanReceipt onDone={handleOutcome} onCancel={() => setStage("editor")} />
-        <button type="button" onClick={() => setStage("editor")} className="btn-ghost w-full">
-          {copy.skipScan}
-        </button>
-      </div>
-    );
+    // The scan card's own "Enter manually" is the way past this step.
+    return <ScanReceipt onDone={handleOutcome} onCancel={() => setStage("editor")} />;
   }
 
   return (
     <div className="space-y-4">
       {scanNotice && (
-        <div className="flex items-start justify-between gap-3 rounded-md border border-accent/40 bg-accent/10 px-4 py-3 font-mono text-xs text-accent-strong">
-          <span>✓ {scanNotice}</span>
+        <Notice
+          tone={scanNotice.ok ? "success" : "warning"}
+          className="flex items-start justify-between gap-3"
+        >
+          <span>{scanNotice.text}</span>
           <button
             type="button"
             onClick={() => {
@@ -112,11 +114,11 @@ export default function NewExpenseFlow({
               setInitial(undefined);
               setStage("choose");
             }}
-            className="shrink-0 px-2 py-0.5 font-medium transition hover:underline"
+            className="shrink-0 font-medium underline-offset-4 transition-colors hover:underline"
           >
             {copy.rescan}
           </button>
-        </div>
+        </Notice>
       )}
       <ExpenseEditor
         token={token}

@@ -7,7 +7,7 @@ export function ReleaseTag() {
       href={release.url}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-block rounded-sm border border-foreground/15 px-1.5 py-px font-mono text-xs text-stone-500 transition hover:border-foreground/40 hover:text-foreground focus-visible:border-foreground/40 focus-visible:text-foreground"
+      className="inline-block rounded-sm border border-foreground/15 px-1.5 py-px font-mono text-xs text-stone-500 transition-colors hover:border-foreground/40 hover:text-foreground focus-visible:border-foreground/40 focus-visible:text-foreground"
     >
       {release.tag}
     </a>

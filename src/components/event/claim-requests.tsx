@@ -41,22 +41,21 @@ export function ClaimRequests({
               key={claim.id}
               className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0"
             >
-              <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm">
+              <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
                 <Avatar source={claim.requesterAvatar} size="sm" />
-                <strong>{fill(copy.requester, { username: claim.requesterUsername })}</strong>
+                <span className="font-medium">
+                  {fill(copy.requester, { username: claim.requesterUsername })}
+                </span>
                 <span className="text-stone-500">{copy.saysTheyre}</span>
                 {guestAvatar && <Avatar source={guestAvatar} size="sm" />}
-                <strong>{guestName}</strong>
+                <span className="font-medium">{guestName}</span>
               </span>
               <span className="flex gap-2">
                 <form action={decideClaimAction}>
                   <input type="hidden" name="token" value={token} />
                   <input type="hidden" name="claimId" value={claim.id} />
                   <input type="hidden" name="decision" value="approve" />
-                  <SubmitButton
-                    className="btn-ink px-3 py-1.5 text-xs"
-                    pendingText={common.pending.ellipsis}
-                  >
+                  <SubmitButton className="btn-ink btn-sm" pendingText={common.pending.ellipsis}>
                     {copy.approve}
                   </SubmitButton>
                 </form>
@@ -65,7 +64,7 @@ export function ClaimRequests({
                   <input type="hidden" name="claimId" value={claim.id} />
                   <input type="hidden" name="decision" value="deny" />
                   <SubmitButton
-                    className="btn-ghost px-3 py-1.5 text-xs hover:text-red-600"
+                    className="btn-ghost btn-sm hover:text-red-700"
                     pendingText={common.pending.ellipsis}
                   >
                     {copy.deny}

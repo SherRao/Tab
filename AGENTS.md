@@ -88,17 +88,25 @@ on **Node 22**.
   receipt OCR (tesseract.js, client-side only).
 - `src/components/` — UI lives here, not in route files; pages fetch data and
   compose. Folders:
-  - `ui/` — shared primitives used across domains (`error-note`, `field`,
+  - `ui/` — shared primitives used across domains (`notice` (the one tinted
+    message box: `error`, `warning`, `success`, or `neutral`), `error-note`
+    (a `notice` in the error tone), `modal` (dialog over a dimmed page; closes
+    on Escape or a backdrop click), `field`,
     `section-heading`, `section-card` (paper surface for a dashboard section),
     `setting-row` (label, hint, and control row for settings pages, plus the
-    `PLANNED` disabled look), `avatar` (a person's picture at `sm`/`md`/`lg`,
+    `PLANNED` disabled look; pass `note={common.comingLater}` on a row that
+    isn't built yet), `avatar` (a person's picture at `sm`/`md`/`lg`,
     decorative unless given a `label`),
     `empty-state`, `money-input`,
-    `chip-toggle-group`, `copy-link-button`, `reveal`, `fill`, `release-tag`,
+    `chip-toggle-group` (also exports `CHIP_ACTION`, the dashed chip for
+    actions like "Everyone" or "New group" that sit beside toggle chips),
+    `copy-link-button`, `reveal`, `fill`, `release-tag`,
     `submit-button` and `confirm-delete-button` (pending-aware form buttons),
     `smooth-scroll` (Lenis)). If a pattern repeats, it goes here.
   - `event/` — dashboard sections (`event-header`, `viewer-summary`,
-    `balance-list`, `balance-breakdown`, `claim-requests`, `group-manager`,
+    `balance-list`, `balance-breakdown`, `net-bar` (the diverging bar under
+    each balance, scaled to the largest balance), `claim-requests`,
+    `group-manager`,
     `payments-panel` (settle-up suggestions + record-payment
     entry point + payment history), `settle-mode-status`, `receipt-list`,
     `unassigned-warnings`), plus the settings page's `event-settings-form`
@@ -149,7 +157,9 @@ on **Node 22**.
   `formatCents` from `src/lib/format.ts`, editor string state through
   `toFixedMoney`/`toCents`.
 - Design system lives in `src/app/globals.css`: paper/ink tokens
-  (`--background`, `--paper`, `--accent`), and utilities `receipt-card`,
+  (`--background`, `--paper`, `--accent`, and `--debit` for what someone
+  owes), the `--ease-out` curve every transition uses (also Tailwind's
+  default timing), and utilities `receipt-card`,
   `receipt-edge`, `receipt-lined`, `label-mono`, `receipt-print`,
   `section-heading`, `leader-dots`, `paper-card`, `input-ink`, `btn-ink`,
   `btn-ghost`, `btn-sm` (add to either button for the compact size used inside

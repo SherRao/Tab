@@ -12,7 +12,7 @@ function Inner({ label, message }: { label: string; message: string }) {
       onClick={(e) => {
         if (!window.confirm(message)) e.preventDefault();
       }}
-      className="label-mono px-1 py-0.5 transition hover:text-red-600 hover:underline disabled:cursor-not-allowed"
+      className="label-mono px-1 py-0.5 transition-colors hover:text-red-700 hover:underline disabled:cursor-not-allowed"
     >
       {pending ? common.pending.ellipsis : label}
     </button>

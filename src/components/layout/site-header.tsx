@@ -10,7 +10,7 @@ import { fill } from "@/content/format";
 import { common } from "@/content/en/common";
 
 const MENU_ITEM =
-  "label-mono block w-full px-4 py-2.5 text-left text-stone-600 transition hover:bg-foreground/5";
+  "label-mono block w-full px-4 py-2.5 text-left text-stone-600 transition-colors hover:bg-foreground/5";
 
 /**
  * The one header on every page, always at the chrome width so the wordmark and
@@ -49,7 +49,7 @@ export default async function SiteHeader({
           <details className="group relative">
             <summary
               aria-label={common.nav.accountMenu}
-              className="flex cursor-pointer list-none rounded-md transition hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden"
+              className="flex cursor-pointer list-none rounded-md transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden"
             >
               <Avatar
                 source={resolveAvatar({
@@ -78,7 +78,7 @@ export default async function SiteHeader({
                 className="mt-1 border-t border-dashed border-foreground/15 pt-1"
               >
                 <SubmitButton
-                  className={`${MENU_ITEM} hover:text-red-600`}
+                  className={`${MENU_ITEM} hover:text-red-700`}
                   pendingText={common.pending.ellipsis}
                 >
                   {common.nav.signOut}

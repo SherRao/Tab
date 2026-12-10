@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createGroupAction, deleteGroupAction, updateGroupAction } from "@/lib/actions";
 import { GroupCreateModal } from "@/components/expense/group-create-modal";
 import type { EditorGroup } from "@/components/expense/group-pill-row";
+import { CHIP_ACTION } from "@/components/ui/chip-toggle-group";
 import { event } from "@/content/en/event";
 import { expense } from "@/content/en/expense";
 
@@ -87,9 +88,11 @@ export function GroupManager({
                   setError(null);
                   setModal({ mode: "edit", id: g.id });
                 }}
-                className="group flex w-full items-baseline justify-between gap-3 border-b border-dashed border-foreground/10 py-1.5 text-left transition hover:border-accent/40"
+                className="group flex w-full items-baseline justify-between gap-3 border-b border-dashed border-foreground/10 py-2 text-left transition-colors hover:border-accent/40"
               >
-                <span className="font-mono text-xs font-semibold">{g.name}</span>
+                <span className="font-mono text-xs font-medium group-hover:text-accent-strong">
+                  {g.name}
+                </span>
                 <span className="leader-dots" />
                 <span className="shrink-0 font-mono text-xs text-stone-500">
                   {g.memberIds.map((id) => nameOf.get(id) ?? "?").join(", ") ||
@@ -107,7 +110,7 @@ export function GroupManager({
           setError(null);
           setModal({ mode: "create" });
         }}
-        className="label-mono mt-3 inline-flex items-center gap-2 rounded-md border border-dashed border-foreground/25 px-3 py-1.5 text-stone-600 transition hover:border-accent hover:text-accent-strong"
+        className={`${CHIP_ACTION} mt-3 text-xs`}
       >
         {expense.groups.newGroup}
       </button>

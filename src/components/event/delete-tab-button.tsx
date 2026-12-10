@@ -37,7 +37,7 @@ export default function DeleteTabButton({
         type="button"
         disabled={deleting}
         onClick={handleDelete}
-        className="btn-ghost px-4 py-2.5 text-sm text-red-600 border-red-600/40 hover:bg-red-600/5 disabled:cursor-not-allowed"
+        className="btn-ghost border-red-700/30 px-4 py-2.5 text-red-700 hover:bg-red-700/5 disabled:cursor-not-allowed"
       >
         {deleting ? common.pending.deleting : copy.deleteTab}
       </button>

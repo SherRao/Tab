@@ -4,8 +4,6 @@ import type { AvatarPreset } from "@/lib/avatar-presets";
 export const account = {
   heading: "Account",
   intro: "How you show up in every tab.",
-  /** Shown beside a control that isn't built yet. */
-  comingLater: "Coming later",
 
   /** Keyed by the page's `?saved=` value; other values are ignored. */
   saved: {

@@ -95,7 +95,7 @@ function ReceiptCard({
   nameOf: Map<number, string>;
 }) {
   return (
-    <article className="receipt-card receipt-edge receipt-lined group p-5 pb-7 transition-transform duration-200 sm:p-6 sm:pb-8">
+    <article className="receipt-card receipt-edge receipt-lined group p-5 pb-7 sm:p-6 sm:pb-8">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <h3 className="text-lg font-medium">{expense.description || copy.untitled}</h3>
@@ -148,10 +148,10 @@ function ReceiptCard({
         </>
       )}
 
-      <div className="mt-4 flex items-center gap-2 opacity-70 transition group-hover:opacity-100">
+      <div className="mt-4 flex items-center gap-2 text-stone-600 opacity-80 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
         <Link
           href={`/e/${token}/expenses/${expense.id}/edit`}
-          className="label-mono px-1 py-0.5 transition hover:text-accent-strong hover:underline"
+          className="label-mono px-1 py-0.5 transition-colors hover:text-accent-strong hover:underline"
         >
           {common.actions.edit}
         </Link>

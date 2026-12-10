@@ -34,12 +34,14 @@ export const common = {
   errors: {
     generic: "Something went wrong.",
   },
+  /** Beside a setting that's shown but not built yet. */
+  comingLater: "Coming later",
   confirmDelete: {
     message: "Are you sure? This cannot be undone.",
   },
   copyLink: {
     idle: "Copy link",
-    copied: "✓ Copied!",
+    copied: "✓ Copied",
   },
   /** Optional event day or date range, on `/create` and in tab settings. */
   eventDate: {

@@ -21,13 +21,14 @@ export function SignInForm({
 }) {
   if (sent) {
     return (
-      <div className="paper-card receipt-edge rise-in mt-10 w-full p-7" style={delayStyle(280)}>
+      <div className="paper-card receipt-edge rise-in mt-10 w-full p-7" style={delayStyle(180)}>
         <span className="stamp absolute top-5 right-5">{copy.sent.stamp}</span>
         <p className="font-medium">{copy.sent.heading}</p>
-        <p className="mt-2 max-w-xs font-mono text-xs leading-relaxed text-stone-500">
-          {copy.sent.body}
-        </p>
-        <Link href="/" className="label-mono mt-4 inline-block text-accent-strong hover:underline">
+        <p className="mt-2 max-w-xs text-sm leading-relaxed text-stone-600">{copy.sent.body}</p>
+        <Link
+          href="/"
+          className="label-mono mt-4 inline-block text-accent-strong underline-offset-4 hover:underline"
+        >
           {copy.sent.backHome}
         </Link>
       </div>
@@ -38,7 +39,7 @@ export function SignInForm({
     <form
       action={requestSignInAction}
       className="paper-card receipt-edge rise-in mt-10 w-full space-y-4 p-7"
-      style={delayStyle(280)}
+      style={delayStyle(180)}
     >
       {error && (
         <ErrorNote variant="form">

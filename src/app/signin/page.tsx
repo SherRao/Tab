@@ -18,14 +18,13 @@ export default async function SignInPage({
   if (user && !error) redirect("/tabs");
 
   return (
-    <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center px-6 pt-8 pb-20 sm:pt-12">
-      <p className="label-mono rise-in text-stone-500">{auth.signIn.page.eyebrow}</p>
-      <h1 className="display rise-in mt-4 text-center text-5xl" style={delayStyle(90)}>
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center px-6 pt-12 pb-20 sm:pt-16">
+      <h1 className="display rise-in text-center text-5xl" style={delayStyle(60)}>
         {auth.signIn.page.heading}
       </h1>
       <p
         className="rise-in mt-4 max-w-sm text-center text-lg leading-relaxed text-stone-600"
-        style={delayStyle(180)}
+        style={delayStyle(120)}
       >
         {auth.signIn.page.body}
       </p>

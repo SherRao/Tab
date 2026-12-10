@@ -1,5 +1,6 @@
 import { SectionCard } from "@/components/ui/section-card";
 import { PLANNED, SettingRow } from "@/components/ui/setting-row";
+import { common } from "@/content/en/common";
 import { account } from "@/content/en/account";
 
 const copy = account.data;
@@ -15,14 +16,14 @@ export function DataCard() {
         <SettingRow
           label={copy.export}
           hint={copy.exportHint}
-          note={account.comingLater}
+          note={common.comingLater}
           htmlFor="account-export"
         >
           <button
             id="account-export"
             type="button"
             disabled
-            className={`btn-ghost px-3 py-1.5 text-xs ${PLANNED}`}
+            className={`btn-ghost btn-sm ${PLANNED}`}
           >
             {copy.export}
           </button>
@@ -30,14 +31,14 @@ export function DataCard() {
         <SettingRow
           label={copy.deleteAccount}
           hint={copy.deleteAccountHint}
-          note={account.comingLater}
+          note={common.comingLater}
           htmlFor="account-delete"
         >
           <button
             id="account-delete"
             type="button"
             disabled
-            className={`btn-ghost px-3 py-1.5 text-xs text-red-700 ${PLANNED}`}
+            className={`btn-ghost btn-sm text-red-700 ${PLANNED}`}
           >
             {copy.deleteAccount}
           </button>

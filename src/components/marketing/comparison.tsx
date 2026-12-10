@@ -23,7 +23,7 @@ export function Comparison() {
         </Reveal>
 
         <Reveal>
-          <p className="label-mono mt-10 hidden text-stone-400 max-lg:block">
+          <p className="label-mono mt-10 hidden text-stone-500 max-lg:block">
             {comparison.swipeHint}
           </p>
         </Reveal>
@@ -33,12 +33,12 @@ export function Comparison() {
             {/* column heads */}
             <Reveal>
               <div className="grid grid-cols-[1.7fr_repeat(4,1fr)] items-end gap-4 border-b border-foreground/15 pb-3">
-                <span className="label-mono text-stone-400">{comparison.capabilityHeading}</span>
+                <span className="label-mono text-stone-500">{comparison.capabilityHeading}</span>
                 {comparison.columns.map((name, i) => (
                   <span
                     key={name}
                     className={`label-mono text-center ${
-                      i === 0 ? "text-accent-strong" : "text-stone-400"
+                      i === 0 ? "text-accent-strong" : "text-stone-500"
                     }`}
                   >
                     {name}
@@ -81,7 +81,7 @@ export function Comparison() {
         </div>
 
         <Reveal delay={200}>
-          <p className="label-mono mt-6 text-stone-400">{comparison.footnote}</p>
+          <p className="label-mono mt-6 text-stone-500">{comparison.footnote}</p>
         </Reveal>
       </div>
     </section>

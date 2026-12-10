@@ -31,7 +31,7 @@ export default async function EditExpensePage({
     <AppFrame width="max-w-xl" className="pb-16">
       <Link
         href={`/e/${token}`}
-        className="label-mono text-stone-400 transition hover:text-foreground"
+        className="label-mono text-stone-500 transition-colors hover:text-foreground"
       >
         {fill(copy.page.back, { eventName: detail.event.name })}
       </Link>

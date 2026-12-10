@@ -2,21 +2,20 @@
 export const auth = {
   signIn: {
     page: {
-      eyebrow: "tab. · Expense ledger",
       heading: "Sign in to tab.",
-      body: "We'll email you a magic link to sign in, so there's no password to remember.",
+      body: "We'll email you a link to sign in. There's no password to remember.",
     },
     form: {
       emailLabel: "Email",
       emailPlaceholder: "you@example.com",
-      submit: "Email me a magic link →",
+      submit: "Email me a sign-in link →",
       pending: "Sending…",
     },
     sent: {
       stamp: "sent ✓",
       heading: "Check your inbox",
       body: "If that address has a Tab account (or is new), a sign-in link is on its way. It expires in 15 minutes.",
-      backHome: "← back home",
+      backHome: "← Back home",
     },
     /** Keyed by the `?error=` value the sign-in redirects use. */
     errors: {
@@ -40,7 +39,8 @@ export const auth = {
     },
     /** Keyed by the `?error=` value the sign-up redirects use. */
     errors: {
-      username: "That username is taken (2–24 chars: a–z, 0–9, underscore).",
+      username:
+        "That username is taken or not allowed. Use 2 to 24 letters, numbers, or underscores.",
       name: "Please enter a display name.",
     },
   },

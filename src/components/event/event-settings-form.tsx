@@ -67,7 +67,7 @@ export function EventSettingsForm({
           maxLength={100}
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="input-ink mt-1"
+          className="input-ink mt-1.5"
         />
         <EventDateFields
           className="mt-6"
@@ -75,13 +75,16 @@ export function EventSettingsForm({
           onChange={setDates}
           showError={datesInvalid}
         />
-        <div className="mt-6">
-          <label htmlFor="settings-currency" className="label-mono text-stone-500">
-            {copy.details.currency}
-          </label>
-          <select id="settings-currency" disabled className={`input-ink mt-1 ${PLANNED}`}>
-            <option>{fill(copy.details.currencyOption, { symbol: CURRENCY_SYMBOL })}</option>
-          </select>
+        <div className="mt-6 border-t border-dashed border-foreground/15 pt-4">
+          <SettingRow
+            label={copy.details.currency}
+            note={common.comingLater}
+            htmlFor="settings-currency"
+          >
+            <select id="settings-currency" disabled className={`input-ink ${PLANNED}`}>
+              <option>{fill(copy.details.currencyOption, { symbol: CURRENCY_SYMBOL })}</option>
+            </select>
+          </SettingRow>
         </div>
       </SectionCard>
 
@@ -103,6 +106,7 @@ export function EventSettingsForm({
           <SettingRow
             label={copy.settleUp.settled}
             hint={copy.settleUp.settledHint}
+            note={common.comingLater}
             htmlFor="settings-settled"
           >
             <input
@@ -117,10 +121,14 @@ export function EventSettingsForm({
 
       <SectionCard heading={copy.sharing.heading}>
         <div className="divide-y divide-dashed divide-foreground/15">
-          <SettingRow label={copy.sharing.link} hint={copy.sharing.regenerateHint}>
+          <SettingRow
+            label={copy.sharing.link}
+            hint={copy.sharing.regenerateHint}
+            note={common.comingLater}
+          >
             <div className="flex items-center gap-3">
               <code className="font-mono text-sm text-stone-600">/e/{token}</code>
-              <button type="button" disabled className={`btn-ghost px-3 py-1.5 text-xs ${PLANNED}`}>
+              <button type="button" disabled className={`btn-ghost btn-sm ${PLANNED}`}>
                 {copy.sharing.regenerate}
               </button>
             </div>
@@ -128,6 +136,7 @@ export function EventSettingsForm({
           <SettingRow
             label={copy.sharing.owner}
             hint={copy.sharing.ownerHint}
+            note={common.comingLater}
             htmlFor="settings-owner"
           >
             <select id="settings-owner" disabled className={`input-ink ${PLANNED}`}>
