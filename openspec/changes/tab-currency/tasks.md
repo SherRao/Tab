@@ -2,9 +2,9 @@
 
 ## 1. Currency list and schema
 
-- [ ] 1.1 Add `src/lib/currency.ts` (`CURRENCIES`, `CurrencyCode`, `DEFAULT_CURRENCY`, `isCurrencyCode`, memoized `currencyDecimals`, `canChangeCurrency`) and `src/lib/__tests__/currency.test.ts` pinning the decimals for every curated code (JPY and KRW 0, the rest 2), exact-match validation ("usd", "USD ", "XYZ" rejected), and every `canChangeCurrency` case (same decimals with or without money, different decimals with and without money). Verify: `pnpm test currency` passes.
-- [ ] 1.2 Add `currencies` labels (sentence case, one per code) and the `"{name} ({code})"` option template to `src/content/en/common.ts`, plus a test in `src/content/__tests__/content.test.ts` that the label keys equal `CURRENCIES`. Verify: `pnpm test content` passes.
-- [ ] 1.3 Add `currency` (`text NOT NULL DEFAULT 'CAD'`) to `events` and `users` in `src/db/schema.ts`, run `pnpm db:generate`, and commit the generated SQL in `drizzle/` with it. Verify: the SQL is two `ADD COLUMN "currency" text DEFAULT 'CAD' NOT NULL` statements, and `pnpm db:migrate` against a database with existing rows leaves every event and user with `CAD`.
+- [x] 1.1 Add `src/lib/currency.ts` (`CURRENCIES`, `CurrencyCode`, `DEFAULT_CURRENCY`, `isCurrencyCode`, memoized `currencyDecimals`, `canChangeCurrency`) and `src/lib/__tests__/currency.test.ts` pinning the decimals for every curated code (JPY and KRW 0, the rest 2), exact-match validation ("usd", "USD ", "XYZ" rejected), and every `canChangeCurrency` case (same decimals with or without money, different decimals with and without money). Verify: `pnpm test currency` passes.
+- [x] 1.2 Add `currencies` labels (sentence case, one per code) and the `"{name} ({code})"` option template to `src/content/en/common.ts`, plus a test in `src/content/__tests__/content.test.ts` that the label keys equal `CURRENCIES`. Verify: `pnpm test content` passes.
+- [x] 1.3 Add `currency` (`text NOT NULL DEFAULT 'CAD'`) to `events` and `users` in `src/db/schema.ts`, run `pnpm db:generate`, and commit the generated SQL in `drizzle/` with it. Verify: the SQL is two `ADD COLUMN "currency" text DEFAULT 'CAD' NOT NULL` statements, and `pnpm db:migrate` against a database with existing rows leaves every event and user with `CAD`.
 
 ## 2. Currency-aware money helpers and every call site
 

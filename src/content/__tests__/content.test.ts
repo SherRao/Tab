@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AVATAR_PRESETS } from "@/lib/avatar-presets";
+import { CURRENCIES } from "@/lib/currency";
 import { account } from "@/content/en/account";
 import { auth } from "@/content/en/auth";
 import { common } from "@/content/en/common";
@@ -91,6 +92,10 @@ describe("en content", () => {
   it("labels every preset picture, and nothing else", () => {
     const labels = account.picture.presets as Record<string, string>;
     expect(Object.keys(labels).sort()).toEqual([...AVATAR_PRESETS].sort());
+  });
+
+  it("names every currency, and nothing else", () => {
+    expect(Object.keys(common.currency.names).sort()).toEqual([...CURRENCIES].sort());
   });
 
   it("keeps the comparison table rectangular", () => {
