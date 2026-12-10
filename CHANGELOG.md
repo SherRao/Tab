@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.1](https://github.com/SherRao/Tab/compare/v0.6.0...v0.6.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **expenses:** store line-item assignments only in expense_shares ([#195](https://github.com/SherRao/Tab/issues/195)) ([0dbffad](https://github.com/SherRao/Tab/commit/0dbffad86f383d37e55efab00b5492ef051036fe))
+
 ## [0.6.0](https://github.com/SherRao/Tab/compare/v0.5.1...v0.6.0) (2026-12-10)
 
 

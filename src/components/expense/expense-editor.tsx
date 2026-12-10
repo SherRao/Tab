@@ -10,6 +10,7 @@ import {
   updateExpenseAction,
 } from "@/lib/actions";
 import { formatCents, toCents, toFixedMoney } from "@/lib/format";
+import { buildItemShares } from "@/lib/item-shares";
 import { checkTotalShares } from "@/lib/share-rules";
 import { ChipToggleGroup } from "@/components/ui/chip-toggle-group";
 import { ErrorNote } from "@/components/ui/error-note";
@@ -235,38 +236,7 @@ export default function ExpenseEditor({
         weightValue: s.weightValue,
       }));
     }
-    const result: {
-      participantId: number;
-      itemIndex: number;
-      weightType: "equal" | "percent" | "amount";
-      weightValue: number;
-    }[] = [];
-    payloadItems.forEach((item, itemIndex) => {
-      if (item.participantIds.length === 0) return;
-      const assignedQty = item.participantIds.reduce(
-        (sum, pid) => sum + (item.participantQuantities[pid] || 0),
-        0,
-      );
-      if (item.quantity > 0 && assignedQty > 0) {
-        // Per-unit split: turn quantities into percent weights.
-        for (const pid of item.participantIds) {
-          result.push({
-            participantId: pid,
-            itemIndex,
-            weightType: "percent",
-            weightValue: Math.round(
-              ((item.participantQuantities[pid] || 0) / item.quantity) * 10000,
-            ),
-          });
-        }
-      } else {
-        // No usable quantities: split the item equally between its assignees.
-        for (const pid of item.participantIds) {
-          result.push({ participantId: pid, itemIndex, weightType: "equal", weightValue: 10000 });
-        }
-      }
-    });
-    return result;
+    return buildItemShares(payloadItems);
   }
 
   async function handleSave() {

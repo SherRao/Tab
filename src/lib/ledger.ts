@@ -228,124 +228,76 @@ export function computeConsumption(
   for (const expense of expenses) {
     paid.set(expense.payerId, (paid.get(expense.payerId) ?? 0) + expense.totalCents);
 
-    if (expense.shares && expense.shares.length > 0) {
-      if (expense.splitMode === "even") {
-        // Total-level shares (lineItemId = null)
-        const totalShares = expense.shares.filter(
-          (s) => s.lineItemId == null || s.lineItemId === undefined,
-        );
-        if (totalShares.length > 0) {
-          const resolved = resolveShares(
-            totalShares,
-            expense.totalCents,
-            allIds,
-            groupMemberLookup,
-          );
-          for (const r of resolved) {
-            consumed.set(r.participantId, (consumed.get(r.participantId) ?? 0) + r.consumedCents);
-          }
-        } else {
-          // Fallback: equal split
-          const shares = equalSplit(expense.totalCents, allIds.length);
-          allIds.forEach((id, i) => consumed.set(id, (consumed.get(id) ?? 0) + shares[i]));
+    if (expense.splitMode === "even") {
+      // Total-level shares (lineItemId = null)
+      const totalShares = (expense.shares ?? []).filter(
+        (s) => s.lineItemId == null || s.lineItemId === undefined,
+      );
+      if (totalShares.length > 0) {
+        const resolved = resolveShares(totalShares, expense.totalCents, allIds, groupMemberLookup);
+        for (const r of resolved) {
+          consumed.set(r.participantId, (consumed.get(r.participantId) ?? 0) + r.consumedCents);
         }
       } else {
-        // Itemized: line-item level shares
-        const lineShares = expense.shares.filter(
-          (s) => s.lineItemId != null && s.lineItemId !== undefined,
-        );
-
-        // Group shares by line item.
-        const sharesByLine = new Map<number, LedgerShare[]>();
-        for (const s of lineShares) {
-          const lid = s.lineItemId!;
-          const arr = sharesByLine.get(lid) ?? [];
-          arr.push(s);
-          sharesByLine.set(lid, arr);
-        }
-
-        // Split every line item over its own shares. An item with no shares of
-        // its own is unassigned; resolveShares then falls back to an even split
-        // across all participants, so the item's money is still consumed and
-        // the receipt sums to its total (C1) rather than silently vanishing.
-        const subtotal = new Map<number, number>(allIds.map((id) => [id, 0]));
-        for (const lineItem of expense.lineItems) {
-          const itemShares = lineItem.id != null ? (sharesByLine.get(lineItem.id) ?? []) : [];
-          const resolved = resolveShares(
-            itemShares,
-            lineItem.amountCents,
-            allIds,
-            groupMemberLookup,
-          );
-          for (const r of resolved) {
-            subtotal.set(r.participantId, (subtotal.get(r.participantId) ?? 0) + r.consumedCents);
-          }
-        }
-
-        // Add subtotal to consumed
-        for (const [id, cents] of subtotal) {
-          consumed.set(id, (consumed.get(id) ?? 0) + cents);
-        }
-
-        // Allocate tax/tip proportionally to pre-tax subtotals, tracking each
-        // participant's extras share so the breakdown can read it back (C5).
-        const itemsTotal = expense.lineItems.reduce((a, b) => a + b.amountCents, 0);
-        const extrasAmounts = [
-          expense.taxCents,
-          expense.tipCents,
-          expense.totalCents - itemsTotal - expense.taxCents - expense.tipCents,
-        ];
-        const extrasMaps = [taxShareCents, tipShareCents, otherExtrasShareCents];
-        for (let ei = 0; ei < extrasAmounts.length; ei++) {
-          let allocation = allocateByWeights(
-            extrasAmounts[ei],
-            allIds.map((id) => subtotal.get(id) ?? 0),
-          );
-          if (extrasAmounts[ei] !== 0 && allocation.every((v) => v === 0) && allIds.length > 0) {
-            allocation = equalSplit(extrasAmounts[ei], allIds.length);
-          }
-          const map = extrasMaps[ei];
-          allIds.forEach((id, i) => {
-            consumed.set(id, (consumed.get(id) ?? 0) + allocation[i]);
-            map.set(id, (map.get(id) ?? 0) + allocation[i]);
-          });
-        }
-      }
-    } else {
-      // Fallback: no shares (backward compatibility for edge cases)
-      if (expense.splitMode === "even") {
+        // Fallback: equal split
         const shares = equalSplit(expense.totalCents, allIds.length);
         allIds.forEach((id, i) => consumed.set(id, (consumed.get(id) ?? 0) + shares[i]));
-      } else {
-        const subtotal = new Map<number, number>(allIds.map((id) => [id, 0]));
-        for (const item of expense.lineItems) {
-          const assignees = item.participantIds.filter((id) => allIds.includes(id));
-          if (assignees.length === 0) continue;
-          const shares = equalSplit(item.amountCents, assignees.length);
-          assignees.forEach((id, i) => subtotal.set(id, (subtotal.get(id) ?? 0) + shares[i]));
+      }
+    } else {
+      // Itemized: line-item level shares
+      const lineShares = (expense.shares ?? []).filter(
+        (s) => s.lineItemId != null && s.lineItemId !== undefined,
+      );
+
+      // Group shares by line item.
+      const sharesByLine = new Map<number, LedgerShare[]>();
+      for (const s of lineShares) {
+        const lid = s.lineItemId!;
+        const arr = sharesByLine.get(lid) ?? [];
+        arr.push(s);
+        sharesByLine.set(lid, arr);
+      }
+
+      // Split every line item over its own shares. An item with no shares of
+      // its own is unassigned; resolveShares then falls back to an even split
+      // across all participants, so the item's money is still consumed and
+      // the receipt sums to its total (C1) rather than silently vanishing.
+      const subtotal = new Map<number, number>(allIds.map((id) => [id, 0]));
+      for (const lineItem of expense.lineItems) {
+        const itemShares = lineItem.id != null ? (sharesByLine.get(lineItem.id) ?? []) : [];
+        const resolved = resolveShares(itemShares, lineItem.amountCents, allIds, groupMemberLookup);
+        for (const r of resolved) {
+          subtotal.set(r.participantId, (subtotal.get(r.participantId) ?? 0) + r.consumedCents);
         }
-        const itemsTotal = expense.lineItems.reduce((a, b) => a + b.amountCents, 0);
-        const extrasAmounts = [
-          expense.taxCents,
-          expense.tipCents,
-          expense.totalCents - itemsTotal - expense.taxCents - expense.tipCents,
-        ];
-        const extrasMaps = [taxShareCents, tipShareCents, otherExtrasShareCents];
-        for (let ei = 0; ei < extrasAmounts.length; ei++) {
-          let allocation = allocateByWeights(
-            extrasAmounts[ei],
-            allIds.map((id) => subtotal.get(id) ?? 0),
-          );
-          if (extrasAmounts[ei] !== 0 && allocation.every((v) => v === 0) && allIds.length > 0) {
-            allocation = equalSplit(extrasAmounts[ei], allIds.length);
-          }
-          const map = extrasMaps[ei];
-          allIds.forEach((id, i) => {
-            consumed.set(id, (consumed.get(id) ?? 0) + allocation[i]);
-            map.set(id, (map.get(id) ?? 0) + allocation[i]);
-          });
+      }
+
+      // Add subtotal to consumed
+      for (const [id, cents] of subtotal) {
+        consumed.set(id, (consumed.get(id) ?? 0) + cents);
+      }
+
+      // Allocate tax/tip proportionally to pre-tax subtotals, tracking each
+      // participant's extras share so the breakdown can read it back (C5).
+      const itemsTotal = expense.lineItems.reduce((a, b) => a + b.amountCents, 0);
+      const extrasAmounts = [
+        expense.taxCents,
+        expense.tipCents,
+        expense.totalCents - itemsTotal - expense.taxCents - expense.tipCents,
+      ];
+      const extrasMaps = [taxShareCents, tipShareCents, otherExtrasShareCents];
+      for (let ei = 0; ei < extrasAmounts.length; ei++) {
+        let allocation = allocateByWeights(
+          extrasAmounts[ei],
+          allIds.map((id) => subtotal.get(id) ?? 0),
+        );
+        if (extrasAmounts[ei] !== 0 && allocation.every((v) => v === 0) && allIds.length > 0) {
+          allocation = equalSplit(extrasAmounts[ei], allIds.length);
         }
-        allIds.forEach((id) => consumed.set(id, (consumed.get(id) ?? 0) + (subtotal.get(id) ?? 0)));
+        const map = extrasMaps[ei];
+        allIds.forEach((id, i) => {
+          consumed.set(id, (consumed.get(id) ?? 0) + allocation[i]);
+          map.set(id, (map.get(id) ?? 0) + allocation[i]);
+        });
       }
     }
   }
@@ -598,90 +550,27 @@ export function computeParticipantBreakdown(
 
   for (const expense of expenses) {
     // Compute this participant's consumption for this expense
-    if (expense.shares && expense.shares.length > 0) {
-      if (expense.splitMode === "even") {
-        const totalShares = expense.shares.filter(
-          (s) => s.lineItemId == null || s.lineItemId === undefined,
-        );
-        if (totalShares.length > 0) {
-          const resolved = resolveShares(
-            totalShares,
-            expense.totalCents,
-            allIds,
-            groupMemberLookup,
-          );
-          const myShare = resolved.find((r) => r.participantId === participantId);
-          const custom = totalShares.some((s) => s.weightType !== "equal");
-          if (myShare && myShare.consumedCents > 0) {
-            items.push({
-              expenseId: expense.id ?? 0,
-              expenseDescription: expense.description,
-              splitMode: "even",
-              customWeights: custom,
-              itemName: null,
-              itemAmountCents: expense.totalCents,
-              shareCents: myShare.consumedCents,
-            });
-          }
-        } else {
-          // Fallback: equal split
-          const shares = equalSplit(expense.totalCents, allIds.length);
-          const idx = allIds.indexOf(participantId);
-          if (idx >= 0) {
-            items.push({
-              expenseId: expense.id ?? 0,
-              expenseDescription: expense.description,
-              splitMode: "even",
-              customWeights: false,
-              itemName: null,
-              itemAmountCents: expense.totalCents,
-              shareCents: shares[idx],
-            });
-          }
+    if (expense.splitMode === "even") {
+      const totalShares = (expense.shares ?? []).filter(
+        (s) => s.lineItemId == null || s.lineItemId === undefined,
+      );
+      if (totalShares.length > 0) {
+        const resolved = resolveShares(totalShares, expense.totalCents, allIds, groupMemberLookup);
+        const myShare = resolved.find((r) => r.participantId === participantId);
+        const custom = totalShares.some((s) => s.weightType !== "equal");
+        if (myShare && myShare.consumedCents > 0) {
+          items.push({
+            expenseId: expense.id ?? 0,
+            expenseDescription: expense.description,
+            splitMode: "even",
+            customWeights: custom,
+            itemName: null,
+            itemAmountCents: expense.totalCents,
+            shareCents: myShare.consumedCents,
+          });
         }
       } else {
-        // Itemized: line-item level shares
-        const lineShares = expense.shares.filter(
-          (s) => s.lineItemId != null && s.lineItemId !== undefined,
-        );
-        const sharesByLine = new Map<number, LedgerShare[]>();
-        for (const s of lineShares) {
-          const lid = s.lineItemId!;
-          const arr = sharesByLine.get(lid) ?? [];
-          arr.push(s);
-          sharesByLine.set(lid, arr);
-        }
-
-        for (const lineItem of expense.lineItems) {
-          // Mirrors computeConsumption: unassigned items split across everyone (C1).
-          const itemShares = lineItem.id != null ? (sharesByLine.get(lineItem.id) ?? []) : [];
-          const resolved = resolveShares(
-            itemShares,
-            lineItem.amountCents,
-            allIds,
-            groupMemberLookup,
-          );
-          const myShare = resolved.find((r) => r.participantId === participantId);
-          if (myShare && myShare.consumedCents > 0) {
-            items.push({
-              expenseId: expense.id ?? 0,
-              expenseDescription: expense.description,
-              splitMode: "itemized",
-              customWeights: false,
-              itemName: lineItem.name,
-              itemAmountCents: lineItem.amountCents,
-              shareCents: myShare.consumedCents,
-            });
-          }
-        }
-
-        // Extras are allocated in computeConsumption; the breakdown reads the
-        // per-participant totals from that pass so the parts always reconcile
-        // with totalConsumedCents (C5).
-      }
-    } else {
-      // Fallback: no shares (backward compatibility)
-      if (expense.splitMode === "even") {
+        // Fallback: equal split
         const shares = equalSplit(expense.totalCents, allIds.length);
         const idx = allIds.indexOf(participantId);
         if (idx >= 0) {
@@ -695,25 +584,41 @@ export function computeParticipantBreakdown(
             shareCents: shares[idx],
           });
         }
-      } else {
-        for (const item of expense.lineItems) {
-          const assignees = item.participantIds.filter((id) => allIds.includes(id));
-          if (assignees.length === 0) continue;
-          const shares = equalSplit(item.amountCents, assignees.length);
-          const idx = assignees.indexOf(participantId);
-          if (idx >= 0) {
-            items.push({
-              expenseId: expense.id ?? 0,
-              expenseDescription: expense.description,
-              splitMode: "itemized",
-              customWeights: false,
-              itemName: item.name,
-              itemAmountCents: item.amountCents,
-              shareCents: shares[idx],
-            });
-          }
+      }
+    } else {
+      // Itemized: line-item level shares
+      const lineShares = (expense.shares ?? []).filter(
+        (s) => s.lineItemId != null && s.lineItemId !== undefined,
+      );
+      const sharesByLine = new Map<number, LedgerShare[]>();
+      for (const s of lineShares) {
+        const lid = s.lineItemId!;
+        const arr = sharesByLine.get(lid) ?? [];
+        arr.push(s);
+        sharesByLine.set(lid, arr);
+      }
+
+      for (const lineItem of expense.lineItems) {
+        // Mirrors computeConsumption: unassigned items split across everyone (C1).
+        const itemShares = lineItem.id != null ? (sharesByLine.get(lineItem.id) ?? []) : [];
+        const resolved = resolveShares(itemShares, lineItem.amountCents, allIds, groupMemberLookup);
+        const myShare = resolved.find((r) => r.participantId === participantId);
+        if (myShare && myShare.consumedCents > 0) {
+          items.push({
+            expenseId: expense.id ?? 0,
+            expenseDescription: expense.description,
+            splitMode: "itemized",
+            customWeights: false,
+            itemName: lineItem.name,
+            itemAmountCents: lineItem.amountCents,
+            shareCents: myShare.consumedCents,
+          });
         }
       }
+
+      // Extras are allocated in computeConsumption; the breakdown reads the
+      // per-participant totals from that pass so the parts always reconcile
+      // with totalConsumedCents (C5).
     }
   }
 
