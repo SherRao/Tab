@@ -12,22 +12,22 @@ export function EventHeader({
   token,
   eventName,
   viewerSignedIn,
-  isOwner = false,
+  isOwner,
   receiptCount,
   grandTotalCents,
   currency,
-  startsOn = null,
-  endsOn = null,
+  startsOn,
+  endsOn,
 }: {
   token: string;
   eventName: string;
   viewerSignedIn: boolean;
-  isOwner?: boolean;
+  isOwner: boolean;
   receiptCount: number;
   grandTotalCents: number;
   currency: string;
-  startsOn?: string | null;
-  endsOn?: string | null;
+  startsOn: string | null;
+  endsOn: string | null;
 }) {
   const dates = formatEventDates({ startsOn, endsOn }, { withYear: true });
   return (

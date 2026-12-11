@@ -51,30 +51,50 @@ export function ClaimRequests({
                 <span className="font-medium">{guestName}</span>
               </span>
               <span className="flex gap-2">
-                <form action={decideClaimAction}>
-                  <input type="hidden" name="token" value={token} />
-                  <input type="hidden" name="claimId" value={claim.id} />
-                  <input type="hidden" name="decision" value="approve" />
-                  <SubmitButton className="btn-ink btn-sm" pendingText={common.pending.ellipsis}>
-                    {copy.approve}
-                  </SubmitButton>
-                </form>
-                <form action={decideClaimAction}>
-                  <input type="hidden" name="token" value={token} />
-                  <input type="hidden" name="claimId" value={claim.id} />
-                  <input type="hidden" name="decision" value="deny" />
-                  <SubmitButton
-                    className="btn-ghost btn-sm hover:text-red-700"
-                    pendingText={common.pending.ellipsis}
-                  >
-                    {copy.deny}
-                  </SubmitButton>
-                </form>
+                <DecisionForm
+                  token={token}
+                  claimId={claim.id}
+                  decision="approve"
+                  label={copy.approve}
+                  className="btn-ink btn-sm"
+                />
+                <DecisionForm
+                  token={token}
+                  claimId={claim.id}
+                  decision="deny"
+                  label={copy.deny}
+                  className="btn-ghost btn-sm hover:text-red-700"
+                />
               </span>
             </li>
           );
         })}
       </ul>
     </SectionCard>
+  );
+}
+
+function DecisionForm({
+  token,
+  claimId,
+  decision,
+  label,
+  className,
+}: {
+  token: string;
+  claimId: number;
+  decision: "approve" | "deny";
+  label: string;
+  className: string;
+}) {
+  return (
+    <form action={decideClaimAction}>
+      <input type="hidden" name="token" value={token} />
+      <input type="hidden" name="claimId" value={claimId} />
+      <input type="hidden" name="decision" value={decision} />
+      <SubmitButton className={className} pendingText={common.pending.ellipsis}>
+        {label}
+      </SubmitButton>
+    </form>
   );
 }

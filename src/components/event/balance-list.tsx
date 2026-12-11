@@ -26,7 +26,7 @@ export interface BalancePerson {
   invitedAt: Date | null;
 }
 
-export interface BalanceViewer {
+interface BalanceViewer {
   id: number;
   displayName: string;
 }

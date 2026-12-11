@@ -9,7 +9,7 @@ import type { SplitMode } from "@/lib/ledger";
 
 const copy = event.breakdown;
 
-export interface BreakdownItemView {
+interface BreakdownItemView {
   expenseId: number;
   expenseDescription: string | undefined;
   splitMode: SplitMode;
@@ -82,7 +82,7 @@ function BreakdownPanel({
         <div className="space-y-3">
           <div className="label-mono text-stone-500">{copy.byReceipt}</div>
           {groupEntries.map(([eid, items]) => {
-            const receipt = items[0]?.expenseDescription;
+            const receipt = items[0].expenseDescription;
             return (
               <div key={eid}>
                 <div className="flex items-baseline justify-between gap-2">
@@ -90,7 +90,7 @@ function BreakdownPanel({
                     {receipt || copy.receiptFallback}
                   </span>
                   <span className="shrink-0 font-mono text-xs text-stone-500">
-                    {items[0] && splitModeLabel(items[0].splitMode, items[0].customWeights)}
+                    {splitModeLabel(items[0].splitMode, items[0].customWeights)}
                   </span>
                 </div>
                 <ul className="mt-1 space-y-1">
