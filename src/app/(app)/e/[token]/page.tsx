@@ -214,7 +214,7 @@ export default async function EventPage({
       ledgerPayments,
     );
     breakdowns.set(p.id, {
-      items: b.items.map((i) => ({ ...i })),
+      items: b.items,
       taxShareCents: b.taxShareCents,
       tipShareCents: b.tipShareCents,
       otherExtrasShareCents: b.otherExtrasShareCents,
