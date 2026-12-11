@@ -170,6 +170,55 @@ describe("parseReceipt for a currency with no minor unit", () => {
   });
 });
 
+describe("parseReceipt with Japanese labels", () => {
+  const parse = (...lines: string[]) => parseReceipt(lines.join("\n"), "JPY");
+
+  it("fills total and tax, and ignores subtotal, tendered, and change", () => {
+    const draft = parse(
+      "ラーメン ¥1,200",
+      "餃子 ¥300",
+      "小計 ¥1,500",
+      "消費税 ¥150",
+      "合計 ¥1,650",
+      "お預り ¥2,000",
+      "お釣り ¥350",
+    );
+    expect(draft.items).toEqual([
+      { name: "ラーメン", amountCents: 1200 },
+      { name: "餃子", amountCents: 300 },
+    ]);
+    expect(draft.taxCents).toBe(150);
+    expect(draft.totalCents).toBe(1650);
+    expect(draft.confidence).toBe(1);
+  });
+
+  it("reads spaced and annotated labels", () => {
+    const draft = parse(
+      "定食 ¥1,000",
+      "小　計 ¥1,000",
+      "消費税等（10%） ¥100",
+      "消費税8% ¥8",
+      "合 計（税込） ¥1,108",
+      "お預かり ¥2,000",
+      "おつり ¥892",
+    );
+    expect(draft.items).toEqual([{ name: "定食", amountCents: 1000 }]);
+    expect(draft.taxCents).toBe(108);
+    expect(draft.totalCents).toBe(1108);
+  });
+
+  it("does not add tax that the prices already include", () => {
+    const draft = parse("ラーメン ¥1,500", "合計 ¥1,500", "消費税 ¥136");
+    expect(draft.taxCents).toBe(0);
+    expect(draft.totalCents).toBe(1500);
+    expect(draft.confidence).toBe(1);
+  });
+
+  it("does not take a taxable base for the tax", () => {
+    expect(parse("消費税10%対象 ¥1,500").taxCents).toBe(0);
+  });
+});
+
 describe("parseReceipt for a currency it has no price pattern for", () => {
   it("returns an unusable empty draft", () => {
     expect(parseReceipt("Shawarma 1.250\nCoffee 2.50\nTotal 3.750", "BHD")).toEqual({
