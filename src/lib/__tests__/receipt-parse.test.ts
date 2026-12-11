@@ -165,6 +165,44 @@ describe("parseReceipt for a currency with no minor unit", () => {
     expect(draft.usable).toBe(false);
   });
 
+  it.each([
+    "No 1234",
+    "TRANS 98765",
+    "Trans No: 98765",
+    "Year 2026",
+    "Points 1500",
+    "Points Balance: 1500",
+    "Room 305",
+    "1-2-3 Dogenzaka 150",
+    "8% 341",
+    "(10%) 1500",
+  ])("does not read the numbered line %j as an item", (line) => {
+    expect(parseReceipt(line, "JPY")).toMatchObject({ items: [], totalCents: 0, usable: false });
+  });
+
+  it.each([
+    ["Ramen 1200", "Ramen", 1200],
+    ["Room Service 1200", "Room Service", 1200],
+    ["No Onion Ramen 850", "No Onion Ramen", 850],
+    ["Year End Set 3000", "Year End Set", 3000],
+    ["Points Card 300", "Points Card", 300],
+    ["Trans Fat Free Chips 250", "Trans Fat Free Chips", 250],
+    ["8% Beer 500", "8% Beer", 500],
+    ["Milk 3.6% 198", "Milk 3.6%", 198],
+    ["7-11 Coffee 150", "7-11 Coffee", 150],
+    ["Room ¥305", "Room", 305],
+    ["Points 1,500", "Points", 1500],
+  ])("still reads %j as an item", (line, name, amountCents) => {
+    expect(parseReceipt(line, "JPY").items).toEqual([{ name, amountCents }]);
+  });
+
+  it("does not apply the numbered-line rules to two-decimal prices", () => {
+    expect(parseReceipt("Room 305.00\n8% 3.41", "CAD").items).toEqual([
+      { name: "Room", amountCents: 30500 },
+      { name: "8%", amountCents: 341 },
+    ]);
+  });
+
   it("leaves whole numbers alone on a two-decimal tab", () => {
     expect(parseReceipt("Ramen ¥1,200\nHighball 500", "CAD").usable).toBe(false);
   });
