@@ -6,14 +6,14 @@ import { and, eq, gt, isNull, lt, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { authTokens, sessions, users } from "@/db/schema";
 
-export const SESSION_COOKIE = "tab_session";
+const SESSION_COOKIE = "tab_session";
 /**
  * Holds the login token during signup completion. Scoped to the signup path so
  * the token stays out of the URL — where it would otherwise leak (with the
  * email) through browser history or a Referer header while still being a
  * working credential. See S10.
  */
-export const SIGNUP_TOKEN_COOKIE = "tab_signup";
+const SIGNUP_TOKEN_COOKIE = "tab_signup";
 const SIGNUP_TOKEN_COOKIE_PATH = "/auth/signup";
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const LOGIN_TOKEN_TTL_MS = 15 * 60 * 1000;
@@ -259,7 +259,7 @@ export async function findUserByEmail(email: string) {
   return row ?? null;
 }
 
-export async function purgeStaleAuthTokens(): Promise<void> {
+async function purgeStaleAuthTokens(): Promise<void> {
   await db
     .delete(authTokens)
     .where(or(lt(authTokens.expiresAt, new Date()), sql`${authTokens.usedAt} is not null`));
