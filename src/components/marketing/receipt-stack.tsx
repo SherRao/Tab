@@ -1,8 +1,12 @@
+import { currencySymbol } from "@/lib/format";
 import { delayStyle } from "@/lib/motion";
 import { landing } from "@/content/en/landing";
 import type { SampleReceipt } from "@/content/types";
 
 const { receipts } = landing.receiptStack;
+
+/** The sample receipts show a bare `$`, which is how USD formats. */
+const SAMPLE_CURRENCY = "USD";
 
 function MiniReceipt({
   title,
@@ -37,7 +41,10 @@ function MiniReceipt({
       )}
       <div className="mt-2 flex items-baseline justify-between font-mono text-sm font-semibold tabular-nums">
         <span>{landing.receiptStack.totalLabel}</span>
-        <span>${total}</span>
+        <span>
+          {currencySymbol(SAMPLE_CURRENCY)}
+          {total}
+        </span>
       </div>
     </div>
   );
