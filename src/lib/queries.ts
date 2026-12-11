@@ -15,6 +15,7 @@ import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { addParticipant, toAddParticipantInput, type CreateParticipantEntry } from "./participants";
 import type { EventDates } from "./event-dates";
 import { summarizeTab, type TabSummary } from "./tab-summary";
+import { DEFAULT_CURRENCY, type CurrencyCode } from "./currency";
 
 export type ParticipantView = typeof participants.$inferSelect & {
   /** Account display name when linked; null otherwise. */
@@ -355,6 +356,7 @@ export async function createEventRecord(
   entries: Array<string | CreateParticipantEntry>,
   ownerId?: number | null,
   dates: EventDates = { startsOn: null, endsOn: null },
+  currency: CurrencyCode = DEFAULT_CURRENCY,
 ) {
   const { nanoid } = await import("nanoid");
   const [event] = await db
@@ -365,6 +367,7 @@ export async function createEventRecord(
       ownerId: ownerId ?? null,
       startsOn: dates.startsOn,
       endsOn: dates.endsOn,
+      currency,
     })
     .returning();
 

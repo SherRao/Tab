@@ -30,7 +30,7 @@ export default async function CreatePage({
         {create.page.body}
       </p>
 
-      <CreateTabForm action={createEventAction} error={error} />
+      <CreateTabForm action={createEventAction} error={error} defaultCurrency={viewer.currency} />
     </AppFrame>
   );
 }

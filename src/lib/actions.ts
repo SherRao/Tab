@@ -36,6 +36,7 @@ import {
   type CreateParticipantEntry,
 } from "./participants";
 import { eventErrorPath } from "./event-errors";
+import { isCurrencyCode } from "./currency";
 import {
   canModifyPayment,
   canRecordPayment,
@@ -154,12 +155,18 @@ export async function createEventAction(formData: FormData) {
   );
   if (!dates.ok) redirect("/create?error=dates");
 
+  const currency = String(formData.get("currency") ?? "");
+  if (!isCurrencyCode(currency)) redirect("/create?error=currency");
+
   let event, created;
   try {
-    ({ event, participants: created } = await createEventRecord(name, entries, user.id, {
-      startsOn: dates.startsOn,
-      endsOn: dates.endsOn,
-    }));
+    ({ event, participants: created } = await createEventRecord(
+      name,
+      entries,
+      user.id,
+      { startsOn: dates.startsOn, endsOn: dates.endsOn },
+      currency,
+    ));
   } catch (e) {
     if (e instanceof ParticipantError) redirect("/create?error=1");
     throw e;
