@@ -39,6 +39,10 @@ export function LineItemRow({
   const hasQuantity = totalQuantity > 0;
   const assignedParticipants = participants.filter((p) => item.participantIds.includes(p.id));
   const hasMultipleAssignees = assignedParticipants.length > 1;
+  const assignedTotal = assignedParticipants.reduce(
+    (sum, p) => sum + (item.participantQuantities[p.id] || 0),
+    0,
+  );
 
   function setParticipantQuantity(pid: number, qty: number) {
     onPatch({
@@ -119,20 +123,11 @@ export function LineItemRow({
               </label>
             ))}
           </div>
-          {(() => {
-            const assignedTotal = assignedParticipants.reduce(
-              (sum, p) => sum + (item.participantQuantities[p.id] || 0),
-              0,
-            );
-            if (assignedTotal !== totalQuantity) {
-              return (
-                <p className="label-mono mt-1.5 text-amber-800">
-                  {fill(copy.assignedOf, { assigned: assignedTotal, quantity: totalQuantity })}
-                </p>
-              );
-            }
-            return null;
-          })()}
+          {assignedTotal !== totalQuantity && (
+            <p className="label-mono mt-1.5 text-amber-800">
+              {fill(copy.assignedOf, { assigned: assignedTotal, quantity: totalQuantity })}
+            </p>
+          )}
         </div>
       )}
     </li>
