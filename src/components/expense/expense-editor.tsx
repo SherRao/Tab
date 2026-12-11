@@ -18,6 +18,7 @@ import { ErrorNote } from "@/components/ui/error-note";
 import { Field } from "@/components/ui/field";
 import { MoneyInput } from "@/components/ui/money-input";
 import { Notice } from "@/components/ui/notice";
+import { groupSplitShares, sharesForSelection } from "./share-state";
 import { LineItemRow, type EditorItem } from "./line-item-row";
 import { SplitModeSelector } from "./split-mode-selector";
 import { TotalSharesPanel, type ShareConfig } from "./total-shares-panel";
@@ -91,11 +92,7 @@ export default function ExpenseEditor({
     // back to "equal" here silently destroys a saved percent/amount split.
     if (initial?.shares?.length) return initial.shares;
     const ids = initial?.selectedParticipantIds ?? participants.map((p) => p.id);
-    return ids.map((pid) => ({
-      participantId: pid,
-      weightType: "equal" as const,
-      weightValue: 10000,
-    }));
+    return sharesForSelection([], ids);
   });
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -203,24 +200,7 @@ export default function ExpenseEditor({
   function buildShares(payloadItems: ItemSplitInput[]) {
     if (splitMode === "even") {
       if (usingGroups) {
-        // Group split: equal share for each selected group (live members) plus
-        // any individuals picked outside those groups. No double-counting a
-        // person who is both picked and in a selected group.
-        const groupShares = selectedGroupIds.map((groupId) => ({
-          groupId,
-          lineItemId: null as number | null,
-          weightType: "equal" as const,
-          weightValue: 10000,
-        }));
-        const explicitShares = selectedParticipantIds
-          .filter((id) => !groupMemberIds.has(id))
-          .map((participantId) => ({
-            participantId,
-            lineItemId: null as number | null,
-            weightType: "equal" as const,
-            weightValue: 10000,
-          }));
-        return [...groupShares, ...explicitShares];
+        return groupSplitShares(selectedGroupIds, selectedParticipantIds, groupMemberIds);
       }
       return shares.map((s) => ({
         participantId: s.participantId,
@@ -421,18 +401,7 @@ export default function ExpenseEditor({
                     const next = prev.includes(pid)
                       ? prev.filter((x) => x !== pid)
                       : [...prev, pid];
-                    setShares(
-                      next.map((id) => {
-                        const existing = shares.find((s) => s.participantId === id);
-                        return (
-                          existing ?? {
-                            participantId: id,
-                            weightType: "equal" as const,
-                            weightValue: 10000,
-                          }
-                        );
-                      }),
-                    );
+                    setShares(sharesForSelection(shares, next));
                     return next;
                   })
                 }
