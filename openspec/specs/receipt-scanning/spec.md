@@ -53,6 +53,25 @@ The system SHALL parse OCR output into a draft containing line items (name and a
 - **WHEN** a recognized line is labeled "tax", "tip"/"gratuity", or "total"/"balance due"
 - **THEN** its amount is classified as tax, tip, or total respectively and not as a line item
 
+### Requirement: Amounts follow the tab currency
+
+The system SHALL offer scanning on every tab and SHALL read amounts as integers in the minor unit of the tab's currency. For a two-decimal currency, a price has two decimals. For a currency with no minor unit, a price is a whole number that ends its line, optionally with a currency symbol or thousands separators; the system SHALL NOT read dates, times, phone numbers, receipt or table numbers, or quantities as prices.
+
+#### Scenario: Two-decimal tab
+
+- **WHEN** a price of 12.34 is scanned on a CAD tab
+- **THEN** the item is filled as 12.34 (stored as 1234)
+
+#### Scenario: Zero-decimal tab
+
+- **WHEN** a price of ¥1,200 is scanned on a JPY tab
+- **THEN** the item is filled as 1200 (stored as 1200)
+
+#### Scenario: Numbers that are not prices
+
+- **WHEN** a zero-decimal receipt contains a date, a time, a phone number, a table number, or a quantity
+- **THEN** none of them becomes an item, tax, tip, or total
+
 ### Requirement: Review before save
 
 The system SHALL pre-fill the expense editor with the parsed draft as an editable suggestion. The system SHALL NOT save the expense without the user reviewing and explicitly saving.

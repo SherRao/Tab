@@ -20,7 +20,8 @@ disabled. (GitHub issue #202.)
 - Each account has a default currency, CAD unless changed. The account
   page's "Default currency" control becomes a working setting.
 - `/create` shows a currency picker, pre-filled with the account's default.
-- Receipt scanning is offered only on tabs whose currency has two decimals.
+- Receipt scanning is offered only on tabs whose currency has two decimals
+  (superseded: #235 removes this gate).
 - Tab settings' "Currency" control becomes a working, owner-only setting
   saved with name, date, and simplified payments. A tab can switch freely
   between currencies with the same number of decimals; a switch that changes
@@ -36,7 +37,8 @@ disabled. (GitHub issue #202.)
 - Exchange rates of any kind.
 - Receipt scanning for currencies without two decimals (follow-up: #235).
   Until then, tabs in those currencies don't offer the scan step at all,
-  because the scanner reads two-decimal prices only.
+  because the scanner reads two-decimal prices only. (#235 has since removed
+  the gate.)
 - Locale-specific number formatting (decimal comma, symbol after the
   amount); formatting stays English (`en-US`) with the currency's symbol.
 - Offering every ISO 4217 currency; the list is curated.
@@ -61,8 +63,6 @@ disabled. (GitHub issue #202.)
   into the settings that are shown, validated, saved, and owner-only.
 - `account-settings`: default currency moves out of "Planned account
   settings are shown disabled" into a working setting.
-- `receipt-scanning`: the scan step is offered only on tabs whose currency
-  has two decimals.
 
 ## Impact
 
