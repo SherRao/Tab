@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.8.3](https://github.com/SherRao/Tab/compare/v0.8.2...v0.8.3) (2026-12-11)
+
+
+### Bug Fixes
+
+* **auth:** send signed-in visitors on to the next page from /signin ([#276](https://github.com/SherRao/Tab/issues/276)) ([4e521e5](https://github.com/SherRao/Tab/commit/4e521e555a1fb50db03c6c606ebdeb9284295660))
+* **event:** hide the create form's progress bars from screen readers ([#278](https://github.com/SherRao/Tab/issues/278)) ([b305ea8](https://github.com/SherRao/Tab/commit/b305ea8a9f8d29b0da3f89a7fdd15fba212c6db0))
+* **expenses:** reject negative quantities in the editor and on save ([#281](https://github.com/SherRao/Tab/issues/281)) ([fffb75b](https://github.com/SherRao/Tab/commit/fffb75bf87d10c5074c36672a367ff1a35272aad))
+* **expenses:** reject unreadable amounts instead of misreading them ([#282](https://github.com/SherRao/Tab/issues/282)) ([b2984e7](https://github.com/SherRao/Tab/commit/b2984e77747051cfc3fdc1b1cffc955e5c0152bd))
+* **expenses:** show percent shares with their decimals ([#277](https://github.com/SherRao/Tab/issues/277)) ([13d7f64](https://github.com/SherRao/Tab/commit/13d7f642e0a7ffb81c099552d25cb993e19e9406))
+* **expenses:** start manual entry with one blank line item ([#275](https://github.com/SherRao/Tab/issues/275)) ([145e39a](https://github.com/SherRao/Tab/commit/145e39aeb57ccbb48b9f85373c727b342cc1bc69))
+
+
+### Code Refactoring
+
+* **marketing:** take the receipt art's currency symbol from the formatter ([#280](https://github.com/SherRao/Tab/issues/280)) ([4ca4fbc](https://github.com/SherRao/Tab/commit/4ca4fbcb26db2bd330dc86745cfc0ea9404deeb6))
+
 ## [0.8.2](https://github.com/SherRao/Tab/compare/v0.8.1...v0.8.2) (2026-12-11)
 
 
