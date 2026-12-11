@@ -10,12 +10,12 @@ settings planned next will appear.
 
 ### Requirement: Owner opens settings from the event page
 
-The event page SHALL show a Settings control next to the add-expense control in its header, only when the viewer is the event's owner. It SHALL open the event's settings page.
+The event page SHALL show a Settings control next to the add-receipt control in its header, only when the viewer is the event's owner. It SHALL open the event's settings page.
 
 #### Scenario: Owner sees Settings
 
 - **WHEN** the event owner views their event
-- **THEN** a Settings control appears next to "+ Add expense" and opens the settings page
+- **THEN** a Settings control appears next to "Add receipt" and opens the settings page
 
 #### Scenario: Others don't see Settings
 
