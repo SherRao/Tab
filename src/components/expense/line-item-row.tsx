@@ -46,7 +46,10 @@ export function LineItemRow({
 
   function setParticipantQuantity(pid: number, qty: number) {
     onPatch({
-      participantQuantities: { ...item.participantQuantities, [pid]: Math.min(qty, totalQuantity) },
+      participantQuantities: {
+        ...item.participantQuantities,
+        [pid]: Math.max(0, Math.min(qty, totalQuantity)),
+      },
     });
   }
 
@@ -69,7 +72,10 @@ export function LineItemRow({
         />
         <input
           value={item.quantity}
-          onChange={(e) => onPatch({ quantity: e.target.value })}
+          onChange={(e) => {
+            // `min` only limits the arrows; typed and pasted values need this.
+            if (/^\d*$/.test(e.target.value)) onPatch({ quantity: e.target.value });
+          }}
           placeholder={copy.qtyPlaceholder}
           type="number"
           min="0"

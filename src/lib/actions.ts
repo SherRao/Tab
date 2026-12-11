@@ -104,6 +104,10 @@ function assertPayloadWithinLimits(payload: ExpensePayload) {
   if (payload.items.length > MAX_LINE_ITEMS) throw new Error("Too many line items");
   for (const item of payload.items) {
     if (item.name.length > MAX_NAME_LEN) throw new Error("Line item name is too long");
+    const quantity = item.quantity ?? 0;
+    if (!Number.isInteger(quantity) || quantity < 0) {
+      throw new Error("Line item quantity must be a whole number, zero or more");
+    }
   }
 }
 

@@ -159,6 +159,33 @@ describe.skipIf(!hasDb)("item-level shares are the one record of assignments", (
     expect(await queries.getExpenses(event.id)).toHaveLength(0);
   });
 
+  it("rejects a negative or fractional line quantity on save and update", async () => {
+    const { event, participants } = await queries.createEventRecord(
+      "Bad Quantity",
+      ["Alice", "Bob"],
+      ownerId,
+    );
+    const [A, B] = participants.map((p) => p.id);
+    const good = beersPayload(A, B, {});
+    const bad = (quantity: number) => ({ ...good, items: [{ ...good.items[0], quantity }] });
+    const message = "Line item quantity must be a whole number, zero or more";
+
+    for (const quantity of [-1, 1.5]) {
+      await expect(actions.saveExpenseAction(event.shareToken, bad(quantity))).rejects.toThrow(
+        message,
+      );
+    }
+    expect(await queries.getExpenses(event.id)).toHaveLength(0);
+
+    await actions.saveExpenseAction(event.shareToken, good);
+    const [{ expense }] = await queries.getExpenses(event.id);
+    await expect(
+      actions.updateExpenseAction(event.shareToken, expense.id, bad(-1)),
+    ).rejects.toThrow(message);
+    const [row] = await queries.getExpenses(event.id);
+    expect(row.items[0].item.quantity).toBe(3);
+  });
+
   it("rejects units on a share that isn't a participant's per-unit share", async () => {
     const { event, participants } = await queries.createEventRecord(
       "Stray Units",
