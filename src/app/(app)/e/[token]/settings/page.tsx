@@ -11,11 +11,18 @@ import { ErrorNote } from "@/components/ui/error-note";
 import { SectionCard } from "@/components/ui/section-card";
 import { fill } from "@/content/format";
 import { meta } from "@/content/en/meta";
+import { eventPageMetadata } from "@/lib/event-metadata";
 import { event as eventCopy } from "@/content/en/event";
 
 const copy = eventCopy.settings;
 
-export const metadata: Metadata = meta.event;
+export function generateMetadata({
+  params,
+}: {
+  params: Promise<{ token: string }>;
+}): Promise<Metadata> {
+  return eventPageMetadata(params, meta.event.settings, meta.event.missing);
+}
 
 export default async function EventSettingsPage({
   params,

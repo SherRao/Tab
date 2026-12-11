@@ -60,6 +60,8 @@ on **Node 22**.
   actions). `src/lib/use-scroll-progress.ts` — client scroll hook for
   `ui/reveal` and the landing ledger demo. `src/lib/event-dates.ts` — parses and formats an event's
   optional date or range (`YYYY-MM-DD` strings, formatted in UTC).
+  `src/lib/event-metadata.ts` — `eventPageMetadata`, the `generateMetadata`
+  body for pages under `/e/[token]`: titles them by the tab's name.
 - Profile pictures: `src/lib/avatars.ts` — `resolveAvatar` turns an account's
   stored `users.avatar` (or no account) into a serializable `AvatarSource`
   (`initial`, `preset`, or `identicon`); `src/lib/avatar-presets.ts` — the
@@ -144,7 +146,9 @@ on **Node 22**.
   `src/lib/motion.ts` — `delayStyle` for rise-in animations.
 - `src/content/` — all user-visible copy. `en/` holds one module per page
   (`landing`, `auth`, `create`, `tabs`, `event`, `expense`, `payment`,
-  `people`, `account`) plus shared `common`, and server-only `email` and `meta`. Inside a
+  `people`, `account`) plus shared `common`, and server-only `email` and `meta`
+  (page titles: the root layout's `meta.titleTemplate` turns a page's
+  `title` into "<title> | Tab"; give every new page one). Inside a
   module, copy is nested by section in render order (`event.balances.claim`,
   `landing.comparison.rows`). `format.ts` has `fill` (`{placeholder}`
   templates), `plural`/`fillPlural` (`{ one, other }` records), and
