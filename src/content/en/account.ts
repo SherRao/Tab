@@ -84,7 +84,6 @@ export const account = {
     paymentHandlesPlaceholder: "@your-handle",
     currency: "Default currency",
     currencyHint: "Used for new tabs you start.",
-    currencyOption: "US dollar ({symbol})",
     notifications: "Email notifications",
     notificationsHint: "Hear about new receipts and payments in your tabs.",
   },

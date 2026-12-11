@@ -128,7 +128,6 @@ export const event = {
       heading: "Details",
       name: "Name",
       currency: "Currency",
-      currencyOption: "US dollar ({symbol})",
     },
     settleUp: {
       heading: "Settle up",

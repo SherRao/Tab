@@ -14,9 +14,10 @@ export interface TabListEvent {
   createdAt: Date;
   startsOn: string | null;
   endsOn: string | null;
+  currency: string;
 }
 
-function ViewerBalance({ netCents }: { netCents: number }) {
+function ViewerBalance({ netCents, currency }: { netCents: number; currency: string }) {
   if (netCents === 0) return <span>{copy.settled}</span>;
   return (
     <span>
@@ -29,7 +30,7 @@ function ViewerBalance({ netCents }: { netCents: number }) {
                 netCents > 0 ? "text-accent-strong" : "text-debit"
               }`}
             >
-              {formatCents(Math.abs(netCents))}
+              {formatCents(Math.abs(netCents), currency)}
             </span>
           ),
         }}
@@ -76,12 +77,12 @@ export function TabList({
                     <span className="tabular-nums">
                       <Fill
                         template={copy.total}
-                        values={{ amount: formatCents(summary.totalCents) }}
+                        values={{ amount: formatCents(summary.totalCents, event.currency) }}
                       />
                     </span>
                   )}
                   {summary?.viewerNetCents != null && (
-                    <ViewerBalance netCents={summary.viewerNetCents} />
+                    <ViewerBalance netCents={summary.viewerNetCents} currency={event.currency} />
                   )}
                 </span>
               </span>

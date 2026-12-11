@@ -43,7 +43,7 @@ export const expense = {
     splitQuestion: "How should this be split?",
     lineItems: "Line items",
     addItem: "+ Add item",
-    itemsSoFar: "Items so far: ${amount}",
+    itemsSoFar: "Items so far: {amount}",
     /** Saved as the name of a line item left blank but given an amount. */
     defaultItemName: "Item",
     splitBetween: "Split between",
@@ -93,7 +93,8 @@ export const expense = {
     adjust: "Adjust",
     modal: {
       heading: "Edit share",
-      weightTypes: { equal: "Equal", percent: "%", amount: "$" },
+      /** The amount option shows the tab's currency symbol instead. */
+      weightTypes: { equal: "Equal", percent: "%" },
       percent: "Percent",
       percentUnit: "%",
       amount: "Amount",

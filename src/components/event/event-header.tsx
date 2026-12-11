@@ -15,6 +15,7 @@ export function EventHeader({
   isOwner = false,
   receiptCount,
   grandTotalCents,
+  currency,
   startsOn = null,
   endsOn = null,
 }: {
@@ -24,6 +25,7 @@ export function EventHeader({
   isOwner?: boolean;
   receiptCount: number;
   grandTotalCents: number;
+  currency: string;
   startsOn?: string | null;
   endsOn?: string | null;
 }) {
@@ -78,7 +80,7 @@ export function EventHeader({
           <span className="label-mono text-stone-500">
             {fillPlural(receiptCount, copy.receiptCount)}
           </span>
-          <span className="font-semibold">{formatCents(grandTotalCents)}</span>
+          <span className="font-semibold">{formatCents(grandTotalCents, currency)}</span>
         </div>
       )}
     </header>

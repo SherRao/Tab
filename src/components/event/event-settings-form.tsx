@@ -12,9 +12,9 @@ import {
 import { SectionCard } from "@/components/ui/section-card";
 import { PLANNED, SettingRow } from "@/components/ui/setting-row";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { CURRENCY_SYMBOL } from "@/lib/format";
+import { CurrencySelect } from "@/components/ui/currency-select";
+import { DEFAULT_CURRENCY } from "@/lib/currency";
 import { common } from "@/content/en/common";
-import { fill } from "@/content/format";
 import { event } from "@/content/en/event";
 
 const copy = event.settings;
@@ -75,16 +75,16 @@ export function EventSettingsForm({
           onChange={setDates}
           showError={datesInvalid}
         />
-        <div className="mt-6 border-t border-dashed border-foreground/15 pt-4">
-          <SettingRow
-            label={copy.details.currency}
-            note={common.comingLater}
-            htmlFor="settings-currency"
-          >
-            <select id="settings-currency" disabled className={`input-ink ${PLANNED}`}>
-              <option>{fill(copy.details.currencyOption, { symbol: CURRENCY_SYMBOL })}</option>
-            </select>
-          </SettingRow>
+        <div className="mt-6">
+          <label htmlFor="settings-currency" className="label-mono text-stone-500">
+            {copy.details.currency}
+          </label>
+          <CurrencySelect
+            id="settings-currency"
+            disabled
+            defaultValue={DEFAULT_CURRENCY}
+            className={`mt-1 ${PLANNED}`}
+          />
         </div>
       </SectionCard>
 

@@ -233,6 +233,7 @@ export default async function EventPage({
         isOwner={isOwner}
         receiptCount={expenseRows.length}
         grandTotalCents={grandTotal}
+        currency={event.currency}
         startsOn={event.startsOn}
         endsOn={event.endsOn}
       />
@@ -243,7 +244,13 @@ export default async function EventPage({
 
       <div className="mt-8 lg:grid lg:grid-cols-[1fr_minmax(340px,420px)] lg:gap-10">
         <div>
-          <ReceiptList token={token} receipts={receipts} nameOf={nameOf} canEdit={viewer != null} />
+          <ReceiptList
+            token={token}
+            receipts={receipts}
+            nameOf={nameOf}
+            canEdit={viewer != null}
+            currency={event.currency}
+          />
         </div>
 
         <aside className="mt-10 lg:mt-0">
@@ -252,6 +259,7 @@ export default async function EventPage({
             viewerParticipantId={viewerParticipantId}
             nets={nets}
             transfers={transfers}
+            currency={event.currency}
           />
 
           <BalanceList
@@ -264,6 +272,7 @@ export default async function EventPage({
             addAction={addParticipantAction}
             breakdowns={breakdowns}
             avatarOf={avatarOf}
+            currency={event.currency}
           />
 
           <ClaimRequests
@@ -292,6 +301,7 @@ export default async function EventPage({
             }
             claimHref={`/signin?next=${encodeURIComponent(`/e/${token}`)}`}
             modeControl={<SettleModeStatus simplifyDebts={event.simplifyDebts} />}
+            currency={event.currency}
           />
 
           <SectionCard heading={copy.groups.heading}>

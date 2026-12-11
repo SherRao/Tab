@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { formatCents, toFixedMoney, toCents } from "@/lib/format";
+import { currencySymbol, formatCents, toBasisPoints, toFixedMoney, toCents } from "@/lib/format";
 import { Field } from "@/components/ui/field";
 import { MoneyInput } from "@/components/ui/money-input";
 import { Modal } from "@/components/ui/modal";
@@ -24,6 +24,8 @@ interface TotalSharesPanelProps {
   shares: ShareConfig[];
   totalCents: number;
   onChange: (shares: ShareConfig[]) => void;
+  /** ISO code of the tab's currency; amount weights are in its minor unit. */
+  currency: string;
 }
 
 export function TotalSharesPanel({
@@ -31,6 +33,7 @@ export function TotalSharesPanel({
   shares,
   totalCents,
   onChange,
+  currency,
 }: TotalSharesPanelProps) {
   const [editingId, setEditingId] = useState<number | null>(null);
 
@@ -51,7 +54,7 @@ export function TotalSharesPanel({
               ? copy.equal
               : share.weightType === "percent"
                 ? fill(copy.percentValue, { percent: (share.weightValue / 100).toFixed(0) })
-                : formatCents(share.weightValue);
+                : formatCents(share.weightValue, currency);
 
           return (
             <li
@@ -84,6 +87,7 @@ export function TotalSharesPanel({
             setEditingId(null);
           }}
           onCancel={() => setEditingId(null)}
+          currency={currency}
         />
       )}
     </section>
@@ -96,6 +100,7 @@ interface ShareEditorModalProps {
   otherShares: ShareConfig[];
   onSave: (share: ShareConfig) => void;
   onCancel: () => void;
+  currency: string;
 }
 
 function ShareEditorModal({
@@ -104,13 +109,14 @@ function ShareEditorModal({
   otherShares,
   onSave,
   onCancel,
+  currency,
 }: ShareEditorModalProps) {
   const [weightType, setWeightType] = useState<WeightType>(share.weightType);
   const [percentValue, setPercentValue] = useState(
     share.weightType === "percent" ? String(share.weightValue / 100) : "",
   );
   const [amountValue, setAmountValue] = useState(
-    share.weightType === "amount" ? toFixedMoney(share.weightValue) : "",
+    share.weightType === "amount" ? toFixedMoney(share.weightValue, currency) : "",
   );
 
   const otherPercentTotal = otherShares
@@ -120,8 +126,8 @@ function ShareEditorModal({
     .filter((s) => s.weightType === "amount")
     .reduce((a, s) => a + s.weightValue, 0);
 
-  const myPercent = weightType === "percent" ? toCents(percentValue) || 0 : 0;
-  const myAmount = weightType === "amount" ? toCents(amountValue) || 0 : 0;
+  const myPercent = weightType === "percent" ? toBasisPoints(percentValue) || 0 : 0;
+  const myAmount = weightType === "amount" ? toCents(amountValue, currency) || 0 : 0;
 
   const titleId = useId();
   const remainingPercent = 10000 - otherPercentTotal - myPercent;
@@ -156,7 +162,7 @@ function ShareEditorModal({
             onClick={() => setWeightType(wt)}
             className="chip flex-1 justify-center"
           >
-            {copy.modal.weightTypes[wt]}
+            {wt === "amount" ? currencySymbol(currency) : copy.modal.weightTypes[wt]}
           </button>
         ))}
       </div>
@@ -187,10 +193,10 @@ function ShareEditorModal({
       {weightType === "amount" && (
         <div className="mt-4">
           <Field label={copy.modal.amount}>
-            <MoneyInput value={amountValue} onChange={setAmountValue} />
+            <MoneyInput value={amountValue} onChange={setAmountValue} currency={currency} />
           </Field>
           <p className="label-mono mt-1.5 text-stone-500">
-            {fill(copy.modal.remainingAmount, { amount: formatCents(remainingAmount) })}
+            {fill(copy.modal.remainingAmount, { amount: formatCents(remainingAmount, currency) })}
           </p>
         </div>
       )}

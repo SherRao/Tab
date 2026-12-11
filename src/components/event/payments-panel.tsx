@@ -56,6 +56,8 @@ interface PaymentsPanelProps {
   claimHref: string;
   /** Simplified-payments status (and the owner's toggle), rendered under the heading. */
   modeControl?: React.ReactNode;
+  /** ISO code of the tab's currency; every amount here is in its minor unit. */
+  currency: string;
 }
 
 const CLOSED: PaymentEditorState = { open: false };
@@ -91,6 +93,7 @@ export function PaymentsPanel({
   defaultSenderId,
   claimHref,
   modeControl,
+  currency,
 }: PaymentsPanelProps) {
   const [state, setState] = useState<PaymentEditorState>(CLOSED);
   const timeZone = useViewerTimeZone();
@@ -146,7 +149,7 @@ export function PaymentsPanel({
                     <PersonName name={nameOf.get(t.toId)} avatar={avatarOf.get(t.toId)} />
                   </span>
                   <span className="shrink-0 font-mono text-sm font-semibold tabular-nums">
-                    {formatCents(t.amountCents)}
+                    {formatCents(t.amountCents, currency)}
                   </span>
                 </div>
                 {iCanPay && (
@@ -184,6 +187,7 @@ export function PaymentsPanel({
         recipientsBySender={recipientsBySender}
         defaultSenderId={defaultSenderId}
         claimHref={claimHref}
+        currency={currency}
       />
 
       {history.length > 0 && (
@@ -216,7 +220,7 @@ export function PaymentsPanel({
                     />
                   </span>
                   <span className="text-right font-mono text-sm tabular-nums">
-                    {formatCents(row.amountCents)}
+                    {formatCents(row.amountCents, currency)}
                   </span>
                   <span className="font-mono text-xs text-stone-500">
                     {historyMeta(row, timeZone)}

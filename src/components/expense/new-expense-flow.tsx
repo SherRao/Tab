@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { ReceiptDraft } from "@/lib/receipt-parse";
+import { currencyDecimals } from "@/lib/currency";
 import { toFixedMoney } from "@/lib/format";
 import type { EditorItem } from "./expense-editor";
 import ExpenseEditor, { type EditorParticipant, type EditorGroup } from "./expense-editor";
@@ -18,6 +19,8 @@ export interface NewExpenseFlowProps {
   participants: EditorParticipant[];
   groups?: EditorGroup[];
   eventName?: string;
+  /** ISO code of the tab's currency. */
+  currency: string;
   editorInitial?: {
     description: string;
     payerId: number | undefined;
@@ -35,6 +38,7 @@ export default function NewExpenseFlow({
   participants,
   groups = [],
   eventName = "",
+  currency,
   editorInitial,
 }: NewExpenseFlowProps) {
   const [initial, setInitial] = useState<Parameters<typeof ExpenseEditor>[0]["initial"]>(
@@ -51,7 +55,8 @@ export default function NewExpenseFlow({
       selectedParticipantIds: participants.map((p) => p.id),
     },
   );
-  const [stage, setStage] = useState<Stage>("choose");
+  // The scanner reads two-decimal prices only (×100), so other currencies skip it.
+  const [stage, setStage] = useState<Stage>(currencyDecimals(currency) === 2 ? "choose" : "editor");
   const [scanNotice, setScanNotice] = useState<{ ok: boolean; text: string } | null>(null);
 
   function applyDraft(
@@ -63,7 +68,7 @@ export default function NewExpenseFlow({
     const everyone = participants.map((p) => p.id);
     const scannedItems: EditorItem[] = draft.items.map((i) => ({
       name: i.name,
-      amount: toFixedMoney(i.amountCents),
+      amount: toFixedMoney(i.amountCents, currency),
       participantIds: everyone,
       quantity: "",
       participantQuantities: {},
@@ -75,9 +80,9 @@ export default function NewExpenseFlow({
         scannedItems.length > 0
           ? scannedItems
           : [{ name: "", amount: "", participantIds: [], quantity: "", participantQuantities: {} }],
-      tax: draft.taxCents ? toFixedMoney(draft.taxCents) : "",
-      tip: draft.tipCents ? toFixedMoney(draft.tipCents) : "",
-      total: draft.totalCents ? toFixedMoney(draft.totalCents) : "",
+      tax: draft.taxCents ? toFixedMoney(draft.taxCents, currency) : "",
+      tip: draft.tipCents ? toFixedMoney(draft.tipCents, currency) : "",
+      total: draft.totalCents ? toFixedMoney(draft.totalCents, currency) : "",
       splitMode: "itemized",
       selectedParticipantIds: participants.map((p) => p.id),
     });
@@ -125,6 +130,7 @@ export default function NewExpenseFlow({
         participants={participants}
         groups={groups}
         eventName={eventName}
+        currency={currency}
         initial={initial}
       />
     </div>

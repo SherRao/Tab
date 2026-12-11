@@ -1,7 +1,7 @@
-import { CURRENCY_SYMBOL } from "@/lib/format";
+import { CurrencySelect } from "@/components/ui/currency-select";
+import { DEFAULT_CURRENCY } from "@/lib/currency";
 import { SectionCard } from "@/components/ui/section-card";
 import { PLANNED, SettingRow } from "@/components/ui/setting-row";
-import { fill } from "@/content/format";
 import { common } from "@/content/en/common";
 import { account } from "@/content/en/account";
 
@@ -31,9 +31,12 @@ export function PreferencesCard() {
           note={common.comingLater}
           htmlFor="account-currency"
         >
-          <select id="account-currency" disabled className={`input-ink ${PLANNED}`}>
-            <option>{fill(copy.currencyOption, { symbol: CURRENCY_SYMBOL })}</option>
-          </select>
+          <CurrencySelect
+            id="account-currency"
+            disabled
+            defaultValue={DEFAULT_CURRENCY}
+            className={PLANNED}
+          />
         </SettingRow>
         <SettingRow
           label={copy.notifications}

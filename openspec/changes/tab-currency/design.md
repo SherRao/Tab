@@ -142,6 +142,18 @@ username validation would block a currency save on an unrelated error.
 `getSessionUser` adds `currency` to its select, so `/account` and
 `/create` both have it without another query.
 
+### 6b. One picker: `ui/currency-select`
+
+`/create`, tab settings, and the account page render the same list, so the
+`<select>` lives in `src/components/ui/currency-select.tsx` (options from
+`CURRENCIES`, labels from `common.currency`, an optional `disabledCodes`
+set for options that would change the decimals). Callers pass `id`,
+`name`, `defaultValue`, and classes as on a plain select.
+
+The currency symbol is a glyph, not copy: the share editor's amount
+option and any "greater than {zero}" message render it through
+`currencySymbol` / `formatCents`, never a literal `$` in `src/content/`.
+
 ### 7. `/create`
 
 `create/page.tsx` passes the session user's currency to

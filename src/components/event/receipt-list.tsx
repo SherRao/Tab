@@ -50,12 +50,14 @@ export function ReceiptList({
   receipts,
   nameOf,
   canEdit,
+  currency,
 }: {
   token: string;
   receipts: ReceiptCardData[];
   nameOf: Map<number, string>;
   /** Editing and deleting need a session; signed-out viewers see the receipts only. */
   canEdit: boolean;
+  currency: string;
 }) {
   return (
     <section>
@@ -76,6 +78,7 @@ export function ReceiptList({
                 shares={shares}
                 nameOf={nameOf}
                 canEdit={canEdit}
+                currency={currency}
               />
             </li>
           ))}
@@ -92,6 +95,7 @@ function ReceiptCard({
   shares,
   nameOf,
   canEdit,
+  currency,
 }: {
   token: string;
   expense: ReceiptCardData["expense"];
@@ -99,6 +103,7 @@ function ReceiptCard({
   shares: ReceiptCardData["shares"];
   nameOf: Map<number, string>;
   canEdit: boolean;
+  currency: string;
 }) {
   return (
     <article className="receipt-card receipt-edge receipt-lined group p-5 pb-7 sm:p-6 sm:pb-8">
@@ -113,7 +118,7 @@ function ReceiptCard({
           </p>
         </div>
         <span className="shrink-0 font-mono text-xl font-semibold tabular-nums">
-          {formatCents(expense.totalCents)}
+          {formatCents(expense.totalCents, currency)}
         </span>
       </div>
 
@@ -132,7 +137,7 @@ function ReceiptCard({
                   )}
                 </span>
                 <span className="leader-dots hidden sm:block" />
-                <span className="ml-auto shrink-0">{formatCents(item.amountCents)}</span>
+                <span className="ml-auto shrink-0">{formatCents(item.amountCents, currency)}</span>
               </li>
             ))}
             {(expense.taxCents > 0 || expense.tipCents > 0) && (
@@ -140,9 +145,9 @@ function ReceiptCard({
                 <span>
                   {[
                     expense.taxCents > 0 &&
-                      fill(copy.tax, { amount: formatCents(expense.taxCents) }),
+                      fill(copy.tax, { amount: formatCents(expense.taxCents, currency) }),
                     expense.tipCents > 0 &&
-                      fill(copy.tip, { amount: formatCents(expense.tipCents) }),
+                      fill(copy.tip, { amount: formatCents(expense.tipCents, currency) }),
                   ]
                     .filter(Boolean)
                     .join(" · ")}

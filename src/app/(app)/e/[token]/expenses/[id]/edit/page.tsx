@@ -60,20 +60,21 @@ export default async function EditExpensePage({
           }))}
           groups={groups}
           eventName={detail.event.name}
+          currency={detail.event.currency}
           expenseId={expense.id}
           initial={{
             description: expense.description ?? "",
             payerId: expense.payerId,
             items: items.map((i) => ({
               name: i.item.name,
-              amount: toFixedMoney(i.item.amountCents),
+              amount: toFixedMoney(i.item.amountCents, detail.event.currency),
               participantIds: i.participantIds,
               quantity: i.item.quantity > 0 ? String(i.item.quantity) : "",
               participantQuantities: i.participantQuantities,
             })),
-            tax: toFixedMoney(expense.taxCents),
-            tip: toFixedMoney(expense.tipCents),
-            total: toFixedMoney(expense.totalCents),
+            tax: toFixedMoney(expense.taxCents, detail.event.currency),
+            tip: toFixedMoney(expense.tipCents, detail.event.currency),
+            total: toFixedMoney(expense.totalCents, detail.event.currency),
             splitMode: expense.splitMode as "itemized" | "even",
             selectedParticipantIds,
             selectedGroupIds,

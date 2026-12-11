@@ -15,7 +15,7 @@ export const payment = {
     notePlaceholder: "Venmo, cash, …",
   },
   errors: {
-    amount: "Enter an amount greater than $0.",
+    amount: "Enter an amount greater than {zero}.",
     sender: "Pick who paid.",
     recipient: "Pick a recipient.",
   },

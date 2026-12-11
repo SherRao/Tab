@@ -47,6 +47,7 @@ export function BalanceList({
   addAction,
   breakdowns,
   avatarOf,
+  currency,
 }: {
   token: string;
   people: BalancePerson[];
@@ -58,6 +59,7 @@ export function BalanceList({
   addAction: (formData: FormData) => void | Promise<void>;
   breakdowns: Map<number, ParticipantBreakdownView>;
   avatarOf: Map<number, AvatarSource>;
+  currency: string;
 }) {
   // Every bar is scaled to the largest balance, either way, so lengths compare.
   const peakCents = Math.max(0, ...people.map((p) => Math.abs(nets.get(p.id) ?? 0)));
@@ -80,6 +82,7 @@ export function BalanceList({
               <BalanceBreakdown
                 participantId={p.id}
                 netCents={net}
+                currency={currency}
                 breakdown={breakdown as ParticipantBreakdownView}
                 left={
                   <>
@@ -105,7 +108,7 @@ export function BalanceList({
                         values={{
                           amount: (
                             <span className="font-mono font-medium text-foreground tabular-nums">
-                              {formatCents(Math.abs(net))}
+                              {formatCents(Math.abs(net), currency)}
                             </span>
                           ),
                         }}
