@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { formatCents } from "@/lib/format";
+import { formatTimestampDay } from "@/lib/timestamps";
+import { useViewerTimeZone } from "@/lib/use-viewer-time-zone";
 import type { AvatarSource } from "@/lib/avatars";
 import { Avatar } from "@/components/ui/avatar";
 import { SectionCard } from "@/components/ui/section-card";
@@ -58,14 +60,6 @@ interface PaymentsPanelProps {
 
 const CLOSED: PaymentEditorState = { open: false };
 
-function formatWhen(d: Date): string {
-  return d.toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-}
-
 /** A participant's picture and bold name, kept together on one line. */
 function PersonName({ name, avatar }: { name: string | undefined; avatar?: AvatarSource }) {
   return (
@@ -76,8 +70,8 @@ function PersonName({ name, avatar }: { name: string | undefined; avatar?: Avata
   );
 }
 
-function historyMeta(row: PanelPaymentRow): string {
-  const date = formatWhen(row.createdAt);
+function historyMeta(row: PanelPaymentRow, timeZone: string): string {
+  const date = formatTimestampDay(row.createdAt, timeZone);
   const name = row.recordedByName;
   if (row.note && name) return fill(copy.recordedByWithNote, { date, note: row.note, name });
   if (row.note) return fill(copy.whenWithNote, { date, note: row.note });
@@ -99,6 +93,7 @@ export function PaymentsPanel({
   modeControl,
 }: PaymentsPanelProps) {
   const [state, setState] = useState<PaymentEditorState>(CLOSED);
+  const timeZone = useViewerTimeZone();
 
   function openFreeForm() {
     setState({ open: true });
@@ -223,7 +218,9 @@ export function PaymentsPanel({
                   <span className="text-right font-mono text-sm tabular-nums">
                     {formatCents(row.amountCents)}
                   </span>
-                  <span className="font-mono text-xs text-stone-500">{historyMeta(row)}</span>
+                  <span className="font-mono text-xs text-stone-500">
+                    {historyMeta(row, timeZone)}
+                  </span>
                   {row.editable ? (
                     <button
                       type="button"
