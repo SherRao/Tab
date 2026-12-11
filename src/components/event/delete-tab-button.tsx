@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
+import { unstable_rethrow } from "next/navigation";
 import { deleteEventAction } from "@/lib/actions";
 import { ErrorNote } from "@/components/ui/error-note";
 import { common } from "@/content/en/common";
@@ -17,18 +18,20 @@ export default function DeleteTabButton({
   eventName: string;
 }) {
   const [error, setError] = useState<string | null>(null);
-  const [deleting, setDeleting] = useState(false);
+  const [deleting, startTransition] = useTransition();
 
-  async function handleDelete() {
+  function handleDelete() {
     if (!window.confirm(fill(copy.deleteConfirm, { name: eventName }))) return;
-    setDeleting(true);
     setError(null);
-    try {
-      await deleteEventAction(token);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : copy.deleteFailed);
-      setDeleting(false);
-    }
+    startTransition(async () => {
+      try {
+        await deleteEventAction(token);
+      } catch (e) {
+        // A successful delete redirects, which arrives here as a rejection.
+        unstable_rethrow(e);
+        setError(copy.deleteFailed);
+      }
+    });
   }
 
   return (

@@ -36,6 +36,13 @@ import {
   type CreateParticipantEntry,
 } from "./participants";
 import { eventErrorPath } from "./event-errors";
+import {
+  ActionError,
+  MAX_AMOUNT_CENTS,
+  toActionResult,
+  type ActionResult,
+  type GroupErrorCode,
+} from "./action-errors";
 import { currencyDecimals, isCurrencyCode } from "./currency";
 import {
   canModifyPayment,
@@ -51,8 +58,12 @@ import { invitationEmail } from "@/content/en/email";
 
 /** Money is integer cents end-to-end; reject anything that would break that. */
 function assertSafeCents(value: number, label: string) {
-  if (!Number.isSafeInteger(value) || value < 0 || value > 100_000_000) {
-    throw new Error(`${label} must be a whole number of cents between 0 and 100000000`);
+  // The editor only sends whole minor units, but a typed amount can be out of range.
+  if (!Number.isSafeInteger(value)) {
+    throw new Error(`${label} must be a whole number of cents`);
+  }
+  if (value < 0 || value > MAX_AMOUNT_CENTS) {
+    throw new ActionError("expense_amount_out_of_range");
   }
 }
 
@@ -92,18 +103,21 @@ function assertShareQuantities(payload: ExpensePayload) {
     if (s.weightType !== "percent" || s.participantId == null) {
       throw new Error("Share quantity is only valid on a participant's per-unit share");
     }
-    if (!Number.isInteger(s.quantity) || s.quantity < 0 || s.quantity > (item.quantity ?? 0)) {
+    if (!Number.isInteger(s.quantity) || s.quantity < 0) {
       throw new Error("Share quantity is out of range");
     }
+    // Reachable: the editor keeps entered units when a line's quantity is lowered.
+    if (s.quantity > (item.quantity ?? 0)) throw new ActionError("units_exceed_quantity");
   }
 }
 
 /** Reject an expense payload whose text/array sizes exceed the C11 caps. */
 function assertPayloadWithinLimits(payload: ExpensePayload) {
-  if (payload.description.length > MAX_DESCRIPTION_LEN) throw new Error("Description is too long");
-  if (payload.items.length > MAX_LINE_ITEMS) throw new Error("Too many line items");
+  if (payload.description.length > MAX_DESCRIPTION_LEN)
+    throw new ActionError("description_too_long");
+  if (payload.items.length > MAX_LINE_ITEMS) throw new ActionError("too_many_items");
   for (const item of payload.items) {
-    if (item.name.length > MAX_NAME_LEN) throw new Error("Line item name is too long");
+    if (item.name.length > MAX_NAME_LEN) throw new ActionError("item_name_too_long");
     const quantity = item.quantity ?? 0;
     if (!Number.isInteger(quantity) || quantity < 0) {
       throw new Error("Line item quantity must be a whole number, zero or more");
@@ -304,7 +318,8 @@ async function insertExpenseShares(
       throw new Error("Share references a participant that is not in this event");
     }
     if (s.groupId != null && !validGroupIds.has(s.groupId)) {
-      throw new Error("Share references a group that is not in this event");
+      // Reachable when someone else deletes a selected group mid-edit.
+      throw new ActionError("split_group_not_found");
     }
   }
   await tx.insert(expenseShares).values(
@@ -320,10 +335,17 @@ async function insertExpenseShares(
   );
 }
 
-export async function saveExpenseAction(token: string, payload: ExpensePayload) {
+export async function saveExpenseAction(
+  token: string,
+  payload: ExpensePayload,
+): Promise<ActionResult> {
+  return toActionResult(() => saveExpense(token, payload));
+}
+
+async function saveExpense(token: string, payload: ExpensePayload) {
   await requireSession();
   const detail = await getEventByToken(token);
-  if (!detail) throw new Error("Event not found");
+  if (!detail) throw new ActionError("event_not_found");
   if (!SPLIT_MODES.includes(payload.splitMode)) throw new Error("Invalid split mode");
   const validIds = new Set(detail.participants.map((p) => p.id));
   if (!validIds.has(payload.payerId)) throw new Error("Payer is not a participant of this event");
@@ -380,15 +402,19 @@ export async function updateExpenseAction(
   token: string,
   expenseId: number,
   payload: ExpensePayload,
-) {
+): Promise<ActionResult> {
+  return toActionResult(() => updateExpense(token, expenseId, payload));
+}
+
+async function updateExpense(token: string, expenseId: number, payload: ExpensePayload) {
   await requireSession();
   const detail = await getEventByToken(token);
-  if (!detail) throw new Error("Event not found");
+  if (!detail) throw new ActionError("event_not_found");
   const [existing] = await db
     .select()
     .from(expenses)
     .where(and(eq(expenses.id, expenseId), eq(expenses.eventId, detail.event.id)));
-  if (!existing) throw new Error("Expense not found");
+  if (!existing) throw new ActionError("expense_not_found");
   const validIds = new Set(detail.participants.map((p) => p.id));
   if (!validIds.has(payload.payerId)) throw new Error("Payer is not a participant of this event");
   assertPayloadWithinLimits(payload);
@@ -623,7 +649,7 @@ export async function decideClaimAction(formData: FormData) {
 async function requireEventForGroup(token: string, memberIds: number[]) {
   await requireSession();
   const detail = await getEventByToken(token);
-  if (!detail) throw new Error("Event not found");
+  if (!detail) throw new ActionError("event_not_found");
   const validIds = new Set(detail.participants.map((p) => p.id));
   const members = [...new Set(memberIds)].filter((id) => validIds.has(id));
   if (members.length === 0) throw new Error("A group needs at least one member");
@@ -634,7 +660,11 @@ export async function createGroupAction(
   token: string,
   name: string,
   memberIds: number[],
-): Promise<number> {
+): Promise<ActionResult<{ id: number }, GroupErrorCode>> {
+  return toActionResult(() => createGroup(token, name, memberIds));
+}
+
+async function createGroup(token: string, name: string, memberIds: number[]) {
   const trimmed = name.trim();
   if (!trimmed) throw new Error("Group name is required");
   const { detail, members } = await requireEventForGroup(token, memberIds);
@@ -648,7 +678,7 @@ export async function createGroupAction(
     .values(members.map((participantId) => ({ groupId: group.id, participantId })));
 
   revalidatePath(`/e/${token}`);
-  return group.id;
+  return { id: group.id };
 }
 
 export async function updateGroupAction(
@@ -656,14 +686,18 @@ export async function updateGroupAction(
   groupId: number,
   name: string,
   memberIds: number[],
-): Promise<void> {
+): Promise<ActionResult<object, GroupErrorCode>> {
+  return toActionResult(() => updateGroup(token, groupId, name, memberIds));
+}
+
+async function updateGroup(token: string, groupId: number, name: string, memberIds: number[]) {
   const trimmed = name.trim();
   if (!trimmed) throw new Error("Group name is required");
   const { detail, members } = await requireEventForGroup(token, memberIds);
 
   // The group must belong to this event, not just any event.
   const [group] = await db.select().from(groups).where(eq(groups.id, groupId));
-  if (!group || group.eventId !== detail.event.id) throw new Error("Group not found");
+  if (!group || group.eventId !== detail.event.id) throw new ActionError("group_not_found");
 
   await db.update(groups).set({ name: trimmed }).where(eq(groups.id, groupId));
   await db.delete(participantGroup).where(eq(participantGroup.groupId, groupId));
@@ -674,13 +708,20 @@ export async function updateGroupAction(
   revalidatePath(`/e/${token}`);
 }
 
-export async function deleteGroupAction(token: string, groupId: number): Promise<void> {
+export async function deleteGroupAction(
+  token: string,
+  groupId: number,
+): Promise<ActionResult<object, GroupErrorCode>> {
+  return toActionResult(() => deleteGroup(token, groupId));
+}
+
+async function deleteGroup(token: string, groupId: number) {
   await requireSession();
   const detail = await getEventByToken(token);
-  if (!detail) throw new Error("Event not found");
+  if (!detail) throw new ActionError("event_not_found");
 
   const [group] = await db.select().from(groups).where(eq(groups.id, groupId));
-  if (!group || group.eventId !== detail.event.id) throw new Error("Group not found");
+  if (!group || group.eventId !== detail.event.id) throw new ActionError("group_not_found");
 
   // `expenseShares.groupId` is set-null on delete, so removing a group that a
   // receipt still splits by would silently drop that receipt's shares from the
@@ -691,7 +732,7 @@ export async function deleteGroupAction(token: string, groupId: number): Promise
     .where(eq(expenseShares.groupId, groupId))
     .limit(1);
   if (inUse) {
-    throw new Error("This group is used by a receipt — reassign it before deleting");
+    throw new ActionError("group_in_use");
   }
 
   await db.delete(groups).where(eq(groups.id, groupId));
@@ -716,7 +757,7 @@ export interface PaymentInput {
 async function requirePaymentContext(token: string) {
   const user = await requireSession(`/e/${token}`);
   const detail = await getEventByToken(token);
-  if (!detail) throw new Error("Event not found");
+  if (!detail) throw new ActionError("event_not_found");
   const ctx: PaymentAccessContext = {
     viewerUserId: user.id,
     ownerUserId: detail.event.ownerId,
@@ -724,8 +765,6 @@ async function requirePaymentContext(token: string) {
   };
   return { user, detail, ctx };
 }
-
-const CLAIM_FIRST = "Sign in and claim your participant on this tab before recording a payment.";
 
 function normalizePaymentNote(note: string | null | undefined): string | null {
   if (note == null) return null;
@@ -738,9 +777,11 @@ function normalizePaymentNote(note: string | null | undefined): string | null {
 }
 
 function assertPositiveCents(value: number, label: string) {
-  if (!Number.isSafeInteger(value) || value <= 0 || value > 100_000_000) {
-    throw new Error(`${label} must be a positive whole number of cents up to 100000000`);
+  // The editor blocks anything but a positive whole number; only the cap is reachable.
+  if (!Number.isSafeInteger(value) || value <= 0) {
+    throw new Error(`${label} must be a positive whole number of cents`);
   }
+  if (value > MAX_AMOUNT_CENTS) throw new ActionError("payment_amount_out_of_range");
 }
 
 function assertRecipient(ctx: PaymentAccessContext, fromId: number, toId: number) {
@@ -752,13 +793,20 @@ function assertRecipient(ctx: PaymentAccessContext, fromId: number, toId: number
   }
 }
 
-export async function createPaymentAction(token: string, input: PaymentInput): Promise<void> {
+export async function createPaymentAction(
+  token: string,
+  input: PaymentInput,
+): Promise<ActionResult> {
+  return toActionResult(() => createPayment(token, input));
+}
+
+async function createPayment(token: string, input: PaymentInput) {
   const { user, detail, ctx } = await requirePaymentContext(token);
 
   let fromId = input.fromParticipantId;
   if (fromId == null) {
     const linked = ctx.participants.find((p) => p.userId === user.id);
-    if (!linked) throw new Error(CLAIM_FIRST);
+    if (!linked) throw new ActionError("payment_needs_claim");
     fromId = linked.id;
   } else if (!ctx.participants.some((p) => p.id === fromId)) {
     throw new Error("Sender is not a participant of this event");
@@ -766,8 +814,8 @@ export async function createPaymentAction(token: string, input: PaymentInput): P
 
   assertRecipient(ctx, fromId, input.toParticipantId);
   if (!canRecordPayment(ctx, fromId, input.toParticipantId)) {
-    if (recordableSenders(ctx).length === 0) throw new Error(CLAIM_FIRST);
-    throw new Error("You can't record this payment");
+    if (recordableSenders(ctx).length === 0) throw new ActionError("payment_needs_claim");
+    throw new ActionError("payment_cannot_record");
   }
   assertPositiveCents(input.amountCents, "Amount");
   const note = normalizePaymentNote(input.note);
@@ -794,12 +842,16 @@ export async function updatePaymentAction(
   token: string,
   paymentId: number,
   input: PaymentUpdateInput,
-): Promise<void> {
+): Promise<ActionResult> {
+  return toActionResult(() => updatePayment(token, paymentId, input));
+}
+
+async function updatePayment(token: string, paymentId: number, input: PaymentUpdateInput) {
   const { detail, ctx } = await requirePaymentContext(token);
   const [row] = await db.select().from(payments).where(eq(payments.id, paymentId));
-  if (!row || row.eventId !== detail.event.id) throw new Error("Payment not found");
+  if (!row || row.eventId !== detail.event.id) throw new ActionError("payment_not_found");
   if (!canModifyPayment(ctx, row)) {
-    throw new Error("Only the payer or the owner who recorded it can edit this payment");
+    throw new ActionError("payment_cannot_edit");
   }
 
   const patch: Partial<typeof payments.$inferInsert> = {};
@@ -810,7 +862,7 @@ export async function updatePaymentAction(
   if (input.toParticipantId != null) {
     assertRecipient(ctx, row.fromParticipantId, input.toParticipantId);
     if (!canModifyPayment(ctx, row, { toParticipantId: input.toParticipantId })) {
-      throw new Error("You can't send this payment to that recipient");
+      throw new ActionError("payment_cannot_send");
     }
     patch.toParticipantId = input.toParticipantId;
   }
@@ -823,12 +875,16 @@ export async function updatePaymentAction(
   revalidatePath(`/e/${token}`);
 }
 
-export async function deletePaymentAction(token: string, paymentId: number): Promise<void> {
+export async function deletePaymentAction(token: string, paymentId: number): Promise<ActionResult> {
+  return toActionResult(() => deletePayment(token, paymentId));
+}
+
+async function deletePayment(token: string, paymentId: number) {
   const { detail, ctx } = await requirePaymentContext(token);
   const [row] = await db.select().from(payments).where(eq(payments.id, paymentId));
-  if (!row || row.eventId !== detail.event.id) throw new Error("Payment not found");
+  if (!row || row.eventId !== detail.event.id) throw new ActionError("payment_not_found");
   if (!canModifyPayment(ctx, row)) {
-    throw new Error("Only the payer or the owner who recorded it can delete this payment");
+    throw new ActionError("payment_cannot_delete");
   }
   await db.delete(payments).where(eq(payments.id, paymentId));
   revalidatePath(`/e/${token}`);

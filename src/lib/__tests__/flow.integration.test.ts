@@ -480,7 +480,7 @@ describe.skipIf(!hasDb)("full event flow", () => {
     ).rejects.toThrow(/whole number of cents/);
     await expect(
       actions.saveExpenseAction(event.shareToken, { ...base, totalCents: 100_000_001 }),
-    ).rejects.toThrow(/whole number of cents/);
+    ).resolves.toEqual({ ok: false, code: "expense_amount_out_of_range" });
     await expect(
       actions.saveExpenseAction(event.shareToken, {
         ...base,

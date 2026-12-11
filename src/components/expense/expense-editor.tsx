@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import {
   createGroupAction,
   deleteGroupAction,
@@ -9,6 +9,7 @@ import {
   updateGroupAction,
   updateExpenseAction,
 } from "@/lib/actions";
+import { actionErrorMessage } from "@/lib/action-errors";
 import { formatCents, toCents, toFixedMoney } from "@/lib/format";
 import { buildItemShares, type ItemSplitInput } from "@/lib/item-shares";
 import type { SplitMode } from "@/lib/ledger";
@@ -263,14 +264,14 @@ export default function ExpenseEditor({
         items: filteredItems,
         shares: payloadShares,
       };
-      if (expenseId) {
-        await updateExpenseAction(token, expenseId, payload);
-      } else {
-        await saveExpenseAction(token, payload);
-      }
-      router.push(`/e/${token}`);
+      const result = expenseId
+        ? await updateExpenseAction(token, expenseId, payload)
+        : await saveExpenseAction(token, payload);
+      if (result.ok) router.push(`/e/${token}`);
+      else setSaveError(actionErrorMessage(result.code, currency));
     } catch (e) {
-      setSaveError(e instanceof Error ? e.message : copy.errors.saveFailed);
+      unstable_rethrow(e);
+      setSaveError(copy.errors.saveFailed);
     } finally {
       setSaving(false);
     }
@@ -286,30 +287,36 @@ export default function ExpenseEditor({
     try {
       if (groupModal?.mode === "edit") {
         const id = groupModal.id;
-        await updateGroupAction(token, id, name, memberIds);
+        const result = await updateGroupAction(token, id, name, memberIds);
+        if (!result.ok) return setGroupError(actionErrorMessage(result.code));
         setGroups((prev) => prev.map((g) => (g.id === id ? { ...g, name, memberIds } : g)));
       } else {
-        const id = await createGroupAction(token, name, memberIds);
+        const result = await createGroupAction(token, name, memberIds);
+        if (!result.ok) return setGroupError(actionErrorMessage(result.code));
+        const { id } = result;
         setGroups((prev) => [...prev, { id, name, memberIds }]);
         setSelectedGroupIds((prev) => [...prev, id]);
       }
       setGroupModal(null);
       router.refresh();
     } catch (e) {
-      setGroupError(e instanceof Error ? e.message : expense.groups.errors.save);
+      unstable_rethrow(e);
+      setGroupError(expense.groups.errors.save);
     }
   }
 
   async function handleGroupDelete(id: number) {
     setGroupError(null);
     try {
-      await deleteGroupAction(token, id);
+      const result = await deleteGroupAction(token, id);
+      if (!result.ok) return setGroupError(actionErrorMessage(result.code));
       setGroups((prev) => prev.filter((g) => g.id !== id));
       setSelectedGroupIds((prev) => prev.filter((gid) => gid !== id));
       setGroupModal(null);
       router.refresh();
     } catch (e) {
-      setGroupError(e instanceof Error ? e.message : expense.groups.errors.delete);
+      unstable_rethrow(e);
+      setGroupError(expense.groups.errors.delete);
     }
   }
 

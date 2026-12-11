@@ -42,6 +42,12 @@ beforeAll(async () => {
   ownerId = user.id;
 });
 
+async function createGroup(token: string, name: string, memberIds: number[]) {
+  const result = await actions.createGroupAction(token, name, memberIds);
+  if (!result.ok) throw new Error(result.code);
+  return result.id;
+}
+
 /** Net balances for an event, resolving group shares live like the event page does. */
 async function netsFor(eventId: number, shareToken: string) {
   const detail = await queries.getEventByToken(shareToken);
@@ -83,7 +89,7 @@ describe.skipIf(!hasDb)("group actions + live resolution", () => {
     const detail = await queries.getEventByToken(event.shareToken);
     const [A, B, C] = detail!.participants.map((p) => p.id);
 
-    const groupId = await actions.createGroupAction(event.shareToken, "Car A", [A, B, C]);
+    const groupId = await createGroup(event.shareToken, "Car A", [A, B, C]);
     const stored = await queries.getGroupsForEvent(event.id);
     expect(stored).toEqual([{ id: groupId, name: "Car A", memberIds: [A, B, C] }]);
 
@@ -116,7 +122,7 @@ describe.skipIf(!hasDb)("group actions + live resolution", () => {
     );
     const detail = await queries.getEventByToken(event.shareToken);
     const [A, B, C] = detail!.participants.map((p) => p.id);
-    const groupId = await actions.createGroupAction(event.shareToken, "Dinner", [A, B]);
+    const groupId = await createGroup(event.shareToken, "Dinner", [A, B]);
 
     await actions.saveExpenseAction(event.shareToken, {
       payerId: A,
@@ -151,7 +157,7 @@ describe.skipIf(!hasDb)("group actions + live resolution", () => {
     );
     const detail = await queries.getEventByToken(event.shareToken);
     const [A, B, C] = detail!.participants.map((p) => p.id);
-    const groupId = await actions.createGroupAction(event.shareToken, "All", [A, B, C]);
+    const groupId = await createGroup(event.shareToken, "All", [A, B, C]);
 
     await actions.saveExpenseAction(event.shareToken, {
       payerId: A,
@@ -189,12 +195,15 @@ describe.skipIf(!hasDb)("group actions + live resolution", () => {
 
     const other = await queries.createEventRecord("Other", ["Zoe"], ownerId);
     const otherDetail = await queries.getEventByToken(other.event.shareToken);
-    const groupId = await actions.createGroupAction(event.shareToken, "Real", [A]);
+    const groupId = await createGroup(event.shareToken, "Real", [A]);
     await expect(
       actions.updateGroupAction(other.event.shareToken, groupId, "Hijack", [
         otherDetail!.participants[0].id,
       ]),
-    ).rejects.toThrow("Group not found");
+    ).resolves.toEqual({ ok: false, code: "group_not_found" });
+    expect(await queries.getGroupsForEvent(event.id)).toEqual([
+      { id: groupId, name: "Real", memberIds: [A] },
+    ]);
   });
 
   it("deletes an unused group but blocks deleting one a receipt splits by", async () => {
@@ -202,11 +211,11 @@ describe.skipIf(!hasDb)("group actions + live resolution", () => {
     const detail = await queries.getEventByToken(event.shareToken);
     const [A, B] = detail!.participants.map((p) => p.id);
 
-    const unused = await actions.createGroupAction(event.shareToken, "Unused", [A, B]);
+    const unused = await createGroup(event.shareToken, "Unused", [A, B]);
     await actions.deleteGroupAction(event.shareToken, unused);
     expect(await queries.getGroupsForEvent(event.id)).toEqual([]);
 
-    const used = await actions.createGroupAction(event.shareToken, "Used", [A, B]);
+    const used = await createGroup(event.shareToken, "Used", [A, B]);
     await actions.saveExpenseAction(event.shareToken, {
       payerId: A,
       description: "Split by group",
@@ -217,9 +226,10 @@ describe.skipIf(!hasDb)("group actions + live resolution", () => {
       items: [],
       shares: [{ groupId: used, weightType: "equal", weightValue: 10000 }],
     });
-    await expect(actions.deleteGroupAction(event.shareToken, used)).rejects.toThrow(
-      "used by a receipt",
-    );
+    await expect(actions.deleteGroupAction(event.shareToken, used)).resolves.toEqual({
+      ok: false,
+      code: "group_in_use",
+    });
     // Still there.
     expect((await queries.getGroupsForEvent(event.id)).map((g) => g.id)).toEqual([used]);
   });
@@ -229,8 +239,8 @@ describe.skipIf(!hasDb)("group actions + live resolution", () => {
     const detail = await queries.getEventByToken(event.shareToken);
     const [A, B, C] = detail!.participants.map((p) => p.id);
     // Bob is in both groups.
-    const g1 = await actions.createGroupAction(event.shareToken, "Left", [A, B]);
-    const g2 = await actions.createGroupAction(event.shareToken, "Right", [B, C]);
+    const g1 = await createGroup(event.shareToken, "Left", [A, B]);
+    const g2 = await createGroup(event.shareToken, "Right", [B, C]);
 
     await actions.saveExpenseAction(event.shareToken, {
       payerId: A,
@@ -257,7 +267,7 @@ describe.skipIf(!hasDb)("group actions + live resolution", () => {
     const { event } = await queries.createEventRecord("Mixed", ["Alice", "Bob", "Cara"], ownerId);
     const detail = await queries.getEventByToken(event.shareToken);
     const [A, B, C] = detail!.participants.map((p) => p.id);
-    const groupId = await actions.createGroupAction(event.shareToken, "Pair", [A, B]);
+    const groupId = await createGroup(event.shareToken, "Pair", [A, B]);
 
     // Editor selection: group Pair (A,B) + explicit Cara. buildShares emits the
     // group share plus an explicit share only for the member outside the group.

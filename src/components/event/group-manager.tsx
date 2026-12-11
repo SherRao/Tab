@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
+import { actionErrorMessage } from "@/lib/action-errors";
 import { createGroupAction, deleteGroupAction, updateGroupAction } from "@/lib/actions";
 import { GroupCreateModal } from "@/components/expense/group-create-modal";
 import type { EditorGroup } from "@/components/expense/group-pill-row";
@@ -48,26 +49,29 @@ export function GroupManager({
   async function handleSave(name: string, memberIds: number[]) {
     setError(null);
     try {
-      if (modal?.mode === "edit") {
-        await updateGroupAction(token, modal.id, name, memberIds);
-      } else {
-        await createGroupAction(token, name, memberIds);
-      }
+      const result =
+        modal?.mode === "edit"
+          ? await updateGroupAction(token, modal.id, name, memberIds)
+          : await createGroupAction(token, name, memberIds);
+      if (!result.ok) return setError(actionErrorMessage(result.code));
       setModal(null);
       router.refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : expense.groups.errors.save);
+      unstable_rethrow(e);
+      setError(expense.groups.errors.save);
     }
   }
 
   async function handleDelete(id: number) {
     setError(null);
     try {
-      await deleteGroupAction(token, id);
+      const result = await deleteGroupAction(token, id);
+      if (!result.ok) return setError(actionErrorMessage(result.code));
       setModal(null);
       router.refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : expense.groups.errors.delete);
+      unstable_rethrow(e);
+      setError(expense.groups.errors.delete);
     }
   }
 

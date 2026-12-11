@@ -76,6 +76,14 @@ export const expense = {
       invalidTax: "Enter a valid tax amount.",
       invalidTip: "Enter a valid tip amount.",
       saveFailed: "Could not save this receipt.",
+      notFound: "This receipt no longer exists.",
+      amountOutOfRange: "Each amount must be between {zero} and {limit}.",
+      descriptionTooLong: "Shorten the description to 200 characters or fewer.",
+      tooManyItems: "A receipt can have up to 200 line items.",
+      itemNameTooLong: "Shorten each item name to 100 characters or fewer.",
+      unitsExceedQuantity:
+        "A line item assigns someone more units than its quantity. Check the units and try again.",
+      splitGroupNotFound: "A group in this split was deleted. Reload the page and try again.",
     },
     saveReceipt: "Save receipt",
     footerNote: "{mode} · tax & tip are shared proportionally",
@@ -122,6 +130,8 @@ export const expense = {
     errors: {
       save: "Could not save the group",
       delete: "Could not delete the group",
+      notFound: "This group no longer exists.",
+      inUse: "A receipt splits by this group. Change that receipt's split before deleting it.",
     },
   },
 };
