@@ -83,6 +83,12 @@ The system SHALL offer scanning on every tab and SHALL read amounts as integers 
 - **WHEN** a zero-decimal receipt contains a date, a time, a phone number, a table number, or a quantity
 - **THEN** none of them becomes an item, tax, tip, or total
 
+#### Scenario: Numbered lines without a money mark
+
+- **WHEN** a zero-decimal receipt has a line that is only a number, transaction, year, room, or points label and its number, only a tax rate and an amount, or a block address ending in a number, with no currency symbol or thousands separator
+- **THEN** it does not become an item
+- **AND** a longer name such as "Room Service 1200" or "Ramen 1200" still does
+
 ### Requirement: Review before save
 
 The system SHALL pre-fill the expense editor with the parsed draft as an editable suggestion. The system SHALL NOT save the expense without the user reviewing and explicitly saving.

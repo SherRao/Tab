@@ -33,6 +33,19 @@ const UNMARKED_PRICE_RE = /^[1-9]\d{2,6}$/;
 const NOT_A_PRICE_RE =
   /\b(?:tel|phone|fax|date|time|table|order|receipt|invoice|check|guests?|qty|reg(?:ister)?)\b|\bno\.|[#〒]|電話|\d{1,2}:\d{2}|\d{4}[/-]\d{1,2}|\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b.*\b(?:19|20)\d{2}$|\d{2,4}[)\s-]\s*\d{3,4}[\s-]\d{3,4}/i;
 
+/**
+ * Whole lines whose unmarked number isn't a price. Each is anchored so that a
+ * longer name ("Room Service", "No Onion Ramen") still reads as an item.
+ */
+const NUMBERED_LINE_RES = [
+  // A label and its number, nothing else: "No 1234", "Points: 1500", "Room 305".
+  /^(?:no|trans(?:action)?|txn|year|room|points?(?:\s+(?:balance|earned))?)(?:\s+(?:no|id))?\s*[.:：]?\s*\d+$/i,
+  // A tax rate and the amount it applies to: "8% 341", "(10%) 1500".
+  /^[(（]?\s*\d{1,2}\s*[%％]\s*[)）]?\s*[:：]?\s*\d+$/,
+  // A Japanese block address leading the line: "1-2-3 Dogenzaka 150".
+  /^\d{1,2}[-−]\d{1,3}[-−]\d{1,3}\s+\D.*\d$/,
+];
+
 const SUBTOTAL_RE = /^sub\s?tot/i;
 const TAX_RE = /^(?:sales\s)?tax\b|^imposta\b/i;
 const TIP_RE = /^(?:suggested\s+)?tip\b|^gratuity\b|^servizio\b|^service\b/i;
@@ -95,7 +108,9 @@ function findWholeAmount(line: string): LineAmount | null {
   if (!match) return null;
   const [text, digits] = match;
   if (!MONEY_MARK_RE.test(text)) {
-    if (!UNMARKED_PRICE_RE.test(digits) || NOT_A_PRICE_RE.test(line.trim())) return null;
+    const trimmed = line.trim();
+    const numbered = NUMBERED_LINE_RES.some((re) => re.test(trimmed));
+    if (!UNMARKED_PRICE_RE.test(digits) || NOT_A_PRICE_RE.test(trimmed) || numbered) return null;
   }
   return { index: match.index, amountCents: Number(digits.replace(/[,.]/g, "")) };
 }
