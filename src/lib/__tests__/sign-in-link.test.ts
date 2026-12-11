@@ -54,4 +54,11 @@ describe("requestSignInAction", () => {
     await expect(requestSignInAction(form("//evil.test"))).rejects.toThrow("NEXT_REDIRECT");
     expect(sent[0].text).not.toContain("next=");
   });
+
+  it("keeps the return path on the redirect back to sign-in", async () => {
+    await expect(requestSignInAction(form("/account"))).rejects.toThrow(
+      /^NEXT_REDIRECT:\/signin\?sent=1&next=%2Faccount$/,
+    );
+    await expect(requestSignInAction(form())).rejects.toThrow(/^NEXT_REDIRECT:\/signin\?sent=1$/);
+  });
 });
