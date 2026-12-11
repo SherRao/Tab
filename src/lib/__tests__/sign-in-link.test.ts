@@ -8,10 +8,11 @@ vi.mock("next/navigation", () => ({
 }));
 
 const sent: { to: string; text: string }[] = [];
+let delivers = true;
 vi.mock("@/lib/email", () => ({
   sendEmail: async (email: { to: string; text: string }) => {
     sent.push(email);
-    return true;
+    return delivers;
   },
 }));
 
@@ -37,6 +38,7 @@ function form(next?: string) {
 describe("requestSignInAction", () => {
   beforeEach(() => {
     sent.length = 0;
+    delivers = true;
   });
 
   it("puts the return path in the magic link", async () => {
@@ -60,5 +62,12 @@ describe("requestSignInAction", () => {
       /^NEXT_REDIRECT:\/signin\?sent=1&next=%2Faccount$/,
     );
     await expect(requestSignInAction(form())).rejects.toThrow(/^NEXT_REDIRECT:\/signin\?sent=1$/);
+  });
+
+  it("keeps the return path when the email can't be sent", async () => {
+    delivers = false;
+    await expect(requestSignInAction(form("/account"))).rejects.toThrow(
+      /^NEXT_REDIRECT:\/signin\?error=send&next=%2Faccount$/,
+    );
   });
 });
