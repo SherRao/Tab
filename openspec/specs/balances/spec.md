@@ -70,11 +70,11 @@ Each event SHALL have a simplified-payments setting that is on by default. It ap
 
 ### Requirement: Only the owner changes the simplified payments setting
 
-The system SHALL let only the event owner turn simplified payments on or off. Any other request to change it SHALL leave the setting unchanged.
+The system SHALL let only the event owner turn simplified payments on or off, from the event's settings page. Any other request to change it SHALL leave the setting unchanged. Settle-up SHALL show the current mode to every viewer, including the owner, without a control to change it.
 
 #### Scenario: Owner turns simplification off
 
-- **WHEN** the event owner turns simplified payments off
+- **WHEN** the event owner turns simplified payments off on the settings page and saves
 - **THEN** the setting is saved and every viewer's settle-up shows the direct settlement
 
 #### Scenario: Non-owner cannot change the setting
@@ -84,7 +84,7 @@ The system SHALL let only the event owner turn simplified payments on or off. An
 
 #### Scenario: Signed-out viewer sees no control
 
-- **WHEN** a signed-out viewer or a non-owner views the event
+- **WHEN** anyone, including the owner, views the event
 - **THEN** the settle-up section shows the current mode without a control to change it
 
 ### Requirement: Direct settlement
