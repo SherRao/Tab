@@ -100,8 +100,8 @@ export function SearchChooser({
       />
       {open && raw.trim().length >= 2 && (
         <ul className="paper-card absolute z-20 mt-1 max-h-64 w-full overflow-auto p-1">
-          {loading && <li className="px-3 py-2 text-xs text-stone-400">{copy.searching}</li>}
-          {searchError && <li className="px-3 py-2 text-xs text-red-500">{searchError}</li>}
+          {loading && <li className="label-mono px-3 py-2 text-stone-500">{copy.searching}</li>}
+          {searchError && <li className="label-mono px-3 py-2 text-red-700">{searchError}</li>}
           {choices.map((c, i) => {
             const disabled = c.mode === "account" && addedUserIds.has(c.userId);
             return (
@@ -114,10 +114,10 @@ export function SearchChooser({
                     setRaw("");
                     onSelect(c);
                   }}
-                  className={`block w-full px-3 py-2 text-left text-sm transition ${
+                  className={`block w-full rounded-md px-3 py-2 text-left text-sm transition-colors ${
                     disabled
-                      ? "cursor-not-allowed text-stone-300"
-                      : "hover:bg-paper hover:text-accent-strong"
+                      ? "cursor-not-allowed text-stone-400"
+                      : "hover:bg-foreground/5 hover:text-accent-strong"
                   }`}
                 >
                   {c.mode === "account" ? (

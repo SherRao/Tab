@@ -16,6 +16,7 @@ import { ChipToggleGroup } from "@/components/ui/chip-toggle-group";
 import { ErrorNote } from "@/components/ui/error-note";
 import { Field } from "@/components/ui/field";
 import { MoneyInput } from "@/components/ui/money-input";
+import { Notice } from "@/components/ui/notice";
 import { LineItemRow, type EditorItem } from "./line-item-row";
 import { SplitModeSelector, type SplitMode } from "./split-mode-selector";
 import { TotalSharesPanel, type ShareConfig } from "./total-shares-panel";
@@ -391,13 +392,13 @@ export default function ExpenseEditor({
               ))}
             </ul>
             <div className="mt-2 flex items-center justify-between">
-              <p className="font-mono text-xs text-stone-400 tabular-nums">
+              <p className="label-mono text-stone-500 tabular-nums">
                 {fill(copy.itemsSoFar, { amount: toFixedMoney(computed.itemsSum) })}
               </p>
               <button
                 type="button"
                 onClick={() => setItems((prev) => [...prev, emptyItem()])}
-                className="label-mono px-1 py-0.5 text-accent-strong transition hover:underline"
+                className="label-mono px-1 py-0.5 text-accent-strong underline-offset-4 transition-colors hover:underline"
               >
                 {copy.addItem}
               </button>
@@ -457,9 +458,9 @@ export default function ExpenseEditor({
             />
 
             {usingGroups ? (
-              <p className="mt-4 border-l-4 border-l-accent/40 bg-accent/5 px-4 py-3 font-mono text-xs leading-relaxed text-stone-500">
+              <Notice tone="neutral" className="mt-4">
                 {fillPlural(resolvedHeadIds.length, copy.groupSplitNote)}
-              </p>
+              </Notice>
             ) : (
               <div className="mt-4">
                 <TotalSharesPanel
@@ -483,25 +484,23 @@ export default function ExpenseEditor({
         </section>
 
         {splitMode === "itemized" && computed.discrepancy !== 0 && (
-          <p className="border-l-4 border-l-amber-400 bg-amber-50 px-4 py-3 font-mono text-xs leading-relaxed text-amber-800">
+          <Notice tone="warning">
             {fill(copy.discrepancy, {
               items: toFixedMoney(computed.itemsSum),
               expected: toFixedMoney(computed.expected),
               entered: toFixedMoney(toCents(total)),
               difference: `${computed.discrepancy > 0 ? "+" : ""}${toFixedMoney(computed.discrepancy)}`,
             })}
-          </p>
+          </Notice>
         )}
         {splitMode === "itemized" && computed.unassigned > 0 && (
-          <p className="font-mono text-xs text-amber-700">
-            ! {fillPlural(computed.unassigned, copy.unassigned)}
-          </p>
+          <Notice tone="warning">{fillPlural(computed.unassigned, copy.unassigned)}</Notice>
         )}
         {shareIssue && <ErrorNote variant="form">{shareIssue}</ErrorNote>}
         {saveError && <ErrorNote variant="form">{saveError}</ErrorNote>}
       </div>
 
-      <div className="sticky bottom-0 z-10 flex gap-3 border-t border-dashed border-foreground/25 bg-paper/95 px-6 py-4 backdrop-blur sm:px-8">
+      <div className="sticky bottom-0 z-10 flex gap-3 border-t border-dashed border-foreground/25 bg-paper px-6 py-4 sm:px-8">
         <button
           type="button"
           disabled={saving || payerId === undefined || shareIssue !== null}
@@ -518,7 +517,7 @@ export default function ExpenseEditor({
           {common.actions.cancel}
         </button>
       </div>
-      <p className="pb-6 text-center font-mono text-xs text-stone-400 sm:pb-7">
+      <p className="label-mono pb-6 text-center text-stone-500 sm:pb-7">
         {fill(copy.footerNote, { mode: expense.splitModes[splitMode].label })}
       </p>
     </div>

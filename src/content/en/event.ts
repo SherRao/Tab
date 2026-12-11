@@ -1,7 +1,7 @@
 /** Event dashboard (`/e/[token]`), section by section. */
 export const event = {
   header: {
-    addExpense: "+ Add expense",
+    addReceipt: "Add receipt",
     settings: "Settings",
     share: "Share",
     readOnly: "You're viewing read-only.",
@@ -37,9 +37,6 @@ export const event = {
       settled: "Settled",
     },
     claim: {
-      pending: "Claim requested, waiting on {who}",
-      waitingOnOwner: "the owner",
-      waitingOnApproval: "owner approval",
       alreadyClaimed: "You already have a claim here",
       request: 'Claim "{name}" as me',
       requesting: "Requesting…",
@@ -134,7 +131,7 @@ export const event = {
       currencyOption: "US dollar ({symbol})",
     },
     settleUp: {
-      heading: "Settle-up",
+      heading: "Settle up",
       simplify: "Simplify payments",
       simplifyHint:
         "Fewest transfers. Turn off to have everyone pay back the people who covered them, directly.",

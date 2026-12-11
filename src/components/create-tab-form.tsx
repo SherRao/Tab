@@ -65,14 +65,12 @@ export function CreateTabForm({
       className="paper-card receipt-edge rise-in mt-8 p-6 sm:p-8"
       style={{ "--delay": "280ms" } as CSSProperties}
     >
-      <p className="label-mono text-accent-strong">
-        {fill(copy.step, { step, total: STEP_COUNT })}
-      </p>
+      <p className="label-mono text-stone-500">{fill(copy.step, { step, total: STEP_COUNT })}</p>
       <div className="mt-3 flex gap-2" aria-label={fill(copy.step, { step, total: STEP_COUNT })}>
         {[1, 2].map((number) => (
           <span
             key={number}
-            className={`h-1 flex-1 ${number <= step ? "bg-accent" : "bg-foreground/10"}`}
+            className={`h-1 flex-1 rounded-full ${number <= step ? "bg-accent" : "bg-foreground/10"}`}
           />
         ))}
       </div>
@@ -88,7 +86,7 @@ export function CreateTabForm({
 
       {step === 1 ? (
         <div className="form-step mt-10">
-          <label htmlFor="name" className="display block text-3xl sm:text-4xl">
+          <label htmlFor="name" className="display block text-3xl">
             {copy.name.label}
           </label>
           <p className="mt-3 text-stone-500">{copy.name.hint}</p>
@@ -133,9 +131,7 @@ export function CreateTabForm({
           <input type="hidden" name="name" value={name} />
           <input type="hidden" name="startsOn" value={submitted.startsOn} />
           <input type="hidden" name="endsOn" value={submitted.endsOn} />
-          <p className="display text-3xl sm:text-4xl">
-            {fill(copy.people.heading, { name: name.trim() })}
-          </p>
+          <p className="display text-3xl">{fill(copy.people.heading, { name: name.trim() })}</p>
           <p className="mt-3 text-stone-500">
             {peopleCount > 0
               ? fillPlural(peopleCount, copy.people.headcount, { total: peopleCount + 1 })
@@ -148,7 +144,7 @@ export function CreateTabForm({
             <button
               type="button"
               onClick={() => setStep(1)}
-              className="label-mono text-stone-400 transition hover:text-foreground"
+              className="label-mono text-stone-500 transition-colors hover:text-foreground"
             >
               {copy.people.back}
             </button>

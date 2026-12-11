@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
+import { ErrorNote } from "@/components/ui/error-note";
+import { Modal } from "@/components/ui/modal";
 import { common } from "@/content/en/common";
 import { expense } from "@/content/en/expense";
 
@@ -29,6 +31,8 @@ export function GroupCreateModal({
 }: GroupCreateModalProps) {
   const [name, setName] = useState(initialName);
   const [memberIds, setMemberIds] = useState<Set<number>>(new Set(initialMemberIds));
+  const titleId = useId();
+  const nameId = useId();
 
   function toggleMember(id: number) {
     setMemberIds((prev) => {
@@ -45,72 +49,74 @@ export function GroupCreateModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="w-full max-w-sm border border-foreground/20 bg-paper p-6 shadow-lg">
-        <h3 className="font-mono text-sm font-semibold">
-          {initialName ? copy.editTitle : copy.newTitle}
-        </h3>
-        <p className="mt-1 font-mono text-xs text-stone-400">{eventName}</p>
+    <Modal titleId={titleId} onClose={onCancel}>
+      <h3 id={titleId} className="text-lg font-medium">
+        {initialName ? copy.editTitle : copy.newTitle}
+      </h3>
+      <p className="label-mono mt-1 text-stone-500">{eventName}</p>
 
-        <div className="mt-4">
-          <label className="label-mono block text-stone-500">{copy.nameLabel}</label>
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder={copy.namePlaceholder}
-            className="input-ink mt-1.5 w-full"
-          />
-        </div>
-
-        <div className="mt-4">
-          <label className="label-mono block text-stone-500">{copy.membersLabel}</label>
-          <ul className="mt-2 space-y-1">
-            {participants.map((p) => (
-              <li key={p.id}>
-                <label className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={memberIds.has(p.id)}
-                    onChange={() => toggleMember(p.id)}
-                    className="rounded border-accent-strong"
-                  />
-                  {p.name}
-                </label>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        {error && (
-          <p className="mt-4 border-l-4 border-l-red-400 bg-red-50 px-3 py-2 font-mono text-xs text-red-700">
-            {error}
-          </p>
-        )}
-
-        <div className="mt-6 flex gap-3">
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={!name.trim() || memberIds.size === 0}
-            className="btn-ink flex-1 disabled:cursor-not-allowed"
-          >
-            {initialName ? common.actions.saveChanges : copy.create}
-          </button>
-          <button type="button" onClick={onCancel} className="btn-ghost">
-            {common.actions.cancel}
-          </button>
-        </div>
-
-        {onDelete && (
-          <button
-            type="button"
-            onClick={onDelete}
-            className="mt-3 w-full py-1.5 font-mono text-xs text-red-400 transition hover:text-red-600"
-          >
-            {copy.deleteGroup}
-          </button>
-        )}
+      <div className="mt-5">
+        <label htmlFor={nameId} className="label-mono block text-stone-500">
+          {copy.nameLabel}
+        </label>
+        <input
+          id={nameId}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder={copy.namePlaceholder}
+          className="input-ink mt-1.5"
+          autoFocus
+        />
       </div>
-    </div>
+
+      <fieldset className="mt-5">
+        <legend className="label-mono text-stone-500">{copy.membersLabel}</legend>
+        <ul className="mt-2 space-y-1">
+          {participants.map((p) => (
+            <li key={p.id}>
+              <label className="flex cursor-pointer items-center gap-3 rounded-md px-1 py-1 text-sm transition-colors hover:bg-foreground/5">
+                <input
+                  type="checkbox"
+                  checked={memberIds.has(p.id)}
+                  onChange={() => toggleMember(p.id)}
+                  className="size-4 accent-accent"
+                />
+                {p.name}
+              </label>
+            </li>
+          ))}
+        </ul>
+      </fieldset>
+
+      {error && (
+        <ErrorNote variant="form" className="mt-4">
+          {error}
+        </ErrorNote>
+      )}
+
+      <div className="mt-6 flex gap-3">
+        <button
+          type="button"
+          onClick={handleSave}
+          disabled={!name.trim() || memberIds.size === 0}
+          className="btn-ink flex-1 disabled:cursor-not-allowed"
+        >
+          {initialName ? common.actions.saveChanges : copy.create}
+        </button>
+        <button type="button" onClick={onCancel} className="btn-ghost">
+          {common.actions.cancel}
+        </button>
+      </div>
+
+      {onDelete && (
+        <button
+          type="button"
+          onClick={onDelete}
+          className="label-mono mt-4 w-full py-1.5 text-red-700 underline-offset-4 transition-colors hover:underline"
+        >
+          {copy.deleteGroup}
+        </button>
+      )}
+    </Modal>
   );
 }

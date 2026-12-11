@@ -82,13 +82,13 @@ function PaymentEditorOpen({
 
   if (!isEditing && recordableSenderIds.length === 0) {
     return (
-      <div className="paper-card mt-4 p-6">
-        <p className="font-mono text-sm text-stone-600">{copy.needsClaim}</p>
+      <div className="mt-4 rounded-md border border-foreground/10 bg-background/60 p-4">
+        <p className="text-sm leading-relaxed text-stone-600">{copy.needsClaim}</p>
         <div className="mt-4 flex gap-2">
-          <a href={claimHref} className="btn-ink px-3 py-1.5 text-sm">
+          <a href={claimHref} className="btn-ink btn-sm">
             {common.nav.signIn}
           </a>
-          <button type="button" onClick={onClose} className="btn-ghost px-3 py-1.5 text-sm">
+          <button type="button" onClick={onClose} className="btn-ghost btn-sm">
             {common.actions.close}
           </button>
         </div>
@@ -150,22 +150,19 @@ function PaymentEditorOpen({
   }
 
   return (
-    <div className="paper-card mt-4 p-5">
+    <div className="mt-4 rounded-md border border-foreground/10 bg-background/60 p-4">
       <div className="mb-3 flex items-center justify-between">
-        <h3 className="label-mono text-xs">{isEditing ? copy.editPayment : copy.recordAPayment}</h3>
-        <button
-          type="button"
-          onClick={onClose}
-          className="btn-ghost px-2 py-1 text-xs"
-          disabled={pending}
-        >
+        <h3 className="text-sm font-medium">
+          {isEditing ? copy.editPayment : copy.recordAPayment}
+        </h3>
+        <button type="button" onClick={onClose} className="btn-ghost btn-sm" disabled={pending}>
           {common.actions.cancel}
         </button>
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label className="block">
-          <span className="label-mono text-xs text-stone-500">{copy.fields.from}</span>
+          <span className="label-mono text-stone-500">{copy.fields.from}</span>
           {!isEditing && senders.length > 1 ? (
             <select
               value={fromId ?? ""}
@@ -186,7 +183,7 @@ function PaymentEditorOpen({
         </label>
 
         <label className="block">
-          <span className="label-mono text-xs text-stone-500">{copy.fields.to}</span>
+          <span className="label-mono text-stone-500">{copy.fields.to}</span>
           <select
             value={toId ?? ""}
             onChange={(e) => setToId(e.target.value ? Number(e.target.value) : null)}
@@ -203,12 +200,12 @@ function PaymentEditorOpen({
         </label>
 
         <label className="block">
-          <span className="label-mono text-xs text-stone-500">{copy.fields.amount}</span>
+          <span className="label-mono text-stone-500">{copy.fields.amount}</span>
           <MoneyInput value={amount} onChange={setAmount} ariaLabel={copy.fields.amount} />
         </label>
 
         <label className="block">
-          <span className="label-mono text-xs text-stone-500">{copy.fields.note}</span>
+          <span className="label-mono text-stone-500">{copy.fields.note}</span>
           <input
             value={note}
             onChange={(e) => setNote(e.target.value)}
@@ -231,7 +228,7 @@ function PaymentEditorOpen({
           <button
             type="button"
             onClick={remove}
-            className="btn-ghost px-3 py-1.5 text-xs text-red-700"
+            className="btn-ghost btn-sm text-red-700 hover:bg-red-700/5"
             disabled={pending}
           >
             {common.actions.delete}
@@ -239,12 +236,7 @@ function PaymentEditorOpen({
         ) : (
           <span />
         )}
-        <button
-          type="button"
-          onClick={submit}
-          className="btn-ink px-4 py-2 text-sm"
-          disabled={pending}
-        >
+        <button type="button" onClick={submit} className="btn-ink px-4 py-2" disabled={pending}>
           {pending ? common.pending.saving : isEditing ? common.actions.saveChanges : copy.submit}
         </button>
       </div>

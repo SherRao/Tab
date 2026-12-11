@@ -150,7 +150,7 @@ function Narrative({ chapter }: { chapter: number }) {
               i === chapter ? "is-active" : ""
             }`}
           >
-            <span className="label-mono pt-1 text-stone-400">{String(i + 1).padStart(2, "0")}</span>
+            <span className="label-mono pt-1 text-stone-500">{String(i + 1).padStart(2, "0")}</span>
             <div>
               <p className="font-medium">{title}</p>
               <p className="text-sm leading-relaxed text-stone-600">{copy}</p>
@@ -158,7 +158,7 @@ function Narrative({ chapter }: { chapter: number }) {
           </li>
         ))}
       </ol>
-      <p className="label-mono mt-8 hidden text-stone-400 lg:block">{ledgerDemo.keepScrolling}</p>
+      <p className="label-mono mt-8 hidden text-stone-500 lg:block">{ledgerDemo.keepScrolling}</p>
     </div>
   );
 }
@@ -234,7 +234,7 @@ function Outcome({ beat }: { beat: number }) {
           <span className="hidden lg:inline">
             {settled ? ledgerDemo.outcome.settleUp : ledgerDemo.outcome.netBalances} ·{" "}
           </span>
-          <span className="text-stone-400">
+          <span className="text-stone-500">
             {fillPlural(EXPENSES.length, ledgerDemo.outcome.acrossReceipts)}
           </span>
         </p>
@@ -242,7 +242,7 @@ function Outcome({ beat }: { beat: number }) {
         {/* balances and transfers stack in one cell and cross-fade */}
         <div className="mt-5 grid">
           <div className={`swap ${settled ? "is-out" : ""}`}>
-            <p className="label-mono mb-3 hidden text-stone-400 max-lg:block">
+            <p className="label-mono mb-3 hidden text-stone-500 max-lg:block">
               {ledgerDemo.outcome.netBalances}
             </p>
             <ul className="space-y-3">
@@ -254,23 +254,19 @@ function Outcome({ beat }: { beat: number }) {
                       <span className="font-medium">{person.name}</span>
                       <span
                         className={`font-mono tabular-nums ${
-                          net > 0
-                            ? "text-accent-strong"
-                            : net < 0
-                              ? "text-orange-600"
-                              : "text-stone-400"
+                          net > 0 ? "text-accent-strong" : net < 0 ? "text-debit" : "text-stone-500"
                         }`}
                       >
                         {net > 0 ? "+" : ""}
                         {formatCents(net)}
                       </span>
                     </div>
-                    <div className="mt-1.5 h-1.5 bg-stone-200">
+                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-foreground/10">
                       {/* Width lives in CSS off `--fill`, because the unpinned
                           mobile layout never advances `beat` far enough to
                           fill the bar from here. */}
                       <div
-                        className={`bar-fill h-full ${net > 0 ? "bg-accent" : "bg-orange-500"}`}
+                        className={`bar-fill h-full rounded-full ${net > 0 ? "bg-accent" : "bg-debit"}`}
                         data-filled={beat >= BALANCES}
                         style={
                           { "--fill": `${(Math.abs(net) / PEAK_NET) * 100}%` } as CSSProperties
@@ -285,7 +281,7 @@ function Outcome({ beat }: { beat: number }) {
 
           {/* transfers */}
           <div className={`swap-in ${settled ? "is-in" : ""}`}>
-            <p className="label-mono mb-3 hidden text-stone-400 max-lg:block">
+            <p className="label-mono mb-3 hidden text-stone-500 max-lg:block">
               {ledgerDemo.outcome.settleUp}
             </p>
             <ul className="space-y-2">
@@ -296,10 +292,12 @@ function Outcome({ beat }: { beat: number }) {
                 >
                   <span>
                     <span className="font-medium">{nameOf(t.fromId)}</span>
-                    <span className="mx-2 font-mono text-accent">→</span>
+                    <span aria-hidden="true" className="mx-2 text-stone-400">
+                      →
+                    </span>
                     <span className="font-medium">{nameOf(t.toId)}</span>
                   </span>
-                  <span className="border border-accent-strong/60 px-2 py-0.5 font-mono text-sm font-semibold tabular-nums text-accent-strong">
+                  <span className="font-mono text-sm font-semibold tabular-nums">
                     {formatCents(t.amountCents)}
                   </span>
                 </li>

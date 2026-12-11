@@ -2,7 +2,7 @@
 export const tabs = {
   heading: "My tabs",
   owned: {
-    heading: "Events you own",
+    heading: "Tabs you own",
     empty: "No tabs yet.",
     startFirst: "Start your first one →",
   },

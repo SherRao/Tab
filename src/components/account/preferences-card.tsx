@@ -2,6 +2,7 @@ import { CURRENCY_SYMBOL } from "@/lib/format";
 import { SectionCard } from "@/components/ui/section-card";
 import { PLANNED, SettingRow } from "@/components/ui/setting-row";
 import { fill } from "@/content/format";
+import { common } from "@/content/en/common";
 import { account } from "@/content/en/account";
 
 const copy = account.preferences;
@@ -14,7 +15,7 @@ export function PreferencesCard() {
         <SettingRow
           label={copy.paymentHandles}
           hint={copy.paymentHandlesHint}
-          note={account.comingLater}
+          note={common.comingLater}
           htmlFor="account-payment-handles"
         >
           <input
@@ -27,7 +28,7 @@ export function PreferencesCard() {
         <SettingRow
           label={copy.currency}
           hint={copy.currencyHint}
-          note={account.comingLater}
+          note={common.comingLater}
           htmlFor="account-currency"
         >
           <select id="account-currency" disabled className={`input-ink ${PLANNED}`}>
@@ -37,7 +38,7 @@ export function PreferencesCard() {
         <SettingRow
           label={copy.notifications}
           hint={copy.notificationsHint}
-          note={account.comingLater}
+          note={common.comingLater}
           htmlFor="account-notifications"
         >
           <input

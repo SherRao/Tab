@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { parseReceipt, type ReceiptDraft } from "@/lib/receipt-parse";
 import { preprocessReceiptImage } from "@/lib/image-preprocess";
+import { Notice } from "@/components/ui/notice";
 import { fill } from "@/content/format";
 import { expense } from "@/content/en/expense";
 
@@ -85,7 +86,7 @@ export default function ScanReceipt({
   return (
     <div className="receipt-card receipt-edge">
       <div className="receipt-lined p-6 pb-8">
-        <h2 className="text-lg font-semibold">{copy.heading}</h2>
+        <h2 className="text-lg font-medium">{copy.heading}</h2>
         <p className="mt-1 text-sm text-stone-500">{copy.intro}</p>
 
         <input
@@ -106,16 +107,18 @@ export default function ScanReceipt({
           <img
             src={previewUrl}
             alt={copy.previewAlt}
-            className="mx-auto mt-4 max-h-48 border border-stone-200 object-contain"
+            className="mx-auto mt-4 max-h-48 rounded-md border border-foreground/10 object-contain"
           />
         )}
 
         {busy && (
           <div className="mt-4">
-            <div className="h-1.5 overflow-hidden bg-stone-200/70">
+            <div className="h-1.5 overflow-hidden rounded-full bg-foreground/10">
               <div
-                className="h-full bg-accent transition-all"
-                style={{ width: `${phase === "preparing" ? 5 : Math.max(progress, 5)}%` }}
+                className="h-full origin-left bg-accent transition-transform duration-300"
+                style={{
+                  transform: `scaleX(${(phase === "preparing" ? 5 : Math.max(progress, 5)) / 100})`,
+                }}
               />
             </div>
             <p className="label-mono mt-2 text-center text-stone-500">
@@ -125,9 +128,9 @@ export default function ScanReceipt({
         )}
 
         {error && (
-          <p className="mt-4 border-l-4 border-l-amber-400 bg-amber-50 px-4 py-3 font-mono text-xs text-amber-800">
-            ! {error}
-          </p>
+          <Notice tone="warning" className="mt-4">
+            {error}
+          </Notice>
         )}
 
         <div className="mt-5 flex flex-wrap gap-2">

@@ -1,5 +1,6 @@
 "use client";
 
+import { CHIP_ACTION } from "@/components/ui/chip-toggle-group";
 import { fill } from "@/content/format";
 import { expense } from "@/content/en/expense";
 
@@ -36,16 +37,17 @@ export function GroupPillRow({
         return (
           <span
             key={g.id}
-            className={`inline-flex items-center rounded-md border font-mono text-xs font-medium transition ${
+            className={`inline-flex items-center rounded-md border font-mono text-xs transition-colors ${
               on
-                ? "border-accent-strong/40 bg-accent/10 text-accent-strong"
-                : "border-transparent bg-stone-200/70 text-stone-600"
+                ? "border-accent-strong bg-accent/10 text-accent-strong"
+                : "border-foreground/20 hover:border-accent hover:text-accent-strong"
             }`}
           >
             <button
               type="button"
+              aria-pressed={on}
               onClick={() => onToggle(g.id)}
-              className="py-1.5 pr-1 pl-3 transition active:scale-[0.97]"
+              className="py-1.5 pr-1 pl-3"
             >
               {on && "✓ "}
               {fill(copy.pill, { name: g.name, count: g.memberIds.length })}
@@ -54,20 +56,14 @@ export function GroupPillRow({
               type="button"
               onClick={() => onEdit(g.id)}
               aria-label={fill(copy.editPill, { name: g.name })}
-              className={`py-1.5 pr-3 pl-1 text-xs transition hover:opacity-100 ${
-                on ? "opacity-80" : "opacity-50 hover:opacity-90"
-              }`}
+              className="py-1.5 pr-3 pl-1 opacity-60 transition-opacity hover:opacity-100"
             >
               ✎
             </button>
           </span>
         );
       })}
-      <button
-        type="button"
-        onClick={onNew}
-        className="rounded-md border border-dashed border-stone-400 px-3 py-1.5 font-mono text-xs font-medium text-stone-500 transition hover:border-accent hover:text-accent-strong active:scale-[0.97]"
-      >
+      <button type="button" onClick={onNew} className={`${CHIP_ACTION} text-xs`}>
         {copy.newGroup}
       </button>
     </div>
