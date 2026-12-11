@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.8.4](https://github.com/SherRao/Tab/compare/v0.8.3...v0.8.4) (2026-12-11)
+
+
+### Bug Fixes
+
+* **auth:** log claim conflicts during sign-in ([#284](https://github.com/SherRao/Tab/issues/284)) ([64a62af](https://github.com/SherRao/Tab/commit/64a62aff56103e7029d1ae9cd379565f187ab946))
+* **auth:** tell people when an invite wasn't linked ([#287](https://github.com/SherRao/Tab/issues/287)) ([3fd02e5](https://github.com/SherRao/Tab/commit/3fd02e5d2860a6f75777bbb06943b9c339f59cdb))
+* **errors:** show why a server action was rejected in production ([#289](https://github.com/SherRao/Tab/issues/289)) ([58eb5e1](https://github.com/SherRao/Tab/commit/58eb5e11b69de1d0305efbcb42c35d48aac04901))
+* **expenses:** disable the group dialog's buttons while saving ([#283](https://github.com/SherRao/Tab/issues/283)) ([d35a9a8](https://github.com/SherRao/Tab/commit/d35a9a81b364162b6eb75d4fc4c1f51d549b0612))
+* **receipts:** recognise Japanese total and tax labels ([#285](https://github.com/SherRao/Tab/issues/285)) ([0270011](https://github.com/SherRao/Tab/commit/0270011a9e2026eb0f5a125b659bc4fc1ee264ca))
+* **receipts:** skip numbered lines on zero-decimal tabs ([#288](https://github.com/SherRao/Tab/issues/288)) ([ec65e59](https://github.com/SherRao/Tab/commit/ec65e594e248d830d174b944e7dc32e3e71ec6df))
+* **ui:** link signed-in users back to the landing page from the header ([#290](https://github.com/SherRao/Tab/issues/290)) ([e99a9ec](https://github.com/SherRao/Tab/commit/e99a9ec103aa3834b12bcf1150357e8e60b1e788))
+
 ## [0.8.3](https://github.com/SherRao/Tab/compare/v0.8.2...v0.8.3) (2026-12-11)
 
 
