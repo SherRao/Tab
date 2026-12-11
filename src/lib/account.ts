@@ -23,7 +23,7 @@ export interface ProfileInput {
 }
 
 /** True when a Postgres error (possibly wrapped by drizzle) is a unique violation on `constraint`. */
-function isUniqueViolation(err: unknown, constraint: string): boolean {
+export function isUniqueViolation(err: unknown, constraint: string): boolean {
   for (let e: unknown = err; e && typeof e === "object"; e = (e as { cause?: unknown }).cause) {
     const { code, constraint_name } = e as { code?: unknown; constraint_name?: unknown };
     if (code === "23505") return constraint_name === constraint;
