@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eventErrorPath, resolveEventError } from "@/lib/event-errors";
+import { eventErrorPath, resolveEventError, resolveLinkNotice } from "@/lib/event-errors";
 import { event } from "@/content/en/event";
 
 describe("resolveEventError", () => {
@@ -20,6 +20,16 @@ describe("resolveEventError", () => {
     expect(resolveEventError(undefined, undefined, "nope")).toBeUndefined();
     expect(resolveEventError("toString")).toBeUndefined();
     expect(resolveEventError(event.errors.cannotClaim)).toBeUndefined();
+  });
+});
+
+describe("resolveLinkNotice", () => {
+  it("maps the link conflict codes and ignores everything else", () => {
+    expect(resolveLinkNotice("already_linked")).toBe(event.linkNotice.alreadyLinked);
+    expect(resolveLinkNotice("already_participate")).toBe(event.linkNotice.alreadyParticipate);
+    for (const code of [undefined, "", "toString", "cannot_claim", "pay now"]) {
+      expect(resolveLinkNotice(code)).toBeUndefined();
+    }
   });
 });
 

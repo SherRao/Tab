@@ -25,7 +25,7 @@ import {
   normalizeUsername,
 } from "./account-rules";
 import { isUniqueViolation } from "./account";
-import { linkAccountToParticipant, ParticipantError } from "./participants";
+import { claimInvite } from "./invite-claim";
 import { sendEmail } from "./email";
 import { signInEmail } from "@/content/en/email";
 
@@ -133,20 +133,13 @@ export async function completeSignUpAction(formData: FormData): Promise<void> {
 
   await createSession(user.id);
 
-  if (consumed.participantId != null) {
-    try {
-      await linkAccountToParticipant(consumed.participantId, user.id);
-    } catch (e) {
-      if (!(e instanceof ParticipantError)) throw e;
-      // Claim conflicts are non-fatal; the person still gets signed in.
-      console.warn(
-        `[auth] participant not linked: participant=${consumed.participantId} user=${user.id} reason=${e.code}`,
-      );
-    }
-  }
+  const notLinked =
+    consumed.participantId != null
+      ? await claimInvite(consumed.participantId, user.id, next)
+      : null;
 
   revalidatePath("/", "layout");
-  redirect(next || "/tabs");
+  redirect(notLinked ?? (next || "/tabs"));
 }
 
 export async function signOutAction(): Promise<void> {
