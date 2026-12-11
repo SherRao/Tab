@@ -7,7 +7,7 @@ import { people } from "@/content/en/people";
 
 const copy = people.createInput;
 
-/** Landing page: collect multiple entries into a participantsJson payload. */
+/** Create-tab form: collect multiple entries into a participantsJson payload. */
 export function CreateEventPeopleInput({ onChange }: { onChange?: (count: number) => void }) {
   const [entries, setEntries] = useState<EntryChoice[]>([]);
   const addedUserIds = new Set(entries.map((e) => (e.mode === "account" ? e.userId : -1)));
@@ -18,10 +18,7 @@ export function CreateEventPeopleInput({ onChange }: { onChange?: (count: number
 
   function addEntry(choice: EntryChoice) {
     if (choice.mode === "account" && addedUserIds.has(choice.userId)) return;
-    setEntries((prev) => {
-      const next = [...prev, choice];
-      return next;
-    });
+    setEntries((prev) => [...prev, choice]);
   }
 
   return (
