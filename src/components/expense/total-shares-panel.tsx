@@ -9,6 +9,7 @@ import { common } from "@/content/en/common";
 import { fill } from "@/content/format";
 import type { TotalShare, WeightType } from "@/lib/share-rules";
 import { expense } from "@/content/en/expense";
+import { EQUAL_WEIGHT } from "./share-state";
 
 const copy = expense.shares;
 
@@ -140,7 +141,12 @@ function ShareEditorModal({
     onSave({
       participantId: share.participantId,
       weightType,
-      weightValue: weightType === "equal" ? 10000 : weightType === "percent" ? myPercent : myAmount,
+      weightValue:
+        weightType === "equal"
+          ? EQUAL_WEIGHT.weightValue
+          : weightType === "percent"
+            ? myPercent
+            : myAmount,
     });
   }
 

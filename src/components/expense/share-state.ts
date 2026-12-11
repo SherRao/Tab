@@ -2,7 +2,7 @@
 
 import type { ShareConfig } from "./total-shares-panel";
 
-const EQUAL_WEIGHT = { weightType: "equal", weightValue: 10000 } as const;
+export const EQUAL_WEIGHT = { weightType: "equal", weightValue: 10000 } as const;
 
 /** One share per selected person, keeping the weight they already had. */
 export function sharesForSelection(shares: ShareConfig[], selectedIds: number[]): ShareConfig[] {

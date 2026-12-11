@@ -204,7 +204,7 @@ export default function ExpenseEditor({
       }
       return shares.map((s) => ({
         participantId: s.participantId,
-        lineItemId: null as number | null,
+        lineItemId: null,
         weightType: s.weightType,
         weightValue: s.weightValue,
       }));
