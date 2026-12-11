@@ -10,7 +10,8 @@ import {
   updateExpenseAction,
 } from "@/lib/actions";
 import { formatCents, toCents, toFixedMoney } from "@/lib/format";
-import { buildItemShares } from "@/lib/item-shares";
+import { buildItemShares, type ItemSplitInput } from "@/lib/item-shares";
+import type { SplitMode } from "@/lib/ledger";
 import { checkTotalShares } from "@/lib/share-rules";
 import { ChipToggleGroup } from "@/components/ui/chip-toggle-group";
 import { ErrorNote } from "@/components/ui/error-note";
@@ -18,7 +19,7 @@ import { Field } from "@/components/ui/field";
 import { MoneyInput } from "@/components/ui/money-input";
 import { Notice } from "@/components/ui/notice";
 import { LineItemRow, type EditorItem } from "./line-item-row";
-import { SplitModeSelector, type SplitMode } from "./split-mode-selector";
+import { SplitModeSelector } from "./split-mode-selector";
 import { TotalSharesPanel, type ShareConfig } from "./total-shares-panel";
 import { GroupPillRow, type EditorGroup } from "./group-pill-row";
 import { GroupCreateModal } from "./group-create-modal";
@@ -120,11 +121,7 @@ export default function ExpenseEditor({
     return set;
   }, [groups, selectedGroupIds]);
   const usingGroups = selectedGroupIds.length > 0;
-  const resolvedHeadIds = useMemo(() => {
-    const set = new Set<number>(groupMemberIds);
-    selectedParticipantIds.forEach((id) => set.add(id));
-    return [...set];
-  }, [groupMemberIds, selectedParticipantIds]);
+  const headCount = new Set([...groupMemberIds, ...selectedParticipantIds]).size;
 
   const computed = useMemo(() => {
     let itemsSum = 0;
@@ -195,14 +192,6 @@ export default function ExpenseEditor({
     updateItem(idx, { participantIds: participants.map((p) => p.id) });
   }
 
-  type PayloadItem = {
-    name: string;
-    amountCents: number;
-    participantIds: number[];
-    quantity: number;
-    participantQuantities: Record<number, number>;
-  };
-
   /**
    * Build the `expense_shares` payload.
    *
@@ -211,7 +200,7 @@ export default function ExpenseEditor({
    * real line item id once the rows exist. Every assigned item emits shares —
    * an item left out entirely would consume nothing.
    */
-  function buildShares(payloadItems: PayloadItem[]) {
+  function buildShares(payloadItems: ItemSplitInput[]) {
     if (splitMode === "even") {
       if (usingGroups) {
         // Group split: equal share for each selected group (live members) plus
@@ -291,6 +280,11 @@ export default function ExpenseEditor({
     }
   }
 
+  function showGroupModal(next: typeof groupModal) {
+    setGroupError(null);
+    setGroupModal(next);
+  }
+
   async function handleGroupSave(name: string, memberIds: number[]) {
     setGroupError(null);
     try {
@@ -337,10 +331,7 @@ export default function ExpenseEditor({
           error={groupError}
           onSave={handleGroupSave}
           onDelete={groupModal.mode === "edit" ? () => handleGroupDelete(groupModal.id) : undefined}
-          onCancel={() => {
-            setGroupError(null);
-            setGroupModal(null);
-          }}
+          onCancel={() => showGroupModal(null)}
         />
       )}
       <div className="receipt-lined space-y-7 p-6 pb-8 sm:p-8 sm:pb-9">
@@ -456,19 +447,13 @@ export default function ExpenseEditor({
                   prev.includes(gid) ? prev.filter((x) => x !== gid) : [...prev, gid],
                 )
               }
-              onEdit={(gid) => {
-                setGroupError(null);
-                setGroupModal({ mode: "edit", id: gid });
-              }}
-              onNew={() => {
-                setGroupError(null);
-                setGroupModal({ mode: "create" });
-              }}
+              onEdit={(gid) => showGroupModal({ mode: "edit", id: gid })}
+              onNew={() => showGroupModal({ mode: "create" })}
             />
 
             {usingGroups ? (
               <Notice tone="neutral" className="mt-4">
-                {fillPlural(resolvedHeadIds.length, copy.groupSplitNote)}
+                {fillPlural(headCount, copy.groupSplitNote)}
               </Notice>
             ) : (
               <div className="mt-4">

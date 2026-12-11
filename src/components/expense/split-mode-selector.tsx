@@ -1,10 +1,9 @@
 "use client";
 
+import type { SplitMode } from "@/lib/ledger";
 import { expense } from "@/content/en/expense";
 
-export type SplitMode = "itemized" | "even";
-
-export const MODES: ReadonlyArray<{ value: SplitMode; label: string; hint: string }> = [
+const MODES: ReadonlyArray<{ value: SplitMode; label: string; hint: string }> = [
   { value: "itemized", ...expense.splitModes.itemized },
   { value: "even", ...expense.splitModes.even },
 ];

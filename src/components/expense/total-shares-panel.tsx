@@ -7,16 +7,13 @@ import { MoneyInput } from "@/components/ui/money-input";
 import { Modal } from "@/components/ui/modal";
 import { common } from "@/content/en/common";
 import { fill } from "@/content/format";
+import type { TotalShare, WeightType } from "@/lib/share-rules";
 import { expense } from "@/content/en/expense";
 
 const copy = expense.shares;
 
-type WeightType = "equal" | "percent" | "amount";
-
-export interface ShareConfig {
+export interface ShareConfig extends TotalShare {
   participantId: number;
-  weightType: WeightType;
-  weightValue: number;
 }
 
 interface TotalSharesPanelProps {
