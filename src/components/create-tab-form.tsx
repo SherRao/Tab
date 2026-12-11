@@ -73,7 +73,7 @@ export function CreateTabForm({
       style={delayStyle(280)}
     >
       <p className="label-mono text-stone-500">{stepLabel}</p>
-      <div className="mt-3 flex gap-2" aria-label={stepLabel}>
+      <div className="mt-3 flex gap-2" aria-hidden="true">
         {[1, 2].map((number) => (
           <span
             key={number}
