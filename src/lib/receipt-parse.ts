@@ -40,6 +40,13 @@ const TOTAL_RE = /^total\b|^balance\s?due\b|^amount\s?due\b|^due\b|^totale\b|^gr
 const IGNORE_RE =
   /^(?:cash|change|visa|master(?:card)?|amex|discover|debit|credit|card|thank|order|table|check|server|guest|receipt|store|paid)\b/i;
 
+// Japanese labels, matched with spaces and parentheticals removed ("合 計（税込）").
+// Total and tax must be the whole label, so "消費税10%対象" (a taxable base) isn't tax.
+const JA_TOTAL_RE = /^合計$/;
+const JA_TAX_RE = /^消費税等?(?:\d+[%％])?$/;
+/** Subtotal, cash tendered, change. */
+const JA_IGNORE_RE = /^(?:小計|お預か?り|お釣|おつり)/;
+
 const FILLER_RE = /\b(?:due|amount|usd|cad|eur)\b/gi;
 
 function labelRemainderIsEmpty(name: string, labelMatch: RegExpMatchArray): boolean {
@@ -108,6 +115,7 @@ export function parseReceipt(text: string, currency: string): ReceiptDraft {
   let taxCents = 0;
   let tipCents = 0;
   let totalCents = 0;
+  let japaneseTaxCents = 0;
 
   for (const line of text.split(/\r?\n/)) {
     const found = findAmount(line);
@@ -118,7 +126,19 @@ export function parseReceipt(text: string, currency: string): ReceiptDraft {
     const nameForClassify = name.replace(/\([^)]*\)/g, " ");
     const lower = nameForClassify.toLowerCase();
 
-    if (SUBTOTAL_RE.test(lower)) {
+    const japaneseLabel = name.replace(/\([^)]*\)|（[^）]*）|\s/g, "");
+
+    if (SUBTOTAL_RE.test(lower) || JA_IGNORE_RE.test(japaneseLabel)) {
+      continue;
+    }
+
+    if (JA_TAX_RE.test(japaneseLabel)) {
+      japaneseTaxCents += amountCents;
+      continue;
+    }
+
+    if (JA_TOTAL_RE.test(japaneseLabel)) {
+      totalCents = amountCents;
       continue;
     }
 
@@ -150,6 +170,9 @@ export function parseReceipt(text: string, currency: string): ReceiptDraft {
   }
 
   const itemsSum = items.reduce((a, b) => a + b.amountCents, 0);
+  // 消費税 is often printed for information, already inside the prices. Adding it
+  // then would overshoot the total, so it only counts when the total needs it.
+  if (itemsSum + taxCents + tipCents !== totalCents) taxCents += japaneseTaxCents;
   const expected = itemsSum + taxCents + tipCents;
   const sumsMatch = totalCents > 0 && Math.abs(expected - totalCents) <= 2;
 

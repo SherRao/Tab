@@ -53,6 +53,17 @@ The system SHALL parse OCR output into a draft containing line items (name and a
 - **WHEN** a recognized line is labeled "tax", "tip"/"gratuity", or "total"/"balance due"
 - **THEN** its amount is classified as tax, tip, or total respectively and not as a line item
 
+#### Scenario: Japanese labels
+
+- **WHEN** a recognized line is labeled 合計 or 消費税
+- **THEN** its amount is classified as total or tax respectively and not as a line item
+- **AND** lines labeled 小計, お預り, or お釣り are ignored
+
+#### Scenario: Consumption tax already in the prices
+
+- **WHEN** the items, plus any other tax and tip, already add up to the total
+- **THEN** a 消費税 line is not added to the draft's tax
+
 ### Requirement: Amounts follow the tab currency
 
 The system SHALL offer scanning on every tab and SHALL read amounts as integers in the minor unit of the tab's currency. For a two-decimal currency, a price has two decimals. For a currency with no minor unit, a price is a whole number that ends its line, optionally with a currency symbol or thousands separators; the system SHALL NOT read dates, times, phone numbers, receipt or table numbers, or quantities as prices.
