@@ -105,9 +105,11 @@ export default async function EventPage({
 
   // PaymentRow is structurally a LedgerPayment (extra eventId is ignored).
   const ledgerPayments: LedgerPayment[] = paymentRows;
+  // A linked account's current display name wins over the name on the tab.
+  const displayName = (p: (typeof people)[number]) => p.userDisplayName ?? p.name;
   const ledgerParticipants: LedgerParticipant[] = people.map((p) => ({
     id: p.id,
-    name: p.userDisplayName ?? p.name,
+    name: displayName(p),
   }));
   const nets = computeNetBalances(people, ledgerExpenses, groupMemberLookup, ledgerPayments);
   const transfers = event.simplifyDebts
@@ -116,11 +118,11 @@ export default async function EventPage({
   const viewerParticipantId = viewer
     ? (people.find((p) => p.userId === viewer.id)?.id ?? null)
     : null;
-  const nameOf = new Map(people.map((p) => [p.id, p.userDisplayName ?? p.name]));
+  const nameOf = new Map(ledgerParticipants.map((p) => [p.id, p.name]));
   const avatarOf = new Map(
     people.map((p) => [
       p.id,
-      resolveAvatar({ userId: p.userId, avatar: p.userAvatar, name: p.userDisplayName ?? p.name }),
+      resolveAvatar({ userId: p.userId, avatar: p.userAvatar, name: displayName(p) }),
     ]),
   );
 
@@ -158,7 +160,7 @@ export default async function EventPage({
   const balancePeople: BalancePerson[] = people.map((p) => ({
     id: p.id,
     name: p.name,
-    displayName: p.userDisplayName ?? p.name,
+    displayName: displayName(p),
     userId: p.userId,
     email: p.email,
     invitedAt: p.invitedAt,
@@ -177,7 +179,7 @@ export default async function EventPage({
   const guestNameOf = (participantId: number) =>
     people.find((p) => p.id === participantId)?.name ?? "?";
 
-  const receipts: ReceiptCardData[] = expenseRows.map(({ expense, items, shares }) => ({
+  const receipts: ReceiptCardData[] = expenseRows.map(({ expense, items }, index) => ({
     expense: {
       id: expense.id,
       description: expense.description,
@@ -193,13 +195,8 @@ export default async function EventPage({
       amountCents: item.amountCents,
       participantNames: participantIds.map((id) => nameOf.get(id) ?? "?"),
     })),
-    shares: shares.map((s) => ({
-      participantId: s.participantId != null ? s.participantId : undefined,
-      groupId: s.groupId != null ? s.groupId : undefined,
-      lineItemId: s.lineItemId != null ? s.lineItemId : undefined,
-      weightType: s.weightType,
-      weightValue: s.weightValue,
-    })),
+    // `ledgerExpenses` has the same rows in order, with shares already mapped.
+    shares: ledgerExpenses[index].shares ?? [],
   }));
 
   const consumption = computeConsumption(ledgerParticipants, ledgerExpenses, groupMemberLookup);
@@ -286,10 +283,7 @@ export default async function EventPage({
             token={token}
             transfers={transfers}
             history={paymentHistory}
-            participants={people.map((p) => ({
-              id: p.id,
-              displayName: p.userDisplayName ?? p.name,
-            }))}
+            participants={ledgerParticipants.map((p) => ({ id: p.id, displayName: p.name }))}
             nameOf={nameOf}
             avatarOf={avatarOf}
             recordableSenderIds={recordableSenderIds}
@@ -309,7 +303,7 @@ export default async function EventPage({
             <GroupManager
               token={token}
               eventName={event.name}
-              participants={people.map((p) => ({ id: p.id, name: p.userDisplayName ?? p.name }))}
+              participants={ledgerParticipants}
               groups={eventGroups}
               canEdit={viewer != null}
             />
