@@ -128,7 +128,8 @@ export const event = {
       heading: "Details",
       name: "Name",
       currency: "Currency",
-      currencyOption: "US dollar ({symbol})",
+      currencyLockedHint:
+        "This tab has expenses or payments, so only currencies with the same number of decimals are available.",
     },
     settleUp: {
       heading: "Settle up",
@@ -156,6 +157,9 @@ export const event = {
     errors: {
       name: "Give the tab a name of up to 100 characters.",
       dates: "That date didn't look right. Check it and try again.",
+      currency: "Pick a currency from the list.",
+      currency_decimals:
+        "This tab already has expenses or payments, so its currency can only change to one with the same number of decimals.",
     },
   },
 

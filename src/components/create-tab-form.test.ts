@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { canContinueToPeople } from "./create-tab-form";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { CURRENCIES } from "@/lib/currency";
+import { CreateTabForm, canContinueToPeople } from "./create-tab-form";
 import { dateDraftError, submittedDates } from "./event/event-date-fields";
 
 const blank = { startsOn: "", endsOn: "", isRange: false };
@@ -48,5 +51,24 @@ describe("submittedDates", () => {
     expect(
       submittedDates({ startsOn: "2026-07-04", endsOn: "2026-07-06", isRange: false }),
     ).toEqual({ startsOn: "2026-07-04", endsOn: "" });
+  });
+});
+
+describe("CreateTabForm currency picker", () => {
+  const render = (defaultCurrency: string) =>
+    renderToStaticMarkup(createElement(CreateTabForm, { action: () => {}, defaultCurrency }));
+
+  it("pre-selects the creator's default currency", () => {
+    expect(render("CAD")).toMatch(
+      /<option value="CAD" selected="">Canadian dollar \(CAD\)<\/option>/,
+    );
+    const eur = render("EUR");
+    expect(eur).toMatch(/<option value="EUR" selected="">Euro \(EUR\)<\/option>/);
+    expect(eur).not.toMatch(/value="CAD" selected/);
+  });
+
+  it("lists every supported currency", () => {
+    const html = render("CAD");
+    for (const code of CURRENCIES) expect(html).toContain(`value="${code}"`);
   });
 });

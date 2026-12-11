@@ -1,3 +1,5 @@
+import type { CurrencyCode } from "@/lib/currency";
+
 /** Copy shared across screens: control labels, pending states, fallbacks. */
 export const common = {
   brand: {
@@ -57,5 +59,35 @@ export const common = {
   },
   chips: {
     lockedByGroup: "Added through a selected group",
+  },
+  /** Currency pickers on `/create`, tab settings, and the account page. */
+  currency: {
+    /** One picker option: the currency's name and its ISO code. */
+    option: "{name} ({code})",
+    /** Keyed by the codes in `src/lib/currency.ts`. */
+    names: {
+      CAD: "Canadian dollar",
+      USD: "US dollar",
+      EUR: "Euro",
+      GBP: "British pound",
+      AUD: "Australian dollar",
+      NZD: "New Zealand dollar",
+      JPY: "Japanese yen",
+      CNY: "Chinese yuan",
+      HKD: "Hong Kong dollar",
+      SGD: "Singapore dollar",
+      KRW: "South Korean won",
+      INR: "Indian rupee",
+      MXN: "Mexican peso",
+      BRL: "Brazilian real",
+      CHF: "Swiss franc",
+      SEK: "Swedish krona",
+      NOK: "Norwegian krone",
+      DKK: "Danish krone",
+      ZAR: "South African rand",
+      AED: "UAE dirham",
+      THB: "Thai baht",
+      PHP: "Philippine peso",
+    } satisfies Record<CurrencyCode, string>,
   },
 };

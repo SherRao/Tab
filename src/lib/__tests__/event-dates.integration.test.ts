@@ -58,6 +58,7 @@ async function submit(fields: Record<string, string>) {
   const form = new FormData();
   form.set("name", "Lake weekend");
   form.set("participants", "Sam");
+  form.set("currency", "CAD");
   for (const [key, value] of Object.entries(fields)) form.set(key, value);
   try {
     await actions.createEventAction(form);
@@ -120,5 +121,32 @@ describe.skipIf(!hasDb)("event dates on creation", () => {
         endsOn: "2026-07-04",
       }),
     ).rejects.toThrow();
+  });
+});
+
+describe.skipIf(!hasDb)("currency on creation", () => {
+  async function currencyFor(url: string) {
+    const detail = await queries.getEventByToken(url.replace(/^\/e\//, ""));
+    return detail?.event.currency;
+  }
+
+  it("stores the picked currency", async () => {
+    const url = await submit({ currency: "JPY" });
+    expect(url).toMatch(/^\/e\//);
+    expect(await currencyFor(url)).toBe("JPY");
+  });
+
+  it.each([["XYZ"], ["usd"], ["CAD "], [""]])(
+    "rejects %j without creating an event",
+    async (currency) => {
+      const before = await eventCount();
+      expect(await submit({ currency })).toBe("/create?error=currency");
+      expect(await eventCount()).toBe(before);
+    },
+  );
+
+  it("defaults direct inserts to CAD", async () => {
+    const { event } = await queries.createEventRecord("No currency given", ["Sam"], ownerId);
+    expect(event.currency).toBe("CAD");
   });
 });

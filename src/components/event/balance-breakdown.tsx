@@ -33,10 +33,12 @@ export interface ParticipantBreakdownView {
 function AmountRow({
   label,
   cents,
+  currency,
   strong = false,
 }: {
   label: string;
   cents: number;
+  currency: string;
   strong?: boolean;
 }) {
   return (
@@ -49,13 +51,19 @@ function AmountRow({
       <span
         className={`shrink-0 font-mono tabular-nums ${strong ? "font-semibold" : "text-stone-700"}`}
       >
-        {formatCents(cents)}
+        {formatCents(cents, currency)}
       </span>
     </div>
   );
 }
 
-function BreakdownPanel({ breakdown }: { breakdown: ParticipantBreakdownView }) {
+function BreakdownPanel({
+  breakdown,
+  currency,
+}: {
+  breakdown: ParticipantBreakdownView;
+  currency: string;
+}) {
   const groups = new Map<number, BreakdownItemView[]>();
   for (const item of breakdown.items) {
     const arr = groups.get(item.expenseId);
@@ -95,10 +103,12 @@ function BreakdownPanel({ breakdown }: { breakdown: ParticipantBreakdownView }) 
                         )}
                       </span>
                       <span className="shrink-0 font-mono tabular-nums text-stone-700">
-                        {formatCents(item.shareCents)}
+                        {formatCents(item.shareCents, currency)}
                         {item.itemAmountCents > item.shareCents && (
                           <span className="ml-1 text-xs text-stone-500">
-                            {fill(copy.ofAmount, { amount: formatCents(item.itemAmountCents) })}
+                            {fill(copy.ofAmount, {
+                              amount: formatCents(item.itemAmountCents, currency),
+                            })}
                           </span>
                         )}
                       </span>
@@ -115,20 +125,29 @@ function BreakdownPanel({ breakdown }: { breakdown: ParticipantBreakdownView }) 
         <div className="space-y-1">
           <div className="label-mono text-stone-500">{copy.extrasHeading}</div>
           {breakdown.taxShareCents > 0 && (
-            <AmountRow label={copy.tax} cents={breakdown.taxShareCents} />
+            <AmountRow label={copy.tax} currency={currency} cents={breakdown.taxShareCents} />
           )}
           {breakdown.tipShareCents > 0 && (
-            <AmountRow label={copy.tip} cents={breakdown.tipShareCents} />
+            <AmountRow label={copy.tip} currency={currency} cents={breakdown.tipShareCents} />
           )}
           {breakdown.otherExtrasShareCents > 0 && (
-            <AmountRow label={copy.other} cents={breakdown.otherExtrasShareCents} />
+            <AmountRow
+              label={copy.other}
+              currency={currency}
+              cents={breakdown.otherExtrasShareCents}
+            />
           )}
         </div>
       )}
 
       <div className="space-y-1 border-t border-dashed border-foreground/15 pt-3">
-        <AmountRow label={copy.totalConsumed} cents={breakdown.totalConsumedCents} strong />
-        <AmountRow label={copy.paid} cents={breakdown.totalPaidCents} />
+        <AmountRow
+          label={copy.totalConsumed}
+          currency={currency}
+          cents={breakdown.totalConsumedCents}
+          strong
+        />
+        <AmountRow label={copy.paid} currency={currency} cents={breakdown.totalPaidCents} />
         <div
           className={`mt-1 flex justify-between gap-2 border-t border-dashed border-foreground/15 pt-2 ${
             breakdown.netCents > 0
@@ -146,7 +165,7 @@ function BreakdownPanel({ breakdown }: { breakdown: ParticipantBreakdownView }) 
                 : copy.settled}
           </span>
           <span className="shrink-0 font-mono font-semibold tabular-nums">
-            {formatCents(Math.abs(breakdown.netCents))}
+            {formatCents(Math.abs(breakdown.netCents), currency)}
           </span>
         </div>
       </div>
@@ -189,6 +208,7 @@ function Chevron({ open }: { open: boolean }) {
 export function BalanceBreakdown({
   participantId,
   netCents,
+  currency,
   breakdown,
   left,
   right,
@@ -196,6 +216,7 @@ export function BalanceBreakdown({
 }: {
   participantId: number;
   netCents: number;
+  currency: string;
   breakdown: ParticipantBreakdownView;
   left: ReactNode;
   right: ReactNode;
@@ -241,7 +262,7 @@ export function BalanceBreakdown({
           id={`breakdown-${participantId}`}
           className="mt-1 mb-2 ml-9 rounded-md border border-dashed border-foreground/20 bg-background/70 px-4 py-3"
         >
-          <BreakdownPanel breakdown={breakdown} />
+          <BreakdownPanel breakdown={breakdown} currency={currency} />
         </div>
       )}
     </>

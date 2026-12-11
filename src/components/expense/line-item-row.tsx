@@ -24,6 +24,7 @@ export function LineItemRow({
   onAssignAll,
   onRemove,
   removable,
+  currency,
 }: {
   item: EditorItem;
   participants: { id: number; name: string }[];
@@ -32,6 +33,7 @@ export function LineItemRow({
   onAssignAll: () => void;
   onRemove: () => void;
   removable: boolean;
+  currency: string;
 }) {
   const totalQuantity = parseInt(item.quantity) || 0;
   const hasQuantity = totalQuantity > 0;
@@ -57,7 +59,8 @@ export function LineItemRow({
           value={item.amount}
           onChange={(amount) => onPatch({ amount })}
           wrapperClassName="relative min-w-0 flex-1 sm:w-28 sm:flex-none"
-          dollarAt="left-3"
+          symbolAt="left-3"
+          currency={currency}
           className="py-2 pr-2"
         />
         <input

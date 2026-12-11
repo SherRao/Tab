@@ -31,26 +31,32 @@ on **Node 22**.
 - `src/app/` — App Router pages: `/` (landing), `(app)/create`, `(app)/tabs`,
   `(app)/e/[token]` (event dashboard: balances, settle-up, receipts),
   `/e/[token]/expenses/new` and `/[id]/edit` (expense editor),
-  `/e/[token]/settings` (owner-only tab settings: name, date, simplified
-  payments, delete; currency, settled, regenerate link, and owner are
+  `/e/[token]/settings` (owner-only tab settings: name, date, currency,
+  simplified payments, delete; settled, regenerate link, and owner are
   rendered disabled until built), `(app)/account` (signed-in user's own
-  account: display name, username, picture, sign out other sessions; upload,
-  email change, payment handles, currency, notifications, export, and delete
-  account are rendered disabled until built). Auth:
+  account: display name, username, picture, default currency, sign out other
+  sessions; upload, email change, payment handles, notifications, export, and
+  delete account are rendered disabled until built). Auth:
   `/signin`, `/auth/verify` (magic-link route handler), `/auth/signup`
   (a new account picks a username and display name). `api/accounts/search` backs the add-people search.
 - `src/lib/ledger.ts` — core money math: `computeNetBalances`,
-  `simplifyDebts`. All amounts are integer **cents**; never use floats.
+  `simplifyDebts`. All amounts are integers in the tab currency's minor unit
+  (named **cents** in code); never use floats.
   `src/lib/ledger-input.ts` maps stored expenses and groups to ledger input
   (`toLedgerExpenses`, `groupMemberLookupFor`); the event page and
   `src/lib/tab-summary.ts` (a tab's total and the viewer's net for `/tabs`)
   both go through it so their numbers match.
+- `src/lib/currency.ts` — the curated `CURRENCIES` (ISO codes; labels live in
+  `content/en/common.ts`), `DEFAULT_CURRENCY` (CAD), `currencyDecimals` (from
+  `Intl`), and `canChangeCurrency` (a tab with expenses or payments can only
+  move to a currency with the same decimals; amounts are never rewritten).
 - `src/lib/queries.ts` — read queries (the expense, group, and payment
   loaders have batched `…ForEvents` forms keyed by event id;
   `getTabSummaries` feeds the `/tabs` list); `src/lib/actions.ts` — server actions
   (event create/delete, participants, expenses, claims, groups, payments).
   `src/lib/auth-actions.ts` — sign-in request, sign-up completion, sign-out.
-  `src/lib/account.ts` — `updateProfile`, `signOutOtherSessions`;
+  `src/lib/account.ts` — `updateProfile`, `updateDefaultCurrency`,
+  `signOutOtherSessions`;
   `src/lib/account-actions.ts` — their server actions (errors travel as
   `/account?error=<code>`). `src/lib/account-rules.ts` — the username and
   display-name rules shared by signup and the account page.
@@ -82,10 +88,11 @@ on **Node 22**.
   step, and `content/en/account.ts` labels each slug.
 - `src/db/schema.ts` — drizzle schema, PostgreSQL via postgres.js:
   - accounts: `users` (`avatar` is null for the generated picture or
-    `preset:<slug>`), `sessions`, `auth_tokens` (purpose `signin` or
+    `preset:<slug>`; `currency` is the default for new tabs), `sessions`, `auth_tokens` (purpose `signin` or
     `invite`);
   - events: `events` (has an `ownerId`, optional `startsOn` / `endsOn`
-    calendar dates, and a `simplifyDebts` setting, default on),
+    calendar dates, a `simplifyDebts` setting, default on, and a
+    `currency` every amount on it is in),
     `participants` (optional `userId`
     link and `email`), `participant_claims` (a signed-in user asks to be
     linked to an existing participant; the owner approves or denies),
@@ -110,7 +117,8 @@ on **Node 22**.
     `PLANNED` disabled look; pass `note={common.comingLater}` on a row that
     isn't built yet), `avatar` (a person's picture at `sm`/`md`/`lg`,
     decorative unless given a `label`),
-    `empty-state`, `money-input`,
+    `empty-state`, `money-input` (takes the tab's `currency`),
+    `currency-select` (the one currency picker),
     `chip-toggle-group` (also exports `CHIP_ACTION`, the dashed chip for
     actions like "Everyone" or "New group" that sit beside toggle chips),
     `copy-link-button`, `reveal`, `fill`, `release-tag`,
@@ -154,8 +162,10 @@ on **Node 22**.
   - `create-tab-form.tsx` sits at the root for historical reasons (the
     `/create` form, with a colocated test). Don't add more root-level files;
     new UI goes in a domain folder.
-- `src/lib/format.ts` — the only money formatters: `formatCents` (display),
-  `toFixedMoney` / `toCents` (editor strings / parsing), `CURRENCY_SYMBOL`.
+- `src/lib/format.ts` — the only money formatters, each taking the currency:
+  `formatCents` (display, full symbol: `CA$1,234.50`), `toFixedMoney` /
+  `toCents` (editor strings / parsing, decimal-exact), `currencySymbol`; and
+  `toBasisPoints` for percentages (never parse percents with `toCents`).
   `src/lib/motion.ts` — `delayStyle` for rise-in animations.
 - `src/content/` — all user-visible copy. `en/` holds one module per page
   (`landing`, `auth`, `create`, `tabs`, `event`, `expense`, `payment`,
@@ -170,9 +180,12 @@ on **Node 22**.
 
 ## Conventions
 
-- Money is always integer cents end-to-end; display formatting goes through
-  `formatCents` from `src/lib/format.ts`, editor string state through
-  `toFixedMoney`/`toCents`.
+- Money is always an integer in the tab currency's minor unit end-to-end
+  (cents for CAD, whole yen for JPY); display formatting goes through
+  `formatCents(cents, currency)` from `src/lib/format.ts`, editor string state
+  through `toFixedMoney`/`toCents`. Pages pass `event.currency` down as a
+  prop. Never write a currency symbol into copy; render it with
+  `currencySymbol` / `formatCents`.
 - Design system lives in `src/app/globals.css`: paper/ink tokens
   (`--background`, `--paper`, `--accent`, and `--debit` for what someone
   owes), the `--ease-out` curve every transition uses (also Tailwind's
@@ -215,7 +228,8 @@ on **Node 22**.
     signed-in user with the link can write; they don't have to be a
     participant. `/create` redirects signed-out viewers to `/signin`.
   - **Restricted writes:** deleting an event, changing its settings
-    (`updateEventSettingsAction`: name, date, simplified payments), and
+    (`updateEventSettingsAction`: name, date, currency, simplified payments),
+    and
     approving or denying claims are owner-only (`events.ownerId`). Payment
     records (`createPaymentAction`, `updatePaymentAction`,
     `deletePaymentAction`) go through
@@ -226,7 +240,8 @@ on **Node 22**.
     recorded while those still fit one of those cases. A client-supplied
     "from" is always checked against these rules, never trusted. Don't widen
     payment access, or copy it to other endpoints, without a similar reason.
-  - **Account writes** (`updateProfileAction`, `signOutOtherSessionsAction`)
+  - **Account writes** (`updateProfileAction`, `updateDefaultCurrencyAction`,
+    `signOutOtherSessionsAction`)
     act only on the signed-in user's own row from `requireSession()`; they
     never take a user id from the form.
 

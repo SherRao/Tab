@@ -31,6 +31,8 @@ const DINNER_ITEMS = [
   { id: 4, name: "Churros", amountCents: 900, participantIds: [3] },
 ];
 
+/** Sample data is in US dollars whatever the visitor's default. */
+const DEMO_CURRENCY = "USD";
 const DINNER_TAX = 620;
 const DINNER_TIP = 1400;
 const DINNER_SUBTOTAL = DINNER_ITEMS.reduce((a, b) => a + b.amountCents, 0);
@@ -178,7 +180,7 @@ function DemoReceipt({ beat }: { beat: number }) {
             <div className="flex gap-2">
               <span className="truncate">{item.name}</span>
               <span className="leader-dots" />
-              <span>{formatCents(item.amountCents)}</span>
+              <span>{formatCents(item.amountCents, DEMO_CURRENCY)}</span>
             </div>
             <div
               className={`step mt-1.5 flex flex-wrap gap-1 ${
@@ -206,7 +208,7 @@ function DemoReceipt({ beat }: { beat: number }) {
         </dl>
         <div className="mt-2 flex items-baseline justify-between font-mono text-sm font-semibold tabular-nums">
           <span>{ledgerDemo.receipt.totalLabel}</span>
-          <span>{formatCents(DINNER_TOTAL)}</span>
+          <span>{formatCents(DINNER_TOTAL, DEMO_CURRENCY)}</span>
         </div>
       </div>
     </div>
@@ -217,7 +219,7 @@ function Row({ label, value }: { label: string; value: number }) {
   return (
     <div className="flex justify-between">
       <dt>{label}</dt>
-      <dd>{formatCents(value)}</dd>
+      <dd>{formatCents(value, DEMO_CURRENCY)}</dd>
     </div>
   );
 }
@@ -258,7 +260,7 @@ function Outcome({ beat }: { beat: number }) {
                         }`}
                       >
                         {net > 0 ? "+" : ""}
-                        {formatCents(net)}
+                        {formatCents(net, DEMO_CURRENCY)}
                       </span>
                     </div>
                     <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-foreground/10">
@@ -298,7 +300,7 @@ function Outcome({ beat }: { beat: number }) {
                     <span className="font-medium">{nameOf(t.toId)}</span>
                   </span>
                   <span className="font-mono text-sm font-semibold tabular-nums">
-                    {formatCents(t.amountCents)}
+                    {formatCents(t.amountCents, DEMO_CURRENCY)}
                   </span>
                 </li>
               ))}

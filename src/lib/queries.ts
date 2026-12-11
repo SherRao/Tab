@@ -11,10 +11,11 @@ import {
   payments,
   users,
 } from "@/db/schema";
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { addParticipant, toAddParticipantInput, type CreateParticipantEntry } from "./participants";
 import type { EventDates } from "./event-dates";
 import { summarizeTab, type TabSummary } from "./tab-summary";
+import { DEFAULT_CURRENCY, type CurrencyCode } from "./currency";
 
 export type ParticipantView = typeof participants.$inferSelect & {
   /** Account display name when linked; null otherwise. */
@@ -179,6 +180,7 @@ export async function getParticipatingEvents(userId: number) {
       startsOn: events.startsOn,
       endsOn: events.endsOn,
       ownerId: events.ownerId,
+      currency: events.currency,
     })
     .from(participants)
     .innerJoin(events, eq(participants.eventId, events.id))
@@ -281,6 +283,24 @@ export async function getExpensesForEvents(
   return byEvent;
 }
 
+/**
+ * True once the event has any expense or payment. Changing to a currency with
+ * different decimals is only allowed before then, since stored amounts are
+ * never rewritten.
+ */
+export async function eventHasMoney(eventId: number): Promise<boolean> {
+  const [row] = await db
+    .select({ hasMoney: hasMoneySql(eventId) })
+    .from(events)
+    .where(eq(events.id, eventId));
+  return row?.hasMoney ?? false;
+}
+
+/** SQL boolean: the event has at least one expense or payment. */
+export function hasMoneySql(eventId: number) {
+  return sql<boolean>`(exists (select 1 from ${expenses} where ${expenses.eventId} = ${eventId}) or exists (select 1 from ${payments} where ${payments.eventId} = ${eventId}))`;
+}
+
 export type PaymentRow = typeof payments.$inferSelect & {
   /** Display name of the user who recorded the row; null for legacy rows. */
   recordedByName: string | null;
@@ -354,6 +374,7 @@ export async function createEventRecord(
   entries: Array<string | CreateParticipantEntry>,
   ownerId?: number | null,
   dates: EventDates = { startsOn: null, endsOn: null },
+  currency: CurrencyCode = DEFAULT_CURRENCY,
 ) {
   const { nanoid } = await import("nanoid");
   const [event] = await db
@@ -364,6 +385,7 @@ export async function createEventRecord(
       ownerId: ownerId ?? null,
       startsOn: dates.startsOn,
       endsOn: dates.endsOn,
+      currency,
     })
     .returning();
 

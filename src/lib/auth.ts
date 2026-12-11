@@ -184,6 +184,8 @@ export interface SessionUser {
   displayName: string;
   /** Stored picture choice; resolve it with `resolveAvatar`. */
   avatar: string | null;
+  /** Default currency for new tabs (ISO code; see `src/lib/currency.ts`). */
+  currency: string;
 }
 
 export const getSessionUser = cache(async function getSessionUser(): Promise<SessionUser | null> {
@@ -200,6 +202,7 @@ export const getSessionUser = cache(async function getSessionUser(): Promise<Ses
       username: users.username,
       displayName: users.displayName,
       avatar: users.avatar,
+      currency: users.currency,
     })
     .from(sessions)
     .innerJoin(users, eq(sessions.userId, users.id))
@@ -220,6 +223,7 @@ export const getSessionUser = cache(async function getSessionUser(): Promise<Ses
     username: row.username,
     displayName: row.displayName,
     avatar: row.avatar,
+    currency: row.currency,
   };
 });
 

@@ -2,6 +2,7 @@
 
 import { useState, type CSSProperties, type FormEvent } from "react";
 import { CreateEventPeopleInput } from "@/components/people/create-event-people-input";
+import { CurrencySelect } from "@/components/ui/currency-select";
 import { ErrorNote } from "@/components/ui/error-note";
 import { fill, fillPlural } from "@/content/format";
 import { create } from "@/content/en/create";
@@ -24,13 +25,17 @@ export function canContinueToPeople(name: string, dates: DateDraft = NO_DATE) {
 export function CreateTabForm({
   action,
   error,
+  defaultCurrency,
 }: {
   action: (formData: FormData) => void | Promise<void>;
   error?: string;
+  /** The creator's default currency, pre-selected in the picker. */
+  defaultCurrency: string;
 }) {
   const [step, setStep] = useState(1);
   const [name, setName] = useState("");
   const [dates, setDates] = useState<DateDraft>(NO_DATE);
+  const [currency, setCurrency] = useState(defaultCurrency);
   const [showDateError, setShowDateError] = useState(false);
   const [peopleCount, setPeopleCount] = useState(0);
   const [submitting, setSubmitting] = useState(false);
@@ -80,7 +85,9 @@ export function CreateTabForm({
             ? copy.errors.payload
             : error === "dates"
               ? copy.errors.dates
-              : copy.errors.invalid}
+              : error === "currency"
+                ? copy.errors.currency
+                : copy.errors.invalid}
         </ErrorNote>
       )}
 
@@ -122,6 +129,18 @@ export function CreateTabForm({
             showError={showDateError}
             onShowError={() => setShowDateError(true)}
           />
+          <div className="mt-8">
+            <label htmlFor="currency" className="label-mono text-stone-500">
+              {copy.currency.label}
+            </label>
+            <p className="mt-1 text-sm text-stone-500">{copy.currency.hint}</p>
+            <CurrencySelect
+              id="currency"
+              value={currency}
+              onChange={(event) => setCurrency(event.target.value)}
+              className="mt-3"
+            />
+          </div>
           <button type="submit" className="btn-ink mt-6 w-full">
             {copy.name.continue}
           </button>
@@ -131,6 +150,7 @@ export function CreateTabForm({
           <input type="hidden" name="name" value={name} />
           <input type="hidden" name="startsOn" value={submitted.startsOn} />
           <input type="hidden" name="endsOn" value={submitted.endsOn} />
+          <input type="hidden" name="currency" value={currency} />
           <p className="display text-3xl">{fill(copy.people.heading, { name: name.trim() })}</p>
           <p className="mt-3 text-stone-500">
             {peopleCount > 0

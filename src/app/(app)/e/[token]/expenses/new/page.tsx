@@ -48,6 +48,7 @@ export default async function NewExpensePage({ params }: { params: Promise<{ tok
           participants={editorParticipants}
           groups={groups}
           eventName={detail.event.name}
+          currency={detail.event.currency}
           editorInitial={{
             description: "",
             payerId: undefined,

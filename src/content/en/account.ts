@@ -9,6 +9,7 @@ export const account = {
   saved: {
     profile: "Saved. Your tabs show your new details.",
     sessions: "Signed out of your other sessions.",
+    currency: "Saved. New tabs start in this currency.",
   },
   /** Keyed by the page's `?error=` value; other values are ignored. */
   errors: {
@@ -17,6 +18,7 @@ export const account = {
       "Usernames are {usernameMin} to {usernameMax} letters, numbers, or underscores.",
     username_taken: "That username is taken. Try another.",
     avatar_invalid: "That picture isn't one of the choices. Pick another.",
+    currency_invalid: "That currency isn't one of the choices. Pick another.",
   },
 
   profile: {
@@ -84,7 +86,6 @@ export const account = {
     paymentHandlesPlaceholder: "@your-handle",
     currency: "Default currency",
     currencyHint: "Used for new tabs you start.",
-    currencyOption: "US dollar ({symbol})",
     notifications: "Email notifications",
     notificationsHint: "Hear about new receipts and payments in your tabs.",
   },
