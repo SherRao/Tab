@@ -14,7 +14,11 @@ vi.mock("react", async (importOriginal) => ({
   ],
   useMemo: (compute: () => unknown) => compute(),
 }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: () => {} }) }));
+const push = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  useRouter: () => ({ push }),
+}));
 const saveExpenseAction = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/actions", () => ({ saveExpenseAction }));
 
@@ -55,7 +59,9 @@ async function save(initial: Partial<Initial>, currency = "CAD") {
 describe("saving an expense", () => {
   beforeEach(() => {
     updates.length = 0;
+    push.mockReset();
     saveExpenseAction.mockReset();
+    saveExpenseAction.mockResolvedValue({ ok: true });
   });
 
   it.each([
@@ -68,6 +74,20 @@ describe("saving an expense", () => {
     await save(initial);
     expect(updates).toContain(message);
     expect(saveExpenseAction).not.toHaveBeenCalled();
+  });
+
+  it("shows the copy for a returned code and stays on the page", async () => {
+    saveExpenseAction.mockResolvedValue({ ok: false, code: "description_too_long" });
+    await save({});
+    expect(updates).toContain("Shorten the description to 200 characters or fewer.");
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("never shows the message of a thrown error", async () => {
+    saveExpenseAction.mockRejectedValue(new Error("An error occurred in the Server Components"));
+    await save({});
+    expect(updates).toContain("Could not save this receipt.");
+    expect(updates).not.toContain("An error occurred in the Server Components");
   });
 
   it("sends exact minor units, with blank fields as 0", async () => {

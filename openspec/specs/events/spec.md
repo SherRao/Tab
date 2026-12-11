@@ -113,3 +113,12 @@ The `/tabs` list SHALL show each tab's event date or range when set, and SHALL s
 
 - **WHEN** the user's tabs include an undated tab created on 2026-06-20
 - **THEN** its row shows Jun 20
+
+### Requirement: A failed invite link is reported
+
+When signing in or signing up from an invite cannot link the account to the invited participant, sign-in SHALL still succeed. If the person is headed to that event, its page SHALL tell them they were not linked and why. The URL SHALL carry only a reason code.
+
+#### Scenario: Account already in the event
+
+- **WHEN** a person who is already a participant opens an invite for another participant of the same event
+- **THEN** they are signed in, the invited participant stays unlinked, and the event page says their account is already in the tab

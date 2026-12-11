@@ -84,6 +84,21 @@ beforeEach(() => {
 });
 
 describe("event page", () => {
+  it("shows why an invite wasn't linked, only to a signed-in viewer", async () => {
+    const open = () =>
+      EventPage({
+        params: Promise.resolve({ token: "t" }),
+        searchParams: Promise.resolve({ linkError: "already_participate" }),
+      });
+
+    expect(elements(await open()).some((e) => e.name === "Notice")).toBe(false);
+
+    auth.getSessionUser.mockResolvedValue({ id: 10, displayName: "Ana A" });
+    queries.getPendingClaims.mockResolvedValue([]);
+    queries.claimedParticipantIdsForUser.mockResolvedValue(new Set());
+    expect(propsOf(await open(), "Notice").children).toBe(copy.linkNotice.alreadyParticipate);
+  });
+
   it("passes display names, receipts, and cent breakdowns to its sections", async () => {
     const tree = await EventPage({
       params: Promise.resolve({ token: "t" }),

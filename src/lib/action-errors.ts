@@ -1,0 +1,76 @@
+/**
+ * Rejections a person can run into through the UI. Next.js replaces the message
+ * of an error thrown by a server action in production, so these actions return
+ * a stable code instead, and the display text lives in `content/en/`. Anything
+ * else (tampered payloads, bugs) still throws.
+ */
+import { common } from "@/content/en/common";
+import { expense } from "@/content/en/expense";
+import { payment } from "@/content/en/payment";
+import { fill } from "@/content/format";
+import { formatCents } from "./format";
+
+/** Largest amount a single money field accepts, in minor units. */
+export const MAX_AMOUNT_CENTS = 100_000_000;
+
+const MESSAGES = {
+  event_not_found: common.errors.eventNotFound,
+  expense_not_found: expense.editor.errors.notFound,
+  expense_amount_out_of_range: expense.editor.errors.amountOutOfRange,
+  description_too_long: expense.editor.errors.descriptionTooLong,
+  too_many_items: expense.editor.errors.tooManyItems,
+  item_name_too_long: expense.editor.errors.itemNameTooLong,
+  units_exceed_quantity: expense.editor.errors.unitsExceedQuantity,
+  split_group_not_found: expense.editor.errors.splitGroupNotFound,
+  group_not_found: expense.groups.errors.notFound,
+  group_in_use: expense.groups.errors.inUse,
+  payment_not_found: payment.errors.notFound,
+  payment_amount_out_of_range: payment.errors.amountOutOfRange,
+  payment_needs_claim: payment.needsClaim,
+  payment_cannot_record: payment.errors.cannotRecord,
+  payment_cannot_edit: payment.errors.cannotEdit,
+  payment_cannot_delete: payment.errors.cannotDelete,
+  payment_cannot_send: payment.errors.cannotSend,
+} as const;
+
+export type ActionErrorCode = keyof typeof MESSAGES;
+
+export type GroupErrorCode = "event_not_found" | "group_not_found" | "group_in_use";
+
+export type ActionResult<T extends object = object, C extends ActionErrorCode = ActionErrorCode> =
+  | ({ ok: true } & T)
+  | { ok: false; code: C };
+
+export class ActionError extends Error {
+  constructor(readonly code: ActionErrorCode) {
+    super(code);
+    this.name = "ActionError";
+  }
+}
+
+/**
+ * Run an action body, turning an `ActionError` into a returned result. Every
+ * other throw, including `redirect()`, passes through untouched.
+ */
+export async function toActionResult<
+  T extends object = object,
+  C extends ActionErrorCode = ActionErrorCode,
+>(body: () => Promise<T | void>): Promise<ActionResult<T, C>> {
+  try {
+    return { ok: true, ...((await body()) as T) };
+  } catch (e) {
+    if (!(e instanceof ActionError)) throw e;
+    return { ok: false, code: e.code as C };
+  }
+}
+
+/** Display text for a code. Amount limits are shown in the tab's currency. */
+export function actionErrorMessage(code: GroupErrorCode): string;
+export function actionErrorMessage(code: ActionErrorCode, currency: string): string;
+export function actionErrorMessage(code: ActionErrorCode, currency?: string): string {
+  if (!currency) return MESSAGES[code];
+  return fill(MESSAGES[code], {
+    zero: formatCents(0, currency),
+    limit: formatCents(MAX_AMOUNT_CENTS, currency),
+  });
+}

@@ -11,6 +11,14 @@ export const event = {
     receiptCount: { one: "{count} receipt on file", other: "{count} receipts on file" },
   },
 
+  /** Shown after signing in from an invite that couldn't be linked. */
+  linkNotice: {
+    alreadyLinked:
+      "You're signed in, but your account wasn't linked: that invite already belongs to another account.",
+    alreadyParticipate:
+      "You're signed in, but your account wasn't linked: you're already in this tab as someone else.",
+  },
+
   viewerSummary: {
     heading: "Your balance",
     notInTab: "You're not in this tab yet",

@@ -149,13 +149,19 @@ describe.skipIf(!hasDb)("item-level shares are the one record of assignments", (
       ownerId,
     );
     const [A, B] = participants.map((p) => p.id);
-    for (const bad of [-1, 1.5, 4]) {
+    for (const bad of [-1, 1.5]) {
       const payload = beersPayload(A, B, { [A]: 2, [B]: 1 });
       payload.shares[0] = { ...payload.shares[0], quantity: bad };
       await expect(actions.saveExpenseAction(event.shareToken, payload)).rejects.toThrow(
         "Share quantity is out of range",
       );
     }
+    const over = beersPayload(A, B, { [A]: 2, [B]: 1 });
+    over.shares[0] = { ...over.shares[0], quantity: 4 };
+    await expect(actions.saveExpenseAction(event.shareToken, over)).resolves.toEqual({
+      ok: false,
+      code: "units_exceed_quantity",
+    });
     expect(await queries.getExpenses(event.id)).toHaveLength(0);
   });
 

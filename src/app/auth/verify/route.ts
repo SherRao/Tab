@@ -1,8 +1,5 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { eq } from "drizzle-orm";
-import { db } from "@/db";
-import { events, participants } from "@/db/schema";
 import {
   consumeLoginToken,
   createSession,
@@ -11,25 +8,7 @@ import {
   safeNextPath,
   setSignupToken,
 } from "@/lib/auth";
-import { linkAccountToParticipant, ParticipantError } from "@/lib/participants";
-
-async function eventPathFor(participantId: number): Promise<string | null> {
-  const [row] = await db
-    .select({ shareToken: events.shareToken })
-    .from(participants)
-    .innerJoin(events, eq(participants.eventId, events.id))
-    .where(eq(participants.id, participantId));
-  return row ? `/e/${row.shareToken}` : null;
-}
-
-async function tryClaim(participantId: number, userId: number): Promise<void> {
-  try {
-    await linkAccountToParticipant(participantId, userId);
-  } catch (e) {
-    if (!(e instanceof ParticipantError)) throw e;
-    // Claim conflicts are non-fatal; the person still gets signed in.
-  }
-}
+import { claimInvite, invitedEventPath } from "@/lib/invite-claim";
 
 export async function GET(request: Request): Promise<Response> {
   const url = new URL(request.url);
@@ -43,7 +22,7 @@ export async function GET(request: Request): Promise<Response> {
 
   const target =
     next ||
-    (peeked.participantId != null ? await eventPathFor(peeked.participantId) : null) ||
+    (peeked.participantId != null ? await invitedEventPath(peeked.participantId) : null) ||
     "/tabs";
 
   if (peeked.hasAccount) {
@@ -52,11 +31,12 @@ export async function GET(request: Request): Promise<Response> {
     const user = await findUserByEmail(consumed.email);
     if (!user) redirect("/signin?error=expired");
     await createSession(user.id);
-    if (consumed.participantId != null) {
-      await tryClaim(consumed.participantId, user.id);
-    }
+    const notLinked =
+      consumed.participantId != null
+        ? await claimInvite(consumed.participantId, user.id, next)
+        : null;
     revalidatePath("/", "layout");
-    redirect(target);
+    redirect(notLinked ?? target);
   }
 
   // No account yet: send to signup completion. The token stays unconsumed so

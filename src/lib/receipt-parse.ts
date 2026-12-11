@@ -33,12 +33,32 @@ const UNMARKED_PRICE_RE = /^[1-9]\d{2,6}$/;
 const NOT_A_PRICE_RE =
   /\b(?:tel|phone|fax|date|time|table|order|receipt|invoice|check|guests?|qty|reg(?:ister)?)\b|\bno\.|[#〒]|電話|\d{1,2}:\d{2}|\d{4}[/-]\d{1,2}|\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b.*\b(?:19|20)\d{2}$|\d{2,4}[)\s-]\s*\d{3,4}[\s-]\d{3,4}/i;
 
+/**
+ * Whole lines whose unmarked number isn't a price. Each is anchored so that a
+ * longer name ("Room Service", "No Onion Ramen") still reads as an item.
+ */
+const NUMBERED_LINE_RES = [
+  // A label and its number, nothing else: "No 1234", "Points: 1500", "Room 305".
+  /^(?:no|trans(?:action)?|txn|year|room|points?(?:\s+(?:balance|earned))?)(?:\s+(?:no|id))?\s*[.:：]?\s*\d+$/i,
+  // A tax rate and the amount it applies to: "8% 341", "(10%) 1500".
+  /^[(（]?\s*\d{1,2}\s*[%％]\s*[)）]?\s*[:：]?\s*\d+$/,
+  // A Japanese block address leading the line: "1-2-3 Dogenzaka 150".
+  /^\d{1,2}[-−]\d{1,3}[-−]\d{1,3}\s+\D.*\d$/,
+];
+
 const SUBTOTAL_RE = /^sub\s?tot/i;
 const TAX_RE = /^(?:sales\s)?tax\b|^imposta\b/i;
 const TIP_RE = /^(?:suggested\s+)?tip\b|^gratuity\b|^servizio\b|^service\b/i;
 const TOTAL_RE = /^total\b|^balance\s?due\b|^amount\s?due\b|^due\b|^totale\b|^grand\s?total\b/i;
 const IGNORE_RE =
   /^(?:cash|change|visa|master(?:card)?|amex|discover|debit|credit|card|thank|order|table|check|server|guest|receipt|store|paid)\b/i;
+
+// Japanese labels, matched with spaces and parentheticals removed ("合 計（税込）").
+// Total and tax must be the whole label, so "消費税10%対象" (a taxable base) isn't tax.
+const JA_TOTAL_RE = /^合計$/;
+const JA_TAX_RE = /^消費税等?(?:\d+[%％])?$/;
+/** Subtotal, cash tendered, change. */
+const JA_IGNORE_RE = /^(?:小計|お預か?り|お釣|おつり)/;
 
 const FILLER_RE = /\b(?:due|amount|usd|cad|eur)\b/gi;
 
@@ -88,7 +108,9 @@ function findWholeAmount(line: string): LineAmount | null {
   if (!match) return null;
   const [text, digits] = match;
   if (!MONEY_MARK_RE.test(text)) {
-    if (!UNMARKED_PRICE_RE.test(digits) || NOT_A_PRICE_RE.test(line.trim())) return null;
+    const trimmed = line.trim();
+    const numbered = NUMBERED_LINE_RES.some((re) => re.test(trimmed));
+    if (!UNMARKED_PRICE_RE.test(digits) || NOT_A_PRICE_RE.test(trimmed) || numbered) return null;
   }
   return { index: match.index, amountCents: Number(digits.replace(/[,.]/g, "")) };
 }
@@ -108,6 +130,7 @@ export function parseReceipt(text: string, currency: string): ReceiptDraft {
   let taxCents = 0;
   let tipCents = 0;
   let totalCents = 0;
+  let japaneseTaxCents = 0;
 
   for (const line of text.split(/\r?\n/)) {
     const found = findAmount(line);
@@ -118,7 +141,19 @@ export function parseReceipt(text: string, currency: string): ReceiptDraft {
     const nameForClassify = name.replace(/\([^)]*\)/g, " ");
     const lower = nameForClassify.toLowerCase();
 
-    if (SUBTOTAL_RE.test(lower)) {
+    const japaneseLabel = name.replace(/\([^)]*\)|（[^）]*）|\s/g, "");
+
+    if (SUBTOTAL_RE.test(lower) || JA_IGNORE_RE.test(japaneseLabel)) {
+      continue;
+    }
+
+    if (JA_TAX_RE.test(japaneseLabel)) {
+      japaneseTaxCents += amountCents;
+      continue;
+    }
+
+    if (JA_TOTAL_RE.test(japaneseLabel)) {
+      totalCents = amountCents;
       continue;
     }
 
@@ -150,6 +185,9 @@ export function parseReceipt(text: string, currency: string): ReceiptDraft {
   }
 
   const itemsSum = items.reduce((a, b) => a + b.amountCents, 0);
+  // 消費税 is often printed for information, already inside the prices. Adding it
+  // then would overshoot the total, so it only counts when the total needs it.
+  if (itemsSum + taxCents + tipCents !== totalCents) taxCents += japaneseTaxCents;
   const expected = itemsSum + taxCents + tipCents;
   const sumsMatch = totalCents > 0 && Math.abs(expected - totalCents) <= 2;
 

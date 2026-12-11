@@ -65,7 +65,9 @@ on **Node 22**.
   `getSessionUser` / `requireSession`. `src/lib/email.ts` sends via Resend.
 - `src/lib/participants.ts` — participant states (`linked` / `invited` /
   `guest`), adding people, account search, linking an account to a
-  participant. `src/lib/warnings.ts` — unassigned-item warnings.
+  participant. `src/lib/invite-claim.ts` — links an invited participant at
+  sign-in; a conflict is logged and shown on the event page (`?linkError=`).
+  `src/lib/warnings.ts` — unassigned-item warnings.
   `src/lib/expense-hydrate.ts` — rebuilds editor share state from stored
   shares. `src/lib/item-shares.ts` — `buildItemShares`, the one rule turning
   a line's assignees and units into item-level shares (editor and save
@@ -158,7 +160,8 @@ on **Node 22**.
     `width`, and the footer; every `(app)` page wraps its content in it),
     `site-header` (the one header on every page, landing and sign-in
     included, always at `CHROME_WIDTH` so it never shifts: the app mark and
-    wordmark (linking to `/tabs` when signed in), a "New tab" button, and the
+    wordmark (linking to `/tabs` when signed in), a "How it works" link back to
+    the landing page (in the picture menu on phones), a "New tab" button, and the
     signed-in picture menu headed by the account's name), `site-footer` (live release tag via `src/lib/release.ts`,
     read from `package.json`).
   - `create-tab-form.tsx` sits at the root for historical reasons (the
@@ -214,6 +217,12 @@ on **Node 22**.
   not copy. Event-page errors travel in URLs as stable codes
   (`?addError=name_required`), mapped to `content/en/event.ts` text in
   `src/lib/event-errors.ts`; build those URLs with `eventErrorPath`.
+- Next.js replaces a thrown server action's message in production, so never
+  show `e.message`. A rejection a person can reach through the UI is returned
+  as `{ ok: false, code }` (throw `ActionError` inside `toActionResult`;
+  `src/lib/action-errors.ts` maps codes to copy). Tampered-payload assertions
+  keep throwing, and the client shows a generic message after
+  `unstable_rethrow(e)`, which lets redirects through.
 - Keep copy out of `src/lib/`: domain code (ledger, warnings) returns data and
   components format it. Sample data (the landing ledger demo) is not copy and
   lives with its component.
