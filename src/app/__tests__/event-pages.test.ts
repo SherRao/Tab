@@ -1,0 +1,152 @@
+import { isValidElement, type ReactNode } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const queries = vi.hoisted(() => ({
+  getEventByToken: vi.fn(),
+  getExpenses: vi.fn(),
+  getGroupsForEvent: vi.fn(),
+  getPaymentsForEvent: vi.fn(),
+  getPendingClaims: vi.fn(),
+  claimedParticipantIdsForUser: vi.fn(),
+  eventHasMoney: vi.fn(),
+  getEventNameByToken: vi.fn(),
+}));
+const auth = vi.hoisted(() => ({ getSessionUser: vi.fn(), requireSession: vi.fn() }));
+
+vi.mock("@/lib/queries", () => queries);
+vi.mock("@/lib/auth", () => auth);
+vi.mock("@/lib/actions", () => ({ addParticipantAction: vi.fn() }));
+vi.mock("@/lib/auth-actions", () => ({}));
+
+import EventPage from "../(app)/e/[token]/page";
+import SettingsPage from "../(app)/e/[token]/settings/page";
+import { event as copy } from "@/content/en/event";
+
+type Props = Record<string, unknown>;
+
+/** Every element in a page's returned tree, without rendering any component. */
+function elements(node: ReactNode): { name: string; props: Props }[] {
+  if (Array.isArray(node)) return node.flatMap(elements);
+  if (!isValidElement<Props>(node)) return [];
+  const name = typeof node.type === "function" ? node.type.name : String(node.type);
+  return [
+    { name, props: node.props },
+    ...Object.values(node.props).flatMap((value) => elements(value as ReactNode)),
+  ];
+}
+
+const propsOf = (tree: ReactNode, name: string) =>
+  elements(tree).find((e) => e.name === name)!.props;
+
+const person = (id: number, name: string, userDisplayName: string | null) => ({
+  id,
+  name,
+  userDisplayName,
+  userId: userDisplayName ? id * 10 : null,
+  userAvatar: null,
+  email: null,
+  invitedAt: null,
+});
+
+const itemShare = (participantId: number) => ({
+  participantId,
+  groupId: null,
+  lineItemId: 7,
+  weightType: "equal",
+  weightValue: 1,
+});
+
+beforeEach(() => {
+  auth.getSessionUser.mockResolvedValue(null);
+  auth.requireSession.mockResolvedValue({ id: 10, displayName: "Ana A" });
+  queries.getEventByToken.mockResolvedValue({
+    event: { id: 1, ownerId: 10, name: "Trip", currency: "CAD", simplifyDebts: true },
+    participants: [person(1, "ana", "Ana A"), person(2, "Bo", null)],
+  });
+  queries.getGroupsForEvent.mockResolvedValue([]);
+  queries.getPaymentsForEvent.mockResolvedValue([]);
+  queries.eventHasMoney.mockResolvedValue(false);
+  queries.getExpenses.mockResolvedValue([
+    {
+      expense: {
+        id: 5,
+        description: "Dinner",
+        payerId: 1,
+        taxCents: 0,
+        tipCents: 0,
+        totalCents: 1001,
+        splitMode: "itemized",
+      },
+      items: [{ item: { id: 7, name: "Soup", amountCents: 1001 }, participantIds: [1, 2] }],
+      shares: [itemShare(1), itemShare(2)],
+    },
+  ]);
+});
+
+describe("event page", () => {
+  it("passes display names, receipts, and cent breakdowns to its sections", async () => {
+    const tree = await EventPage({
+      params: Promise.resolve({ token: "t" }),
+      searchParams: Promise.resolve({}),
+    });
+
+    const receiptList = propsOf(tree, "ReceiptList");
+    expect(receiptList.nameOf).toEqual(
+      new Map([
+        [1, "Ana A"],
+        [2, "Bo"],
+      ]),
+    );
+    expect(receiptList.receipts).toMatchObject([
+      {
+        items: [{ participantNames: ["Ana A", "Bo"] }],
+        shares: [
+          { participantId: 1, lineItemId: 7, weightType: "equal", weightValue: 1 },
+          { participantId: 2, lineItemId: 7, weightType: "equal", weightValue: 1 },
+        ],
+      },
+    ]);
+    expect(propsOf(tree, "PaymentsPanel").participants).toEqual([
+      { id: 1, displayName: "Ana A" },
+      { id: 2, displayName: "Bo" },
+    ]);
+    expect(propsOf(tree, "GroupManager").participants).toEqual([
+      { id: 1, name: "Ana A" },
+      { id: 2, name: "Bo" },
+    ]);
+
+    const { people, breakdowns } = propsOf(tree, "BalanceList");
+    expect(people).toMatchObject([
+      { id: 1, name: "ana", displayName: "Ana A" },
+      { id: 2, name: "Bo", displayName: "Bo" },
+    ]);
+    // 1001 cents split two ways: the first sharer takes the remainder cent.
+    expect((breakdowns as Map<number, unknown>).get(2)).toEqual({
+      items: [expect.objectContaining({ expenseId: 5, itemName: "Soup", shareCents: 500 })],
+      taxShareCents: 0,
+      tipShareCents: 0,
+      otherExtrasShareCents: 0,
+      totalConsumedCents: 500,
+      totalPaidCents: 0,
+      netCents: -500,
+    });
+  });
+});
+
+describe("settings page errors", () => {
+  const errorShown = async (error?: string) => {
+    const tree = await SettingsPage({
+      params: Promise.resolve({ token: "t" }),
+      searchParams: Promise.resolve({ error }),
+    });
+    return elements(tree).find((e) => e.name === "ErrorNote")?.props.children;
+  };
+
+  it("shows copy for known codes only", async () => {
+    const [code, message] = Object.entries(copy.settings.errors)[0];
+    expect(await errorShown(code)).toBe(message);
+    expect(await errorShown("toString")).toBeUndefined();
+    expect(await errorShown("nope")).toBeUndefined();
+    expect(await errorShown()).toBeUndefined();
+  });
+});
