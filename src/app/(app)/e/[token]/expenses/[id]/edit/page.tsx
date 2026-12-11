@@ -1,5 +1,6 @@
 import { getEventByToken, getExpenses, getGroupsForEvent } from "@/lib/queries";
 import { toFixedMoney } from "@/lib/format";
+import { requireSession } from "@/lib/auth";
 import { notFound } from "next/navigation";
 import ExpenseEditor from "@/components/expense/expense-editor";
 import AppFrame from "@/components/layout/app-frame";
@@ -27,6 +28,8 @@ export default async function EditExpensePage({
   const { token, id } = await params;
   const detail = await getEventByToken(token);
   if (!detail) notFound();
+  // Saving needs a session, so send signed-out visitors to sign in and back.
+  await requireSession(`/e/${token}/expenses/${id}/edit`);
   const rows = await getExpenses(detail.event.id);
   const row = rows.find((r) => r.expense.id === Number(id));
   if (!row) notFound();

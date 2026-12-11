@@ -1,4 +1,5 @@
 import { getEventByToken, getGroupsForEvent } from "@/lib/queries";
+import { requireSession } from "@/lib/auth";
 import { notFound } from "next/navigation";
 import NewExpenseFlow from "@/components/expense/new-expense-flow";
 import AppFrame from "@/components/layout/app-frame";
@@ -22,6 +23,8 @@ export default async function NewExpensePage({ params }: { params: Promise<{ tok
   const { token } = await params;
   const detail = await getEventByToken(token);
   if (!detail) notFound();
+  // Saving needs a session, so send signed-out visitors to sign in and back.
+  await requireSession(`/e/${token}/expenses/new`);
 
   const editorParticipants: EditorParticipant[] = detail.participants.map((p) => ({
     id: p.id,

@@ -49,10 +49,13 @@ export function ReceiptList({
   token,
   receipts,
   nameOf,
+  canEdit,
 }: {
   token: string;
   receipts: ReceiptCardData[];
   nameOf: Map<number, string>;
+  /** Editing and deleting need a session; signed-out viewers see the receipts only. */
+  canEdit: boolean;
 }) {
   return (
     <section>
@@ -72,6 +75,7 @@ export function ReceiptList({
                 items={items}
                 shares={shares}
                 nameOf={nameOf}
+                canEdit={canEdit}
               />
             </li>
           ))}
@@ -87,12 +91,14 @@ function ReceiptCard({
   items,
   shares,
   nameOf,
+  canEdit,
 }: {
   token: string;
   expense: ReceiptCardData["expense"];
   items: ReceiptItemRow[];
   shares: ReceiptCardData["shares"];
   nameOf: Map<number, string>;
+  canEdit: boolean;
 }) {
   return (
     <article className="receipt-card receipt-edge receipt-lined group p-5 pb-7 sm:p-6 sm:pb-8">
@@ -148,19 +154,21 @@ function ReceiptCard({
         </>
       )}
 
-      <div className="mt-4 flex items-center gap-2 text-stone-600 opacity-80 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
-        <Link
-          href={`/e/${token}/expenses/${expense.id}/edit`}
-          className="label-mono px-1 py-0.5 transition-colors hover:text-accent-strong hover:underline"
-        >
-          {common.actions.edit}
-        </Link>
-        <form action={deleteExpenseAction} className="flex">
-          <input type="hidden" name="token" value={token} />
-          <input type="hidden" name="expenseId" value={expense.id} />
-          <ConfirmDeleteButton message={copy.deleteConfirm} />
-        </form>
-      </div>
+      {canEdit && (
+        <div className="mt-4 flex items-center gap-2 text-stone-600 opacity-80 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
+          <Link
+            href={`/e/${token}/expenses/${expense.id}/edit`}
+            className="label-mono px-1 py-0.5 transition-colors hover:text-accent-strong hover:underline"
+          >
+            {common.actions.edit}
+          </Link>
+          <form action={deleteExpenseAction} className="flex">
+            <input type="hidden" name="token" value={token} />
+            <input type="hidden" name="expenseId" value={expense.id} />
+            <ConfirmDeleteButton message={copy.deleteConfirm} />
+          </form>
+        </div>
+      )}
     </article>
   );
 }
