@@ -54,7 +54,7 @@ function render(
 describe("itemized summary", () => {
   it("sums lines to the cent and reports the discrepancy", () => {
     const html = render({
-      items: [item("3.333"), item("3.34"), item("3.33", { participantIds: [1] }), item("abc")],
+      items: [item("3.333"), item("3.34"), item("3.33", { participantIds: [1] }), item("")],
       tax: "0.01",
       tip: "0.02",
       total: "10.00",
@@ -64,6 +64,18 @@ describe("itemized summary", () => {
       "Items (10.00) + tax + tip = 10.03, but the total you entered is 10.00 (-0.03).",
     );
     expect(html).toContain("2 line items have no assignees");
+  });
+
+  it("drops the mismatch warning while an amount is unreadable", () => {
+    for (const bad of [
+      { items: [item("5"), item("12,50")] },
+      { items: [item("5")], tax: "abc" },
+      { items: [item("5")], tip: "1O" },
+    ]) {
+      const html = render({ ...bad, total: "20" });
+      expect(html).toContain("Items so far: CA$5.00");
+      expect(html).not.toContain("You can still save");
+    }
   });
 
   it("uses whole units for a currency without decimals", () => {
@@ -84,6 +96,12 @@ describe("as-a-total split", () => {
     const html = render({ ...even, shares: [amount(1), amount(2), amount(3)] });
     expect(html).toContain("Fixed shares add up to CA$9.99, CA$0.01 short of the CA$10.00 total.");
     expect(html).toMatch(/<button type="button" disabled="" class="btn-ink/);
+  });
+
+  it("leaves an unreadable total to the save error instead of comparing shares to 0", () => {
+    const html = render({ ...even, total: "12,50", shares: [amount(1)] });
+    expect(html).not.toContain("Fixed shares add up to");
+    expect(html).not.toMatch(/<button type="button" disabled="" class="btn-ink/);
   });
 
   it("defaults everyone selected to an equal share", () => {

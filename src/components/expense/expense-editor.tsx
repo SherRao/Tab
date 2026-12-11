@@ -122,16 +122,17 @@ export default function ExpenseEditor({
 
   const computed = useMemo(() => {
     let itemsSum = 0;
+    let unreadableLine = false;
     for (const it of items) {
       const c = toCents(it.amount, currency);
-      if (!Number.isNaN(c)) itemsSum += c;
+      if (Number.isNaN(c)) unreadableLine = true;
+      else itemsSum += c;
     }
-    const t = toCents(tax, currency) || 0;
-    const p = toCents(tip, currency) || 0;
-    const enteredTotal = toCents(total, currency);
-    const expected = itemsSum + t + p;
-    const discrepancy =
-      Number.isNaN(enteredTotal) || enteredTotal === expected ? 0 : enteredTotal - expected;
+    const expected = itemsSum + toCents(tax, currency) + toCents(tip, currency);
+    // NaN when the tax, tip, or total is unreadable. Saving is blocked then, so
+    // there is no mismatch to warn about.
+    const difference = toCents(total, currency) - expected;
+    const discrepancy = unreadableLine || Number.isNaN(difference) ? 0 : difference;
     const unassigned = items.filter(
       (it) => it.participantIds.length === 0 && toCents(it.amount, currency) > 0,
     ).length;
@@ -143,7 +144,10 @@ export default function ExpenseEditor({
   // instead of failing after the round trip.
   const shareIssue = useMemo(() => {
     if (splitMode !== "even" || usingGroups) return null;
-    const problem = checkTotalShares(shares, toCents(total, currency) || 0);
+    // An unreadable total is reported on save; don't compare shares against it.
+    const totalCents = toCents(total, currency);
+    if (Number.isNaN(totalCents)) return null;
+    const problem = checkTotalShares(shares, totalCents);
     if (!problem) return null;
     switch (problem.kind) {
       case "amount_over":
@@ -222,26 +226,38 @@ export default function ExpenseEditor({
         setSaveError(copy.errors.invalidTotal);
         return;
       }
+      const badLine = items.findIndex((it) => Number.isNaN(toCents(it.amount, currency)));
+      if (badLine >= 0) {
+        setSaveError(fill(copy.errors.invalidLineAmount, { line: badLine + 1 }));
+        return;
+      }
+      const taxCents = toCents(tax, currency);
+      if (Number.isNaN(taxCents)) {
+        setSaveError(copy.errors.invalidTax);
+        return;
+      }
+      const tipCents = toCents(tip, currency);
+      if (Number.isNaN(tipCents)) {
+        setSaveError(copy.errors.invalidTip);
+        return;
+      }
       const filteredItems = items
         .filter((it) => it.name.trim() || it.amount.trim())
-        .map((it) => {
-          const cents = toCents(it.amount, currency);
-          return {
-            name: it.name.trim() || copy.defaultItemName,
-            amountCents: Number.isNaN(cents) ? 0 : cents,
-            participantIds: it.participantIds,
-            quantity: parseInt(it.quantity) || 0,
-            participantQuantities: it.participantQuantities,
-          };
-        });
+        .map((it) => ({
+          name: it.name.trim() || copy.defaultItemName,
+          amountCents: toCents(it.amount, currency),
+          participantIds: it.participantIds,
+          quantity: parseInt(it.quantity) || 0,
+          participantQuantities: it.participantQuantities,
+        }));
 
       const payloadShares = buildShares(filteredItems);
 
       const payload = {
         payerId,
         description,
-        taxCents: toCents(tax, currency) || 0,
-        tipCents: toCents(tip, currency) || 0,
+        taxCents,
+        tipCents,
         totalCents,
         splitMode,
         items: filteredItems,

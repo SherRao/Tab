@@ -72,6 +72,9 @@ export const expense = {
     },
     errors: {
       invalidTotal: "Enter a valid total.",
+      invalidLineAmount: "Enter a valid amount for line {line}.",
+      invalidTax: "Enter a valid tax amount.",
+      invalidTip: "Enter a valid tip amount.",
       saveFailed: "Could not save this receipt.",
     },
     saveReceipt: "Save receipt",
