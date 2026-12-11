@@ -70,7 +70,9 @@ on **Node 22**.
   shares. `src/lib/item-shares.ts` — `buildItemShares`, the one rule turning
   a line's assignees and units into item-level shares (editor and save
   actions). `src/lib/use-scroll-progress.ts` — client scroll hook for
-  `ui/reveal` and the landing ledger demo. `src/lib/event-dates.ts` — parses and formats an event's
+  `ui/reveal` and the landing ledger demo. `src/lib/clipboard.ts` — `copyText`, the Clipboard API
+  with an `execCommand` fallback; resolves false when neither copied (used by
+  `ui/copy-link-button`). `src/lib/event-dates.ts` — parses and formats an event's
   optional date or range (`YYYY-MM-DD` strings, formatted in UTC).
   `src/lib/event-metadata.ts` — `eventPageMetadata`, the `generateMetadata`
   body for pages under `/e/[token]`: titles them by the tab's name.
