@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.8.2](https://github.com/SherRao/Tab/compare/v0.8.1...v0.8.2) (2026-12-11)
+
+
+### Bug Fixes
+
+* **auth:** surface database errors during signup ([#257](https://github.com/SherRao/Tab/issues/257)) ([b95a41d](https://github.com/SherRao/Tab/commit/b95a41db9b6fbca88b2e064734b63a83a6be5df3))
+* **receipts:** scan receipts in currencies without decimals ([#258](https://github.com/SherRao/Tab/issues/258)) ([3ff0040](https://github.com/SherRao/Tab/commit/3ff004014153446d19093cff47416fba3a52e4fb))
+* **ui:** report copy link failures instead of showing copied ([#253](https://github.com/SherRao/Tab/issues/253)) ([269526e](https://github.com/SherRao/Tab/commit/269526e9fb584377a0fa6061702454f7aaf6bd35))
+
+
+### Code Refactoring
+
+* **app:** remove slop from route files ([#261](https://github.com/SherRao/Tab/issues/261)) ([8006d99](https://github.com/SherRao/Tab/commit/8006d99df6cce08f644a3ab9338f04ed5819ec93))
+* **components:** remove slop from account, form and people screens ([#259](https://github.com/SherRao/Tab/issues/259)) ([0427b9c](https://github.com/SherRao/Tab/commit/0427b9cc88123f7767bb060f4ec400459dc42bc0))
+* **event:** remove slop from dashboard components ([#255](https://github.com/SherRao/Tab/issues/255)) ([0d6e8f5](https://github.com/SherRao/Tab/commit/0d6e8f5f561555da0bb352ebd7bf026dc8bac98d))
+* **expense:** remove slop from the expense editor ([#260](https://github.com/SherRao/Tab/issues/260)) ([e07650f](https://github.com/SherRao/Tab/commit/e07650f57eeeddbc4a544f8b4bcc3adaaf675bae))
+* **lib:** remove slop from shared helpers ([#256](https://github.com/SherRao/Tab/issues/256)) ([f818e38](https://github.com/SherRao/Tab/commit/f818e382629db05c2312f02a557418d1f310ee79))
+* **ui:** remove slop from shared primitives ([#252](https://github.com/SherRao/Tab/issues/252)) ([36c50fc](https://github.com/SherRao/Tab/commit/36c50fc028bebe372cf99e1e858c92a7010448e3))
+
 ## [0.8.1](https://github.com/SherRao/Tab/compare/v0.8.0...v0.8.1) (2026-12-11)
 
 
