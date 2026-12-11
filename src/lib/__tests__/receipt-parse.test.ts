@@ -89,4 +89,9 @@ describe("parseReceipt", () => {
       expect(parseReceipt(line).items).toHaveLength(0);
     }
   });
+
+  it("reads amounts with currency symbols and thousands separators", () => {
+    const draft = parseReceipt("Banquet $1,234.56\nVino € 1.234,56\nPane £2,50\n");
+    expect(draft.items.map((i) => i.amountCents)).toEqual([123456, 123456, 250]);
+  });
 });

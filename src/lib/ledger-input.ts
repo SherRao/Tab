@@ -22,9 +22,9 @@ export function toLedgerExpenses(rows: ExpenseWithItems[]): LedgerExpense[] {
       participantIds: i.participantIds,
     })),
     shares: shares.map((s) => ({
-      participantId: s.participantId != null ? s.participantId : undefined,
-      groupId: s.groupId != null ? s.groupId : undefined,
-      lineItemId: s.lineItemId != null ? s.lineItemId : undefined,
+      participantId: s.participantId ?? undefined,
+      groupId: s.groupId ?? undefined,
+      lineItemId: s.lineItemId ?? undefined,
       weightType: s.weightType,
       weightValue: s.weightValue,
     })),

@@ -1,4 +1,4 @@
-export const MAX_SCAN_EDGE = 1600;
+const MAX_SCAN_EDGE = 1600;
 
 export function computeTargetSize(
   width: number,

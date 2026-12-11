@@ -18,16 +18,18 @@ import {
   findUserByEmail,
   normalizeEmail,
 } from "./auth";
-import { isValidDisplayName, isValidUsername, normalizeUsername } from "./account-rules";
+import {
+  isValidDisplayName,
+  isValidEmail,
+  isValidUsername,
+  normalizeUsername,
+} from "./account-rules";
 import { linkAccountToParticipant, ParticipantError } from "./participants";
 import { sendEmail } from "./email";
 import { signInEmail } from "@/content/en/email";
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-/** The magic link. `next` rides along so the verify step can return the person there. */
-function loginUrl(token: string, next: string | null): string {
-  const url = `${appBaseUrl()}/auth/verify?token=${token}`;
+/** Append the return path, if any, to a URL that already has a query string. */
+function withNext(url: string, next: string | null): string {
   return next ? `${url}&next=${encodeURIComponent(next)}` : url;
 }
 
@@ -38,7 +40,7 @@ function loginUrl(token: string, next: string | null): string {
 export async function requestSignInAction(formData: FormData) {
   const email = normalizeEmail(String(formData.get("email") ?? ""));
   const next = safeNextPath(String(formData.get("next") ?? ""));
-  if (!EMAIL_RE.test(email)) {
+  if (!isValidEmail(email)) {
     redirect("/signin?error=invalid");
   }
 
@@ -50,7 +52,7 @@ export async function requestSignInAction(formData: FormData) {
       const token = await createLoginToken(email);
       delivered = await sendEmail({
         to: email,
-        ...signInEmail({ url: loginUrl(token, next), next }),
+        ...signInEmail({ url: withNext(`${appBaseUrl()}/auth/verify?token=${token}`, next), next }),
       });
     } catch (err) {
       // e.g. NEXT_APP_URL missing in production — surface it as a send failure.
@@ -59,10 +61,10 @@ export async function requestSignInAction(formData: FormData) {
     // Sends happen for any valid address (account or not), so reporting a
     // delivery failure does not reveal whether an account exists.
     if (!delivered) {
-      redirect(next ? `/signin?error=send&next=${encodeURIComponent(next)}` : "/signin?error=send");
+      redirect(withNext("/signin?error=send", next));
     }
   }
-  redirect(next ? `/signin?sent=1&next=${encodeURIComponent(next)}` : "/signin?sent=1");
+  redirect(withNext("/signin?sent=1", next));
 }
 
 /**
@@ -79,8 +81,7 @@ export async function completeSignUpAction(formData: FormData): Promise<void> {
 
   // Validation redirects keep the token in its cookie, so the person can retry
   // with a corrected field without requesting a new link.
-  const retryUrl = (error: string) =>
-    `/auth/signup?error=${error}` + (next ? `&next=${encodeURIComponent(next)}` : "");
+  const retryUrl = (error: string) => withNext(`/auth/signup?error=${error}`, next);
 
   if (!isValidUsername(username)) {
     redirect(retryUrl("username"));
@@ -105,7 +106,7 @@ export async function completeSignUpAction(formData: FormData): Promise<void> {
     redirect("/signin?error=expired");
   }
 
-  let [user] = await db.select().from(users).where(eq(users.email, consumed.email));
+  let user = await findUserByEmail(consumed.email);
   if (!user) {
     try {
       [user] = await db

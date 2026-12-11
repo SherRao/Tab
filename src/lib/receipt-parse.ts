@@ -29,8 +29,8 @@ function labelRemainderIsEmpty(name: string, labelMatch: RegExpMatchArray): bool
   return rest === "";
 }
 
-function parseAmountCents(raw: string): number {
-  const cleaned = raw.replace(/[$€£\s]/g, "");
+/** `cleaned` is an `AMOUNT_RE` capture: digits and separators only. */
+function parseAmountCents(cleaned: string): number {
   let normalized: string;
   // European: 1.234,56 — dots are thousands, comma is decimal
   if (/^\d{1,3}(?:\.\d{3})+,\d{2}$/.test(cleaned)) {
@@ -59,7 +59,6 @@ export function parseReceipt(text: string): ReceiptDraft {
   let totalCents = 0;
 
   for (const line of text.split(/\r?\n/)) {
-    AMOUNT_RE.lastIndex = 0;
     const matches = [...line.matchAll(AMOUNT_RE)];
     if (matches.length === 0) continue;
     const last = matches[matches.length - 1];
@@ -84,13 +83,10 @@ export function parseReceipt(text: string): ReceiptDraft {
       continue;
     }
 
-    if (TOTAL_RE.test(lower)) {
-      const labelMatch = nameForClassify.match(TOTAL_RE);
-      const isEmpty = labelMatch ? labelRemainderIsEmpty(nameForClassify, labelMatch) : false;
-      if (isEmpty) {
-        totalCents = amountCents;
-        continue;
-      }
+    const totalLabel = nameForClassify.match(TOTAL_RE);
+    if (totalLabel && labelRemainderIsEmpty(nameForClassify, totalLabel)) {
+      totalCents = amountCents;
+      continue;
     }
 
     if (IGNORE_RE.test(lower)) {
