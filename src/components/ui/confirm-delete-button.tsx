@@ -3,7 +3,11 @@
 import { useFormStatus } from "react-dom";
 import { common } from "@/content/en/common";
 
-function Inner({ label, message }: { label: string; message: string }) {
+export function ConfirmDeleteButton({
+  message = common.confirmDelete.message,
+}: {
+  message?: string;
+}) {
   const { pending } = useFormStatus();
   return (
     <button
@@ -14,17 +18,7 @@ function Inner({ label, message }: { label: string; message: string }) {
       }}
       className="label-mono px-1 py-0.5 transition-colors hover:text-red-700 hover:underline disabled:cursor-not-allowed"
     >
-      {pending ? common.pending.ellipsis : label}
+      {pending ? common.pending.ellipsis : common.actions.delete}
     </button>
   );
-}
-
-export function ConfirmDeleteButton({
-  label = common.actions.delete,
-  message = common.confirmDelete.message,
-}: {
-  label?: string;
-  message?: string;
-}) {
-  return <Inner label={label} message={message} />;
 }

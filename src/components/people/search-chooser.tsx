@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useAccountSearch, type AccountMatch } from "./use-account-search";
+import { isValidEmail } from "@/lib/account-rules";
 import { resolveAvatar, type AvatarSource } from "@/lib/avatars";
 import { Avatar } from "@/components/ui/avatar";
 import { fill } from "@/content/format";
@@ -13,8 +14,6 @@ export type EntryChoice =
   | { mode: "account"; userId: number; label: string; avatar: AvatarSource }
   | { mode: "guest"; name: string; email?: string; label: string }
   | { mode: "invite"; name: string; email: string; label: string };
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function buildChoices(raw: string, matches: AccountMatch[]): EntryChoice[] {
   const text = raw.trim();
@@ -42,7 +41,7 @@ function buildChoices(raw: string, matches: AccountMatch[]): EntryChoice[] {
   }
 
   // Bare email → invite mode
-  if (EMAIL_RE.test(text)) {
+  if (isValidEmail(text)) {
     const [namePart, domain] = text.split("@");
     choices.push({
       mode: "invite",
@@ -73,7 +72,7 @@ export function SearchChooser({
   const [open, setOpen] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
 
-  const { matches, loading, error: searchError } = useAccountSearch(raw, true);
+  const { matches, loading, error: searchError } = useAccountSearch(raw);
   const choices = buildChoices(raw, matches);
 
   useEffect(() => {

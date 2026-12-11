@@ -1,9 +1,6 @@
 import Link from "next/link";
 
-/**
- * Dashed-border empty box. `message` is the bold line; optional action renders
- * the "label-mono mt-2 inline-block text-accent-strong hover:underline" link.
- */
+/** Dashed-border empty box: a message line and an optional link under it. */
 export function EmptyState({
   message,
   action,

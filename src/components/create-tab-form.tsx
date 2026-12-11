@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, type CSSProperties, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { CreateEventPeopleInput } from "@/components/people/create-event-people-input";
 import { CurrencySelect } from "@/components/ui/currency-select";
 import { ErrorNote } from "@/components/ui/error-note";
-import { fill, fillPlural } from "@/content/format";
+import { fill, fillPlural, ownValue } from "@/content/format";
 import { create } from "@/content/en/create";
+import { delayStyle } from "@/lib/motion";
 import {
   EventDateFields,
   NO_DATE,
@@ -47,6 +48,7 @@ export function CreateTabForm({
   }
 
   const submitted = submittedDates(dates);
+  const stepLabel = fill(copy.step, { step, total: STEP_COUNT });
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -68,10 +70,10 @@ export function CreateTabForm({
       action={action}
       onSubmit={step === 1 ? continueToPeople : handleSubmit}
       className="paper-card receipt-edge rise-in mt-8 p-6 sm:p-8"
-      style={{ "--delay": "280ms" } as CSSProperties}
+      style={delayStyle(280)}
     >
-      <p className="label-mono text-stone-500">{fill(copy.step, { step, total: STEP_COUNT })}</p>
-      <div className="mt-3 flex gap-2" aria-label={fill(copy.step, { step, total: STEP_COUNT })}>
+      <p className="label-mono text-stone-500">{stepLabel}</p>
+      <div className="mt-3 flex gap-2" aria-label={stepLabel}>
         {[1, 2].map((number) => (
           <span
             key={number}
@@ -81,13 +83,7 @@ export function CreateTabForm({
       </div>
       {error && (
         <ErrorNote variant="form" className="mt-4">
-          {error === "payload"
-            ? copy.errors.payload
-            : error === "dates"
-              ? copy.errors.dates
-              : error === "currency"
-                ? copy.errors.currency
-                : copy.errors.invalid}
+          {ownValue(copy.errors, error) ?? copy.errors.invalid}
         </ErrorNote>
       )}
 

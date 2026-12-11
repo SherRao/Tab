@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { create } from "@/content/en/create";
 import { CURRENCIES } from "@/lib/currency";
 import { CreateTabForm, canContinueToPeople } from "./create-tab-form";
 import { dateDraftError, submittedDates } from "./event/event-date-fields";
@@ -51,6 +52,31 @@ describe("submittedDates", () => {
     expect(
       submittedDates({ startsOn: "2026-07-04", endsOn: "2026-07-06", isRange: false }),
     ).toEqual({ startsOn: "2026-07-04", endsOn: "" });
+  });
+});
+
+describe("CreateTabForm first render", () => {
+  const render = (error?: string) =>
+    renderToStaticMarkup(
+      createElement(CreateTabForm, { action: () => {}, defaultCurrency: "CAD", error }),
+    );
+
+  it("shows the message for each error code, and the invalid one otherwise", () => {
+    const text = (message: string) => message.replaceAll("'", "&#x27;");
+    for (const code of ["payload", "invalid", "dates", "currency"] as const) {
+      expect(render(code)).toContain(text(create.form.errors[code]));
+    }
+    for (const code of ["unknown", "constructor"]) {
+      expect(render(code)).toContain(text(create.form.errors.invalid));
+    }
+    expect(render()).not.toContain(text(create.form.errors.invalid));
+  });
+
+  it("labels the step and delays the card's rise-in", () => {
+    const html = render();
+    expect(html).toContain(">Step 1 of 2</p>");
+    expect(html).toContain('aria-label="Step 1 of 2"');
+    expect(html).toContain('style="--delay:280ms"');
   });
 });
 

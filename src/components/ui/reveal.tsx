@@ -8,14 +8,14 @@ type RevealProps = {
   as?: "div" | "li";
   className?: string;
   /**
-   * Stagger against siblings, in the ms the old timer-based reveal used. It is
-   * converted to a slice of the scroll window, so the offset scrubs with the
-   * scroll rather than running on a clock.
+   * Stagger against siblings, on a millisecond-like scale. It is converted to a
+   * slice of the scroll window, so the offset scrubs with the scroll rather than
+   * running on a clock.
    */
   delay?: number;
 };
 
-/** ms of the old timer-based stagger that maps to the full scroll window. */
+/** The `delay` that would span the whole scroll window. */
 const STAGGER_SCALE = 1600;
 
 export function Reveal({ children, as = "div", className = "", delay = 0 }: RevealProps) {

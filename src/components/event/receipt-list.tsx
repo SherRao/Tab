@@ -11,7 +11,7 @@ import { splitModeLabel } from "@/components/expense/split-mode-label";
 
 const copy = event.receipts;
 
-export interface ReceiptItemRow {
+interface ReceiptItemRow {
   id: number;
   name: string;
   amountCents: number;

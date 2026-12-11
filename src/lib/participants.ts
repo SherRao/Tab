@@ -1,6 +1,7 @@
 import { and, eq, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { events, participants, users } from "@/db/schema";
+import { isValidEmail } from "./account-rules";
 import type { EventErrorCode } from "./event-errors";
 
 export type ParticipantRow = typeof participants.$inferSelect;
@@ -100,12 +101,7 @@ export async function addParticipant(
 
   if (input.mode === "guest") {
     const email = input.email?.trim().toLowerCase() || undefined;
-    if (email) {
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        throw new ParticipantError("invalid_email");
-      }
-      await assertEmailFreeInEvent(eventId, email);
-    }
+    if (email) await assertUsableEmail(eventId, email);
     const [row] = await db
       .insert(participants)
       .values({ eventId, name, email: email ?? null })
@@ -114,10 +110,7 @@ export async function addParticipant(
   }
 
   const email = input.email.trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    throw new ParticipantError("invalid_email");
-  }
-  await assertEmailFreeInEvent(eventId, email);
+  await assertUsableEmail(eventId, email);
   const [row] = await db
     .insert(participants)
     .values({ eventId, name, email, invitedAt: new Date() })
@@ -133,7 +126,9 @@ export async function findLinkedParticipant(eventId: number, userId: number) {
   return row ?? null;
 }
 
-async function assertEmailFreeInEvent(eventId: number, email: string) {
+/** Throws unless `email` is well formed and not yet on the event. */
+async function assertUsableEmail(eventId: number, email: string) {
+  if (!isValidEmail(email)) throw new ParticipantError("invalid_email");
   const [dupe] = await db
     .select({ id: participants.id })
     .from(participants)

@@ -9,6 +9,8 @@ import { CHIP_ACTION } from "@/components/ui/chip-toggle-group";
 import { event } from "@/content/en/event";
 import { expense } from "@/content/en/expense";
 
+type ModalState = { mode: "create" } | { mode: "edit"; id: number } | null;
+
 /**
  * Manage an event's groups outside the expense editor: rename, change members,
  * create, or delete. Membership edits are live — they re-scope past receipts
@@ -29,15 +31,19 @@ export function GroupManager({
   canEdit: boolean;
 }) {
   const router = useRouter();
-  const [modal, setModal] = useState<{ mode: "create" } | { mode: "edit"; id: number } | null>(
-    null,
-  );
+  const [modal, setModal] = useState<ModalState>(null);
   const [error, setError] = useState<string | null>(null);
 
   const editing = modal?.mode === "edit" ? groups.find((g) => g.id === modal.id) : undefined;
   const nameOf = new Map(participants.map((p) => [p.id, p.name]));
   const membersOf = (g: EditorGroup) =>
     g.memberIds.map((id) => nameOf.get(id) ?? "?").join(", ") || event.groups.noMembers;
+
+  /** Opening or closing the modal starts it without a stale error. */
+  function showModal(next: ModalState) {
+    setError(null);
+    setModal(next);
+  }
 
   async function handleSave(name: string, memberIds: number[]) {
     setError(null);
@@ -76,10 +82,7 @@ export function GroupManager({
           error={error}
           onSave={handleSave}
           onDelete={modal.mode === "edit" ? () => handleDelete(modal.id) : undefined}
-          onCancel={() => {
-            setError(null);
-            setModal(null);
-          }}
+          onCancel={() => showModal(null)}
         />
       )}
 
@@ -90,10 +93,7 @@ export function GroupManager({
               {canEdit ? (
                 <button
                   type="button"
-                  onClick={() => {
-                    setError(null);
-                    setModal({ mode: "edit", id: g.id });
-                  }}
+                  onClick={() => showModal({ mode: "edit", id: g.id })}
                   className="group flex w-full items-baseline justify-between gap-3 border-b border-dashed border-foreground/10 py-2 text-left transition-colors hover:border-accent/40"
                 >
                   <GroupRow name={g.name} members={membersOf(g)} />
@@ -111,10 +111,7 @@ export function GroupManager({
       {canEdit && (
         <button
           type="button"
-          onClick={() => {
-            setError(null);
-            setModal({ mode: "create" });
-          }}
+          onClick={() => showModal({ mode: "create" })}
           className={`${CHIP_ACTION} mt-3 text-xs`}
         >
           {expense.groups.newGroup}

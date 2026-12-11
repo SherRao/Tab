@@ -15,9 +15,12 @@ export type ScanOutcome =
   | { status: "error" };
 
 export default function ScanReceipt({
+  currency,
   onDone,
   onCancel,
 }: {
+  /** ISO code of the tab's currency; the draft's amounts are in its minor unit. */
+  currency: string;
   onDone: (outcome: ScanOutcome) => void;
   onCancel: () => void;
 }) {
@@ -68,7 +71,7 @@ export default function ScanReceipt({
         });
         try {
           const { data } = await worker.recognize(dataUrl);
-          const draft = parseReceipt(data.text);
+          const draft = parseReceipt(data.text, currency);
           onDone(draft.usable ? { status: "success", draft } : { status: "unusable", draft });
         } finally {
           await worker.terminate();
@@ -78,7 +81,7 @@ export default function ScanReceipt({
         setError(copy.errors.failed);
       }
     },
-    [onDone, revokeUrl],
+    [currency, onDone, revokeUrl],
   );
 
   const busy = phase !== "idle";

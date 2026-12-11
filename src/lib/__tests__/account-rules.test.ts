@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   USERNAME_INPUT_PATTERN,
   isValidDisplayName,
+  isValidEmail,
   isValidUsername,
   normalizeUsername,
 } from "@/lib/account-rules";
@@ -41,5 +42,14 @@ describe("display name rules", () => {
     expect(isValidDisplayName("")).toBe(false);
     expect(isValidDisplayName("   ".trim())).toBe(false);
     expect(isValidDisplayName("x".repeat(61))).toBe(false);
+  });
+});
+
+describe("email rule", () => {
+  it("needs a local part, an @, and a dotted domain with no spaces", () => {
+    expect(isValidEmail("sam@example.com")).toBe(true);
+    for (const bad of ["", "sam", "sam@example", "@example.com", "sam @example.com", "a@b@c.d"]) {
+      expect(isValidEmail(bad)).toBe(false);
+    }
   });
 });

@@ -88,7 +88,7 @@ export function useScrollProgress<T extends HTMLElement>({
   return ref;
 }
 
-export function clamp01(n: number): number {
+function clamp01(n: number): number {
   return n < 0 ? 0 : n > 1 ? 1 : n;
 }
 

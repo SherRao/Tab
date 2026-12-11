@@ -7,7 +7,7 @@ const TONES = {
   neutral: "border-foreground/10 bg-background/60 text-stone-600",
 } as const;
 
-export type NoticeTone = keyof typeof TONES;
+type NoticeTone = keyof typeof TONES;
 
 /**
  * A short message box: an error, a warning, a confirmation, or a neutral note.
