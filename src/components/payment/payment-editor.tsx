@@ -1,10 +1,12 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { unstable_rethrow } from "next/navigation";
 import { MoneyInput } from "@/components/ui/money-input";
 import { ErrorNote } from "@/components/ui/error-note";
 import { formatCents, toCents, toFixedMoney } from "@/lib/format";
 import { fill } from "@/content/format";
+import { actionErrorMessage } from "@/lib/action-errors";
 import { createPaymentAction, deletePaymentAction, updatePaymentAction } from "@/lib/actions";
 import { common } from "@/content/en/common";
 import { payment as copy } from "@/content/en/payment";
@@ -118,23 +120,23 @@ function PaymentEditorOpen({
     const trimmedNote = note.trim() || undefined;
     startTransition(async () => {
       try {
-        if (isEditing) {
-          await updatePaymentAction(token, state.editingPaymentId!, {
-            amountCents: cents,
-            note: trimmedNote ?? null,
-            toParticipantId: toId,
-          });
-        } else {
-          await createPaymentAction(token, {
-            fromParticipantId: fromId,
-            toParticipantId: toId,
-            amountCents: cents,
-            note: trimmedNote,
-          });
-        }
-        onClose();
+        const result = isEditing
+          ? await updatePaymentAction(token, state.editingPaymentId!, {
+              amountCents: cents,
+              note: trimmedNote ?? null,
+              toParticipantId: toId,
+            })
+          : await createPaymentAction(token, {
+              fromParticipantId: fromId,
+              toParticipantId: toId,
+              amountCents: cents,
+              note: trimmedNote,
+            });
+        if (result.ok) onClose();
+        else setError(actionErrorMessage(result.code, currency));
       } catch (e) {
-        setError(e instanceof Error ? e.message : common.errors.generic);
+        unstable_rethrow(e);
+        setError(common.errors.generic);
       }
     });
   }
@@ -145,10 +147,12 @@ function PaymentEditorOpen({
     setError(null);
     startTransition(async () => {
       try {
-        await deletePaymentAction(token, state.editingPaymentId!);
-        onClose();
+        const result = await deletePaymentAction(token, state.editingPaymentId!);
+        if (result.ok) onClose();
+        else setError(actionErrorMessage(result.code, currency));
       } catch (e) {
-        setError(e instanceof Error ? e.message : common.errors.generic);
+        unstable_rethrow(e);
+        setError(common.errors.generic);
       }
     });
   }

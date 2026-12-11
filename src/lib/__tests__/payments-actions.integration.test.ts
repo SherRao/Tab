@@ -96,7 +96,7 @@ describe.skipIf(!hasDb)("createPaymentAction", () => {
         toParticipantId: friendP.id,
         amountCents: 1000,
       }),
-    ).rejects.toThrow(/claim your participant/);
+    ).resolves.toEqual({ ok: false, code: "payment_needs_claim" });
   });
 
   it("inserts a payment for a claimed payer and derives 'from' from the session", async () => {
@@ -152,7 +152,7 @@ describe.skipIf(!hasDb)("createPaymentAction", () => {
       username: owner.username,
       displayName: owner.displayName,
     };
-    for (const amt of [0, -1, 100_000_001, 1.5]) {
+    for (const amt of [0, -1, 1.5]) {
       await expect(
         actions.createPaymentAction(event.shareToken, {
           toParticipantId: friendP.id,
@@ -160,6 +160,13 @@ describe.skipIf(!hasDb)("createPaymentAction", () => {
         }),
       ).rejects.toThrow(/Amount/);
     }
+    await expect(
+      actions.createPaymentAction(event.shareToken, {
+        toParticipantId: friendP.id,
+        amountCents: 100_000_001,
+      }),
+    ).resolves.toEqual({ ok: false, code: "payment_amount_out_of_range" });
+    expect(await queries.getPaymentsForEvent(event.id)).toEqual([]);
   });
 });
 
@@ -215,10 +222,11 @@ describe.skipIf(!hasDb)("updatePaymentAction / deletePaymentAction", () => {
     };
     await expect(
       actions.updatePaymentAction(event.shareToken, row.id, { amountCents: 10 }),
-    ).rejects.toThrow(/Only the payer/);
-    await expect(actions.deletePaymentAction(event.shareToken, row.id)).rejects.toThrow(
-      /Only the payer/,
-    );
+    ).resolves.toEqual({ ok: false, code: "payment_cannot_edit" });
+    await expect(actions.deletePaymentAction(event.shareToken, row.id)).resolves.toEqual({
+      ok: false,
+      code: "payment_cannot_delete",
+    });
   });
 });
 
@@ -306,7 +314,7 @@ describe.skipIf(!hasDb)("owner-recorded payments", () => {
         toParticipantId: thirdP.id,
         amountCents: 100,
       }),
-    ).rejects.toThrow(/can't record this payment/);
+    ).resolves.toEqual({ ok: false, code: "payment_cannot_record" });
     expect(await queries.getPaymentsForEvent(event.id)).toEqual([]);
   });
 
@@ -319,7 +327,7 @@ describe.skipIf(!hasDb)("owner-recorded payments", () => {
         toParticipantId: ownerP.id,
         amountCents: 100,
       }),
-    ).rejects.toThrow(/can't record this payment/);
+    ).resolves.toEqual({ ok: false, code: "payment_cannot_record" });
     expect(await queries.getPaymentsForEvent(event.id)).toEqual([]);
   });
 
@@ -349,10 +357,11 @@ describe.skipIf(!hasDb)("owner-recorded payments", () => {
     signInAs(owner);
     await expect(
       actions.updatePaymentAction(event.shareToken, row.id, { amountCents: 10 }),
-    ).rejects.toThrow(/Only the payer/);
-    await expect(actions.deletePaymentAction(event.shareToken, row.id)).rejects.toThrow(
-      /Only the payer/,
-    );
+    ).resolves.toEqual({ ok: false, code: "payment_cannot_edit" });
+    await expect(actions.deletePaymentAction(event.shareToken, row.id)).resolves.toEqual({
+      ok: false,
+      code: "payment_cannot_delete",
+    });
   });
 
   it("rejects an owner edit that moves the payment outside the owner rules", async () => {
@@ -367,7 +376,8 @@ describe.skipIf(!hasDb)("owner-recorded payments", () => {
     const [row] = await queries.getPaymentsForEvent(event.id);
     await expect(
       actions.updatePaymentAction(event.shareToken, row.id, { toParticipantId: thirdP.id }),
-    ).rejects.toThrow(/can't send this payment/);
+    ).resolves.toEqual({ ok: false, code: "payment_cannot_send" });
+    expect(await queries.getPaymentsForEvent(event.id)).toEqual([row]);
   });
 
   it("a guest who claims their participant later can edit the owner-recorded row", async () => {
@@ -393,6 +403,6 @@ describe.skipIf(!hasDb)("owner-recorded payments", () => {
     signInAs(owner);
     await expect(
       actions.updatePaymentAction(event.shareToken, row.id, { amountCents: 5 }),
-    ).rejects.toThrow(/Only the payer/);
+    ).resolves.toEqual({ ok: false, code: "payment_cannot_edit" });
   });
 });

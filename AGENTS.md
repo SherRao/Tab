@@ -214,6 +214,12 @@ on **Node 22**.
   not copy. Event-page errors travel in URLs as stable codes
   (`?addError=name_required`), mapped to `content/en/event.ts` text in
   `src/lib/event-errors.ts`; build those URLs with `eventErrorPath`.
+- Next.js replaces a thrown server action's message in production, so never
+  show `e.message`. A rejection a person can reach through the UI is returned
+  as `{ ok: false, code }` (throw `ActionError` inside `toActionResult`;
+  `src/lib/action-errors.ts` maps codes to copy). Tampered-payload assertions
+  keep throwing, and the client shows a generic message after
+  `unstable_rethrow(e)`, which lets redirects through.
 - Keep copy out of `src/lib/`: domain code (ledger, warnings) returns data and
   components format it. Sample data (the landing ledger demo) is not copy and
   lives with its component.
