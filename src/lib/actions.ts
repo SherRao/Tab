@@ -16,8 +16,8 @@ import {
 } from "@/db/schema";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { and, eq } from "drizzle-orm";
-import { createEventRecord, getEventByToken, getGroupsForEvent } from "./queries";
+import { and, eq, not } from "drizzle-orm";
+import { createEventRecord, getEventByToken, getGroupsForEvent, hasMoneySql } from "./queries";
 import {
   requireSession,
   getSessionUser,
@@ -36,7 +36,7 @@ import {
   type CreateParticipantEntry,
 } from "./participants";
 import { eventErrorPath } from "./event-errors";
-import { isCurrencyCode } from "./currency";
+import { currencyDecimals, isCurrencyCode } from "./currency";
 import {
   canModifyPayment,
   canRecordPayment,
@@ -479,9 +479,12 @@ export async function deleteEventAction(token: string) {
 }
 
 /**
- * Owner-only: save the tab's name, date, and simplified-payments setting from
- * `/e/[token]/settings`. Reads only those fields; anything else in the form
- * (the disabled planned settings, a forged owner or token) is ignored.
+ * Owner-only: save the tab's name, date, currency, and simplified-payments
+ * setting from `/e/[token]/settings`. Reads only those fields; anything else
+ * in the form (the disabled planned settings, a forged owner or token) is
+ * ignored. A currency with different decimals is refused once the tab has
+ * money, checked in the same statement as the write so a concurrent expense
+ * can't land at the wrong scale.
  */
 export async function updateEventSettingsAction(formData: FormData) {
   const token = String(formData.get("token") ?? "");
@@ -503,15 +506,26 @@ export async function updateEventSettingsAction(formData: FormData) {
   );
   if (!dates.ok) redirect(`${settingsPath}?error=dates`);
 
-  await db
+  const currency = String(formData.get("currency") ?? "");
+  if (!isCurrencyCode(currency)) redirect(`${settingsPath}?error=currency`);
+  const decimalsChange = currencyDecimals(currency) !== currencyDecimals(detail.event.currency);
+
+  const saved = await db
     .update(events)
     .set({
       name,
       startsOn: dates.startsOn,
       endsOn: dates.endsOn,
+      currency,
       simplifyDebts: formData.get("simplifyDebts") != null,
     })
-    .where(eq(events.id, detail.event.id));
+    .where(
+      decimalsChange
+        ? and(eq(events.id, detail.event.id), not(hasMoneySql(detail.event.id)))
+        : eq(events.id, detail.event.id),
+    )
+    .returning({ id: events.id });
+  if (saved.length === 0) redirect(`${settingsPath}?error=currency_decimals`);
 
   revalidatePath(`/e/${token}`);
   revalidatePath(settingsPath);

@@ -13,15 +13,15 @@ import { SectionCard } from "@/components/ui/section-card";
 import { PLANNED, SettingRow } from "@/components/ui/setting-row";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { CurrencySelect } from "@/components/ui/currency-select";
-import { DEFAULT_CURRENCY } from "@/lib/currency";
+import { CURRENCIES, canChangeCurrency } from "@/lib/currency";
 import { common } from "@/content/en/common";
 import { event } from "@/content/en/event";
 
 const copy = event.settings;
 
 /**
- * The owner's settings form: name, date, and simplified payments save
- * together. Planned settings render disabled with no `name`, so they are never
+ * The owner's settings form: name, date, currency, and simplified payments
+ * save together. Planned settings render disabled with no `name`, so they are never
  * submitted.
  */
 export function EventSettingsForm({
@@ -30,6 +30,8 @@ export function EventSettingsForm({
   startsOn,
   endsOn,
   simplifyDebts,
+  currency,
+  hasMoney,
   ownerName,
 }: {
   token: string;
@@ -37,9 +39,16 @@ export function EventSettingsForm({
   startsOn: string | null;
   endsOn: string | null;
   simplifyDebts: boolean;
+  currency: string;
+  /** The tab has expenses or payments, so only same-decimal currencies can be picked. */
+  hasMoney: boolean;
   ownerName: string;
 }) {
   const [name, setName] = useState(eventName);
+  // The server enforces this too; disabling the options only saves a round trip.
+  const lockedCurrencies = new Set(
+    CURRENCIES.filter((code) => !canChangeCurrency(currency, code, hasMoney)),
+  );
   const [dates, setDates] = useState(() => draftFromEvent(startsOn, endsOn));
   const submitted = submittedDates(dates);
   // Unlike /create, the date error shows as soon as the dates are invalid: Save
@@ -81,10 +90,17 @@ export function EventSettingsForm({
           </label>
           <CurrencySelect
             id="settings-currency"
-            disabled
-            defaultValue={DEFAULT_CURRENCY}
-            className={`mt-1 ${PLANNED}`}
+            name="currency"
+            defaultValue={currency}
+            disabledCodes={lockedCurrencies}
+            aria-describedby={hasMoney ? "settings-currency-hint" : undefined}
+            className="mt-1"
           />
+          {hasMoney && (
+            <p id="settings-currency-hint" className="mt-1 text-sm text-stone-500">
+              {copy.details.currencyLockedHint}
+            </p>
+          )}
         </div>
       </SectionCard>
 

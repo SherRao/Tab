@@ -11,7 +11,7 @@ import {
   payments,
   users,
 } from "@/db/schema";
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { addParticipant, toAddParticipantInput, type CreateParticipantEntry } from "./participants";
 import type { EventDates } from "./event-dates";
 import { summarizeTab, type TabSummary } from "./tab-summary";
@@ -281,6 +281,24 @@ export async function getExpensesForEvents(
     });
   }
   return byEvent;
+}
+
+/**
+ * True once the event has any expense or payment. Changing to a currency with
+ * different decimals is only allowed before then, since stored amounts are
+ * never rewritten.
+ */
+export async function eventHasMoney(eventId: number): Promise<boolean> {
+  const [row] = await db
+    .select({ hasMoney: hasMoneySql(eventId) })
+    .from(events)
+    .where(eq(events.id, eventId));
+  return row?.hasMoney ?? false;
+}
+
+/** SQL boolean: the event has at least one expense or payment. */
+export function hasMoneySql(eventId: number) {
+  return sql<boolean>`(exists (select 1 from ${expenses} where ${expenses.eventId} = ${eventId}) or exists (select 1 from ${payments} where ${payments.eventId} = ${eventId}))`;
 }
 
 export type PaymentRow = typeof payments.$inferSelect & {

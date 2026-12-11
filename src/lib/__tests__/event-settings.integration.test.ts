@@ -12,6 +12,8 @@ vi.mock("next/navigation", () => ({
 }));
 
 let queries: typeof import("@/lib/queries");
+let dbModule: typeof import("@/db");
+let schema: typeof import("@/db/schema");
 let actions: typeof import("@/lib/actions");
 let ownerId: number;
 let strangerId: number;
@@ -35,11 +37,11 @@ vi.mock("@/lib/auth", async (importOriginal) => {
 
 beforeAll(async () => {
   if (!hasDb) return;
-  const dbModule = await import("@/db");
+  dbModule = await import("@/db");
   await dbModule.runMigrations();
   queries = await import("@/lib/queries");
   actions = await import("@/lib/actions");
-  const schema = await import("@/db/schema");
+  schema = await import("@/db/schema");
 
   const suffix = Date.now();
   const [owner] = await dbModule.db
@@ -68,6 +70,7 @@ type SettingsInput = {
   startsOn?: string;
   endsOn?: string;
   simplifyDebts?: boolean;
+  currency?: string;
   extra?: Record<string, string>;
 };
 
@@ -77,6 +80,7 @@ const save = (token: string, input: SettingsInput = {}) => {
   form.set("name", input.name ?? "Trip");
   form.set("startsOn", input.startsOn ?? "");
   form.set("endsOn", input.endsOn ?? "");
+  form.set("currency", input.currency ?? "CAD");
   if (input.simplifyDebts ?? true) form.set("simplifyDebts", "on");
   for (const [key, value] of Object.entries(input.extra ?? {})) form.set(key, value);
   return actions.updateEventSettingsAction(form);
@@ -172,7 +176,7 @@ describe.skipIf(!hasDb)("updateEventSettingsAction", () => {
     expect(saved.startsOn).toBeNull();
   });
 
-  it("ignores forged owner, token, currency, and settled fields", async () => {
+  it("ignores forged owner, token, and settled fields", async () => {
     const { event } = await queries.createEventRecord("Forged trip", ["Alice"], ownerId);
     const token = event.shareToken;
     sessionUserId = ownerId;
@@ -183,7 +187,6 @@ describe.skipIf(!hasDb)("updateEventSettingsAction", () => {
         extra: {
           ownerId: String(strangerId),
           shareToken: "forged-token",
-          currency: "EUR",
           settled: "on",
         },
       }),
@@ -191,5 +194,98 @@ describe.skipIf(!hasDb)("updateEventSettingsAction", () => {
     const saved = await eventFor(token);
     expect(saved.ownerId).toBe(ownerId);
     expect(saved.shareToken).toBe(token);
+  });
+
+  describe("currency", () => {
+    /** A tab with Alice and Bob, and optionally a 1774 expense or payment. */
+    async function tab(money: "none" | "expense" | "payment" = "none") {
+      const { event, participants } = await queries.createEventRecord(
+        "Currency trip",
+        ["Alice", "Bob"],
+        ownerId,
+      );
+      const [alice, bob] = participants.map((p) => p.id);
+      if (money === "expense") {
+        await dbModule.db
+          .insert(schema.expenses)
+          .values({ eventId: event.id, payerId: alice, totalCents: 1774, splitMode: "even" });
+      } else if (money === "payment") {
+        await dbModule.db.insert(schema.payments).values({
+          eventId: event.id,
+          fromParticipantId: bob,
+          toParticipantId: alice,
+          amountCents: 1774,
+        });
+      }
+      return event.shareToken;
+    }
+
+    it("reports whether a tab has money", async () => {
+      for (const [money, expected] of [
+        ["none", false],
+        ["expense", true],
+        ["payment", true],
+      ] as const) {
+        const token = await tab(money);
+        expect(await queries.eventHasMoney((await eventFor(token)).id)).toBe(expected);
+      }
+    });
+
+    it("changes between same-decimal currencies with money and keeps the amounts", async () => {
+      sessionUserId = ownerId;
+      const token = await tab("expense");
+      await expect(save(token, { currency: "EUR" })).rejects.toThrow(`NEXT_REDIRECT:/e/${token}`);
+      const saved = await eventFor(token);
+      expect(saved.currency).toBe("EUR");
+      const [row] = await queries.getExpenses(saved.id);
+      expect(row.expense.totalCents).toBe(1774);
+    });
+
+    it("changes decimals on an empty tab", async () => {
+      sessionUserId = ownerId;
+      const token = await tab();
+      await expect(save(token, { currency: "JPY" })).rejects.toThrow(`NEXT_REDIRECT:/e/${token}`);
+      expect((await eventFor(token)).currency).toBe("JPY");
+    });
+
+    it.each([["expense"], ["payment"]] as const)(
+      "refuses a change of decimals once the tab has a %s, saving nothing",
+      async (money) => {
+        sessionUserId = ownerId;
+        const token = await tab(money);
+        await expect(
+          save(token, {
+            name: "Renamed",
+            startsOn: "2027-01-12",
+            simplifyDebts: false,
+            currency: "JPY",
+          }),
+        ).rejects.toThrow(`NEXT_REDIRECT:/e/${token}/settings?error=currency_decimals`);
+        const saved = await eventFor(token);
+        expect(saved.currency).toBe("CAD");
+        expect(saved.name).toBe("Currency trip");
+        expect(saved.startsOn).toBeNull();
+        expect(saved.simplifyDebts).toBe(true);
+      },
+    );
+
+    it.each([["XYZ"], ["usd"], [""]])("rejects the code %j", async (currency) => {
+      sessionUserId = ownerId;
+      const token = await tab();
+      await expect(save(token, { currency })).rejects.toThrow(
+        `NEXT_REDIRECT:/e/${token}/settings?error=currency`,
+      );
+      expect((await eventFor(token)).currency).toBe("CAD");
+    });
+
+    it("ignores a non-owner's currency change", async () => {
+      const token = await tab();
+      sessionUserId = strangerId;
+      await expect(save(token, { currency: "EUR" })).rejects.toThrow(
+        `NEXT_REDIRECT:/e/${token}?settingsError=only_owner_can_change_settings`,
+      );
+      sessionUserId = ownerId;
+      expect((await eventFor(token)).currency).toBe("CAD");
+    });
   });
 });
