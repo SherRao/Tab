@@ -24,6 +24,7 @@ import {
   isValidUsername,
   normalizeUsername,
 } from "./account-rules";
+import { isUniqueViolation } from "./account";
 import { linkAccountToParticipant, ParticipantError } from "./participants";
 import { sendEmail } from "./email";
 import { signInEmail } from "@/content/en/email";
@@ -113,8 +114,12 @@ export async function completeSignUpAction(formData: FormData): Promise<void> {
         .insert(users)
         .values({ email: consumed.email, username, displayName })
         .returning();
-    } catch {
-      // Unique violation: someone registered this email mid-flight.
+    } catch (err) {
+      const taken =
+        isUniqueViolation(err, "users_email_unique") ||
+        isUniqueViolation(err, "users_username_unique");
+      if (!taken) throw err;
+      // Someone registered this email or username mid-flight.
       const existing = await findUserByEmail(consumed.email);
       if (existing) {
         user = existing;
