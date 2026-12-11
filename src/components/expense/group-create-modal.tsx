@@ -14,8 +14,9 @@ interface GroupCreateModalProps {
   initialName?: string;
   initialMemberIds?: number[];
   error?: string | null;
-  onSave: (name: string, memberIds: number[]) => void;
-  onDelete?: () => void;
+  /** Resolves when the write finishes, saved or not; the buttons are disabled until then. */
+  onSave: (name: string, memberIds: number[]) => Promise<void>;
+  onDelete?: () => Promise<void>;
   onCancel: () => void;
 }
 
@@ -31,6 +32,7 @@ export function GroupCreateModal({
 }: GroupCreateModalProps) {
   const [name, setName] = useState(initialName);
   const [memberIds, setMemberIds] = useState<Set<number>>(new Set(initialMemberIds));
+  const [pending, setPending] = useState(false);
   const titleId = useId();
   const nameId = useId();
 
@@ -43,9 +45,18 @@ export function GroupCreateModal({
     });
   }
 
+  async function whilePending(write: () => Promise<void>) {
+    setPending(true);
+    try {
+      await write();
+    } finally {
+      setPending(false);
+    }
+  }
+
   function handleSave() {
     if (!name.trim() || memberIds.size === 0) return;
-    onSave(name.trim(), Array.from(memberIds));
+    void whilePending(() => onSave(name.trim(), Array.from(memberIds)));
   }
 
   return (
@@ -98,7 +109,7 @@ export function GroupCreateModal({
         <button
           type="button"
           onClick={handleSave}
-          disabled={!name.trim() || memberIds.size === 0}
+          disabled={pending || !name.trim() || memberIds.size === 0}
           className="btn-ink flex-1 disabled:cursor-not-allowed"
         >
           {initialName ? common.actions.saveChanges : copy.create}
@@ -111,8 +122,9 @@ export function GroupCreateModal({
       {onDelete && (
         <button
           type="button"
-          onClick={onDelete}
-          className="label-mono mt-4 w-full py-1.5 text-red-700 underline-offset-4 transition-colors hover:underline"
+          onClick={() => void whilePending(onDelete)}
+          disabled={pending}
+          className="label-mono mt-4 w-full py-1.5 text-red-700 underline-offset-4 transition-colors hover:underline disabled:cursor-not-allowed"
         >
           {copy.deleteGroup}
         </button>
