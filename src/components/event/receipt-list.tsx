@@ -49,10 +49,15 @@ export function ReceiptList({
   token,
   receipts,
   nameOf,
+  canEdit,
+  currency,
 }: {
   token: string;
   receipts: ReceiptCardData[];
   nameOf: Map<number, string>;
+  /** Editing and deleting need a session; signed-out viewers see the receipts only. */
+  canEdit: boolean;
+  currency: string;
 }) {
   return (
     <section>
@@ -72,6 +77,8 @@ export function ReceiptList({
                 items={items}
                 shares={shares}
                 nameOf={nameOf}
+                canEdit={canEdit}
+                currency={currency}
               />
             </li>
           ))}
@@ -87,15 +94,19 @@ function ReceiptCard({
   items,
   shares,
   nameOf,
+  canEdit,
+  currency,
 }: {
   token: string;
   expense: ReceiptCardData["expense"];
   items: ReceiptItemRow[];
   shares: ReceiptCardData["shares"];
   nameOf: Map<number, string>;
+  canEdit: boolean;
+  currency: string;
 }) {
   return (
-    <article className="receipt-card receipt-edge receipt-lined group p-5 pb-7 transition-transform duration-200 sm:p-6 sm:pb-8">
+    <article className="receipt-card receipt-edge receipt-lined group p-5 pb-7 sm:p-6 sm:pb-8">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <h3 className="text-lg font-medium">{expense.description || copy.untitled}</h3>
@@ -107,7 +118,7 @@ function ReceiptCard({
           </p>
         </div>
         <span className="shrink-0 font-mono text-xl font-semibold tabular-nums">
-          {formatCents(expense.totalCents)}
+          {formatCents(expense.totalCents, currency)}
         </span>
       </div>
 
@@ -126,7 +137,7 @@ function ReceiptCard({
                   )}
                 </span>
                 <span className="leader-dots hidden sm:block" />
-                <span className="ml-auto shrink-0">{formatCents(item.amountCents)}</span>
+                <span className="ml-auto shrink-0">{formatCents(item.amountCents, currency)}</span>
               </li>
             ))}
             {(expense.taxCents > 0 || expense.tipCents > 0) && (
@@ -134,9 +145,9 @@ function ReceiptCard({
                 <span>
                   {[
                     expense.taxCents > 0 &&
-                      fill(copy.tax, { amount: formatCents(expense.taxCents) }),
+                      fill(copy.tax, { amount: formatCents(expense.taxCents, currency) }),
                     expense.tipCents > 0 &&
-                      fill(copy.tip, { amount: formatCents(expense.tipCents) }),
+                      fill(copy.tip, { amount: formatCents(expense.tipCents, currency) }),
                   ]
                     .filter(Boolean)
                     .join(" · ")}
@@ -148,19 +159,21 @@ function ReceiptCard({
         </>
       )}
 
-      <div className="mt-4 flex items-center gap-2 opacity-70 transition group-hover:opacity-100">
-        <Link
-          href={`/e/${token}/expenses/${expense.id}/edit`}
-          className="label-mono px-1 py-0.5 transition hover:text-accent-strong hover:underline"
-        >
-          {common.actions.edit}
-        </Link>
-        <form action={deleteExpenseAction} className="flex">
-          <input type="hidden" name="token" value={token} />
-          <input type="hidden" name="expenseId" value={expense.id} />
-          <ConfirmDeleteButton message={copy.deleteConfirm} />
-        </form>
-      </div>
+      {canEdit && (
+        <div className="mt-4 flex items-center gap-2 text-stone-600 opacity-80 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
+          <Link
+            href={`/e/${token}/expenses/${expense.id}/edit`}
+            className="label-mono px-1 py-0.5 transition-colors hover:text-accent-strong hover:underline"
+          >
+            {common.actions.edit}
+          </Link>
+          <form action={deleteExpenseAction} className="flex">
+            <input type="hidden" name="token" value={token} />
+            <input type="hidden" name="expenseId" value={expense.id} />
+            <ConfirmDeleteButton message={copy.deleteConfirm} />
+          </form>
+        </div>
+      )}
     </article>
   );
 }

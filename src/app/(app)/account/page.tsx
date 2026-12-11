@@ -46,7 +46,11 @@ export default async function AccountPage({
         avatar={user.avatar}
       />
       <SignInCard email={user.email} />
-      <PreferencesCard />
+      <PreferencesCard
+        // Remount after a save so the select shows the stored value.
+        key={user.currency}
+        currency={user.currency}
+      />
       <DataCard />
     </AppFrame>
   );

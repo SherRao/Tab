@@ -16,6 +16,7 @@ import { ChipToggleGroup } from "@/components/ui/chip-toggle-group";
 import { ErrorNote } from "@/components/ui/error-note";
 import { Field } from "@/components/ui/field";
 import { MoneyInput } from "@/components/ui/money-input";
+import { Notice } from "@/components/ui/notice";
 import { LineItemRow, type EditorItem } from "./line-item-row";
 import { SplitModeSelector, type SplitMode } from "./split-mode-selector";
 import { TotalSharesPanel, type ShareConfig } from "./total-shares-panel";
@@ -41,6 +42,8 @@ export interface ExpenseEditorProps {
   participants: EditorParticipant[];
   groups?: EditorGroup[];
   eventName?: string;
+  /** ISO code of the tab's currency; every amount is in its minor unit. */
+  currency: string;
   expenseId?: number;
   initial?: {
     description: string;
@@ -67,6 +70,7 @@ export default function ExpenseEditor({
   participants,
   groups: initialGroups = [],
   eventName = "",
+  currency,
   expenseId,
   initial,
 }: ExpenseEditorProps) {
@@ -125,17 +129,17 @@ export default function ExpenseEditor({
   const computed = useMemo(() => {
     let itemsSum = 0;
     for (const it of items) {
-      const c = toCents(it.amount);
+      const c = toCents(it.amount, currency);
       if (!Number.isNaN(c)) itemsSum += c;
     }
-    const t = toCents(tax) || 0;
-    const p = toCents(tip) || 0;
-    const enteredTotal = toCents(total);
+    const t = toCents(tax, currency) || 0;
+    const p = toCents(tip, currency) || 0;
+    const enteredTotal = toCents(total, currency);
     const expected = itemsSum + t + p;
     const discrepancy =
       Number.isNaN(enteredTotal) || enteredTotal === expected ? 0 : enteredTotal - expected;
     const unassigned = items.filter(
-      (it) => it.participantIds.length === 0 && toCents(it.amount) > 0,
+      (it) => it.participantIds.length === 0 && toCents(it.amount, currency) > 0,
     ).length;
     return { itemsSum, expected, discrepancy, unassigned };
   }, [items, tax, tip, total]);
@@ -145,19 +149,19 @@ export default function ExpenseEditor({
   // instead of failing after the round trip.
   const shareIssue = useMemo(() => {
     if (splitMode !== "even" || usingGroups) return null;
-    const problem = checkTotalShares(shares, toCents(total) || 0);
+    const problem = checkTotalShares(shares, toCents(total, currency) || 0);
     if (!problem) return null;
     switch (problem.kind) {
       case "amount_over":
         return fill(copy.shareIssues.amountOver, {
-          sum: formatCents(problem.sumCents),
-          total: formatCents(problem.totalCents),
+          sum: formatCents(problem.sumCents, currency),
+          total: formatCents(problem.totalCents, currency),
         });
       case "amount_under":
         return fill(copy.shareIssues.amountUnder, {
-          sum: formatCents(problem.sumCents),
-          missing: formatCents(problem.totalCents - problem.sumCents),
-          total: formatCents(problem.totalCents),
+          sum: formatCents(problem.sumCents, currency),
+          missing: formatCents(problem.totalCents - problem.sumCents, currency),
+          total: formatCents(problem.totalCents, currency),
         });
       case "percent_not_100":
         return fill(
@@ -244,7 +248,7 @@ export default function ExpenseEditor({
     setSaving(true);
     setSaveError(null);
     try {
-      const totalCents = toCents(total);
+      const totalCents = toCents(total, currency);
       if (Number.isNaN(totalCents) || totalCents <= 0) {
         setSaveError(copy.errors.invalidTotal);
         return;
@@ -252,7 +256,7 @@ export default function ExpenseEditor({
       const filteredItems = items
         .filter((it) => it.name.trim() || it.amount.trim())
         .map((it) => {
-          const cents = toCents(it.amount);
+          const cents = toCents(it.amount, currency);
           return {
             name: it.name.trim() || copy.defaultItemName,
             amountCents: Number.isNaN(cents) ? 0 : cents,
@@ -267,8 +271,8 @@ export default function ExpenseEditor({
       const payload = {
         payerId,
         description,
-        taxCents: toCents(tax) || 0,
-        tipCents: toCents(tip) || 0,
+        taxCents: toCents(tax, currency) || 0,
+        tipCents: toCents(tip, currency) || 0,
         totalCents,
         splitMode,
         items: filteredItems,
@@ -367,7 +371,12 @@ export default function ExpenseEditor({
             </select>
           </Field>
           <Field label={copy.total}>
-            <MoneyInput value={total} onChange={setTotal} className="font-semibold" />
+            <MoneyInput
+              value={total}
+              onChange={setTotal}
+              currency={currency}
+              className="font-semibold"
+            />
           </Field>
         </div>
 
@@ -387,17 +396,18 @@ export default function ExpenseEditor({
                   onAssignAll={() => assignAllToItem(idx)}
                   onRemove={() => setItems((prev) => prev.filter((_, i) => i !== idx))}
                   removable={items.length > 1}
+                  currency={currency}
                 />
               ))}
             </ul>
             <div className="mt-2 flex items-center justify-between">
-              <p className="font-mono text-xs text-stone-400 tabular-nums">
-                {fill(copy.itemsSoFar, { amount: toFixedMoney(computed.itemsSum) })}
+              <p className="label-mono text-stone-500 tabular-nums">
+                {fill(copy.itemsSoFar, { amount: formatCents(computed.itemsSum, currency) })}
               </p>
               <button
                 type="button"
                 onClick={() => setItems((prev) => [...prev, emptyItem()])}
-                className="label-mono px-1 py-0.5 text-accent-strong transition hover:underline"
+                className="label-mono px-1 py-0.5 text-accent-strong underline-offset-4 transition-colors hover:underline"
               >
                 {copy.addItem}
               </button>
@@ -457,16 +467,17 @@ export default function ExpenseEditor({
             />
 
             {usingGroups ? (
-              <p className="mt-4 border-l-4 border-l-accent/40 bg-accent/5 px-4 py-3 font-mono text-xs leading-relaxed text-stone-500">
+              <Notice tone="neutral" className="mt-4">
                 {fillPlural(resolvedHeadIds.length, copy.groupSplitNote)}
-              </p>
+              </Notice>
             ) : (
               <div className="mt-4">
                 <TotalSharesPanel
                   participants={participants}
                   shares={shares}
-                  totalCents={toCents(total) || 0}
+                  totalCents={toCents(total, currency) || 0}
                   onChange={setShares}
+                  currency={currency}
                 />
               </div>
             )}
@@ -475,33 +486,31 @@ export default function ExpenseEditor({
 
         <section className="grid grid-cols-2 gap-3">
           <Field label={copy.tax}>
-            <MoneyInput value={tax} onChange={setTax} />
+            <MoneyInput value={tax} onChange={setTax} currency={currency} />
           </Field>
           <Field label={copy.tip}>
-            <MoneyInput value={tip} onChange={setTip} />
+            <MoneyInput value={tip} onChange={setTip} currency={currency} />
           </Field>
         </section>
 
         {splitMode === "itemized" && computed.discrepancy !== 0 && (
-          <p className="border-l-4 border-l-amber-400 bg-amber-50 px-4 py-3 font-mono text-xs leading-relaxed text-amber-800">
+          <Notice tone="warning">
             {fill(copy.discrepancy, {
-              items: toFixedMoney(computed.itemsSum),
-              expected: toFixedMoney(computed.expected),
-              entered: toFixedMoney(toCents(total)),
-              difference: `${computed.discrepancy > 0 ? "+" : ""}${toFixedMoney(computed.discrepancy)}`,
+              items: toFixedMoney(computed.itemsSum, currency),
+              expected: toFixedMoney(computed.expected, currency),
+              entered: toFixedMoney(toCents(total, currency), currency),
+              difference: `${computed.discrepancy > 0 ? "+" : ""}${toFixedMoney(computed.discrepancy, currency)}`,
             })}
-          </p>
+          </Notice>
         )}
         {splitMode === "itemized" && computed.unassigned > 0 && (
-          <p className="font-mono text-xs text-amber-700">
-            ! {fillPlural(computed.unassigned, copy.unassigned)}
-          </p>
+          <Notice tone="warning">{fillPlural(computed.unassigned, copy.unassigned)}</Notice>
         )}
         {shareIssue && <ErrorNote variant="form">{shareIssue}</ErrorNote>}
         {saveError && <ErrorNote variant="form">{saveError}</ErrorNote>}
       </div>
 
-      <div className="sticky bottom-0 z-10 flex gap-3 border-t border-dashed border-foreground/25 bg-paper/95 px-6 py-4 backdrop-blur sm:px-8">
+      <div className="sticky bottom-0 z-10 flex gap-3 border-t border-dashed border-foreground/25 bg-paper px-6 py-4 sm:px-8">
         <button
           type="button"
           disabled={saving || payerId === undefined || shareIssue !== null}
@@ -518,7 +527,7 @@ export default function ExpenseEditor({
           {common.actions.cancel}
         </button>
       </div>
-      <p className="pb-6 text-center font-mono text-xs text-stone-400 sm:pb-7">
+      <p className="label-mono pb-6 text-center text-stone-500 sm:pb-7">
         {fill(copy.footerNote, { mode: expense.splitModes[splitMode].label })}
       </p>
     </div>

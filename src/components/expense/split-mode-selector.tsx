@@ -24,21 +24,20 @@ export function SplitModeSelector({
           <button
             key={m.value}
             type="button"
+            aria-pressed={value === m.value}
             onClick={() => onChange(m.value)}
-            className={`border p-3 text-left transition ${
+            className={`rounded-md border p-3 text-left transition-colors ${
               value === m.value
-                ? "border-accent-strong bg-accent/10 shadow-sm"
+                ? "border-accent-strong bg-accent/10"
                 : "border-foreground/20 hover:border-foreground/45"
             }`}
           >
             <span
-              className={`block font-mono text-sm font-semibold ${
-                value === m.value ? "text-accent-strong" : ""
-              }`}
+              className={`block text-sm font-medium ${value === m.value ? "text-accent-strong" : ""}`}
             >
               {m.label}
             </span>
-            <span className="mt-1 block text-xs leading-snug text-stone-400">{m.hint}</span>
+            <span className="mt-1 block text-xs leading-snug text-stone-500">{m.hint}</span>
           </button>
         ))}
       </div>

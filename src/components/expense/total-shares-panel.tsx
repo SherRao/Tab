@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
-import { formatCents, toFixedMoney, toCents } from "@/lib/format";
+import { useId, useState } from "react";
+import { currencySymbol, formatCents, toBasisPoints, toFixedMoney, toCents } from "@/lib/format";
 import { Field } from "@/components/ui/field";
 import { MoneyInput } from "@/components/ui/money-input";
+import { Modal } from "@/components/ui/modal";
 import { common } from "@/content/en/common";
 import { fill } from "@/content/format";
 import { expense } from "@/content/en/expense";
@@ -23,6 +24,8 @@ interface TotalSharesPanelProps {
   shares: ShareConfig[];
   totalCents: number;
   onChange: (shares: ShareConfig[]) => void;
+  /** ISO code of the tab's currency; amount weights are in its minor unit. */
+  currency: string;
 }
 
 export function TotalSharesPanel({
@@ -30,6 +33,7 @@ export function TotalSharesPanel({
   shares,
   totalCents,
   onChange,
+  currency,
 }: TotalSharesPanelProps) {
   const [editingId, setEditingId] = useState<number | null>(null);
 
@@ -50,20 +54,20 @@ export function TotalSharesPanel({
               ? copy.equal
               : share.weightType === "percent"
                 ? fill(copy.percentValue, { percent: (share.weightValue / 100).toFixed(0) })
-                : formatCents(share.weightValue);
+                : formatCents(share.weightValue, currency);
 
           return (
             <li
               key={share.participantId}
-              className="flex items-center justify-between border border-dashed border-foreground/20 bg-background/60 px-3 py-2"
+              className="flex items-center justify-between rounded-md border border-dashed border-foreground/20 bg-background/60 px-3 py-2"
             >
               <span className="text-sm font-medium">{participant.name}</span>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-3">
                 <span className="font-mono text-xs text-stone-500">{display}</span>
                 <button
                   type="button"
                   onClick={() => setEditingId(share.participantId)}
-                  className="label-mono text-xs text-accent-strong transition hover:underline"
+                  className="label-mono text-accent-strong underline-offset-4 transition-colors hover:underline"
                 >
                   {copy.adjust}
                 </button>
@@ -83,6 +87,7 @@ export function TotalSharesPanel({
             setEditingId(null);
           }}
           onCancel={() => setEditingId(null)}
+          currency={currency}
         />
       )}
     </section>
@@ -95,6 +100,7 @@ interface ShareEditorModalProps {
   otherShares: ShareConfig[];
   onSave: (share: ShareConfig) => void;
   onCancel: () => void;
+  currency: string;
 }
 
 function ShareEditorModal({
@@ -103,13 +109,14 @@ function ShareEditorModal({
   otherShares,
   onSave,
   onCancel,
+  currency,
 }: ShareEditorModalProps) {
   const [weightType, setWeightType] = useState<WeightType>(share.weightType);
   const [percentValue, setPercentValue] = useState(
     share.weightType === "percent" ? String(share.weightValue / 100) : "",
   );
   const [amountValue, setAmountValue] = useState(
-    share.weightType === "amount" ? toFixedMoney(share.weightValue) : "",
+    share.weightType === "amount" ? toFixedMoney(share.weightValue, currency) : "",
   );
 
   const otherPercentTotal = otherShares
@@ -119,9 +126,10 @@ function ShareEditorModal({
     .filter((s) => s.weightType === "amount")
     .reduce((a, s) => a + s.weightValue, 0);
 
-  const myPercent = weightType === "percent" ? toCents(percentValue) || 0 : 0;
-  const myAmount = weightType === "amount" ? toCents(amountValue) || 0 : 0;
+  const myPercent = weightType === "percent" ? toBasisPoints(percentValue) || 0 : 0;
+  const myAmount = weightType === "amount" ? toCents(amountValue, currency) || 0 : 0;
 
+  const titleId = useId();
   const remainingPercent = 10000 - otherPercentTotal - myPercent;
   const remainingAmount = totalCents - otherAmountTotal - myAmount;
 
@@ -140,75 +148,72 @@ function ShareEditorModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="w-full max-w-sm border border-foreground/20 bg-paper p-6 shadow-lg">
-        <h3 className="font-mono text-sm font-semibold">{copy.modal.heading}</h3>
+    <Modal titleId={titleId} onClose={onCancel}>
+      <h3 id={titleId} className="text-lg font-medium">
+        {copy.modal.heading}
+      </h3>
 
-        <div className="mt-4 flex gap-2">
-          {(["equal", "percent", "amount"] as const).map((wt) => (
-            <button
-              key={wt}
-              type="button"
-              onClick={() => setWeightType(wt)}
-              className={`flex-1 border px-3 py-2 text-xs font-mono transition ${
-                weightType === wt
-                  ? "border-accent-strong bg-accent/10 text-accent-strong"
-                  : "border-foreground/20 hover:border-foreground/45"
-              }`}
-            >
-              {copy.modal.weightTypes[wt]}
-            </button>
-          ))}
-        </div>
-
-        {weightType === "percent" && (
-          <div className="mt-4">
-            <Field label={copy.modal.percent}>
-              <div className="flex items-center gap-2">
-                <input
-                  type="number"
-                  min="0"
-                  max="100"
-                  value={percentValue}
-                  onChange={(e) => setPercentValue(e.target.value)}
-                  className="input-ink w-24"
-                />
-                <span className="font-mono text-xs text-stone-400">{copy.modal.percentUnit}</span>
-              </div>
-            </Field>
-            <p className="mt-1 font-mono text-xs text-stone-400">
-              {fill(copy.modal.remainingPercent, {
-                percent: (remainingPercent / 100).toFixed(1),
-              })}
-            </p>
-          </div>
-        )}
-
-        {weightType === "amount" && (
-          <div className="mt-4">
-            <Field label={copy.modal.amount}>
-              <MoneyInput value={amountValue} onChange={setAmountValue} />
-            </Field>
-            <p className="mt-1 font-mono text-xs text-stone-400">
-              {fill(copy.modal.remainingAmount, { amount: formatCents(remainingAmount) })}
-            </p>
-          </div>
-        )}
-
-        <div className="mt-6 flex gap-3">
+      <div className="mt-4 flex gap-2">
+        {(["equal", "percent", "amount"] as const).map((wt) => (
           <button
+            key={wt}
             type="button"
-            onClick={handleSave}
-            disabled={!isValid}
-            className="btn-ink flex-1 disabled:cursor-not-allowed"
+            aria-pressed={weightType === wt}
+            onClick={() => setWeightType(wt)}
+            className="chip flex-1 justify-center"
           >
-            {common.actions.save}
+            {wt === "amount" ? currencySymbol(currency) : copy.modal.weightTypes[wt]}
           </button>
-          <button type="button" onClick={onCancel} className="btn-ghost">
-            {common.actions.cancel}
-          </button>
-        </div>
+        ))}
       </div>
-    </div>
+
+      {weightType === "percent" && (
+        <div className="mt-4">
+          <Field label={copy.modal.percent}>
+            <div className="mt-1.5 flex items-center gap-2">
+              <input
+                type="number"
+                min="0"
+                max="100"
+                value={percentValue}
+                onChange={(e) => setPercentValue(e.target.value)}
+                className="input-ink w-24"
+              />
+              <span className="font-mono text-xs text-stone-500">{copy.modal.percentUnit}</span>
+            </div>
+          </Field>
+          <p className="label-mono mt-1.5 text-stone-500">
+            {fill(copy.modal.remainingPercent, {
+              percent: (remainingPercent / 100).toFixed(1),
+            })}
+          </p>
+        </div>
+      )}
+
+      {weightType === "amount" && (
+        <div className="mt-4">
+          <Field label={copy.modal.amount}>
+            <MoneyInput value={amountValue} onChange={setAmountValue} currency={currency} />
+          </Field>
+          <p className="label-mono mt-1.5 text-stone-500">
+            {fill(copy.modal.remainingAmount, { amount: formatCents(remainingAmount, currency) })}
+          </p>
+        </div>
+      )}
+
+      <div className="mt-6 flex gap-3">
+        <button
+          type="button"
+          onClick={handleSave}
+          disabled={!isValid}
+          className="btn-ink flex-1 disabled:cursor-not-allowed"
+        >
+          {common.actions.save}
+        </button>
+        <button type="button" onClick={onCancel} className="btn-ghost">
+          {common.actions.cancel}
+        </button>
+      </div>
+    </Modal>
   );
 }

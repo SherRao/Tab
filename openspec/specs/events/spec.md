@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Lets a person create an event (trip, night out) with named participants and share it through an unguessable link. The link is the only access mechanism in v1: anyone holding it can view the event and manage its expenses.
+Lets a person create an event (trip, night out) with named participants and share it through an unguessable link. Holding the link is enough to view the event; changing it also takes a signed-in account, and a few changes are reserved for the event's owner.
 
 ## Requirements
 
@@ -22,7 +22,7 @@ The system SHALL allow a signed-in user to create an event with a name and an in
 
 ### Requirement: Shareable link access
 
-The system SHALL give each event an unguessable link (random high-entropy token) that grants full access to view and modify the event and its expenses.
+The system SHALL give each event an unguessable link (random high-entropy token). Anyone holding the link SHALL be able to view the event, signed in or not; changing it follows the access tiers below.
 
 #### Scenario: Open shared link
 
@@ -36,11 +36,11 @@ The system SHALL give each event an unguessable link (random high-entropy token)
 
 ### Requirement: Participant management
 
-The system SHALL allow participants to be added to an existing event by anyone with the link.
+The system SHALL allow any signed-in user with the link to add participants to an existing event; they need not be a participant themselves.
 
 #### Scenario: Add a participant mid-event
 
-- **WHEN** a link holder adds a new participant name
+- **WHEN** a signed-in link holder adds a new participant name
 - **THEN** the participant becomes available as a payer and line-item assignee, and participates in even/group splits going forward
 
 #### Scenario: Participant with past expenses
@@ -48,14 +48,24 @@ The system SHALL allow participants to be added to an existing event by anyone w
 - **WHEN** a participant is added after expenses exist
 - **THEN** their balance is computed only from expenses recorded after they were added; prior expenses are unaffected
 
-### Requirement: Link-based access trade-off
+### Requirement: Access tiers
 
-The system SHALL treat possession of the link as authorization: no per-user identity, roles, or permissions exist in v1.
+Access to an event SHALL come in three tiers. Viewing SHALL need only the link. Writes (adding people, expenses, groups, and claim requests) SHALL need the link and a signed-in account, and any signed-in user with the link may make them. Deleting the event, changing its settings, and deciding claims SHALL be owner-only. Payment records follow the `payments` capability.
 
-#### Scenario: Any holder can edit
+#### Scenario: Signed-out viewer reads but cannot write
 
-- **WHEN** any person holding the link edits or deletes an expense
-- **THEN** the change is applied immediately without additional authorization
+- **WHEN** a signed-out person holding the link tries to add, edit, or delete an expense
+- **THEN** nothing changes and they are sent to sign in
+
+#### Scenario: Any signed-in link holder can edit
+
+- **WHEN** a signed-in user who holds the link but is not a participant edits or deletes an expense
+- **THEN** the change is applied
+
+#### Scenario: Owner-only changes
+
+- **WHEN** a signed-in user who is not the owner tries to delete the event, change its settings, or approve or deny a claim
+- **THEN** nothing changes and they see an error saying only the owner can do that
 
 ### Requirement: Events carry an optional date
 

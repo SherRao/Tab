@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { formatCents } from "@/lib/format";
+import { formatTimestampDay } from "@/lib/timestamps";
+import { useViewerTimeZone } from "@/lib/use-viewer-time-zone";
 import type { AvatarSource } from "@/lib/avatars";
 import { Avatar } from "@/components/ui/avatar";
 import { SectionCard } from "@/components/ui/section-card";
@@ -54,30 +56,24 @@ interface PaymentsPanelProps {
   claimHref: string;
   /** Simplified-payments status (and the owner's toggle), rendered under the heading. */
   modeControl?: React.ReactNode;
+  /** ISO code of the tab's currency; every amount here is in its minor unit. */
+  currency: string;
 }
 
 const CLOSED: PaymentEditorState = { open: false };
 
-function formatWhen(d: Date): string {
-  return d.toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-}
-
 /** A participant's picture and bold name, kept together on one line. */
 function PersonName({ name, avatar }: { name: string | undefined; avatar?: AvatarSource }) {
   return (
-    <span className="inline-flex items-center gap-1.5 align-middle">
+    <span className="inline-flex items-center gap-1.5">
       {avatar && <Avatar source={avatar} size="sm" />}
       <span className="font-medium">{name}</span>
     </span>
   );
 }
 
-function historyMeta(row: PanelPaymentRow): string {
-  const date = formatWhen(row.createdAt);
+function historyMeta(row: PanelPaymentRow, timeZone: string): string {
+  const date = formatTimestampDay(row.createdAt, timeZone);
   const name = row.recordedByName;
   if (row.note && name) return fill(copy.recordedByWithNote, { date, note: row.note, name });
   if (row.note) return fill(copy.whenWithNote, { date, note: row.note });
@@ -97,8 +93,10 @@ export function PaymentsPanel({
   defaultSenderId,
   claimHref,
   modeControl,
+  currency,
 }: PaymentsPanelProps) {
   const [state, setState] = useState<PaymentEditorState>(CLOSED);
+  const timeZone = useViewerTimeZone();
 
   function openFreeForm() {
     setState({ open: true });
@@ -132,9 +130,9 @@ export function PaymentsPanel({
       {modeControl}
 
       {transfers.length === 0 ? (
-        <div className="mt-4 border border-dashed border-foreground/20 px-4 py-8 text-center">
+        <div className="mt-4 rounded-md border border-dashed border-foreground/20 px-4 py-8 text-center">
           <span className="stamp">{copy.allSettled}</span>
-          <p className="mt-3 font-mono text-xs text-stone-500">{copy.nothingToTransfer}</p>
+          <p className="mt-3 text-sm text-stone-500">{copy.nothingToTransfer}</p>
         </div>
       ) : (
         <ul className="mt-4 divide-y divide-dashed divide-foreground/10 border-y border-dashed border-foreground/15">
@@ -143,15 +141,15 @@ export function PaymentsPanel({
             return (
               <li key={i} className="py-3">
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-                  <span className="text-sm">
+                  <span className="flex flex-wrap items-center gap-y-1 text-sm">
                     <PersonName name={nameOf.get(t.fromId)} avatar={avatarOf.get(t.fromId)} />
-                    <span className="mx-2 inline-block -translate-y-[1px] font-mono text-accent">
-                      ⟶
+                    <span aria-hidden="true" className="mx-2 text-stone-400">
+                      →
                     </span>
                     <PersonName name={nameOf.get(t.toId)} avatar={avatarOf.get(t.toId)} />
                   </span>
-                  <span className="shrink-0 border border-accent-strong/60 px-2 py-0.5 font-mono text-sm font-semibold tabular-nums text-accent-strong">
-                    {formatCents(t.amountCents)}
+                  <span className="shrink-0 font-mono text-sm font-semibold tabular-nums">
+                    {formatCents(t.amountCents, currency)}
                   </span>
                 </div>
                 {iCanPay && (
@@ -171,11 +169,14 @@ export function PaymentsPanel({
         </ul>
       )}
 
-      <div className="mt-4">
-        <button type="button" onClick={openFreeForm} className="btn-ink w-full px-3 py-2 text-sm">
-          {payment.recordAPayment}
-        </button>
-      </div>
+      {/* The editor replaces its own entry point while it's open. */}
+      {!state.open && (
+        <div className="mt-4">
+          <button type="button" onClick={openFreeForm} className="btn-ghost w-full py-2.5">
+            {payment.recordAPayment}
+          </button>
+        </div>
+      )}
 
       <PaymentEditor
         token={token}
@@ -186,6 +187,7 @@ export function PaymentsPanel({
         recipientsBySender={recipientsBySender}
         defaultSenderId={defaultSenderId}
         claimHref={claimHref}
+        currency={currency}
       />
 
       {history.length > 0 && (
@@ -198,7 +200,7 @@ export function PaymentsPanel({
                   key={row.id}
                   className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-3"
                 >
-                  <span className="text-sm">
+                  <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm">
                     <Fill
                       template={copy.historyLine}
                       values={{
@@ -218,9 +220,11 @@ export function PaymentsPanel({
                     />
                   </span>
                   <span className="text-right font-mono text-sm tabular-nums">
-                    {formatCents(row.amountCents)}
+                    {formatCents(row.amountCents, currency)}
                   </span>
-                  <span className="font-mono text-xs text-stone-500">{historyMeta(row)}</span>
+                  <span className="font-mono text-xs text-stone-500">
+                    {historyMeta(row, timeZone)}
+                  </span>
                   {row.editable ? (
                     <button
                       type="button"

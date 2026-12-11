@@ -1,7 +1,7 @@
 /** Event dashboard (`/e/[token]`), section by section. */
 export const event = {
   header: {
-    addExpense: "+ Add expense",
+    addReceipt: "Add receipt",
     settings: "Settings",
     share: "Share",
     readOnly: "You're viewing read-only.",
@@ -37,9 +37,6 @@ export const event = {
       settled: "Settled",
     },
     claim: {
-      pending: "Claim requested, waiting on {who}",
-      waitingOnOwner: "the owner",
-      waitingOnApproval: "owner approval",
       alreadyClaimed: "You already have a claim here",
       request: 'Claim "{name}" as me',
       requesting: "Requesting…",
@@ -131,10 +128,11 @@ export const event = {
       heading: "Details",
       name: "Name",
       currency: "Currency",
-      currencyOption: "US dollar ({symbol})",
+      currencyLockedHint:
+        "This tab has expenses or payments, so only currencies with the same number of decimals are available.",
     },
     settleUp: {
-      heading: "Settle-up",
+      heading: "Settle up",
       simplify: "Simplify payments",
       simplifyHint:
         "Fewest transfers. Turn off to have everyone pay back the people who covered them, directly.",
@@ -159,6 +157,9 @@ export const event = {
     errors: {
       name: "Give the tab a name of up to 100 characters.",
       dates: "That date didn't look right. Check it and try again.",
+      currency: "Pick a currency from the list.",
+      currency_decimals:
+        "This tab already has expenses or payments, so its currency can only change to one with the same number of decimals.",
     },
   },
 

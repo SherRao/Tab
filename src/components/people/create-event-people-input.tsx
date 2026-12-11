@@ -39,16 +39,16 @@ export function CreateEventPeopleInput({ onChange }: { onChange?: (count: number
         <ul className="mt-2 flex flex-wrap gap-1.5">
           {entries.map((e, i) => (
             <li key={i}>
-              <span className="label-mono inline-flex items-center gap-2 rounded-md border border-foreground/25 px-2 py-1">
+              <span className="label-mono inline-flex items-center gap-2 rounded-md border border-foreground/20 bg-paper px-2.5 py-1">
                 {e.mode === "guest" && e.email
                   ? fill(copy.guestWithEmail, { name: e.name, email: e.email })
                   : e.label}
-                <span className="text-stone-400">{copy.badges[e.mode]}</span>
+                <span className="text-stone-500">{copy.badges[e.mode]}</span>
                 <button
                   type="button"
                   aria-label={copy.remove}
                   onClick={() => setEntries((prev) => prev.filter((_, j) => j !== i))}
-                  className="text-stone-400 transition hover:text-red-600"
+                  className="text-stone-500 transition-colors hover:text-red-700"
                 >
                   ×
                 </button>
@@ -57,7 +57,7 @@ export function CreateEventPeopleInput({ onChange }: { onChange?: (count: number
           ))}
         </ul>
       )}
-      {entries.length < 1 && <p className="label-mono mt-2 text-stone-400">{copy.needOne}</p>}
+      {entries.length < 1 && <p className="label-mono mt-2 text-stone-500">{copy.needOne}</p>}
     </>
   );
 }

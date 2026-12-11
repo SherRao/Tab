@@ -18,7 +18,7 @@ export function HowItWorks() {
             delay={i * 120}
             className="border-t border-foreground/15 pt-4"
           >
-            <p className="label-mono tabular-nums text-stone-400">
+            <p className="label-mono tabular-nums text-stone-500">
               {String(i + 1).padStart(2, "0")}
             </p>
             <h3 className="mt-6 text-xl font-medium">{title}</h3>

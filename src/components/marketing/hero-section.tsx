@@ -42,7 +42,7 @@ function HeroAction({ viewerSignedIn }: { viewerSignedIn: boolean }) {
           <Link href={`/signin?next=${encodeURIComponent("/create")}`} className="btn-ink">
             {hero.cta.signIn}
           </Link>
-          <p className="mt-4 max-w-sm font-mono text-xs leading-relaxed text-stone-500">
+          <p className="mt-4 max-w-sm text-sm leading-relaxed text-stone-500">
             {hero.cta.signedOutNote}
           </p>
         </>

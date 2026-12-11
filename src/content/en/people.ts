@@ -1,7 +1,7 @@
 /** Adding people: event-page control, create-form input, and the search chooser. */
 export const people = {
   addSomeone: {
-    placeholder: "+ Add someone by @username, email, or name",
+    placeholder: "Add someone by @username, email, or name",
     inputLabel: "Add someone by username, email, or name",
   },
   createInput: {

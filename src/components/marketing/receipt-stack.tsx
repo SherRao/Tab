@@ -1,4 +1,3 @@
-import { Reveal } from "@/components/ui/reveal";
 import { delayStyle } from "@/lib/motion";
 import { landing } from "@/content/en/landing";
 import type { SampleReceipt } from "@/content/types";
@@ -56,9 +55,11 @@ export function ReceiptStack() {
       <div className="rise-in absolute top-108 left-4" style={delayStyle(200)}>
         <MiniReceipt {...receipts[2]} className="-rotate-2" />
       </div>
-      <Reveal variant="stamp" delay={500} className="absolute right-6 bottom-2">
-        <span className="stamp">{landing.receiptStack.stamp}</span>
-      </Reveal>
+      {/* The hero is on screen at load, so the stamp lands on a clock, not on
+          scroll; a scroll reveal would leave it half-faded at the top. */}
+      <span className="stamp stamp-pop absolute right-6 bottom-2" style={delayStyle(600)}>
+        {landing.receiptStack.stamp}
+      </span>
     </div>
   );
 }

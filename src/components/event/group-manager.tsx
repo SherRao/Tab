@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createGroupAction, deleteGroupAction, updateGroupAction } from "@/lib/actions";
 import { GroupCreateModal } from "@/components/expense/group-create-modal";
 import type { EditorGroup } from "@/components/expense/group-pill-row";
+import { CHIP_ACTION } from "@/components/ui/chip-toggle-group";
 import { event } from "@/content/en/event";
 import { expense } from "@/content/en/expense";
 
@@ -18,11 +19,14 @@ export function GroupManager({
   eventName,
   participants,
   groups,
+  canEdit,
 }: {
   token: string;
   eventName: string;
   participants: { id: number; name: string }[];
   groups: EditorGroup[];
+  /** Group writes need a session; signed-out viewers see the groups only. */
+  canEdit: boolean;
 }) {
   const router = useRouter();
   const [modal, setModal] = useState<{ mode: "create" } | { mode: "edit"; id: number } | null>(
@@ -32,6 +36,8 @@ export function GroupManager({
 
   const editing = modal?.mode === "edit" ? groups.find((g) => g.id === modal.id) : undefined;
   const nameOf = new Map(participants.map((p) => [p.id, p.name]));
+  const membersOf = (g: EditorGroup) =>
+    g.memberIds.map((id) => nameOf.get(id) ?? "?").join(", ") || event.groups.noMembers;
 
   async function handleSave(name: string, memberIds: number[]) {
     setError(null);
@@ -81,36 +87,49 @@ export function GroupManager({
         <ul className="space-y-1.5">
           {groups.map((g) => (
             <li key={g.id}>
-              <button
-                type="button"
-                onClick={() => {
-                  setError(null);
-                  setModal({ mode: "edit", id: g.id });
-                }}
-                className="group flex w-full items-baseline justify-between gap-3 border-b border-dashed border-foreground/10 py-1.5 text-left transition hover:border-accent/40"
-              >
-                <span className="font-mono text-xs font-semibold">{g.name}</span>
-                <span className="leader-dots" />
-                <span className="shrink-0 font-mono text-xs text-stone-500">
-                  {g.memberIds.map((id) => nameOf.get(id) ?? "?").join(", ") ||
-                    event.groups.noMembers}
-                </span>
-              </button>
+              {canEdit ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    setModal({ mode: "edit", id: g.id });
+                  }}
+                  className="group flex w-full items-baseline justify-between gap-3 border-b border-dashed border-foreground/10 py-2 text-left transition-colors hover:border-accent/40"
+                >
+                  <GroupRow name={g.name} members={membersOf(g)} />
+                </button>
+              ) : (
+                <div className="flex items-baseline justify-between gap-3 border-b border-dashed border-foreground/10 py-2">
+                  <GroupRow name={g.name} members={membersOf(g)} />
+                </div>
+              )}
             </li>
           ))}
         </ul>
       )}
 
-      <button
-        type="button"
-        onClick={() => {
-          setError(null);
-          setModal({ mode: "create" });
-        }}
-        className="label-mono mt-3 inline-flex items-center gap-2 rounded-md border border-dashed border-foreground/25 px-3 py-1.5 text-stone-600 transition hover:border-accent hover:text-accent-strong"
-      >
-        {expense.groups.newGroup}
-      </button>
+      {canEdit && (
+        <button
+          type="button"
+          onClick={() => {
+            setError(null);
+            setModal({ mode: "create" });
+          }}
+          className={`${CHIP_ACTION} mt-3 text-xs`}
+        >
+          {expense.groups.newGroup}
+        </button>
+      )}
+    </>
+  );
+}
+
+function GroupRow({ name, members }: { name: string; members: string }) {
+  return (
+    <>
+      <span className="font-mono text-xs font-medium group-hover:text-accent-strong">{name}</span>
+      <span className="leader-dots" />
+      <span className="shrink-0 font-mono text-xs text-stone-500">{members}</span>
     </>
   );
 }

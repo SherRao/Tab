@@ -7,6 +7,9 @@ const SIZE_CLASSES = {
   md: "px-3 py-1.5 text-xs",
 } as const;
 
+/** "Everyone" / "None": an action on the whole row, so it's dashed, never pressed. */
+export const CHIP_ACTION = "chip border-dashed text-stone-600";
+
 export function ChipToggleGroup({
   participants,
   selectedIds,
@@ -45,11 +48,7 @@ export function ChipToggleGroup({
               }
             }
           }}
-          className={`rounded-md ${SIZE_CLASSES[size]} font-mono font-medium transition active:scale-[0.97] border ${
-            allSelected
-              ? "border-dashed border-accent-strong bg-accent/10 text-accent-strong"
-              : "border-dashed border-stone-400 bg-transparent text-stone-500 hover:border-accent hover:text-accent-strong"
-          }`}
+          className={`${CHIP_ACTION} ${SIZE_CLASSES[size]}`}
         >
           {allSelected ? common.actions.none : common.actions.everyone}
         </button>
@@ -65,13 +64,7 @@ export function ChipToggleGroup({
             aria-pressed={on}
             onClick={() => onToggle(p.id)}
             title={locked ? common.chips.lockedByGroup : undefined}
-            className={`rounded-md ${SIZE_CLASSES[size]} font-mono font-medium transition ${
-              locked
-                ? "border border-accent-strong/40 bg-accent/10 text-accent-strong opacity-60 cursor-not-allowed"
-                : on
-                  ? "border border-accent-strong/40 bg-accent/10 text-accent-strong active:scale-[0.97]"
-                  : "border border-transparent bg-stone-200/70 text-stone-600 hover:bg-stone-300/70 active:scale-[0.97]"
-            }`}
+            className={`chip ${SIZE_CLASSES[size]} ${locked ? "cursor-not-allowed opacity-60" : ""}`}
           >
             {on && "✓ "}
             {p.name}

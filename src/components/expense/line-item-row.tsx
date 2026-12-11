@@ -1,6 +1,6 @@
 "use client";
 
-import { ChipToggleGroup } from "@/components/ui/chip-toggle-group";
+import { CHIP_ACTION, ChipToggleGroup } from "@/components/ui/chip-toggle-group";
 import { MoneyInput } from "@/components/ui/money-input";
 import { common } from "@/content/en/common";
 import { fill } from "@/content/format";
@@ -24,6 +24,7 @@ export function LineItemRow({
   onAssignAll,
   onRemove,
   removable,
+  currency,
 }: {
   item: EditorItem;
   participants: { id: number; name: string }[];
@@ -32,6 +33,7 @@ export function LineItemRow({
   onAssignAll: () => void;
   onRemove: () => void;
   removable: boolean;
+  currency: string;
 }) {
   const totalQuantity = parseInt(item.quantity) || 0;
   const hasQuantity = totalQuantity > 0;
@@ -46,18 +48,19 @@ export function LineItemRow({
 
   return (
     <li className="rounded-lg border border-foreground/10 bg-background/60 p-3">
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2 sm:flex-nowrap">
         <input
           value={item.name}
           onChange={(e) => onPatch({ name: e.target.value })}
           placeholder={copy.namePlaceholder}
-          className="input-ink py-2"
+          className="input-ink basis-full py-2 sm:basis-auto"
         />
         <MoneyInput
           value={item.amount}
           onChange={(amount) => onPatch({ amount })}
-          wrapperClassName="relative w-28 shrink-0"
-          dollarAt="left-3"
+          wrapperClassName="relative min-w-0 flex-1 sm:w-28 sm:flex-none"
+          symbolAt="left-3"
+          currency={currency}
           className="py-2 pr-2"
         />
         <input
@@ -66,14 +69,14 @@ export function LineItemRow({
           placeholder={copy.qtyPlaceholder}
           type="number"
           min="0"
-          className="input-ink w-16 px-2 py-2 text-center"
+          className="input-ink w-16 shrink-0 px-2 py-2 text-center"
         />
       </div>
       <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
         <button
           type="button"
           onClick={onAssignAll}
-          className="rounded-md border border-dashed border-stone-400 px-2.5 py-1 font-mono text-xs text-stone-500 transition hover:border-accent hover:text-accent-strong"
+          className={`${CHIP_ACTION} px-2.5 py-1 text-xs`}
         >
           {common.actions.everyone}
         </button>
@@ -87,7 +90,7 @@ export function LineItemRow({
           <button
             type="button"
             onClick={onRemove}
-            className="ml-auto rounded-md px-2 py-1 font-mono text-xs text-stone-500 transition-colors hover:text-red-700"
+            className="label-mono ml-auto rounded-md px-2 py-1 text-stone-500 transition-colors hover:text-red-700"
           >
             {copy.remove}
           </button>
@@ -95,7 +98,7 @@ export function LineItemRow({
       </div>
       {hasQuantity && hasMultipleAssignees && (
         <div className="mt-2.5 border-t border-dashed border-foreground/10 pt-2.5">
-          <p className="label-mono text-xs text-stone-400">
+          <p className="label-mono text-stone-500">
             {fill(copy.assignQuantity, {
               quantity: totalQuantity,
               count: assignedParticipants.length,
@@ -123,7 +126,7 @@ export function LineItemRow({
             );
             if (assignedTotal !== totalQuantity) {
               return (
-                <p className="mt-1 font-mono text-xs text-amber-600">
+                <p className="label-mono mt-1.5 text-amber-800">
                   {fill(copy.assignedOf, { assigned: assignedTotal, quantity: totalQuantity })}
                 </p>
               );

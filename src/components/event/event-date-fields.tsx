@@ -71,17 +71,17 @@ export function EventDateFields({
       </div>
       <div className={`mt-3 grid gap-3 ${value.isRange ? "sm:grid-cols-2" : ""}`}>
         <label className="block">
-          <span className="label-mono text-stone-400">{value.isRange ? copy.start : copy.day}</span>
+          <span className="label-mono text-stone-500">{value.isRange ? copy.start : copy.day}</span>
           <input
             type="date"
             value={value.startsOn}
             onChange={(event) => update({ startsOn: event.target.value })}
-            className="input-ink mt-1"
+            className="input-ink mt-1.5"
           />
         </label>
         {value.isRange && (
           <label className="block">
-            <span className="label-mono text-stone-400">{copy.end}</span>
+            <span className="label-mono text-stone-500">{copy.end}</span>
             <input
               type="date"
               value={value.endsOn}
@@ -92,7 +92,7 @@ export function EventDateFields({
                 event.preventDefault();
                 onShowError?.();
               }}
-              className="input-ink mt-1"
+              className="input-ink mt-1.5"
             />
           </label>
         )}

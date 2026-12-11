@@ -83,6 +83,7 @@ describe.skipIf(!hasDb)("full event flow", () => {
     const form = new FormData();
     form.set("name", "Two people");
     form.set("participants", "Solo");
+    form.set("currency", "CAD");
     await actions.createEventAction(form);
     expect(redirectMock).toHaveBeenCalledWith(expect.stringMatching(/^\/e\/[A-Za-z0-9_-]+$/));
   });
@@ -91,6 +92,7 @@ describe.skipIf(!hasDb)("full event flow", () => {
     const form = new FormData();
     form.set("name", "Form Event");
     form.set("participants", "Alice, Bob");
+    form.set("currency", "CAD");
     await actions.createEventAction(form);
     expect(redirectMock).toHaveBeenCalledWith(expect.stringMatching(/^\/e\/[A-Za-z0-9_-]+$/));
   });

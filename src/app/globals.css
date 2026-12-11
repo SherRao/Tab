@@ -6,6 +6,16 @@
   --paper: #fffdf6;
   --accent: #0e7a54;
   --accent-strong: #0a5c3f;
+  /* what someone owes: a warm counterpart to the accent's "gets back" */
+  --debit: #c2410c;
+}
+
+/* The one easing curve for hovers, entrances, and scroll beats. Overriding the
+   theme's own `--ease-out` makes the `ease-out` utility and every
+   `transition-*` utility use it too. */
+@theme {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @theme inline {
@@ -14,6 +24,7 @@
   --color-paper: var(--paper);
   --color-accent: var(--accent);
   --color-accent-strong: var(--accent-strong);
+  --color-debit: var(--debit);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -154,8 +165,8 @@ body {
     background: var(--paper);
     padding: 0.625rem 0.875rem;
     transition:
-      border-color 150ms ease,
-      box-shadow 150ms ease;
+      border-color 150ms var(--ease-out),
+      box-shadow 150ms var(--ease-out);
   }
   .input-ink:focus {
     outline: none;
@@ -179,11 +190,12 @@ body {
     padding: 0.75rem 1.25rem;
     box-shadow: 0 1px 2px rgb(28 26 23 / 0.12);
     transition:
-      transform 120ms ease,
-      opacity 120ms ease;
+      background-color 120ms var(--ease-out),
+      transform 120ms var(--ease-out);
   }
+  /* a step up the ink, not a fade: an opacity hover turns the button grey */
   .btn-ink:hover {
-    opacity: 0.85;
+    background: #3a3631;
   }
   .btn-ink:active {
     transform: scale(0.98);
@@ -195,6 +207,7 @@ body {
     outline-offset: 2px;
   }
   .btn-ink:disabled {
+    background: var(--foreground);
     opacity: 0.35;
     box-shadow: none;
   }
@@ -210,7 +223,15 @@ body {
     font-size: 0.875rem;
     font-weight: 500;
     padding: 0.75rem 1.25rem;
-    transition: background 120ms ease;
+    transition:
+      background-color 120ms var(--ease-out),
+      transform 120ms var(--ease-out);
+  }
+  .btn-ghost:active {
+    transform: scale(0.98);
+  }
+  .btn-ghost:disabled {
+    transform: none;
   }
   .btn-ghost:hover {
     background: rgb(28 26 23 / 0.06);
@@ -234,10 +255,11 @@ body {
     font-size: 0.8125rem;
     padding: 0.375rem 0.75rem;
     transition:
-      border-color 120ms ease,
-      color 120ms ease;
+      border-color 120ms var(--ease-out),
+      background-color 120ms var(--ease-out),
+      color 120ms var(--ease-out);
   }
-  .chip:hover {
+  .chip:hover:not(:disabled) {
     border-color: var(--accent);
     color: var(--accent-strong);
   }
@@ -251,7 +273,7 @@ body {
 /* ---- motion ---------------------------------------------------------- */
 
 .form-step {
-  animation: rise-in 250ms ease-out both;
+  animation: rise-in 250ms var(--ease-out) both;
 }
 
 @keyframes rise-in {
@@ -267,7 +289,7 @@ body {
 
 .rise-in {
   opacity: 0;
-  animation: rise-in 400ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: rise-in 400ms var(--ease-out) forwards;
   animation-delay: var(--delay, 0ms);
 }
 
@@ -282,18 +304,13 @@ body {
   will-change: opacity, transform;
 }
 
-.reveal-stamp .stamp {
-  opacity: var(--p);
-  transform: rotate(calc(-3deg - (1 - var(--p)) * 6deg)) scale(calc(1 + (1 - var(--p)) * 0.2));
-}
-
 /* one beat of the pinned ledger demo stepping into view */
 .step {
   opacity: 0;
   transform: translateY(10px);
   transition:
-    opacity 400ms ease,
-    transform 400ms cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 400ms var(--ease-out),
+    transform 400ms var(--ease-out);
 }
 .step.is-in {
   opacity: 1;
@@ -305,8 +322,8 @@ body {
 .swap-in {
   grid-area: 1 / 1;
   transition:
-    opacity 350ms ease,
-    transform 350ms cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 350ms var(--ease-out),
+    transform 350ms var(--ease-out);
 }
 .swap.is-out {
   opacity: 0;
@@ -329,7 +346,7 @@ body {
   width: var(--fill, 0);
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 500ms var(--ease-out);
 }
 .bar-fill[data-filled="true"] {
   transform: scaleX(1);
@@ -338,7 +355,7 @@ body {
 /* the demo's step list, dimmed until its chapter is on screen */
 .chapter {
   opacity: 0.35;
-  transition: opacity 300ms ease;
+  transition: opacity 300ms var(--ease-out);
 }
 .chapter.is-active {
   opacity: 1;
@@ -383,7 +400,8 @@ body {
 }
 
 .stamp-pop {
-  animation: stamp-in 300ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: stamp-in 300ms var(--ease-out) backwards;
+  animation-delay: var(--delay, 0ms);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -399,10 +417,6 @@ body {
     opacity: 1;
     transform: none;
     transition: none;
-  }
-  .reveal-stamp .stamp {
-    opacity: 1;
-    transform: rotate(-3deg);
   }
   /* Only ever show one side of the cross-fade, since neither is animating. */
   .swap.is-out,

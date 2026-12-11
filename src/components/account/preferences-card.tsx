@@ -1,20 +1,25 @@
-import { CURRENCY_SYMBOL } from "@/lib/format";
+import { CurrencySelect } from "@/components/ui/currency-select";
+import { updateDefaultCurrencyAction } from "@/lib/account-actions";
 import { SectionCard } from "@/components/ui/section-card";
 import { PLANNED, SettingRow } from "@/components/ui/setting-row";
-import { fill } from "@/content/format";
+import { common } from "@/content/en/common";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { account } from "@/content/en/account";
 
 const copy = account.preferences;
 
-/** Planned preferences. Every control is disabled with no `name` and no form. */
-export function PreferencesCard() {
+/**
+ * Preferences. The default currency saves on its own form; the other rows are
+ * planned, disabled, with no `name` and no form.
+ */
+export function PreferencesCard({ currency }: { currency: string }) {
   return (
     <SectionCard heading={copy.heading}>
       <div className="divide-y divide-dashed divide-foreground/15">
         <SettingRow
           label={copy.paymentHandles}
           hint={copy.paymentHandlesHint}
-          note={account.comingLater}
+          note={common.comingLater}
           htmlFor="account-payment-handles"
         >
           <input
@@ -24,20 +29,18 @@ export function PreferencesCard() {
             className={`input-ink font-mono text-sm ${PLANNED}`}
           />
         </SettingRow>
-        <SettingRow
-          label={copy.currency}
-          hint={copy.currencyHint}
-          note={account.comingLater}
-          htmlFor="account-currency"
-        >
-          <select id="account-currency" disabled className={`input-ink ${PLANNED}`}>
-            <option>{fill(copy.currencyOption, { symbol: CURRENCY_SYMBOL })}</option>
-          </select>
+        <SettingRow label={copy.currency} hint={copy.currencyHint} htmlFor="account-currency">
+          <form action={updateDefaultCurrencyAction} className="flex items-center gap-2">
+            <CurrencySelect id="account-currency" name="currency" defaultValue={currency} />
+            <SubmitButton pendingText={common.pending.saving} className="btn-ghost btn-sm">
+              {common.actions.save}
+            </SubmitButton>
+          </form>
         </SettingRow>
         <SettingRow
           label={copy.notifications}
           hint={copy.notificationsHint}
-          note={account.comingLater}
+          note={common.comingLater}
           htmlFor="account-notifications"
         >
           <input

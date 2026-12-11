@@ -33,10 +33,12 @@ export interface ParticipantBreakdownView {
 function AmountRow({
   label,
   cents,
+  currency,
   strong = false,
 }: {
   label: string;
   cents: number;
+  currency: string;
   strong?: boolean;
 }) {
   return (
@@ -49,13 +51,19 @@ function AmountRow({
       <span
         className={`shrink-0 font-mono tabular-nums ${strong ? "font-semibold" : "text-stone-700"}`}
       >
-        {formatCents(cents)}
+        {formatCents(cents, currency)}
       </span>
     </div>
   );
 }
 
-function BreakdownPanel({ breakdown }: { breakdown: ParticipantBreakdownView }) {
+function BreakdownPanel({
+  breakdown,
+  currency,
+}: {
+  breakdown: ParticipantBreakdownView;
+  currency: string;
+}) {
   const groups = new Map<number, BreakdownItemView[]>();
   for (const item of breakdown.items) {
     const arr = groups.get(item.expenseId);
@@ -78,7 +86,7 @@ function BreakdownPanel({ breakdown }: { breakdown: ParticipantBreakdownView }) 
             return (
               <div key={eid}>
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="truncate text-xs font-semibold text-stone-700">
+                  <span className="truncate text-xs font-medium text-stone-800">
                     {receipt || copy.receiptFallback}
                   </span>
                   <span className="shrink-0 font-mono text-xs text-stone-500">
@@ -90,19 +98,17 @@ function BreakdownPanel({ breakdown }: { breakdown: ParticipantBreakdownView }) 
                     <li key={i} className="flex items-baseline justify-between gap-2 text-sm">
                       <span className="truncate text-stone-700">
                         {item.itemName ?? (receipt ? copy.itemShare : copy.wholeReceiptItem)}
-                        <span className="not-italic">
-                          {item.itemAmountCents > item.shareCents && (
-                            <span className="ml-1.5 text-xs text-stone-500">
-                              {copy.splitMarker}
-                            </span>
-                          )}
-                        </span>
+                        {item.itemAmountCents > item.shareCents && (
+                          <span className="ml-1.5 text-xs text-stone-500">{copy.splitMarker}</span>
+                        )}
                       </span>
-                      <span className="font-mono tabular-nums text-stone-700 shrink-0">
-                        {formatCents(item.shareCents)}
+                      <span className="shrink-0 font-mono tabular-nums text-stone-700">
+                        {formatCents(item.shareCents, currency)}
                         {item.itemAmountCents > item.shareCents && (
                           <span className="ml-1 text-xs text-stone-500">
-                            {fill(copy.ofAmount, { amount: formatCents(item.itemAmountCents) })}
+                            {fill(copy.ofAmount, {
+                              amount: formatCents(item.itemAmountCents, currency),
+                            })}
                           </span>
                         )}
                       </span>
@@ -119,26 +125,35 @@ function BreakdownPanel({ breakdown }: { breakdown: ParticipantBreakdownView }) 
         <div className="space-y-1">
           <div className="label-mono text-stone-500">{copy.extrasHeading}</div>
           {breakdown.taxShareCents > 0 && (
-            <AmountRow label={copy.tax} cents={breakdown.taxShareCents} />
+            <AmountRow label={copy.tax} currency={currency} cents={breakdown.taxShareCents} />
           )}
           {breakdown.tipShareCents > 0 && (
-            <AmountRow label={copy.tip} cents={breakdown.tipShareCents} />
+            <AmountRow label={copy.tip} currency={currency} cents={breakdown.tipShareCents} />
           )}
           {breakdown.otherExtrasShareCents > 0 && (
-            <AmountRow label={copy.other} cents={breakdown.otherExtrasShareCents} />
+            <AmountRow
+              label={copy.other}
+              currency={currency}
+              cents={breakdown.otherExtrasShareCents}
+            />
           )}
         </div>
       )}
 
       <div className="space-y-1 border-t border-dashed border-foreground/15 pt-3">
-        <AmountRow label={copy.totalConsumed} cents={breakdown.totalConsumedCents} strong />
-        <AmountRow label={copy.paid} cents={breakdown.totalPaidCents} />
+        <AmountRow
+          label={copy.totalConsumed}
+          currency={currency}
+          cents={breakdown.totalConsumedCents}
+          strong
+        />
+        <AmountRow label={copy.paid} currency={currency} cents={breakdown.totalPaidCents} />
         <div
           className={`mt-1 flex justify-between gap-2 border-t border-dashed border-foreground/15 pt-2 ${
             breakdown.netCents > 0
               ? "text-accent-strong"
               : breakdown.netCents < 0
-                ? "text-orange-700"
+                ? "text-debit"
                 : "text-stone-700"
           }`}
         >
@@ -149,8 +164,8 @@ function BreakdownPanel({ breakdown }: { breakdown: ParticipantBreakdownView }) 
                 ? copy.owes
                 : copy.settled}
           </span>
-          <span className="font-mono tabular-nums font-semibold shrink-0">
-            {formatCents(Math.abs(breakdown.netCents))}
+          <span className="shrink-0 font-mono font-semibold tabular-nums">
+            {formatCents(Math.abs(breakdown.netCents), currency)}
           </span>
         </div>
       </div>
@@ -159,19 +174,19 @@ function BreakdownPanel({ breakdown }: { breakdown: ParticipantBreakdownView }) 
 }
 
 /** Full-bleed balance row: -mx-2 + px-2 lets the hover tint extend past the text. */
-const ROW = "-mx-2 flex w-[calc(100%+1rem)] items-center justify-between gap-3 px-2 py-2";
+const ROW = "-mx-2 block w-[calc(100%+1rem)] rounded-md px-2 py-2.5 text-left";
 
 function Chevron({ open }: { open: boolean }) {
   return (
     <span
       aria-hidden="true"
-      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-foreground/15 text-stone-500 transition group-hover/row:border-accent/50 group-hover/row:text-accent-strong ${
+      className={`flex size-6 shrink-0 items-center justify-center rounded-full border border-foreground/15 text-stone-500 transition group-hover/row:border-accent/50 group-hover/row:text-accent-strong ${
         open ? "rotate-180 border-accent/50 text-accent-strong" : ""
       }`}
     >
       <svg
         viewBox="0 0 12 12"
-        className="h-3 w-3"
+        className="size-3"
         fill="none"
         stroke="currentColor"
         strokeWidth="1.5"
@@ -185,33 +200,43 @@ function Chevron({ open }: { open: boolean }) {
 }
 
 /**
- * Renders the whole balance row (via `left`/`right`) plus, when open, the
- * itemized breakdown panel *below* the row so the amount/arrow never reflow.
- * Receives fully serializable data; all money math happens on the server.
+ * Renders the whole balance row (via `left`/`right`, with an optional `bar`
+ * under it) plus, when open, the itemized breakdown panel *below* the row so
+ * the amount/arrow never reflow. Receives fully serializable data; all money
+ * math happens on the server.
  */
 export function BalanceBreakdown({
   participantId,
   netCents,
+  currency,
   breakdown,
   left,
   right,
+  bar,
 }: {
   participantId: number;
   netCents: number;
+  currency: string;
   breakdown: ParticipantBreakdownView;
   left: ReactNode;
   right: ReactNode;
+  /** Drawn under the row, between the name column and the amount's end. */
+  bar?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const expandable = netCents !== 0;
 
   const rowContent = (
     <>
-      <span className="flex min-w-0 items-center gap-2.5">{left}</span>
-      <span className="flex shrink-0 items-center gap-2.5">
-        {right}
-        {expandable && <Chevron open={open} />}
+      <span className="flex items-center justify-between gap-3">
+        <span className="flex min-w-0 items-center gap-3">{left}</span>
+        <span className="flex shrink-0 items-center gap-3">
+          {right}
+          {/* A settled row keeps the chevron's width so amounts line up. */}
+          {expandable ? <Chevron open={open} /> : <span aria-hidden="true" className="size-6" />}
+        </span>
       </span>
+      {bar && <span className="mt-2 block px-9">{bar}</span>}
     </>
   );
 
@@ -221,7 +246,7 @@ export function BalanceBreakdown({
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className={`group/row ${ROW} cursor-pointer rounded-sm text-left transition hover:bg-foreground/[0.045] ${
+          className={`group/row ${ROW} cursor-pointer transition-colors hover:bg-foreground/[0.045] ${
             open ? "bg-foreground/[0.045]" : ""
           }`}
           aria-expanded={open}
@@ -235,9 +260,9 @@ export function BalanceBreakdown({
       {open && (
         <div
           id={`breakdown-${participantId}`}
-          className="mt-1 mb-2 ml-[18px] rounded-sm border border-dashed border-foreground/20 bg-background/70 px-4 py-3"
+          className="mt-1 mb-2 ml-9 rounded-md border border-dashed border-foreground/20 bg-background/70 px-4 py-3"
         >
-          <BreakdownPanel breakdown={breakdown} />
+          <BreakdownPanel breakdown={breakdown} currency={currency} />
         </div>
       )}
     </>

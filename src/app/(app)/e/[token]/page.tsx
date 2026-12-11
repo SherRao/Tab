@@ -26,13 +26,9 @@ import {
 import { getSessionUser } from "@/lib/auth";
 import { notFound } from "next/navigation";
 import { EventHeader } from "@/components/event/event-header";
-import {
-  BalanceList,
-  type BalancePerson,
-  type PendingClaimRow,
-} from "@/components/event/balance-list";
+import { BalanceList, type BalancePerson } from "@/components/event/balance-list";
 import type { ParticipantBreakdownView } from "@/components/event/balance-breakdown";
-import { ClaimRequests } from "@/components/event/claim-requests";
+import { ClaimRequests, type ClaimRequestRow } from "@/components/event/claim-requests";
 import { PaymentsPanel } from "@/components/event/payments-panel";
 import { SettleModeStatus } from "@/components/event/settle-mode-status";
 import { ReceiptList, type ReceiptCardData } from "@/components/event/receipt-list";
@@ -43,13 +39,21 @@ import { ErrorNote } from "@/components/ui/error-note";
 import { SectionCard } from "@/components/ui/section-card";
 import AppFrame from "@/components/layout/app-frame";
 import { resolveEventError } from "@/lib/event-errors";
+import { groupMemberLookupFor, toLedgerExpenses } from "@/lib/ledger-input";
 import { unassignedItemWarnings } from "@/lib/warnings";
 import { resolveAvatar } from "@/lib/avatars";
 import type { Metadata } from "next";
 import { meta } from "@/content/en/meta";
+import { eventPageMetadata } from "@/lib/event-metadata";
 import { event as copy } from "@/content/en/event";
 
-export const metadata: Metadata = meta.event;
+export function generateMetadata({
+  params,
+}: {
+  params: Promise<{ token: string }>;
+}): Promise<Metadata> {
+  return eventPageMetadata(params, meta.event.dashboard, meta.event.missing);
+}
 
 export default async function EventPage({
   params,
@@ -96,31 +100,8 @@ export default async function EventPage({
       getGroupsForEvent(event.id),
       getPaymentsForEvent(event.id),
     ]);
-  const groupMembersById = new Map(eventGroups.map((g) => [g.id, g.memberIds]));
-  const groupMemberLookup = (groupId: number) => groupMembersById.get(groupId) ?? [];
-
-  const ledgerExpenses: LedgerExpense[] = expenseRows.map(({ expense, items, shares }) => ({
-    id: expense.id,
-    payerId: expense.payerId,
-    description: expense.description ?? undefined,
-    taxCents: expense.taxCents,
-    tipCents: expense.tipCents,
-    totalCents: expense.totalCents,
-    splitMode: expense.splitMode as "itemized" | "even",
-    lineItems: items.map((i) => ({
-      id: i.item.id,
-      name: i.item.name,
-      amountCents: i.item.amountCents,
-      participantIds: i.participantIds,
-    })),
-    shares: shares.map((s) => ({
-      participantId: s.participantId != null ? s.participantId : undefined,
-      groupId: s.groupId != null ? s.groupId : undefined,
-      lineItemId: s.lineItemId != null ? s.lineItemId : undefined,
-      weightType: s.weightType,
-      weightValue: s.weightValue,
-    })),
-  }));
+  const groupMemberLookup = groupMemberLookupFor(eventGroups);
+  const ledgerExpenses: LedgerExpense[] = toLedgerExpenses(expenseRows);
 
   // PaymentRow is structurally a LedgerPayment (extra eventId is ignored).
   const ledgerPayments: LedgerPayment[] = paymentRows;
@@ -183,11 +164,10 @@ export default async function EventPage({
     invitedAt: p.invitedAt,
   }));
 
-  const claimRows: PendingClaimRow[] = pendingClaims.map((c) => ({
+  const claimRows: ClaimRequestRow[] = pendingClaims.map((c) => ({
     id: c.id,
     participantId: c.participantId,
     requesterUsername: c.requesterUsername,
-    requesterDisplayName: c.requesterDisplayName,
     requesterAvatar: resolveAvatar({
       userId: c.requesterUserId,
       avatar: c.requesterAvatar,
@@ -253,6 +233,7 @@ export default async function EventPage({
         isOwner={isOwner}
         receiptCount={expenseRows.length}
         grandTotalCents={grandTotal}
+        currency={event.currency}
         startsOn={event.startsOn}
         endsOn={event.endsOn}
       />
@@ -263,7 +244,13 @@ export default async function EventPage({
 
       <div className="mt-8 lg:grid lg:grid-cols-[1fr_minmax(340px,420px)] lg:gap-10">
         <div>
-          <ReceiptList token={token} receipts={receipts} nameOf={nameOf} />
+          <ReceiptList
+            token={token}
+            receipts={receipts}
+            nameOf={nameOf}
+            canEdit={viewer != null}
+            currency={event.currency}
+          />
         </div>
 
         <aside className="mt-10 lg:mt-0">
@@ -272,18 +259,20 @@ export default async function EventPage({
             viewerParticipantId={viewerParticipantId}
             nets={nets}
             transfers={transfers}
+            currency={event.currency}
           />
 
           <BalanceList
             token={token}
             people={balancePeople}
             nets={nets}
-            pendingClaims={claimRows}
             viewerClaimedIds={viewerClaimedIds}
             viewer={viewer ? { id: viewer.id, displayName: viewer.displayName } : null}
+            viewerParticipantId={viewerParticipantId}
             addAction={addParticipantAction}
             breakdowns={breakdowns}
             avatarOf={avatarOf}
+            currency={event.currency}
           />
 
           <ClaimRequests
@@ -312,6 +301,7 @@ export default async function EventPage({
             }
             claimHref={`/signin?next=${encodeURIComponent(`/e/${token}`)}`}
             modeControl={<SettleModeStatus simplifyDebts={event.simplifyDebts} />}
+            currency={event.currency}
           />
 
           <SectionCard heading={copy.groups.heading}>
@@ -321,6 +311,7 @@ export default async function EventPage({
               eventName={event.name}
               participants={people.map((p) => ({ id: p.id, name: p.userDisplayName ?? p.name }))}
               groups={eventGroups}
+              canEdit={viewer != null}
             />
           </SectionCard>
         </aside>

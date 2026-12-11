@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.8.0](https://github.com/SherRao/Tab/compare/v0.7.1...v0.8.0) (2026-12-11)
+
+
+### Features
+
+* **event:** add net-balance bars and polish every screen ([#238](https://github.com/SherRao/Tab/issues/238)) ([88c339b](https://github.com/SherRao/Tab/commit/88c339b7b78b584000dcc67b51aa0ae455c4b75f))
+* **event:** support a currency per tab and a default per account ([#243](https://github.com/SherRao/Tab/issues/243)) ([d2c9676](https://github.com/SherRao/Tab/commit/d2c9676709534be32278ec9cf6cf920a2f5f8623))
+* **tabs:** show each tab's total and your balance on the tabs list ([#242](https://github.com/SherRao/Tab/issues/242)) ([42c524a](https://github.com/SherRao/Tab/commit/42c524aae6757f685727ee6148e2d4f8353b0af5))
+* **ui:** title browser tabs by page and tab name ([#241](https://github.com/SherRao/Tab/issues/241)) ([898ed9a](https://github.com/SherRao/Tab/commit/898ed9adbc1afa4e5586e2b3d347230b16ff68af))
+
+
+### Bug Fixes
+
+* **payments:** render payment history dates the same on server and client ([#245](https://github.com/SherRao/Tab/issues/245)) ([ba55881](https://github.com/SherRao/Tab/commit/ba55881fd8e807e72f2b28f2205474a282a14185))
+* **receipts:** hide edit and delete from signed-out viewers ([#244](https://github.com/SherRao/Tab/issues/244)) ([e010480](https://github.com/SherRao/Tab/commit/e010480423c3934baf660c5386951ff761ad5e11))
+
+
+### Documentation
+
+* **openspec:** archive tab-settings and sync its specs ([#234](https://github.com/SherRao/Tab/issues/234)) ([ba1a003](https://github.com/SherRao/Tab/commit/ba1a003afda3b716ef4ef3f61d6e3103135a029d))
+* **openspec:** bring the events spec's access rules up to date ([#246](https://github.com/SherRao/Tab/issues/246)) ([36c22cd](https://github.com/SherRao/Tab/commit/36c22cd0f28e4f9c1d206b33137506ee14b68670))
+* **openspec:** propose in-app notifications ([#226](https://github.com/SherRao/Tab/issues/226)) ([571bf73](https://github.com/SherRao/Tab/commit/571bf73091a22745978130202b2ff670dc070142))
+
 ## [0.7.1](https://github.com/SherRao/Tab/compare/v0.7.0...v0.7.1) (2026-12-10)
 
 

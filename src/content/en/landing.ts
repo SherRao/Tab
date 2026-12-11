@@ -3,7 +3,7 @@ import type { ComparisonRow, Feature, SampleReceipt, Step } from "../types";
 /** Landing page (`/`), section by section in render order. */
 export const landing = {
   hero: {
-    eyebrow: "Receipts in, balances out.",
+    eyebrow: "Receipts in, balances out",
     headline: {
       line1: "Split the bill.",
       line2: "Keep the receipts",
@@ -12,7 +12,7 @@ export const landing = {
     body: 'Add an itemized receipt or snap a photo of one, tag who got what, and Tab works out exactly who owes whom. No password or spreadsheet, and no more "wait, what do I owe you again?"',
     cta: {
       signedOutNote:
-        "Sign in with a magic link, no password. You'll get a shareable link anyone can view.",
+        "Sign in with a link we email you, no password. Your tab gets a link anyone can view.",
       signIn: "Start a tab →",
     },
   },
@@ -26,7 +26,7 @@ export const landing = {
         title: "Taqueria El Sol",
         date: "FRI 21 AUG",
         items: [
-          { name: "Tacos al pastor x3", price: "13.50" },
+          { name: "Tacos al pastor ×3", price: "13.50" },
           { name: "Agua fresca", price: "3.00" },
         ],
         tax: "1.24",
@@ -156,7 +156,7 @@ export const landing = {
       { title: "Name the event", copy: "A trip, a dinner, or anything else with a shared bill." },
       {
         title: "Share one link",
-        copy: "Anyone with the link can watch the tab; friends sign in with a magic link to add their share.",
+        copy: "Anyone with the link can watch the tab; friends sign in with an emailed link to add their share.",
       },
       { title: "Settle up", copy: "Watch balances zero out as receipts pile up." },
     ] satisfies Step[],

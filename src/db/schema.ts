@@ -22,6 +22,8 @@ export const users = pgTable(
     displayName: text("display_name").notNull(),
     /** Chosen picture: null is the generated identicon, `preset:<slug>` a preset. */
     avatar: text("avatar"),
+    /** ISO code that pre-fills a new tab's currency (see `src/lib/currency.ts`). */
+    currency: text("currency").notNull().default("CAD"),
     createdAt: timestamp("created_at")
       .notNull()
       .$defaultFn(() => new Date()),
@@ -63,6 +65,8 @@ export const events = pgTable(
     endsOn: date("ends_on", { mode: "string" }),
     /** Settle-up suggests the fewest transfers when on; direct pairwise debts when off. */
     simplifyDebts: boolean("simplify_debts").notNull().default(true),
+    /** ISO code every amount on the tab is in, as integer minor units (see `src/lib/currency.ts`). */
+    currency: text("currency").notNull().default("CAD"),
     createdAt: timestamp("created_at")
       .notNull()
       .$defaultFn(() => new Date()),

@@ -4,6 +4,7 @@ import { sessions, users } from "@/db/schema";
 import { isValidDisplayName, isValidUsername, normalizeUsername } from "@/lib/account-rules";
 import { isPresetSlug } from "@/lib/avatar-presets";
 import { presetValue } from "@/lib/avatars";
+import { isCurrencyCode } from "@/lib/currency";
 
 /** Error codes the account page maps to copy (`/account?error=<code>`). */
 export type ProfileError =
@@ -57,6 +58,16 @@ export async function updateProfile(userId: number, input: ProfileInput): Promis
     throw err;
   }
   return { ok: true };
+}
+
+/**
+ * Set the currency new tabs start in. Existing tabs keep theirs. Returns
+ * false, changing nothing, for a code outside the supported list.
+ */
+export async function updateDefaultCurrency(userId: number, currency: string): Promise<boolean> {
+  if (!isCurrencyCode(currency)) return false;
+  await db.update(users).set({ currency }).where(eq(users.id, userId));
+  return true;
 }
 
 /** End every session of this user except the one making the request. */

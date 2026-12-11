@@ -1,16 +1,30 @@
 import { getEventByToken, getGroupsForEvent } from "@/lib/queries";
+import { requireSession } from "@/lib/auth";
 import { notFound } from "next/navigation";
 import NewExpenseFlow from "@/components/expense/new-expense-flow";
 import AppFrame from "@/components/layout/app-frame";
 import type { EditorParticipant } from "@/components/expense/expense-editor";
 import Link from "next/link";
+import type { Metadata } from "next";
+import { meta } from "@/content/en/meta";
+import { eventPageMetadata } from "@/lib/event-metadata";
 import { fill } from "@/content/format";
 import { expense as copy } from "@/content/en/expense";
+
+export function generateMetadata({
+  params,
+}: {
+  params: Promise<{ token: string }>;
+}): Promise<Metadata> {
+  return eventPageMetadata(params, meta.event.newExpense, meta.event.missing);
+}
 
 export default async function NewExpensePage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const detail = await getEventByToken(token);
   if (!detail) notFound();
+  // Saving needs a session, so send signed-out visitors to sign in and back.
+  await requireSession(`/e/${token}/expenses/new`);
 
   const editorParticipants: EditorParticipant[] = detail.participants.map((p) => ({
     id: p.id,
@@ -23,7 +37,7 @@ export default async function NewExpensePage({ params }: { params: Promise<{ tok
     <AppFrame width="max-w-xl" className="pb-16">
       <Link
         href={`/e/${token}`}
-        className="label-mono text-stone-400 transition hover:text-foreground"
+        className="label-mono text-stone-500 transition-colors hover:text-foreground"
       >
         {fill(copy.page.back, { eventName: detail.event.name })}
       </Link>
@@ -34,6 +48,7 @@ export default async function NewExpensePage({ params }: { params: Promise<{ tok
           participants={editorParticipants}
           groups={groups}
           eventName={detail.event.name}
+          currency={detail.event.currency}
           editorInitial={{
             description: "",
             payerId: undefined,

@@ -11,6 +11,7 @@ export const create = {
       payload: "Something went wrong. Please try again.",
       invalid: "Add a name and at least one other person.",
       dates: "That date didn't look right. Check it and try again.",
+      currency: "Pick a currency from the list.",
     },
     name: {
       label: "What are you splitting?",
@@ -18,6 +19,10 @@ export const create = {
       placeholder: "Vegas trip…",
       suggestions: ["Dinner", "Weekend trip", "Apartment", "Bachelorette"],
       continue: "Continue →",
+    },
+    currency: {
+      label: "Currency",
+      hint: "Every amount on this tab is in this currency.",
     },
     people: {
       heading: "Who's in on {name}?",

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
-import { getEventByToken } from "@/lib/queries";
+import { eventHasMoney, getEventByToken } from "@/lib/queries";
 import { requireSession } from "@/lib/auth";
 import { eventErrorPath } from "@/lib/event-errors";
 import AppFrame from "@/components/layout/app-frame";
@@ -11,11 +11,18 @@ import { ErrorNote } from "@/components/ui/error-note";
 import { SectionCard } from "@/components/ui/section-card";
 import { fill } from "@/content/format";
 import { meta } from "@/content/en/meta";
+import { eventPageMetadata } from "@/lib/event-metadata";
 import { event as eventCopy } from "@/content/en/event";
 
 const copy = eventCopy.settings;
 
-export const metadata: Metadata = meta.event;
+export function generateMetadata({
+  params,
+}: {
+  params: Promise<{ token: string }>;
+}): Promise<Metadata> {
+  return eventPageMetadata(params, meta.event.settings, meta.event.missing);
+}
 
 export default async function EventSettingsPage({
   params,
@@ -34,6 +41,8 @@ export default async function EventSettingsPage({
     redirect(eventErrorPath(token, "settings", "only_owner_can_change_settings"));
   }
 
+  const hasMoney = await eventHasMoney(event.id);
+
   const errorMessage =
     error && Object.hasOwn(copy.errors, error)
       ? copy.errors[error as keyof typeof copy.errors]
@@ -43,7 +52,7 @@ export default async function EventSettingsPage({
     <AppFrame width="max-w-xl" className="pb-16">
       <Link
         href={`/e/${token}`}
-        className="label-mono text-stone-400 transition hover:text-foreground"
+        className="label-mono text-stone-500 transition-colors hover:text-foreground"
       >
         {fill(copy.back, { eventName: event.name })}
       </Link>
@@ -57,12 +66,14 @@ export default async function EventSettingsPage({
 
       <EventSettingsForm
         // Remount after a save so the form shows the stored values.
-        key={`${event.name}|${event.startsOn}|${event.endsOn}|${event.simplifyDebts}`}
+        key={`${event.name}|${event.startsOn}|${event.endsOn}|${event.simplifyDebts}|${event.currency}`}
         token={token}
         eventName={event.name}
         startsOn={event.startsOn}
         endsOn={event.endsOn}
         simplifyDebts={event.simplifyDebts}
+        currency={event.currency}
+        hasMoney={hasMoney}
         ownerName={viewer.displayName}
       />
 

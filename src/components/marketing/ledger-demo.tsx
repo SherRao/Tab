@@ -31,6 +31,8 @@ const DINNER_ITEMS = [
   { id: 4, name: "Churros", amountCents: 900, participantIds: [3] },
 ];
 
+/** Sample data is in US dollars whatever the visitor's default. */
+const DEMO_CURRENCY = "USD";
 const DINNER_TAX = 620;
 const DINNER_TIP = 1400;
 const DINNER_SUBTOTAL = DINNER_ITEMS.reduce((a, b) => a + b.amountCents, 0);
@@ -150,7 +152,7 @@ function Narrative({ chapter }: { chapter: number }) {
               i === chapter ? "is-active" : ""
             }`}
           >
-            <span className="label-mono pt-1 text-stone-400">{String(i + 1).padStart(2, "0")}</span>
+            <span className="label-mono pt-1 text-stone-500">{String(i + 1).padStart(2, "0")}</span>
             <div>
               <p className="font-medium">{title}</p>
               <p className="text-sm leading-relaxed text-stone-600">{copy}</p>
@@ -158,7 +160,7 @@ function Narrative({ chapter }: { chapter: number }) {
           </li>
         ))}
       </ol>
-      <p className="label-mono mt-8 hidden text-stone-400 lg:block">{ledgerDemo.keepScrolling}</p>
+      <p className="label-mono mt-8 hidden text-stone-500 lg:block">{ledgerDemo.keepScrolling}</p>
     </div>
   );
 }
@@ -178,7 +180,7 @@ function DemoReceipt({ beat }: { beat: number }) {
             <div className="flex gap-2">
               <span className="truncate">{item.name}</span>
               <span className="leader-dots" />
-              <span>{formatCents(item.amountCents)}</span>
+              <span>{formatCents(item.amountCents, DEMO_CURRENCY)}</span>
             </div>
             <div
               className={`step mt-1.5 flex flex-wrap gap-1 ${
@@ -206,7 +208,7 @@ function DemoReceipt({ beat }: { beat: number }) {
         </dl>
         <div className="mt-2 flex items-baseline justify-between font-mono text-sm font-semibold tabular-nums">
           <span>{ledgerDemo.receipt.totalLabel}</span>
-          <span>{formatCents(DINNER_TOTAL)}</span>
+          <span>{formatCents(DINNER_TOTAL, DEMO_CURRENCY)}</span>
         </div>
       </div>
     </div>
@@ -217,7 +219,7 @@ function Row({ label, value }: { label: string; value: number }) {
   return (
     <div className="flex justify-between">
       <dt>{label}</dt>
-      <dd>{formatCents(value)}</dd>
+      <dd>{formatCents(value, DEMO_CURRENCY)}</dd>
     </div>
   );
 }
@@ -234,7 +236,7 @@ function Outcome({ beat }: { beat: number }) {
           <span className="hidden lg:inline">
             {settled ? ledgerDemo.outcome.settleUp : ledgerDemo.outcome.netBalances} ·{" "}
           </span>
-          <span className="text-stone-400">
+          <span className="text-stone-500">
             {fillPlural(EXPENSES.length, ledgerDemo.outcome.acrossReceipts)}
           </span>
         </p>
@@ -242,7 +244,7 @@ function Outcome({ beat }: { beat: number }) {
         {/* balances and transfers stack in one cell and cross-fade */}
         <div className="mt-5 grid">
           <div className={`swap ${settled ? "is-out" : ""}`}>
-            <p className="label-mono mb-3 hidden text-stone-400 max-lg:block">
+            <p className="label-mono mb-3 hidden text-stone-500 max-lg:block">
               {ledgerDemo.outcome.netBalances}
             </p>
             <ul className="space-y-3">
@@ -254,23 +256,19 @@ function Outcome({ beat }: { beat: number }) {
                       <span className="font-medium">{person.name}</span>
                       <span
                         className={`font-mono tabular-nums ${
-                          net > 0
-                            ? "text-accent-strong"
-                            : net < 0
-                              ? "text-orange-600"
-                              : "text-stone-400"
+                          net > 0 ? "text-accent-strong" : net < 0 ? "text-debit" : "text-stone-500"
                         }`}
                       >
                         {net > 0 ? "+" : ""}
-                        {formatCents(net)}
+                        {formatCents(net, DEMO_CURRENCY)}
                       </span>
                     </div>
-                    <div className="mt-1.5 h-1.5 bg-stone-200">
+                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-foreground/10">
                       {/* Width lives in CSS off `--fill`, because the unpinned
                           mobile layout never advances `beat` far enough to
                           fill the bar from here. */}
                       <div
-                        className={`bar-fill h-full ${net > 0 ? "bg-accent" : "bg-orange-500"}`}
+                        className={`bar-fill h-full rounded-full ${net > 0 ? "bg-accent" : "bg-debit"}`}
                         data-filled={beat >= BALANCES}
                         style={
                           { "--fill": `${(Math.abs(net) / PEAK_NET) * 100}%` } as CSSProperties
@@ -285,7 +283,7 @@ function Outcome({ beat }: { beat: number }) {
 
           {/* transfers */}
           <div className={`swap-in ${settled ? "is-in" : ""}`}>
-            <p className="label-mono mb-3 hidden text-stone-400 max-lg:block">
+            <p className="label-mono mb-3 hidden text-stone-500 max-lg:block">
               {ledgerDemo.outcome.settleUp}
             </p>
             <ul className="space-y-2">
@@ -296,11 +294,13 @@ function Outcome({ beat }: { beat: number }) {
                 >
                   <span>
                     <span className="font-medium">{nameOf(t.fromId)}</span>
-                    <span className="mx-2 font-mono text-accent">→</span>
+                    <span aria-hidden="true" className="mx-2 text-stone-400">
+                      →
+                    </span>
                     <span className="font-medium">{nameOf(t.toId)}</span>
                   </span>
-                  <span className="border border-accent-strong/60 px-2 py-0.5 font-mono text-sm font-semibold tabular-nums text-accent-strong">
-                    {formatCents(t.amountCents)}
+                  <span className="font-mono text-sm font-semibold tabular-nums">
+                    {formatCents(t.amountCents, DEMO_CURRENCY)}
                   </span>
                 </li>
               ))}

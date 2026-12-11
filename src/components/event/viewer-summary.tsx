@@ -21,11 +21,13 @@ export function ViewerSummary({
   viewerParticipantId,
   nets,
   transfers,
+  currency,
 }: {
   viewer: { id: number } | null;
   viewerParticipantId: number | null;
   nets: Map<number, number>;
   transfers: Transfer[];
+  currency: string;
 }) {
   if (!viewer) return null;
 
@@ -53,10 +55,10 @@ export function ViewerSummary({
           amount: (
             <span
               className={`font-mono font-semibold tabular-nums ${
-                net > 0 ? "text-accent-strong" : "text-orange-700"
+                net > 0 ? "text-accent-strong" : "text-debit"
               }`}
             >
-              {formatCents(Math.abs(net))}
+              {formatCents(Math.abs(net), currency)}
             </span>
           ),
         }}
