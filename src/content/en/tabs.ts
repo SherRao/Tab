@@ -9,4 +9,11 @@ export const tabs = {
   shared: {
     heading: "Tabs you're on",
   },
+  /** One row in either list: the tab's receipts total and the viewer's balance. */
+  row: {
+    total: "{amount} total",
+    owe: "You owe {amount}",
+    getBack: "You get back {amount}",
+    settled: "You're settled",
+  },
 };

@@ -39,6 +39,7 @@ import { ErrorNote } from "@/components/ui/error-note";
 import { SectionCard } from "@/components/ui/section-card";
 import AppFrame from "@/components/layout/app-frame";
 import { resolveEventError } from "@/lib/event-errors";
+import { groupMemberLookupFor, toLedgerExpenses } from "@/lib/ledger-input";
 import { unassignedItemWarnings } from "@/lib/warnings";
 import { resolveAvatar } from "@/lib/avatars";
 import type { Metadata } from "next";
@@ -99,31 +100,8 @@ export default async function EventPage({
       getGroupsForEvent(event.id),
       getPaymentsForEvent(event.id),
     ]);
-  const groupMembersById = new Map(eventGroups.map((g) => [g.id, g.memberIds]));
-  const groupMemberLookup = (groupId: number) => groupMembersById.get(groupId) ?? [];
-
-  const ledgerExpenses: LedgerExpense[] = expenseRows.map(({ expense, items, shares }) => ({
-    id: expense.id,
-    payerId: expense.payerId,
-    description: expense.description ?? undefined,
-    taxCents: expense.taxCents,
-    tipCents: expense.tipCents,
-    totalCents: expense.totalCents,
-    splitMode: expense.splitMode as "itemized" | "even",
-    lineItems: items.map((i) => ({
-      id: i.item.id,
-      name: i.item.name,
-      amountCents: i.item.amountCents,
-      participantIds: i.participantIds,
-    })),
-    shares: shares.map((s) => ({
-      participantId: s.participantId != null ? s.participantId : undefined,
-      groupId: s.groupId != null ? s.groupId : undefined,
-      lineItemId: s.lineItemId != null ? s.lineItemId : undefined,
-      weightType: s.weightType,
-      weightValue: s.weightValue,
-    })),
-  }));
+  const groupMemberLookup = groupMemberLookupFor(eventGroups);
+  const ledgerExpenses: LedgerExpense[] = toLedgerExpenses(expenseRows);
 
   // PaymentRow is structurally a LedgerPayment (extra eventId is ignored).
   const ledgerPayments: LedgerPayment[] = paymentRows;

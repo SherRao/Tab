@@ -1,59 +1,15 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getOwnedEvents, getParticipatingEvents } from "@/lib/queries";
+import { getOwnedEvents, getParticipatingEvents, getTabSummaries } from "@/lib/queries";
 import { getSessionUser } from "@/lib/auth";
-import { formatEventDates } from "@/lib/event-dates";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SectionHeading } from "@/components/ui/section-heading";
 import AppFrame from "@/components/layout/app-frame";
+import { TabList } from "@/components/tabs/tab-list";
 import type { Metadata } from "next";
 import { meta } from "@/content/en/meta";
 import { tabs } from "@/content/en/tabs";
 
 export const metadata: Metadata = meta.tabs;
-
-function EventList({
-  events,
-}: {
-  events: {
-    id: number;
-    name: string;
-    shareToken: string;
-    createdAt: Date;
-    startsOn: string | null;
-    endsOn: string | null;
-  }[];
-}) {
-  return (
-    <ul className="divide-y divide-dashed divide-foreground/10">
-      {events.map((event) => (
-        <li key={event.id}>
-          <Link
-            href={`/e/${event.shareToken}`}
-            className="group flex items-baseline justify-between gap-3 py-3.5"
-          >
-            <span className="truncate font-medium transition-colors group-hover:text-accent-strong">
-              {event.name}
-            </span>
-            <span className="label-mono shrink-0 text-stone-500">
-              {formatEventDates(event, { withYear: false }) ??
-                event.createdAt.toLocaleDateString("en-US", {
-                  month: "short",
-                  day: "numeric",
-                })}
-              <span
-                aria-hidden="true"
-                className="ml-3 inline-block transition-transform group-hover:translate-x-0.5"
-              >
-                →
-              </span>
-            </span>
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 export default async function TabsPage() {
   const viewer = await getSessionUser();
@@ -65,6 +21,11 @@ export default async function TabsPage() {
   ]);
   const ownedIds = new Set(owned.map((e) => e.id));
   const shared = participating.filter((e) => !ownedIds.has(e.id));
+  // One batched load for both lists, so the query count doesn't grow with tabs.
+  const summaries = await getTabSummaries(
+    [...new Set([...owned, ...shared].map((e) => e.id))],
+    viewer.id,
+  );
 
   return (
     <AppFrame className="pb-20">
@@ -79,14 +40,14 @@ export default async function TabsPage() {
           />
         ) : (
           // Starting another tab is the header's "New tab" button.
-          <EventList events={owned} />
+          <TabList events={owned} summaries={summaries} />
         )}
       </section>
 
       {shared.length > 0 && (
         <section className="mt-12">
           <SectionHeading>{tabs.shared.heading}</SectionHeading>
-          <EventList events={shared} />
+          <TabList events={shared} summaries={summaries} />
         </section>
       )}
     </AppFrame>
