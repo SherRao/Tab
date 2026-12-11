@@ -12,8 +12,9 @@ context: |
   - Money is integer cents end-to-end; never floats.
   - All user-visible copy lives in src/content/en/<page>.ts.
   - UI lives in src/components/<domain>/; shared primitives in ui/.
-  - Viewing and expense writes are authorized by the share token only;
-    payment writes require a signed-in participant. Don't widen auth
+  - Viewing needs only the share token; writes also need a signed-in
+    session; deleting, settings, and claim decisions are owner-only;
+    payments follow src/lib/payments-access.ts. Don't widen auth
     without a stated rationale.
   - Commits are Conventional Commits; feat/fix drive release-please.
 
