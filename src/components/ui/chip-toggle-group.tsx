@@ -37,15 +37,10 @@ export function ChipToggleGroup({
         <button
           type="button"
           onClick={() => {
-            // Locked ids are controlled by a group, so select-all leaves them be.
-            if (allSelected) {
-              for (const p of participants) {
-                if (!isLocked(p.id) && selectedIds.includes(p.id)) onToggle(p.id);
-              }
-            } else {
-              for (const p of participants) {
-                if (!isLocked(p.id) && !selectedIds.includes(p.id)) onToggle(p.id);
-              }
+            // "None" flips the selected, "Everyone" the unselected. Locked ids
+            // are controlled by a group, so they're left be.
+            for (const p of participants) {
+              if (!isLocked(p.id) && selectedIds.includes(p.id) === allSelected) onToggle(p.id);
             }
           }}
           className={`${CHIP_ACTION} ${SIZE_CLASSES[size]}`}
