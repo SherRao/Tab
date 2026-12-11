@@ -14,6 +14,7 @@ import {
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { addParticipant, toAddParticipantInput, type CreateParticipantEntry } from "./participants";
 import type { EventDates } from "./event-dates";
+import { summarizeTab, type TabSummary } from "./tab-summary";
 
 export type ParticipantView = typeof participants.$inferSelect & {
   /** Account display name when linked; null otherwise. */
@@ -58,12 +59,22 @@ export interface GroupView {
 
 /** Groups for an event, each with its current member participant ids. */
 export async function getGroupsForEvent(eventId: number): Promise<GroupView[]> {
+  return (await getGroupsForEvents([eventId])).get(eventId) ?? [];
+}
+
+/**
+ * Groups for several events in two queries, keyed by event id. Members are
+ * ordered by participant id so the ledger sees them in a stable order.
+ */
+export async function getGroupsForEvents(eventIds: number[]): Promise<Map<number, GroupView[]>> {
+  const byEvent = new Map<number, GroupView[]>(eventIds.map((id) => [id, []]));
+  if (eventIds.length === 0) return byEvent;
   const groupRows = await db
     .select()
     .from(groups)
-    .where(eq(groups.eventId, eventId))
+    .where(inArray(groups.eventId, eventIds))
     .orderBy(asc(groups.id));
-  if (groupRows.length === 0) return [];
+  if (groupRows.length === 0) return byEvent;
   const memberRows = await db
     .select()
     .from(participantGroup)
@@ -72,12 +83,22 @@ export async function getGroupsForEvent(eventId: number): Promise<GroupView[]> {
         participantGroup.groupId,
         groupRows.map((g) => g.id),
       ),
-    );
-  return groupRows.map((g) => ({
-    id: g.id,
-    name: g.name,
-    memberIds: memberRows.filter((m) => m.groupId === g.id).map((m) => m.participantId),
-  }));
+    )
+    .orderBy(asc(participantGroup.groupId), asc(participantGroup.participantId));
+  const membersByGroup = new Map<number, number[]>();
+  for (const m of memberRows) {
+    const list = membersByGroup.get(m.groupId) ?? [];
+    list.push(m.participantId);
+    membersByGroup.set(m.groupId, list);
+  }
+  for (const g of groupRows) {
+    byEvent.get(g.eventId)?.push({
+      id: g.id,
+      name: g.name,
+      memberIds: membersByGroup.get(g.id) ?? [],
+    });
+  }
+  return byEvent;
 }
 
 /**
@@ -176,41 +197,54 @@ export interface ExpenseWithItems {
 }
 
 export async function getExpenses(eventId: number): Promise<ExpenseWithItems[]> {
+  return (await getExpensesForEvents([eventId])).get(eventId) ?? [];
+}
+
+/** Expenses with their line items and shares for several events in three queries. */
+export async function getExpensesForEvents(
+  eventIds: number[],
+): Promise<Map<number, ExpenseWithItems[]>> {
+  const byEvent = new Map<number, ExpenseWithItems[]>(eventIds.map((id) => [id, []]));
+  if (eventIds.length === 0) return byEvent;
   const rows = await db
     .select()
     .from(expenses)
-    .where(eq(expenses.eventId, eventId))
+    .where(inArray(expenses.eventId, eventIds))
     .orderBy(asc(expenses.id));
-  if (rows.length === 0) return [];
+  if (rows.length === 0) return byEvent;
+  const expenseIds = rows.map((r) => r.id);
   const itemRows = await db
     .select()
     .from(lineItems)
-    .where(
-      inArray(
-        lineItems.expenseId,
-        rows.map((r) => r.id),
-      ),
-    )
+    .where(inArray(lineItems.expenseId, expenseIds))
     .orderBy(asc(lineItems.id));
   // expense_shares is the one record of every split, including who had each
   // line item (item-scoped rows) and their units on per-unit lines.
   const expenseShareRows = await db
     .select()
     .from(expenseShares)
-    .where(
-      inArray(
-        expenseShares.expenseId,
-        rows.map((r) => r.id),
-      ),
-    )
+    .where(inArray(expenseShares.expenseId, expenseIds))
     .orderBy(asc(expenseShares.id));
 
-  return rows.map((expense) => ({
-    expense,
-    items: itemRows
-      .filter((i) => i.expenseId === expense.id)
-      .map((item) => {
-        const itemShares = expenseShareRows.filter(
+  const itemsByExpense = new Map<number, (typeof itemRows)[number][]>();
+  for (const item of itemRows) {
+    const list = itemsByExpense.get(item.expenseId) ?? [];
+    list.push(item);
+    itemsByExpense.set(item.expenseId, list);
+  }
+  const sharesByExpense = new Map<number, (typeof expenseShareRows)[number][]>();
+  for (const share of expenseShareRows) {
+    const list = sharesByExpense.get(share.expenseId) ?? [];
+    list.push(share);
+    sharesByExpense.set(share.expenseId, list);
+  }
+
+  for (const expense of rows) {
+    const shareRows = sharesByExpense.get(expense.id) ?? [];
+    byEvent.get(expense.eventId)?.push({
+      expense,
+      items: (itemsByExpense.get(expense.id) ?? []).map((item) => {
+        const itemShares = shareRows.filter(
           (s) => s.lineItemId === item.id && s.participantId != null,
         );
         const pq: Record<number, number> = {};
@@ -223,9 +257,7 @@ export async function getExpenses(eventId: number): Promise<ExpenseWithItems[]> 
           participantQuantities: pq,
         };
       }),
-    shares: expenseShareRows
-      .filter((s) => s.expenseId === expense.id)
-      .map((s) => ({
+      shares: shareRows.map((s) => ({
         id: s.id,
         expenseId: s.expenseId,
         participantId: s.participantId,
@@ -235,7 +267,9 @@ export async function getExpenses(eventId: number): Promise<ExpenseWithItems[]> 
         weightValue: s.weightValue,
         createdAt: s.createdAt,
       })),
-  }));
+    });
+  }
+  return byEvent;
 }
 
 export type PaymentRow = typeof payments.$inferSelect & {
@@ -244,13 +278,66 @@ export type PaymentRow = typeof payments.$inferSelect & {
 };
 
 export async function getPaymentsForEvent(eventId: number): Promise<PaymentRow[]> {
+  return (await getPaymentsForEvents([eventId])).get(eventId) ?? [];
+}
+
+/** Payments for several events in one query, newest first within each event. */
+export async function getPaymentsForEvents(eventIds: number[]): Promise<Map<number, PaymentRow[]>> {
+  const byEvent = new Map<number, PaymentRow[]>(eventIds.map((id) => [id, []]));
+  if (eventIds.length === 0) return byEvent;
   const rows = await db
     .select({ payment: payments, recordedByName: users.displayName })
     .from(payments)
     .leftJoin(users, eq(payments.recordedByUserId, users.id))
-    .where(eq(payments.eventId, eventId))
+    .where(inArray(payments.eventId, eventIds))
     .orderBy(desc(payments.createdAt), desc(payments.id));
-  return rows.map((r) => ({ ...r.payment, recordedByName: r.recordedByName }));
+  for (const r of rows) {
+    byEvent.get(r.payment.eventId)?.push({ ...r.payment, recordedByName: r.recordedByName });
+  }
+  return byEvent;
+}
+
+/**
+ * Each listed event's receipts total and the viewer's net balance on it, for
+ * the `/tabs` list. Loads every event's ledger inputs in a fixed number of
+ * queries (no per-event round trips) and nets them with the same ledger code
+ * the event page uses, so the numbers match it exactly.
+ */
+export async function getTabSummaries(
+  eventIds: number[],
+  viewerUserId: number,
+): Promise<Map<number, TabSummary>> {
+  if (eventIds.length === 0) return new Map();
+  const [participantRows, expensesByEvent, groupsByEvent, paymentsByEvent] = await Promise.all([
+    db
+      .select({
+        id: participants.id,
+        eventId: participants.eventId,
+        name: participants.name,
+        userId: participants.userId,
+      })
+      .from(participants)
+      .where(inArray(participants.eventId, eventIds))
+      .orderBy(asc(participants.id)),
+    getExpensesForEvents(eventIds),
+    getGroupsForEvents(eventIds),
+    getPaymentsForEvents(eventIds),
+  ]);
+  const peopleByEvent = new Map<number, typeof participantRows>(eventIds.map((id) => [id, []]));
+  for (const p of participantRows) peopleByEvent.get(p.eventId)?.push(p);
+
+  return new Map(
+    eventIds.map((id) => [
+      id,
+      summarizeTab({
+        participants: peopleByEvent.get(id) ?? [],
+        expenses: expensesByEvent.get(id) ?? [],
+        groups: groupsByEvent.get(id) ?? [],
+        payments: paymentsByEvent.get(id) ?? [],
+        viewerUserId,
+      }),
+    ]),
+  );
 }
 
 export async function createEventRecord(

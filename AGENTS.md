@@ -41,7 +41,13 @@ on **Node 22**.
   (a new account picks a username and display name). `api/accounts/search` backs the add-people search.
 - `src/lib/ledger.ts` — core money math: `computeNetBalances`,
   `simplifyDebts`. All amounts are integer **cents**; never use floats.
-- `src/lib/queries.ts` — read queries; `src/lib/actions.ts` — server actions
+  `src/lib/ledger-input.ts` maps stored expenses and groups to ledger input
+  (`toLedgerExpenses`, `groupMemberLookupFor`); the event page and
+  `src/lib/tab-summary.ts` (a tab's total and the viewer's net for `/tabs`)
+  both go through it so their numbers match.
+- `src/lib/queries.ts` — read queries (the expense, group, and payment
+  loaders have batched `…ForEvents` forms keyed by event id;
+  `getTabSummaries` feeds the `/tabs` list); `src/lib/actions.ts` — server actions
   (event create/delete, participants, expenses, claims, groups, payments).
   `src/lib/auth-actions.ts` — sign-in request, sign-up completion, sign-out.
   `src/lib/account.ts` — `updateProfile`, `signOutOtherSessions`;
@@ -128,6 +134,8 @@ on **Node 22**.
   - `account/` — the account page's cards: `profile-form` (name, username,
     picture grid), `sign-in-card`, `preferences-card`, `data-card`, and
     `saved-notice` (the page's success banner).
+  - `tabs/` — `tab-list` (the `/tabs` rows: name, date, total, and the
+    viewer's balance).
   - `auth/` — `sign-in-form`, `sign-up-form`. `marketing/` — landing blocks.
     `layout/` — `app-frame` (renders the header, a page's `<main>` at its
     `width`, and the footer; every `(app)` page wraps its content in it),
