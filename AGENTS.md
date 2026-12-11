@@ -125,7 +125,8 @@ on **Node 22**.
     `width`, and the footer; every `(app)` page wraps its content in it),
     `site-header` (the one header on every page, landing and sign-in
     included, always at `CHROME_WIDTH` so it never shifts: the app mark and
-    wordmark (linking to `/tabs` when signed in), a "New tab" button, and the
+    wordmark (linking to `/tabs` when signed in), a "How it works" link back to
+    the landing page (in the picture menu on phones), a "New tab" button, and the
     signed-in picture menu headed by the account's name), `site-footer` (live release tag via `src/lib/release.ts`,
     read from `package.json`).
   - `create-tab-form.tsx` sits at the root for historical reasons (the

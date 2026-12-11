@@ -13,6 +13,8 @@ export const common = {
     startNewTab: "Start a new tab →",
     /** Header button that starts a tab; short because it sits beside the picture menu. */
     newTab: "New tab",
+    /** Signed-in link back to the landing page's walkthrough. */
+    howItWorks: "How it works",
     /** The signed-in account's handle, shown under its name at the top of the menu. */
     handle: "@{username}",
   },
