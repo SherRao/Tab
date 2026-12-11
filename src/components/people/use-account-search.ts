@@ -11,14 +11,14 @@ export interface AccountMatch {
   avatar: string | null;
 }
 
-export function useAccountSearch(query: string, enabled: boolean) {
+export function useAccountSearch(query: string) {
   const [matches, setMatches] = useState<AccountMatch[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     const controller = new AbortController();
     const timer = setTimeout(async () => {
-      if (!enabled || query.trim().length < 2) {
+      if (query.trim().length < 2) {
         setMatches([]);
         setError(null);
         return;
@@ -44,6 +44,6 @@ export function useAccountSearch(query: string, enabled: boolean) {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [query, enabled]);
+  }, [query]);
   return { matches, loading, error };
 }

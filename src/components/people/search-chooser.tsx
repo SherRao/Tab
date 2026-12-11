@@ -73,7 +73,7 @@ export function SearchChooser({
   const [open, setOpen] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
 
-  const { matches, loading, error: searchError } = useAccountSearch(raw, true);
+  const { matches, loading, error: searchError } = useAccountSearch(raw);
   const choices = buildChoices(raw, matches);
 
   useEffect(() => {
