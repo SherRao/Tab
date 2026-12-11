@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getSessionUser } from "@/lib/auth";
+import { getSessionUser, safeNextPath } from "@/lib/auth";
 import { SignInForm } from "@/components/auth/sign-in-form";
 import { delayStyle } from "@/lib/motion";
 import type { Metadata } from "next";
@@ -15,7 +15,7 @@ export default async function SignInPage({
 }) {
   const { sent, error, next } = await searchParams;
   const user = await getSessionUser();
-  if (user && !error) redirect("/tabs");
+  if (user && !error) redirect(safeNextPath(next) ?? "/tabs");
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center px-6 pt-12 pb-20 sm:pt-16">
