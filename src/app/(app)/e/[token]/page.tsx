@@ -43,9 +43,16 @@ import { unassignedItemWarnings } from "@/lib/warnings";
 import { resolveAvatar } from "@/lib/avatars";
 import type { Metadata } from "next";
 import { meta } from "@/content/en/meta";
+import { eventPageMetadata } from "@/lib/event-metadata";
 import { event as copy } from "@/content/en/event";
 
-export const metadata: Metadata = meta.event;
+export function generateMetadata({
+  params,
+}: {
+  params: Promise<{ token: string }>;
+}): Promise<Metadata> {
+  return eventPageMetadata(params, meta.event.dashboard, meta.event.missing);
+}
 
 export default async function EventPage({
   params,

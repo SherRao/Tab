@@ -5,6 +5,8 @@
 export const meta = {
   /** Site name for link previews and the installed-app (web manifest) label. */
   app: { name: "Tab", shortName: "Tab" },
+  /** Wraps every child page's title, so tabs read "Lisbon trip | Tab". */
+  titleTemplate: "%s | Tab",
   root: {
     title: "Tab: split expenses, not friendships",
     description: "Track itemized receipts for trips and events, and see exactly who owes whom.",
@@ -14,5 +16,13 @@ export const meta = {
   create: { title: "Create a new tab" },
   tabs: { title: "My tabs" },
   account: { title: "Account" },
-  event: { title: "Event" },
+  /** Pages under `/e/[token]`, titled by the tab's name. */
+  event: {
+    dashboard: "{eventName}",
+    settings: "Settings · {eventName}",
+    newExpense: "New receipt · {eventName}",
+    editExpense: "Edit receipt · {eventName}",
+    /** When the link matches no tab (deleted or mistyped). */
+    missing: "Tab not found",
+  },
 };

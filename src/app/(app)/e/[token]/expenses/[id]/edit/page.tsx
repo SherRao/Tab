@@ -4,9 +4,20 @@ import { notFound } from "next/navigation";
 import ExpenseEditor from "@/components/expense/expense-editor";
 import AppFrame from "@/components/layout/app-frame";
 import Link from "next/link";
+import type { Metadata } from "next";
+import { meta } from "@/content/en/meta";
+import { eventPageMetadata } from "@/lib/event-metadata";
 import { fill } from "@/content/format";
 import { expense as copy } from "@/content/en/expense";
 import { hydrateTotalShares, hydrateSelectedGroupIds } from "@/lib/expense-hydrate";
+
+export function generateMetadata({
+  params,
+}: {
+  params: Promise<{ token: string; id: string }>;
+}): Promise<Metadata> {
+  return eventPageMetadata(params, meta.event.editExpense, meta.event.missing);
+}
 
 export default async function EditExpensePage({
   params,

@@ -27,6 +27,15 @@ export interface EventDetail {
   participants: ParticipantView[];
 }
 
+/** Just the event's name, for page titles; null when the token matches nothing. */
+export async function getEventNameByToken(token: string): Promise<string | null> {
+  const [row] = await db
+    .select({ name: events.name })
+    .from(events)
+    .where(eq(events.shareToken, token));
+  return row?.name ?? null;
+}
+
 export async function getEventByToken(token: string): Promise<EventDetail | null> {
   const [event] = await db.select().from(events).where(eq(events.shareToken, token));
   if (!event) return null;

@@ -20,6 +20,7 @@ const appUrl = process.env.NEXT_APP_URL;
 
 export const metadata: Metadata = {
   ...meta.root,
+  title: { default: meta.root.title, template: meta.titleTemplate },
   // Social images need an absolute URL. On Vercel, Next falls back to the
   // deployment URL when this is unset.
   metadataBase: appUrl ? new URL(appUrl) : undefined,
