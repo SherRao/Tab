@@ -20,13 +20,13 @@ import { payment } from "@/content/en/payment";
 
 const copy = event.payments;
 
-export interface PanelTransfer {
+interface PanelTransfer {
   fromId: number;
   toId: number;
   amountCents: number;
 }
 
-export interface PanelPaymentRow {
+interface PanelPaymentRow {
   id: number;
   fromParticipantId: number;
   toParticipantId: number;
@@ -98,10 +98,6 @@ export function PaymentsPanel({
   const [state, setState] = useState<PaymentEditorState>(CLOSED);
   const timeZone = useViewerTimeZone();
 
-  function openFreeForm() {
-    setState({ open: true });
-  }
-
   function openMarkAsPaid(transfer: PanelTransfer) {
     setState({
       open: true,
@@ -122,9 +118,6 @@ export function PaymentsPanel({
     });
   }
 
-  const canRecordTransfer = (t: PanelTransfer) =>
-    recipientsBySender[t.fromId]?.includes(t.toId) ?? false;
-
   return (
     <SectionCard heading={copy.heading}>
       {modeControl}
@@ -137,7 +130,7 @@ export function PaymentsPanel({
       ) : (
         <ul className="mt-4 divide-y divide-dashed divide-foreground/10 border-y border-dashed border-foreground/15">
           {transfers.map((t, i) => {
-            const iCanPay = canRecordTransfer(t);
+            const iCanPay = recipientsBySender[t.fromId]?.includes(t.toId);
             return (
               <li key={i} className="py-3">
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
@@ -172,7 +165,11 @@ export function PaymentsPanel({
       {/* The editor replaces its own entry point while it's open. */}
       {!state.open && (
         <div className="mt-4">
-          <button type="button" onClick={openFreeForm} className="btn-ghost w-full py-2.5">
+          <button
+            type="button"
+            onClick={() => setState({ open: true })}
+            className="btn-ghost w-full py-2.5"
+          >
             {payment.recordAPayment}
           </button>
         </div>
@@ -194,51 +191,49 @@ export function PaymentsPanel({
         <div className="mt-6 border-t border-dashed border-foreground/15 pt-5">
           <h3 className="label-mono text-stone-600">{copy.historyHeading}</h3>
           <ul className="mt-3 divide-y divide-dashed divide-foreground/10">
-            {history.map((row) => {
-              return (
-                <li
-                  key={row.id}
-                  className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-3"
-                >
-                  <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm">
-                    <Fill
-                      template={copy.historyLine}
-                      values={{
-                        from: (
-                          <PersonName
-                            name={nameOf.get(row.fromParticipantId)}
-                            avatar={avatarOf.get(row.fromParticipantId)}
-                          />
-                        ),
-                        to: (
-                          <PersonName
-                            name={nameOf.get(row.toParticipantId)}
-                            avatar={avatarOf.get(row.toParticipantId)}
-                          />
-                        ),
-                      }}
-                    />
-                  </span>
-                  <span className="text-right font-mono text-sm tabular-nums">
-                    {formatCents(row.amountCents, currency)}
-                  </span>
-                  <span className="font-mono text-xs text-stone-500">
-                    {historyMeta(row, timeZone)}
-                  </span>
-                  {row.editable ? (
-                    <button
-                      type="button"
-                      onClick={() => openEdit(row)}
-                      className="btn-ghost btn-sm justify-self-end"
-                    >
-                      {common.actions.edit}
-                    </button>
-                  ) : (
-                    <span />
-                  )}
-                </li>
-              );
-            })}
+            {history.map((row) => (
+              <li
+                key={row.id}
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-3"
+              >
+                <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm">
+                  <Fill
+                    template={copy.historyLine}
+                    values={{
+                      from: (
+                        <PersonName
+                          name={nameOf.get(row.fromParticipantId)}
+                          avatar={avatarOf.get(row.fromParticipantId)}
+                        />
+                      ),
+                      to: (
+                        <PersonName
+                          name={nameOf.get(row.toParticipantId)}
+                          avatar={avatarOf.get(row.toParticipantId)}
+                        />
+                      ),
+                    }}
+                  />
+                </span>
+                <span className="text-right font-mono text-sm tabular-nums">
+                  {formatCents(row.amountCents, currency)}
+                </span>
+                <span className="font-mono text-xs text-stone-500">
+                  {historyMeta(row, timeZone)}
+                </span>
+                {row.editable ? (
+                  <button
+                    type="button"
+                    onClick={() => openEdit(row)}
+                    className="btn-ghost btn-sm justify-self-end"
+                  >
+                    {common.actions.edit}
+                  </button>
+                ) : (
+                  <span />
+                )}
+              </li>
+            ))}
           </ul>
         </div>
       )}
