@@ -43,6 +43,25 @@ For `itemized` expenses, the system SHALL allocate tax, tip, and any other diffe
 - **WHEN** an "As a total" expense of $100 including $9 tax is split 60% / 40%
 - **THEN** the participants consume $60 and $40, so they carry $5.40 and $3.60 of the tax
 
+### Requirement: Typed amounts are read exactly or rejected
+
+The expense editor SHALL read a comma in a typed amount or percentage only as a thousands separator, between groups of three digits before the decimal point; any other comma makes the value unreadable. A blank line amount, tax, or tip SHALL count as 0. An unreadable line amount, tax, tip, or total SHALL block the save with a message that identifies the field, and SHALL NOT be saved as 0.
+
+#### Scenario: Thousands separator
+
+- **WHEN** a link holder saves a line amount of `1,250` on a CAD tab
+- **THEN** the line is stored as 125000 cents
+
+#### Scenario: Decimal comma
+
+- **WHEN** a link holder enters `12,50` as the second line's amount and saves
+- **THEN** nothing is saved and the message names line 2
+
+#### Scenario: Unreadable tax or tip
+
+- **WHEN** a link holder enters `abc` as tax or tip and saves
+- **THEN** nothing is saved and the message names that field
+
 ### Requirement: Total reconciliation
 
 The system SHALL compare the sum of line items plus tax plus tip against the entered total and warn when they do not match.

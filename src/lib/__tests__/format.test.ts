@@ -62,6 +62,17 @@ describe("toCents", () => {
     expect(toCents("1200.4", "JPY")).toBe(1200);
   });
 
+  it("accepts commas only between groups of three digits before the point", () => {
+    expect(toCents("1,250", "CAD")).toBe(125000);
+    expect(toCents("1,234,567.50", "CAD")).toBe(123456750);
+    expect(toCents("-CA$1,250.5", "CAD")).toBe(-125050);
+    expect(toCents("¥1,234,567", "JPY")).toBe(1234567);
+    for (const v of ["12,50", "1,25.00", "1,2500", "1250,000", "0,250", "1.250,00", ",50"]) {
+      expect(toCents(v, "CAD"), v).toBeNaN();
+    }
+    for (const v of ["12,50", "1,", ",", "1,,250"]) expect(toCents(v, "JPY"), v).toBeNaN();
+  });
+
   it("keeps negatives", () => {
     expect(toCents("-5", "CAD")).toBe(-500);
     expect(toCents("-CA$5", "CAD")).toBe(-500);
@@ -85,5 +96,7 @@ describe("toBasisPoints", () => {
     expect(toBasisPoints("33.335")).toBe(3334);
     expect(toBasisPoints("")).toBe(0);
     expect(toBasisPoints("x")).toBeNaN();
+    expect(toBasisPoints("1,000%")).toBe(100000);
+    expect(toBasisPoints("12,5")).toBeNaN();
   });
 });

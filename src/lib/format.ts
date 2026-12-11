@@ -41,14 +41,19 @@ export function toFixedMoney(cents: number, currency: string): string {
   return `${sign}${padded.slice(0, -digits)}.${padded.slice(-digits)}`;
 }
 
+/** Commas as thousands separators: groups of three, before the decimal point. */
+const GROUPED_RE = /^-?[1-9]\d{0,2}(,\d{3})+(\.\d*)?$/;
+
 /**
  * Parse a decimal string into an integer scaled by 10^digits, rounding half
  * away from zero on the digits themselves (no float multiply, so "12.345"
- * becomes 1235). Blank input is 0; anything else unparseable is NaN.
+ * becomes 1235). Blank input is 0; anything else unparseable is NaN, including
+ * a comma that isn't a thousands separator ("12,50" is not 1250).
  */
 function parseScaled(cleaned: string, digits: number): number {
   if (cleaned === "") return 0;
-  const m = /^(-?)(\d*)(?:\.(\d*))?$/.exec(cleaned);
+  if (cleaned.includes(",") && !GROUPED_RE.test(cleaned)) return NaN;
+  const m = /^(-?)(\d*)(?:\.(\d*))?$/.exec(cleaned.replaceAll(",", ""));
   if (!m || (m[2] === "" && !m[3])) return NaN;
   const [, sign, whole, frac = ""] = m;
   const kept = frac.slice(0, digits).padEnd(digits, "0");
@@ -60,7 +65,7 @@ function parseScaled(cleaned: string, digits: number): number {
 /** Parse a user-entered money string into minor units of `currency`; NaN when unparseable. */
 export function toCents(v: string, currency: string): number {
   const cleaned = v
-    .replace(/[\s,]/g, "")
+    .replace(/\s/g, "")
     .replace(/\p{Sc}/gu, "")
     .replace(/^(-?)[A-Za-z]+/, "$1");
   // Only a symbol or code ("CA$", "abc") is not a blank field.
@@ -70,5 +75,5 @@ export function toCents(v: string, currency: string): number {
 
 /** Parse a user-entered percentage ("12.5", "12.5%") into basis points (1250); NaN when unparseable. */
 export function toBasisPoints(v: string): number {
-  return parseScaled(v.replace(/[\s,%]/g, ""), 2);
+  return parseScaled(v.replace(/[\s%]/g, ""), 2);
 }

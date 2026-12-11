@@ -75,8 +75,13 @@ describe("CreateTabForm first render", () => {
   it("labels the step and delays the card's rise-in", () => {
     const html = render();
     expect(html).toContain(">Step 1 of 2</p>");
-    expect(html).toContain('aria-label="Step 1 of 2"');
     expect(html).toContain('style="--delay:280ms"');
+  });
+
+  it("hides the progress bars, which repeat the step text, from assistive technology", () => {
+    const html = render();
+    expect(html).toContain('<div class="mt-3 flex gap-2" aria-hidden="true">');
+    expect(html).not.toContain('aria-label="Step 1 of 2"');
   });
 });
 

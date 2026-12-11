@@ -20,16 +20,6 @@ export interface NewExpenseFlowProps {
   eventName?: string;
   /** ISO code of the tab's currency. */
   currency: string;
-  editorInitial?: {
-    description: string;
-    payerId: number | undefined;
-    items: EditorItem[];
-    tax: string;
-    tip: string;
-    total: string;
-    splitMode: "itemized" | "even";
-    selectedParticipantIds: number[];
-  };
 }
 
 export default function NewExpenseFlow({
@@ -38,22 +28,17 @@ export default function NewExpenseFlow({
   groups = [],
   eventName = "",
   currency,
-  editorInitial,
 }: NewExpenseFlowProps) {
-  const [initial, setInitial] = useState<Parameters<typeof ExpenseEditor>[0]["initial"]>(
-    editorInitial ?? {
-      description: "",
-      payerId: undefined,
-      items: [
-        { name: "", amount: "", participantIds: [], quantity: "", participantQuantities: {} },
-      ],
-      tax: "",
-      tip: "",
-      total: "",
-      splitMode: "itemized",
-      selectedParticipantIds: participants.map((p) => p.id),
-    },
-  );
+  const [initial, setInitial] = useState<Parameters<typeof ExpenseEditor>[0]["initial"]>({
+    description: "",
+    payerId: undefined,
+    items: [{ name: "", amount: "", participantIds: [], quantity: "", participantQuantities: {} }],
+    tax: "",
+    tip: "",
+    total: "",
+    splitMode: "itemized",
+    selectedParticipantIds: participants.map((p) => p.id),
+  });
   const [stage, setStage] = useState<Stage>("choose");
   const [scanNotice, setScanNotice] = useState<{ ok: boolean; text: string } | null>(null);
 

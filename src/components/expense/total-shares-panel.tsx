@@ -51,7 +51,7 @@ export function TotalSharesPanel({
             share.weightType === "equal"
               ? copy.equal
               : share.weightType === "percent"
-                ? fill(copy.percentValue, { percent: (share.weightValue / 100).toFixed(0) })
+                ? fill(copy.percentValue, { percent: share.weightValue / 100 })
                 : formatCents(share.weightValue, currency);
 
           return (
