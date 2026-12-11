@@ -1,3 +1,5 @@
+import { currencyDecimals } from "./currency";
+
 export interface ReceiptDraftItem {
   name: string;
   amountCents: number;
@@ -14,6 +16,22 @@ export interface ReceiptDraft {
 
 const AMOUNT_RE =
   /(?:[$€£])?\s*(\d{1,3}(?:\.\d{3})+,\d{2}|\d{1,3}(?:,\d{3})+\.\d{2}|\d+[.,]\d{2})(?!\d)/g;
+
+/**
+ * For currencies with no minor unit, a bare number is too common to match
+ * anywhere: the amount has to end the line (bar a tax marker) and stand alone
+ * or follow a currency symbol, so "03-1234-5678", "12:30", and "x2" never match.
+ * A leading minus (a discount) doesn't match either.
+ */
+const WHOLE_AMOUNT_RE =
+  /(?:(?<![-−])(?:[¥￥₩]|\b(?:JPY|KRW))\s*|(?<=^|\s))(\d{1,3}(?:[,.]\d{3})+|\d+)\s*(?:円|원)?(?=\s*[*※]?\s*$)/i;
+/** A symbol or thousands separator: the number is written as money. */
+const MONEY_MARK_RE = /[¥￥₩円원,.]|JPY|KRW/i;
+/** An unmarked price: 3 to 7 digits, which leaves out quantities and barcodes. */
+const UNMARKED_PRICE_RE = /^[1-9]\d{2,6}$/;
+/** Lines where an unmarked trailing number is a date, time, phone number, or id. */
+const NOT_A_PRICE_RE =
+  /\b(?:tel|phone|fax|date|time|table|order|receipt|invoice|check|guests?|qty|reg(?:ister)?)\b|\bno\.|[#〒]|電話|\d{1,2}:\d{2}|\d{4}[/-]\d{1,2}|\b(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b.*\b(?:19|20)\d{2}$|\d{2,4}[)\s-]\s*\d{3,4}[\s-]\d{3,4}/i;
 
 const SUBTOTAL_RE = /^sub\s?tot/i;
 const TAX_RE = /^(?:sales\s)?tax\b|^imposta\b/i;
@@ -52,20 +70,46 @@ function cleanName(raw: string): string {
     .trim();
 }
 
-export function parseReceipt(text: string): ReceiptDraft {
+/** A price found on a line: where it starts and its value in minor units. */
+interface LineAmount {
+  index: number;
+  amountCents: number;
+}
+
+/** The last two-decimal price on the line. */
+function findDecimalAmount(line: string): LineAmount | null {
+  const last = [...line.matchAll(AMOUNT_RE)].at(-1);
+  return last ? { index: last.index, amountCents: parseAmountCents(last[1]) } : null;
+}
+
+/** The whole-number price ending the line, for currencies with no minor unit. */
+function findWholeAmount(line: string): LineAmount | null {
+  const match = WHOLE_AMOUNT_RE.exec(line);
+  if (!match) return null;
+  const [text, digits] = match;
+  if (!MONEY_MARK_RE.test(text)) {
+    if (!UNMARKED_PRICE_RE.test(digits) || NOT_A_PRICE_RE.test(line.trim())) return null;
+  }
+  return { index: match.index, amountCents: Number(digits.replace(/[,.]/g, "")) };
+}
+
+/**
+ * Draft an expense from OCR text. Amounts are integers in the minor unit of
+ * `currency`, the tab's ISO code.
+ */
+export function parseReceipt(text: string, currency: string): ReceiptDraft {
+  const findAmount = currencyDecimals(currency) === 0 ? findWholeAmount : findDecimalAmount;
   const items: ReceiptDraftItem[] = [];
   let taxCents = 0;
   let tipCents = 0;
   let totalCents = 0;
 
   for (const line of text.split(/\r?\n/)) {
-    const matches = [...line.matchAll(AMOUNT_RE)];
-    if (matches.length === 0) continue;
-    const last = matches[matches.length - 1];
-    const amountCents = parseAmountCents(last[1]);
-    if (!Number.isFinite(amountCents)) continue;
+    const found = findAmount(line);
+    if (!found || !Number.isFinite(found.amountCents)) continue;
+    const { amountCents } = found;
 
-    const name = cleanName(line.slice(0, last.index ?? 0));
+    const name = cleanName(line.slice(0, found.index));
     const nameForClassify = name.replace(/\([^)]*\)/g, " ");
     const lower = nameForClassify.toLowerCase();
 

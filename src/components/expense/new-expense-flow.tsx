@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import type { ReceiptDraft } from "@/lib/receipt-parse";
-import { currencyDecimals } from "@/lib/currency";
 import { toFixedMoney } from "@/lib/format";
 import type { EditorItem } from "./expense-editor";
 import ExpenseEditor, { type EditorParticipant, type EditorGroup } from "./expense-editor";
@@ -55,8 +54,7 @@ export default function NewExpenseFlow({
       selectedParticipantIds: participants.map((p) => p.id),
     },
   );
-  // The scanner reads two-decimal prices only (×100), so other currencies skip it.
-  const [stage, setStage] = useState<Stage>(currencyDecimals(currency) === 2 ? "choose" : "editor");
+  const [stage, setStage] = useState<Stage>("choose");
   const [scanNotice, setScanNotice] = useState<{ ok: boolean; text: string } | null>(null);
 
   function applyDraft(
@@ -101,7 +99,9 @@ export default function NewExpenseFlow({
 
   if (stage === "choose") {
     // The scan card's own "Enter manually" is the way past this step.
-    return <ScanReceipt onDone={handleOutcome} onCancel={() => setStage("editor")} />;
+    return (
+      <ScanReceipt currency={currency} onDone={handleOutcome} onCancel={() => setStage("editor")} />
+    );
   }
 
   return (

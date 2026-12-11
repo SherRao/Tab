@@ -28,7 +28,7 @@ function toEditorInitial(draft: ReturnType<typeof parseReceipt>) {
 
 describe("scanned draft feeds the expense editor", () => {
   it("clean receipt produces a complete editor draft", () => {
-    const draft = parseReceipt(fixture("clean.txt"));
+    const draft = parseReceipt(fixture("clean.txt"), "CAD");
     const initial = toEditorInitial(draft);
     expect(initial.items).toEqual([
       {
@@ -62,7 +62,7 @@ describe("scanned draft feeds the expense editor", () => {
 
   it("reconciliation math holds: items + tax + tip equals total", () => {
     for (const name of ["clean.txt", "no-tip.txt", "comma-decimal.txt", "total-named-items.txt"]) {
-      const draft = parseReceipt(fixture(name));
+      const draft = parseReceipt(fixture(name), "CAD");
       const sum =
         draft.items.reduce((a, b) => a + b.amountCents, 0) + draft.taxCents + draft.tipCents;
       expect(Math.abs(sum - draft.totalCents)).toBeLessThanOrEqual(2);
@@ -70,7 +70,7 @@ describe("scanned draft feeds the expense editor", () => {
   });
 
   it("unusable draft still yields an editable partial draft", () => {
-    const draft = parseReceipt(fixture("unreadable.txt"));
+    const draft = parseReceipt(fixture("unreadable.txt"), "CAD");
     const initial = toEditorInitial(draft);
     expect(initial.items).toHaveLength(0);
     expect(initial.total).toBe("");

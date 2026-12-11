@@ -8,7 +8,7 @@ const fixture = (name: string) =>
 
 describe("parseReceipt", () => {
   it("parses a clean receipt fully", () => {
-    const draft = parseReceipt(fixture("clean.txt"));
+    const draft = parseReceipt(fixture("clean.txt"), "CAD");
     expect(draft.items).toEqual([
       { name: "2x Latte", amountCents: 900 },
       { name: "1x Croissant", amountCents: 425 },
@@ -22,7 +22,7 @@ describe("parseReceipt", () => {
   });
 
   it("parses a no-tip receipt and ignores payment footer lines", () => {
-    const draft = parseReceipt(fixture("no-tip.txt"));
+    const draft = parseReceipt(fixture("no-tip.txt"), "CAD");
     expect(draft.items).toEqual([
       { name: "3x Street Tacos", amountCents: 1050 },
       { name: "Chips & Guac", amountCents: 675 },
@@ -36,7 +36,7 @@ describe("parseReceipt", () => {
   });
 
   it("handles comma-decimal amounts", () => {
-    const draft = parseReceipt(fixture("comma-decimal.txt"));
+    const draft = parseReceipt(fixture("comma-decimal.txt"), "CAD");
     expect(draft.items).toEqual([
       { name: "Spaghetti", amountCents: 1850 },
       { name: "Tiramisu", amountCents: 900 },
@@ -48,7 +48,7 @@ describe("parseReceipt", () => {
   });
 
   it("treats 'Total Nachos' as an item, not the grand total", () => {
-    const draft = parseReceipt(fixture("total-named-items.txt"));
+    const draft = parseReceipt(fixture("total-named-items.txt"), "CAD");
     expect(draft.items).toContainEqual({ name: "Total Nachos", amountCents: 1125 });
     expect(draft.items).toContainEqual({ name: "2x Total Taos", amountCents: 950 });
     expect(draft.items).toContainEqual({ name: "Guacamole", amountCents: 800 });
@@ -59,7 +59,7 @@ describe("parseReceipt", () => {
   });
 
   it("marks an unreadable receipt as unusable", () => {
-    const draft = parseReceipt(fixture("unreadable.txt"));
+    const draft = parseReceipt(fixture("unreadable.txt"), "CAD");
     expect(draft.items).toHaveLength(0);
     expect(draft.totalCents).toBe(0);
     expect(draft.usable).toBe(false);
@@ -67,12 +67,12 @@ describe("parseReceipt", () => {
   });
 
   it("uses the last total-labeled line when several exist", () => {
-    const draft = parseReceipt("Subtotal 10.00\nTotal 5.00\nTotal 15.00\n");
+    const draft = parseReceipt("Subtotal 10.00\nTotal 5.00\nTotal 15.00\n", "CAD");
     expect(draft.totalCents).toBe(1500);
   });
 
   it("classifies tip-only + 'Total Due' receipts without creating line items", () => {
-    const draft = parseReceipt(fixture("tip-total-only.txt"));
+    const draft = parseReceipt(fixture("tip-total-only.txt"), "CAD");
     expect(draft.items).toHaveLength(0);
     expect(draft.tipCents).toBe(400);
     expect(draft.totalCents).toBe(3181);
@@ -80,18 +80,86 @@ describe("parseReceipt", () => {
   });
 
   it("handles label variants: parentheticals, 'Suggested Tip', 'Due', 'Tax Due'", () => {
-    expect(parseReceipt("Tip (18%) 4.00").tipCents).toBe(400);
-    expect(parseReceipt("Suggested Tip 4.00").tipCents).toBe(400);
-    expect(parseReceipt("Due 31.81").totalCents).toBe(3181);
-    expect(parseReceipt("Tax Due 2.06").taxCents).toBe(206);
-    expect(parseReceipt("Amount Due 31.81").totalCents).toBe(3181);
+    expect(parseReceipt("Tip (18%) 4.00", "CAD").tipCents).toBe(400);
+    expect(parseReceipt("Suggested Tip 4.00", "CAD").tipCents).toBe(400);
+    expect(parseReceipt("Due 31.81", "CAD").totalCents).toBe(3181);
+    expect(parseReceipt("Tax Due 2.06", "CAD").taxCents).toBe(206);
+    expect(parseReceipt("Amount Due 31.81", "CAD").totalCents).toBe(3181);
     for (const line of ["Tip (18%) 4.00", "Suggested Tip 4.00", "Due 31.81", "Tax Due 2.06"]) {
-      expect(parseReceipt(line).items).toHaveLength(0);
+      expect(parseReceipt(line, "CAD").items).toHaveLength(0);
     }
   });
 
   it("reads amounts with currency symbols and thousands separators", () => {
-    const draft = parseReceipt("Banquet $1,234.56\nVino € 1.234,56\nPane £2,50\n");
+    const draft = parseReceipt("Banquet $1,234.56\nVino € 1.234,56\nPane £2,50\n", "CAD");
     expect(draft.items.map((i) => i.amountCents)).toEqual([123456, 123456, 250]);
+  });
+});
+
+describe("parseReceipt for a currency with no minor unit", () => {
+  it("reads yen amounts as whole minor units", () => {
+    const draft = parseReceipt(
+      [
+        "Ramen ¥1,200",
+        "Gyoza ￥450",
+        "Edamame 380円",
+        "Highball 500",
+        "Karaage¥680 ※",
+        "Rice JPY 200",
+        "Bag ¥5",
+        "Subtotal ¥3,415",
+        "Tax ¥341",
+        "Total ¥3,756",
+      ].join("\n"),
+      "JPY",
+    );
+    expect(draft.items).toEqual([
+      { name: "Ramen", amountCents: 1200 },
+      { name: "Gyoza", amountCents: 450 },
+      { name: "Edamame", amountCents: 380 },
+      { name: "Highball", amountCents: 500 },
+      { name: "Karaage", amountCents: 680 },
+      { name: "Rice", amountCents: 200 },
+      { name: "Bag", amountCents: 5 },
+    ]);
+    expect(draft.taxCents).toBe(341);
+    expect(draft.totalCents).toBe(3756);
+    expect(draft.confidence).toBe(1);
+  });
+
+  it("reads won amounts with either thousands separator", () => {
+    const draft = parseReceipt("Bibimbap ₩12,000\nSoju 5.000\nTotal 17,000원", "KRW");
+    expect(draft.items.map((i) => i.amountCents)).toEqual([12000, 5000]);
+    expect(draft.totalCents).toBe(17000);
+  });
+
+  it("does not take dates, times, phone numbers, ids, or quantities for prices", () => {
+    const draft = parseReceipt(
+      [
+        "TEL 03-1234-5678",
+        "Shibuya (03) 1234 5678",
+        "Dec 11, 2026",
+        "11 December 2026",
+        "2026/12/11 19:30",
+        "2026年12月11日",
+        "Opened 19:30",
+        "Table 112",
+        "Receipt No. 004512",
+        "Register #1042",
+        "〒150-0002",
+        "Beer x2",
+        "Guests 12",
+        "Coupon -¥100",
+        "JAN 4901234567894",
+      ].join("\n"),
+      "JPY",
+    );
+    expect(draft.items).toEqual([]);
+    expect(draft.totalCents).toBe(0);
+    expect(draft.usable).toBe(false);
+  });
+
+  it("leaves whole numbers alone on a two-decimal tab", () => {
+    expect(parseReceipt("Ramen ¥1,200\nHighball 500", "CAD").usable).toBe(false);
   });
 });
