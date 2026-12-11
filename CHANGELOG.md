@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.8.1](https://github.com/SherRao/Tab/compare/v0.8.0...v0.8.1) (2026-12-11)
+
+
+### Miscellaneous Chores
+
+* **deps:** bump eslint-config-next from 16.5.0 to 16.5.1 ([#249](https://github.com/SherRao/Tab/issues/249)) ([fc1b385](https://github.com/SherRao/Tab/commit/fc1b385d49f76f018a36f4ae96d60042b832918e))
+* **deps:** bump next from 16.5.0 to 16.5.1 ([#247](https://github.com/SherRao/Tab/issues/247)) ([9fb8139](https://github.com/SherRao/Tab/commit/9fb813921121fd7b35a910a4683e0a4d2b127227))
+* **deps:** bump oxfmt from 0.81.0 to 0.82.0 ([#250](https://github.com/SherRao/Tab/issues/250)) ([d7658ba](https://github.com/SherRao/Tab/commit/d7658ba18a72779f10d2e562e4c39aa50b161c5b))
+* **deps:** bump oxlint from 1.96.0 to 1.97.0 ([#248](https://github.com/SherRao/Tab/issues/248)) ([556b792](https://github.com/SherRao/Tab/commit/556b792e0d58fbb32f7041afc191286cbfad3b42))
+
 ## [0.8.0](https://github.com/SherRao/Tab/compare/v0.7.1...v0.8.0) (2026-12-11)
 
 
