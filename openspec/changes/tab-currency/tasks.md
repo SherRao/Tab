@@ -35,9 +35,9 @@ These land in one commit: changing the helper signatures breaks every caller unt
 
 ## 6. Docs and final checks
 
-- [ ] 6.1 Update `AGENTS.md`: `src/lib/currency.ts` in Architecture, `currency` on `users` and `events` in the schema notes, the money convention ("integer minor units of the tab's currency; every helper takes the currency"), and the now-working settings and account controls. Verify: no remaining mention of `CURRENCY_SYMBOL` or USD-only formatting (`grep -n "CURRENCY_SYMBOL\|USD" AGENTS.md`).
-- [ ] 6.2 Run `POSTGRES_URL=postgresql://tab:tab@localhost:5432/tab pnpm test` against a local database so the integration tests run, and record it in the PR's Testing Notes. Verify: all tests pass, none skipped for a missing database.
-- [ ] 6.3 Run `pnpm lint:ox && pnpm lint:format && pnpm test && pnpm build`. Verify: all four pass.
+- [x] 6.1 Update `AGENTS.md`: `src/lib/currency.ts` in Architecture, `currency` on `users` and `events` in the schema notes, the money convention ("integer minor units of the tab's currency; every helper takes the currency"), and the now-working settings and account controls. Verify: no remaining mention of `CURRENCY_SYMBOL` or USD-only formatting (`grep -n "CURRENCY_SYMBOL\|USD" AGENTS.md`).
+- [x] 6.2 Run `POSTGRES_URL=postgresql://tab:tab@localhost:5432/tab pnpm test` against a local database so the integration tests run, and record it in the PR's Testing Notes. Verify: all tests pass, none skipped for a missing database.
+- [x] 6.3 Run `pnpm lint:ox && pnpm lint:format && pnpm test && pnpm build`. Verify: all four pass.
 
 ## Workflow follow-up
 
