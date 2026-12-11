@@ -18,12 +18,15 @@ import {
   findUserByEmail,
   normalizeEmail,
 } from "./auth";
-import { isValidDisplayName, isValidUsername, normalizeUsername } from "./account-rules";
+import {
+  isValidDisplayName,
+  isValidEmail,
+  isValidUsername,
+  normalizeUsername,
+} from "./account-rules";
 import { linkAccountToParticipant, ParticipantError } from "./participants";
 import { sendEmail } from "./email";
 import { signInEmail } from "@/content/en/email";
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** The magic link. `next` rides along so the verify step can return the person there. */
 function loginUrl(token: string, next: string | null): string {
@@ -38,7 +41,7 @@ function loginUrl(token: string, next: string | null): string {
 export async function requestSignInAction(formData: FormData) {
   const email = normalizeEmail(String(formData.get("email") ?? ""));
   const next = safeNextPath(String(formData.get("next") ?? ""));
-  if (!EMAIL_RE.test(email)) {
+  if (!isValidEmail(email)) {
     redirect("/signin?error=invalid");
   }
 

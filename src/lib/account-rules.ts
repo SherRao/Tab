@@ -1,6 +1,6 @@
 /**
- * Username and display-name rules, shared by signup and the account page so
- * the two can't drift.
+ * Username, display-name, and email-format rules, shared by their callers so
+ * they can't drift.
  */
 
 const USERNAME_MIN_LENGTH = 2;
@@ -34,4 +34,11 @@ export function isValidUsername(username: string): boolean {
 /** A display name is required after trimming and at most 60 characters. Pass it trimmed. */
 export function isValidDisplayName(displayName: string): boolean {
   return displayName.length > 0 && displayName.length <= DISPLAY_NAME_MAX_LENGTH;
+}
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** A plausible address shape; delivery is the real check. Pass it trimmed. */
+export function isValidEmail(email: string): boolean {
+  return EMAIL_PATTERN.test(email);
 }
