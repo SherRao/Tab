@@ -49,16 +49,6 @@ export default async function NewExpensePage({ params }: { params: Promise<{ tok
           groups={groups}
           eventName={detail.event.name}
           currency={detail.event.currency}
-          editorInitial={{
-            description: "",
-            payerId: undefined,
-            items: [],
-            tax: "",
-            tip: "",
-            total: "",
-            splitMode: "itemized",
-            selectedParticipantIds: editorParticipants.map((p) => p.id),
-          }}
         />
       </div>
     </AppFrame>
