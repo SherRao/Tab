@@ -8,7 +8,7 @@ const SIZES = {
   lg: { px: 80, box: "size-20 rounded-lg", text: "text-3xl" },
 } as const;
 
-export type AvatarSize = keyof typeof SIZES;
+type AvatarSize = keyof typeof SIZES;
 
 /** Grid cells plus a one-cell margin on each side. */
 const VIEWBOX = `-1 -1 ${IDENTICON_SIZE + 2} ${IDENTICON_SIZE + 2}`;
