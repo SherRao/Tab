@@ -1,6 +1,6 @@
 /**
  * Errors shown on /e/[token]. URLs carry a stable code (`?addError=`,
- * `?claimError=`, `?deleteError=`, `?settingsError=`); the display text lives in
+ * `?claimError=`, `?deleteError=`, `?settingsError=`, `?linkError=`); the display text lives in
  * `content/en/event.ts` and can change without touching URLs.
  */
 import { event } from "@/content/en/event";
@@ -33,10 +33,21 @@ export function resolveEventError(...codes: Array<string | undefined>): string |
   return undefined;
 }
 
-/** The event page URL that shows `code` (add, claim, delete, or settings error slot). */
+const LINK_NOTICE_KEY = {
+  already_linked: "alreadyLinked",
+  already_participate: "alreadyParticipate",
+} as const satisfies Partial<Record<EventErrorCode, keyof typeof event.linkNotice>>;
+
+/** Why sign-in didn't link the invited participant; unknown values show nothing. */
+export function resolveLinkNotice(code: string | undefined): string | undefined {
+  if (!code || !Object.hasOwn(LINK_NOTICE_KEY, code)) return undefined;
+  return event.linkNotice[LINK_NOTICE_KEY[code as keyof typeof LINK_NOTICE_KEY]];
+}
+
+/** The event page URL that shows `code` (add, claim, delete, settings, or link slot). */
 export function eventErrorPath(
   token: string,
-  slot: "add" | "claim" | "delete" | "settings",
+  slot: "add" | "claim" | "delete" | "settings" | "link",
   code: EventErrorCode,
 ): string {
   return `/e/${token}?${slot}Error=${code}`;

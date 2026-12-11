@@ -36,9 +36,10 @@ import { GroupManager } from "@/components/event/group-manager";
 import { UnassignedWarnings } from "@/components/event/unassigned-warnings";
 import { ViewerSummary } from "@/components/event/viewer-summary";
 import { ErrorNote } from "@/components/ui/error-note";
+import { Notice } from "@/components/ui/notice";
 import { SectionCard } from "@/components/ui/section-card";
 import AppFrame from "@/components/layout/app-frame";
-import { resolveEventError } from "@/lib/event-errors";
+import { resolveEventError, resolveLinkNotice } from "@/lib/event-errors";
 import { groupMemberLookupFor, toLedgerExpenses } from "@/lib/ledger-input";
 import { unassignedItemWarnings } from "@/lib/warnings";
 import { resolveAvatar } from "@/lib/avatars";
@@ -65,12 +66,11 @@ export default async function EventPage({
     claimError?: string;
     deleteError?: string;
     settingsError?: string;
+    linkError?: string;
   }>;
 }) {
-  const [{ token }, { addError, claimError, deleteError, settingsError }] = await Promise.all([
-    params,
-    searchParams,
-  ]);
+  const [{ token }, { addError, claimError, deleteError, settingsError, linkError }] =
+    await Promise.all([params, searchParams]);
   const detail = await getEventByToken(token);
   if (!detail) {
     const error = resolveEventError(undefined, undefined, deleteError);
@@ -88,6 +88,7 @@ export default async function EventPage({
 
   const viewer = await getSessionUser();
   const isOwner = viewer != null && detail.event.ownerId === viewer.id;
+  const linkNotice = viewer ? resolveLinkNotice(linkError) : undefined;
 
   const { event, participants: people } = detail;
   const [expenseRows, pendingClaims, viewerClaimedIds, eventGroups, paymentRows] =
@@ -236,6 +237,12 @@ export default async function EventPage({
       />
 
       {errorMessage && <ErrorNote variant="page">{errorMessage}</ErrorNote>}
+
+      {linkNotice && (
+        <Notice tone="warning" role="status" className="mt-6">
+          {linkNotice}
+        </Notice>
+      )}
 
       <UnassignedWarnings warnings={warnings} />
 
