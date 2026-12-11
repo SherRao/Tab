@@ -28,6 +28,9 @@ async function tryClaim(participantId: number, userId: number): Promise<void> {
   } catch (e) {
     if (!(e instanceof ParticipantError)) throw e;
     // Claim conflicts are non-fatal; the person still gets signed in.
+    console.warn(
+      `[auth] participant not linked: participant=${participantId} user=${userId} reason=${e.code}`,
+    );
   }
 }
 

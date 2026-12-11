@@ -139,6 +139,9 @@ export async function completeSignUpAction(formData: FormData): Promise<void> {
     } catch (e) {
       if (!(e instanceof ParticipantError)) throw e;
       // Claim conflicts are non-fatal; the person still gets signed in.
+      console.warn(
+        `[auth] participant not linked: participant=${consumed.participantId} user=${user.id} reason=${e.code}`,
+      );
     }
   }
 
