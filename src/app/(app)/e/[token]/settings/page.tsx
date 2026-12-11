@@ -9,7 +9,7 @@ import { EventSettingsForm } from "@/components/event/event-settings-form";
 import DeleteTabButton from "@/components/event/delete-tab-button";
 import { ErrorNote } from "@/components/ui/error-note";
 import { SectionCard } from "@/components/ui/section-card";
-import { fill } from "@/content/format";
+import { fill, ownValue } from "@/content/format";
 import { meta } from "@/content/en/meta";
 import { eventPageMetadata } from "@/lib/event-metadata";
 import { event as eventCopy } from "@/content/en/event";
@@ -43,10 +43,7 @@ export default async function EventSettingsPage({
 
   const hasMoney = await eventHasMoney(event.id);
 
-  const errorMessage =
-    error && Object.hasOwn(copy.errors, error)
-      ? copy.errors[error as keyof typeof copy.errors]
-      : undefined;
+  const errorMessage = ownValue(copy.errors, error);
 
   return (
     <AppFrame width="max-w-xl" className="pb-16">
