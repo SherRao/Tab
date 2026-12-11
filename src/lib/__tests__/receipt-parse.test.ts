@@ -127,6 +127,12 @@ describe("parseReceipt for a currency with no minor unit", () => {
     expect(draft.confidence).toBe(1);
   });
 
+  it("reads a price followed by the reduced-tax marker", () => {
+    expect(parseReceipt("Ramen ¥1,200 軽", "JPY").items).toEqual([
+      { name: "Ramen", amountCents: 1200 },
+    ]);
+  });
+
   it("reads won amounts with either thousands separator", () => {
     const draft = parseReceipt("Bibimbap ₩12,000\nSoju 5.000\nTotal 17,000원", "KRW");
     expect(draft.items.map((i) => i.amountCents)).toEqual([12000, 5000]);
@@ -161,5 +167,18 @@ describe("parseReceipt for a currency with no minor unit", () => {
 
   it("leaves whole numbers alone on a two-decimal tab", () => {
     expect(parseReceipt("Ramen ¥1,200\nHighball 500", "CAD").usable).toBe(false);
+  });
+});
+
+describe("parseReceipt for a currency it has no price pattern for", () => {
+  it("returns an unusable empty draft", () => {
+    expect(parseReceipt("Shawarma 1.250\nCoffee 2.50\nTotal 3.750", "BHD")).toEqual({
+      items: [],
+      taxCents: 0,
+      tipCents: 0,
+      totalCents: 0,
+      confidence: 0,
+      usable: false,
+    });
   });
 });

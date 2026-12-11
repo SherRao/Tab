@@ -172,6 +172,9 @@ zero-decimal currencies.
 
 ### 9. Receipt scanning gate
 
+Superseded: #235 removes this gate. The scanner now reads zero-decimal
+currencies, so every tab offers the scan step. The original decision:
+
 `NewExpenseFlow` starts in the `"editor"` stage, rendering no
 `ScanReceipt`, when `currencyDecimals(currency) !== 2`. `receipt-parse.ts`
 is unchanged (still returns two-decimal cents), which is correct for
@@ -197,7 +200,8 @@ signed-in user, as today). The account default is written only for the
 - [Prop drilling through about 15 components makes a wide diff] →
   Mechanical; the required parameter makes it type-checked. Kept in one
   commit per layer (helpers, event components, editors).
-- [A zero-decimal tab loses scanning until #235] → Accepted; better than
+- [A zero-decimal tab loses scanning until #235 (which removes the gate)] →
+  Accepted; better than
   storing ×100 amounts.
 - [Rounding a typed "1200.6" on a JPY tab to 1201 silently] → Same
   behavior the editor has always had for extra cents; the field then shows

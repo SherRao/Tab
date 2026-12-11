@@ -24,7 +24,7 @@ const AMOUNT_RE =
  * A leading minus (a discount) doesn't match either.
  */
 const WHOLE_AMOUNT_RE =
-  /(?:(?<![-−])(?:[¥￥₩]|\b(?:JPY|KRW))\s*|(?<=^|\s))(\d{1,3}(?:[,.]\d{3})+|\d+)\s*(?:円|원)?(?=\s*[*※]?\s*$)/i;
+  /(?:(?<![-−])(?:[¥￥₩]|\b(?:JPY|KRW))\s*|(?<=^|\s))(\d{1,3}(?:[,.]\d{3})+|\d+)\s*(?:円|원)?(?=\s*[*※軽]?\s*$)/i;
 /** A symbol or thousands separator: the number is written as money. */
 const MONEY_MARK_RE = /[¥￥₩円원,.]|JPY|KRW/i;
 /** An unmarked price: 3 to 7 digits, which leaves out quantities and barcodes. */
@@ -98,7 +98,12 @@ function findWholeAmount(line: string): LineAmount | null {
  * `currency`, the tab's ISO code.
  */
 export function parseReceipt(text: string, currency: string): ReceiptDraft {
-  const findAmount = currencyDecimals(currency) === 0 ? findWholeAmount : findDecimalAmount;
+  const decimals = currencyDecimals(currency);
+  // No price pattern for other scales; reading them as ×100 would be wrong.
+  if (decimals !== 0 && decimals !== 2) {
+    return { items: [], taxCents: 0, tipCents: 0, totalCents: 0, confidence: 0, usable: false };
+  }
+  const findAmount = decimals === 0 ? findWholeAmount : findDecimalAmount;
   const items: ReceiptDraftItem[] = [];
   let taxCents = 0;
   let tipCents = 0;
