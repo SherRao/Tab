@@ -15,14 +15,17 @@ const MENU_ITEM =
 /**
  * The one header on every page, always at the chrome width so the wordmark and
  * account menu never move. `showSignIn={false}` hides the signed-out link on
- * the sign-in flow itself; `showNewTab={false}` hides "New tab" on `/create`.
+ * the sign-in flow itself; `showNewTab={false}` hides "New tab" on `/create`;
+ * `showHowItWorks={false}` hides the landing-page link on the landing page.
  */
 export default async function SiteHeader({
   showSignIn = true,
   showNewTab = true,
+  showHowItWorks = true,
 }: {
   showSignIn?: boolean;
   showNewTab?: boolean;
+  showHowItWorks?: boolean;
 }) {
   const viewer = await getSessionUser();
   return (
@@ -39,6 +42,15 @@ export default async function SiteHeader({
         {common.brand.wordmark}
       </Link>
       <nav className="flex h-8 items-center gap-4">
+        {/* Below sm there's no room beside New tab; the account menu carries it there. */}
+        {viewer && showHowItWorks && (
+          <Link
+            href="/#how"
+            className="label-mono hidden text-stone-500 transition-colors hover:text-foreground sm:inline"
+          >
+            {common.nav.howItWorks}
+          </Link>
+        )}
         {viewer && showNewTab && (
           <Link href="/create" className="btn-ghost btn-sm">
             {common.nav.newTab}
@@ -88,6 +100,11 @@ export default async function SiteHeader({
               <Link href="/account" className={`${MENU_ITEM} hover:text-foreground`}>
                 {common.nav.account}
               </Link>
+              {showHowItWorks && (
+                <Link href="/#how" className={`${MENU_ITEM} hover:text-foreground sm:hidden`}>
+                  {common.nav.howItWorks}
+                </Link>
+              )}
               <form
                 action={signOutAction}
                 className="mt-1 border-t border-dashed border-foreground/15 pt-1"

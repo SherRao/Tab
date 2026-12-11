@@ -12,7 +12,7 @@ export default async function HomePage() {
   const viewer = await getSessionUser();
   return (
     <>
-      <SiteHeader />
+      <SiteHeader showHowItWorks={false} />
       <main className="flex-1">
         {/* hero */}
         <section className="mx-auto grid w-full max-w-6xl gap-12 px-6 pt-10 pb-20 lg:grid-cols-12 lg:gap-8 lg:pt-16">
