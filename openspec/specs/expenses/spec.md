@@ -59,7 +59,7 @@ The system SHALL compare the sum of line items plus tax plus tip against the ent
 
 ### Requirement: Expense editing and deletion
 
-The system SHALL allow any link holder to edit or delete an expense; balances SHALL reflect the change immediately.
+The system SHALL allow any signed-in link holder to edit or delete an expense; balances SHALL reflect the change immediately. A signed-out viewer SHALL NOT be offered edit or delete controls on the event page, and a signed-out visitor who opens the new-expense or edit-expense page SHALL be sent to sign in and returned to that page afterward.
 
 #### Scenario: Delete an expense
 
@@ -75,6 +75,16 @@ The system SHALL allow any link holder to edit or delete an expense; balances SH
 
 - **WHEN** a link holder opens an "As a total" expense with custom percent or amount shares and changes only its description
 - **THEN** every share is saved back with its original weight type and value
+
+#### Scenario: Signed-out viewer sees no edit or delete
+
+- **WHEN** a signed-out viewer opens an event with receipts
+- **THEN** each receipt is shown without Edit or Delete controls
+
+#### Scenario: Signed-out visitor opens the expense editor
+
+- **WHEN** a signed-out visitor opens `/e/[token]/expenses/new` or `/e/[token]/expenses/[id]/edit`
+- **THEN** they are sent to sign in and, after signing in, returned to that page
 
 ### Requirement: Split modes by shares
 

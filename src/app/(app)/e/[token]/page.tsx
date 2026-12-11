@@ -258,7 +258,7 @@ export default async function EventPage({
 
       <div className="mt-8 lg:grid lg:grid-cols-[1fr_minmax(340px,420px)] lg:gap-10">
         <div>
-          <ReceiptList token={token} receipts={receipts} nameOf={nameOf} />
+          <ReceiptList token={token} receipts={receipts} nameOf={nameOf} canEdit={viewer != null} />
         </div>
 
         <aside className="mt-10 lg:mt-0">
@@ -316,6 +316,7 @@ export default async function EventPage({
               eventName={event.name}
               participants={people.map((p) => ({ id: p.id, name: p.userDisplayName ?? p.name }))}
               groups={eventGroups}
+              canEdit={viewer != null}
             />
           </SectionCard>
         </aside>
