@@ -30,8 +30,8 @@ These land in one commit: changing the helper signatures breaks every caller unt
 
 ## 5. Account default currency
 
-- [ ] 5.1 Add `updateDefaultCurrency(userId, code)` to `src/lib/account.ts` and `updateDefaultCurrencyAction` to `src/lib/account-actions.ts` (session user only, `?saved=currency`, `?error=currency_invalid`). Verify: extend `src/lib/__tests__/account.integration.test.ts`: saving EUR changes only that user's currency, leaves display name, username, and picture unchanged, and "XYZ" is rejected.
-- [ ] 5.2 Turn the currency row of `components/account/preferences-card.tsx` into its own form with a save button, fed the user's currency from `src/app/(app)/account/page.tsx`; keep the other rows disabled. Update `src/content/en/account.ts` (remove the "coming later" option text, add the saved and error messages). Verify: in the running app, saving EUR shows the saved notice and pre-selects EUR on `/create`, and existing tabs keep their currencies.
+- [x] 5.1 Add `updateDefaultCurrency(userId, code)` to `src/lib/account.ts` and `updateDefaultCurrencyAction` to `src/lib/account-actions.ts` (session user only, `?saved=currency`, `?error=currency_invalid`). Verify: extend `src/lib/__tests__/account.integration.test.ts`: saving EUR changes only that user's currency, leaves display name, username, and picture unchanged, and "XYZ" is rejected.
+- [x] 5.2 Turn the currency row of `components/account/preferences-card.tsx` into its own form with a save button, fed the user's currency from `src/app/(app)/account/page.tsx`; keep the other rows disabled. Update `src/content/en/account.ts` (remove the "coming later" option text, add the saved and error messages). Verify: in the running app, saving EUR shows the saved notice and pre-selects EUR on `/create`, and existing tabs keep their currencies.
 
 ## 6. Docs and final checks
 

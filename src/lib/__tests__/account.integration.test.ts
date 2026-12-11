@@ -208,6 +208,47 @@ describe.skipIf(!hasDb)("updateProfileAction", () => {
   });
 });
 
+describe.skipIf(!hasDb)("default currency", () => {
+  it("new accounts default to CAD", async () => {
+    const user = await seedUser("cur-new");
+    expect((await userRow(user.id)).currency).toBe("CAD");
+  });
+
+  it("changes only the signed-in user's currency and nothing else", async () => {
+    const me = await seedUser("cur-me");
+    const other = await seedUser("cur-other");
+    const { event } = await queries.createEventRecord("Old tab", ["Sam"], me.id);
+    sessionUserId = me.id;
+
+    const form = new FormData();
+    form.set("currency", "EUR");
+    form.set("userId", String(other.id));
+    await expect(accountActions.updateDefaultCurrencyAction(form)).rejects.toThrow(
+      "NEXT_REDIRECT:/account?saved=currency",
+    );
+
+    const mine = await userRow(me.id);
+    expect(mine.currency).toBe("EUR");
+    expect(mine.displayName).toBe(me.displayName);
+    expect(mine.username).toBe(me.username);
+    expect(mine.avatar).toBeNull();
+    expect((await userRow(other.id)).currency).toBe("CAD");
+    // Existing tabs keep their currency.
+    expect((await queries.getEventByToken(event.shareToken))!.event.currency).toBe("CAD");
+  });
+
+  it.each([["XYZ"], ["eur"], [""]])("rejects %j and keeps the default", async (currency) => {
+    const me = await seedUser("cur-bad");
+    sessionUserId = me.id;
+    const form = new FormData();
+    form.set("currency", currency);
+    await expect(accountActions.updateDefaultCurrencyAction(form)).rejects.toThrow(
+      "NEXT_REDIRECT:/account?error=currency_invalid",
+    );
+    expect((await userRow(me.id)).currency).toBe("CAD");
+  });
+});
+
 describe.skipIf(!hasDb)("signOutOtherSessions", () => {
   it("keeps only the current session and leaves other users' sessions alone", async () => {
     const me = await seedUser("sessions");
