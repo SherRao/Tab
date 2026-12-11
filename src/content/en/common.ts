@@ -44,6 +44,8 @@ export const common = {
   copyLink: {
     idle: "Copy link",
     copied: "✓ Copied",
+    failed: "Couldn’t copy",
+    failedHint: "Couldn’t copy the link. Copy it from the address bar.",
   },
   /** Optional event day or date range, on `/create` and in tab settings. */
   eventDate: {
