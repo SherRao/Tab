@@ -68,6 +68,11 @@ on **Node 22**.
   optional date or range (`YYYY-MM-DD` strings, formatted in UTC).
   `src/lib/event-metadata.ts` — `eventPageMetadata`, the `generateMetadata`
   body for pages under `/e/[token]`: titles them by the tab's name.
+  `src/lib/timestamps.ts` — `formatTimestampDay`, the calendar day of a stored
+  timestamp (`en-US`, explicit time zone); client components pair it with
+  `src/lib/use-viewer-time-zone.ts`, which yields `SERVER_TIME_ZONE` during
+  server render and hydration, then the browser's zone, so the markup matches.
+  Never call `toLocale*` on a timestamp during a client component's render.
 - Profile pictures: `src/lib/avatars.ts` — `resolveAvatar` turns an account's
   stored `users.avatar` (or no account) into a serializable `AvatarSource`
   (`initial`, `preset`, or `identicon`); `src/lib/avatar-presets.ts` — the
