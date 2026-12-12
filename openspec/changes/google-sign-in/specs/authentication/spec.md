@@ -21,6 +21,11 @@ A visitor SHALL be able to request a sign-in link at `/signin` by entering an em
 - **WHEN** a person follows a sign-in link that was already used or is older than 15 minutes
 - **THEN** they are not signed in and `/signin` says the link expired
 
+#### Scenario: Already signed in
+
+- **WHEN** a signed-in person opens `/signin` without an error to show
+- **THEN** they go on to the page they were headed to, or to `/tabs`
+
 #### Scenario: Unknown address
 
 - **WHEN** a visitor requests a link for an address with no account
@@ -51,7 +56,7 @@ A person signing in for the first time, by link or Google, SHALL reach `/auth/si
 
 ### Requirement: Invite links connect the person to the participant
 
-An invitation email's link SHALL sign the person in, creating an account through the signup step if needed, and SHALL link their account to the invited participant, unless that participant is already linked to another account or the account already has a participant in that tab. In those cases the person is still signed in.
+An invitation email's link SHALL sign the person in, creating an account through the signup step if needed, and SHALL link their account to the invited participant, unless that participant is already linked to another account or the account already has a participant in that tab. In those cases the person is still signed in, and the event page reports it as the `events` capability describes.
 
 #### Scenario: Invited person who uses Google elsewhere
 
@@ -60,7 +65,7 @@ An invitation email's link SHALL sign the person in, creating an account through
 
 ### Requirement: Sessions
 
-Signing in by any method SHALL start a session that lasts 30 days and is extended while in use. Signing out SHALL end the current session. Signing out of other sessions SHALL end every other session of the account, whatever method started it.
+Signing in by any method SHALL start a session that lasts 30 days. Signing out SHALL end the current session. Signing out of other sessions SHALL end every other session of the account, whatever method started it.
 
 #### Scenario: Sign out after Google sign-in
 
@@ -116,12 +121,17 @@ A Google sign-in with a verified email that matches no account and no connected 
 
 ### Requirement: Verified Google email joins the existing account
 
-A Google sign-in whose verified email matches an existing account's email SHALL connect that Google account to the existing account and sign in to it, without creating a second account. Emails SHALL be compared case-insensitively.
+A Google sign-in whose verified email matches an existing account's email SHALL connect that Google account to the existing account and sign in to it, without creating a second account. If that account already has a different Google account connected, it SHALL sign in and leave that connection as it is. Emails SHALL be compared case-insensitively.
 
 #### Scenario: Magic-link account adds Google
 
 - **WHEN** a person whose account uses `Sam@Example.com` continues with a Google account whose verified email is `sam@example.com`
 - **THEN** they are signed in to their existing account, which is now connected to Google, and no new account exists
+
+#### Scenario: Account already connected to another Google account
+
+- **WHEN** a person whose account is connected to one Google account continues with a different one whose verified email is the account's email
+- **THEN** they are signed in to their account, and the Google account connected before stays the connected one
 
 ### Requirement: Unverified Google email is refused
 

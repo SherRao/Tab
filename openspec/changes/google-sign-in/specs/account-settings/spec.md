@@ -30,6 +30,16 @@ A user without a connected Google account SHALL be able to connect one from the 
 - **WHEN** a user tries to connect a Google account that is connected to a different Tab account
 - **THEN** nothing changes and the account page says that Google account is already used by another account
 
+#### Scenario: Another Google account is already connected
+
+- **WHEN** a user whose account is connected to one Google account finishes connecting a different one
+- **THEN** nothing changes and the account page says to disconnect the current Google account first
+
+#### Scenario: Signed-in user changed on the way
+
+- **WHEN** a user starts connecting Google and, before Google returns, the browser signs out or signs in to another Tab account
+- **THEN** no account is connected and the person sees that connecting failed
+
 #### Scenario: Cancelled at Google
 
 - **WHEN** a user cancels on Google's consent screen while connecting

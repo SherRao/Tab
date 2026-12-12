@@ -65,7 +65,7 @@ Google" (issue #237).
 ## Impact
 
 - **Code:** `src/lib/auth.ts` (signup token learns about Google), new
-  `src/lib/oauth.ts`, `src/lib/auth-actions.ts`, `src/lib/account-actions.ts`,
+  `src/lib/google-oauth.ts` (the protocol) and `src/lib/oauth.ts` (linking rules), `src/lib/auth-actions.ts`, `src/lib/account-actions.ts`,
   new routes under `src/app/auth/oauth/google/`, `src/app/auth/signup/page.tsx`,
   `src/app/signin/page.tsx`, `src/app/(app)/account/page.tsx`,
   `src/components/auth/sign-in-form.tsx`,
@@ -75,7 +75,8 @@ Google" (issue #237).
   `provider` and `subject` columns and a `google_signup` purpose. One
   generated migration.
 - **Dependency:** `arctic` (small OAuth 2.0 / OIDC client; handles state,
-  PKCE, and code exchange, and stores nothing).
+  PKCE, and code exchange, and stores nothing). Deprecated by its author in July
+  2026; see design.md, Decision 1.
 - **Config:** `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` for Production
   (one Google client) and Preview / local dev (a second client).
   `NEXT_APP_URL` set to the fixed preview hostname in the Preview environment.

@@ -5,12 +5,19 @@
 Auth is hand-rolled and small (`src/lib/auth.ts`, about 260 lines):
 
 - `auth_tokens` holds hashed, single-use, 15-minute tokens with purpose
-  `signin` or `invite`. `peekLoginToken` / `consumeLoginToken` read them.
+  `signin` or `invite`. `peekLoginToken` / `consumeLoginToken` read them, for
+  any purpose.
 - `/auth/verify` (route handler) peeks the token. If an account exists, it
   consumes the token and calls `createSession`. Otherwise it puts the token in
   the `tab_signup` cookie (httpOnly, path `/auth/signup`) and redirects to
   `/auth/signup`. That page peeks the cookie's token to show the email, and
   `completeSignUpAction` consumes it, inserts the user, and creates the session.
+- Both then call `claimInvite` (`src/lib/invite-claim.ts`) when the token
+  carries a participant. A conflict never blocks sign-in; it is logged and shown
+  on the invited event's page. Google tokens never carry a participant, so this
+  path doesn't change.
+- `/signin` sends a signed-in visitor on to `next` unless the URL has an
+  `error`, so a `google_*` error still renders for them.
 - `createSession` / `getSessionUser` / `requireSession` / `destroySession` key
   everything off the `tab_session` cookie and the `sessions` table. Nothing
   downstream knows how a session started.
@@ -40,9 +47,21 @@ See proposal.md for why. The behavior is in `specs/authentication` and
 
 ### 1. `arctic` for the protocol, our code for everything else
 
-`arctic` (v3) builds the authorization URL with PKCE, validates nothing
-on its own, stores nothing, and exchanges the code. We keep state and the
-verifier in our own cookie and decide linking ourselves.
+`arctic` 3.7.0 was checked against its installed source. `new Google(id,
+secret, redirectURI)` has `createAuthorizationURL(state, verifier, scopes)`
+(always PKCE S256) and `validateAuthorizationCode(code, verifier)`, which posts
+to Google's token endpoint. It stores nothing, and it does not compare `state`.
+`decodeIdToken` only decodes: it checks no signature, `aud`, `iss`, or `exp`,
+and returns `object`. We keep state and the verifier in our own cookie, check
+the claims, and decide linking ourselves.
+
+**`arctic` was deprecated in July 2026** (npm marks every version, and its
+`@oslojs/crypto` and `@oslojs/jwt` dependencies, as no longer supported;
+https://pilcrowonpaper.com/blog/18). It has no known vulnerabilities and the
+protocol it wraps is stable, so the agreed choice stands for now, but nobody
+will fix it. Only `src/lib/google-oauth.ts` imports it, so it can be replaced
+(we use two HTTP calls' worth of it) without touching the linking rules, routes,
+or UI.
 
 Alternatives considered: Better Auth (its own users, sessions, accounts, and
 verification tables, and its own cookie. It would mean either two auth systems
@@ -66,7 +85,7 @@ user_identities
 auth_tokens  (existing)
   + provider  text null
   + subject   text null
-  purpose enum gains 'google_signup'
+  purpose enum gains 'google_signup'   (TypeScript only; the column is text)
 ```
 
 `users.email` stays the account's key and its email-link address. The
@@ -82,9 +101,10 @@ same `purgeStaleAuthTokens`. On consume, if `provider`/`subject` are set,
 `completeSignUpAction` inserts the `user_identities` row in the same flow. Two
 guards keep the purposes apart:
 
-- `/auth/verify` accepts only `signin` and `invite` tokens. A
-  `google_signup` token is never emailed, but it must not work as a magic link
-  either.
+- `peekLoginToken` / `consumeLoginToken` take the allowed purposes and default
+  to `signin` and `invite`, so `/auth/verify` refuses a `google_signup` token.
+  Only the signup page and `completeSignUpAction` opt in to it. Such a token is
+  never emailed or put in a URL, but it must not work as a magic link either.
 - `loginTokenRateOk` counts only `signin` and `invite` rows, so Google
   sign-ins don't use up someone's email-link quota.
 
@@ -98,8 +118,11 @@ The ID token comes back directly from Google's token endpoint over TLS, in
 exchange for our client secret and PKCE verifier. OIDC Core 3.1.3.7 allows
 using TLS server validation instead of the signature check in this flow. We
 read `sub`, `email`, `email_verified` with `arctic`'s `decodeIdToken` and
-check `aud` equals our client id and `iss` is Google. Scopes are
-`openid email`.
+check `aud` equals our client id, `iss` is Google (with or without `https://`),
+and `exp` is in the future. `email_verified` counts only when it is the boolean
+`true`. Scopes are `openid email`. The request also sends
+`prompt=select_account`: without it, Google silently reuses a browser's only
+Google session, so someone refused with one account could never pick another.
 
 ### 4. Routes and the OAuth cookie
 
@@ -107,17 +130,18 @@ check `aud` equals our client id and `iss` is Google. Scopes are
 POST  startGoogleSignInAction(next)        (src/lib/auth-actions.ts)
 POST  connectGoogleAction()                (src/lib/account-actions.ts, requireSession)
         |  state, codeVerifier = arctic.generate*()
-        |  cookie tab_oauth = {state, verifier, intent, next}
+        |  cookie tab_oauth = {state, verifier, intent, next | userId}
         |     httpOnly, sameSite=lax, path=/auth/oauth, maxAge 10 min
         v
      redirect -> accounts.google.com
         v
 GET   /auth/oauth/google/callback          (route handler)
-        |  read + clear tab_oauth; compare state; handle ?error=
+        |  read + clear tab_oauth; compare state, then handle ?error=
+        |  connect: the session user must be the cookie's userId
         |  arctic.validateAuthorizationCode(code, verifier)
         |  claims = decodeIdToken(...)
         v
-     resolveGoogleSignIn(claims, intent, sessionUserId)  (src/lib/oauth.ts)
+     resolveGoogleSignIn(claims, intent)                 (src/lib/oauth.ts)
         v
      redirect per outcome
 ```
@@ -126,6 +150,13 @@ Both entry points are POST server actions, not GET links. A third-party page
 can't start a connect flow for a signed-in user. `sameSite=lax` still sends
 `tab_oauth` on Google's top-level redirect back. The redirect URI is
 `${appBaseUrl()}/auth/oauth/google/callback`.
+
+A connect is bound to the user who started it: their id is in the cookie, and a
+callback that finds a different session user, or none, changes nothing. State is
+compared before `?error=` is read, so a forged callback can't pose as a cancel.
+`next` goes through `safeNextPath` both when it is stored and when it is used.
+A failed exchange logs the error's message only, never the code, verifier, or
+tokens.
 
 `googleEnabled()` is true when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`
 are both set. Pages pass it down to decide whether to render Google controls,
@@ -140,15 +171,23 @@ cookies and redirects. It is the one place the rules live:
 intent = signin
   identity(google, sub) exists          -> { kind: "signIn", userId }   (refresh identity.email)
   !email_verified                       -> { kind: "error", code: "google_unverified" }
-  user with normalized email exists     -> insert identity; { kind: "signIn", userId }
+  user with normalized email exists     -> insert identity unless the user already has
+                                           one; { kind: "signIn", userId }
   else                                  -> create google_signup token; { kind: "signUp", token }
 
-intent = connect   (sessionUserId required)
+intent = connect   (carries the session user's id)
   identity exists for sessionUserId     -> { kind: "connected" }          (no-op)
   identity exists for another user      -> { kind: "error", code: "google_in_use" }
-  sessionUserId already has a google    -> { kind: "error", code: "google_in_use" }  (different sub)
+  sessionUserId already has a google    -> { kind: "error", code: "google_already_connected" }
   else                                  -> insert identity; { kind: "connected" }
 ```
+
+Two Google accounts can meet one Tab account. If the account already has Google
+account B connected and its owner continues with Google account A, whose verified
+email is the Tab account's email, they are signed in and B stays connected: A
+proves the same thing a magic link does, and one account holds one Google
+identity. Connecting a second one from the account page is refused with its own
+code, because "used by another account" would be untrue there.
 
 Route outcomes:
 
@@ -156,13 +195,14 @@ Route outcomes:
 - `signUp`: `setSignupToken(token)`, then redirect to `/auth/signup?next=…`.
 - `connected`: redirect to `/account?saved=google_connected`.
 - `error`: redirect to `/signin?error=…` for signin, or `/account?error=…`
-  for connect.
+  for connect (`/signin?error=google_failed&next=/account` if the session
+  ended meanwhile, since `/account` would drop the error).
 - Cancel (`?error=access_denied`): `/signin` or `/account` with no error.
 - A bad or missing state, a failed exchange, or a disabled provider:
   `google_failed`.
 
-A unique-index violation on insert, from two tabs racing, is caught and
-re-resolved as "identity exists".
+Inserts use `on conflict do nothing` and then read the row that won, so two
+tabs racing resolve as "identity exists".
 
 Disconnect is `disconnectGoogleAction`: `requireSession`, then delete the
 `user_identities` row where `user_id = session user` and
@@ -173,26 +213,33 @@ It never takes an id from the form, and it never touches sessions.
 
 - `sign-in-form.tsx`: a "Continue with Google" form button (`btn-ghost`)
   with a hidden `next`, above the email form with an "or" divider. It renders
-  only when `googleEnabled`. The page body copy stops saying the magic link is
-  the only way in.
-- `/auth/signup` needs no changes beyond `peekLoginToken` accepting
+  only when `googleEnabled`. The page body mentions Google only then too.
+- `/auth/signup` needs no changes beyond asking `peekLoginToken` to accept
   `google_signup`. It already shows "Signing up as {email}".
 - `sign-in-card.tsx`: a new "Google" `SettingRow` showing the connected Google
   email and a Disconnect button, or a Connect button. The existing email
-  row's hint keeps saying sign-in links go there.
+  row's hint says a link sent there always works.
 - Copy goes in `content/en/auth.ts` (button, `google_unverified`,
   `google_failed`) and `content/en/account.ts` (row label, hints, buttons,
   `saved.google_connected`, `saved.google_disconnected`,
-  `errors.google_in_use`, `errors.google_failed`).
+  `errors.google_in_use`, `errors.google_already_connected`,
+  `errors.google_failed`).
 
 ### 7. Previews: a stable alias
 
 Google only accepts exact redirect URIs. After a deployment is READY,
 `preview.yml` calls `POST /v2/deployments/{id}/aliases` with a fixed
 hostname from a repo variable (`PREVIEW_ALIAS`, e.g. `tab-preview.vercel.app`)
-and posts that hostname in its comment as well as the unique URL. The Preview
+and posts that hostname in its comment as well as the unique URL. Vercel's
+current docs confirm the endpoint: the body is `{"alias": "<hostname>"}`, and an
+alias held by another deployment moves to the new one. If the alias call fails,
+the job warns and still posts the unique URL, since the preview itself works. The Preview
 environment sets `NEXT_APP_URL=https://<alias>`, so `appBaseUrl()` builds the
 registered redirect URI, and emailed links point there too.
+
+Google sign-in has to start on the alias. The `tab_oauth` cookie belongs to the
+host that set it, so starting on a deployment's unique URL returns to the alias
+without it and ends in `google_failed`. The comment says which URL to use.
 
 There are two Google OAuth clients. **Production** lists
 `https://<prod>/auth/oauth/google/callback`. **Dev** is in Testing mode and
@@ -200,7 +247,8 @@ lists the alias and `http://localhost:3000/auth/oauth/google/callback`.
 
 ## Risks / Trade-offs
 
-- [Only the most recent preview can finish Google sign-in] → previews are
+- [Only the most recent preview, opened at the alias, can finish Google
+  sign-in] → previews are
   owner-triggered, one at a time in practice. Older previews still work with
   the email link.
 - [Preview env `NEXT_APP_URL` makes emailed links on an older preview point at
@@ -214,8 +262,9 @@ lists the alias and `http://localhost:3000/auth/oauth/google/callback`.
   to a different Tab account] → the identity is keyed by `sub`, so it only
   ever signs in to the account that connected it. The other account keeps its
   email link.
-- [`arctic` stops being maintained] → it's a thin wrapper over a stable spec.
-  Replacing it touches only `src/lib/oauth.ts`.
+- [`arctic` is no longer maintained, see Decision 1] → it's a thin wrapper over
+  a stable spec. Replacing it touches only `src/lib/google-oauth.ts`, and should
+  be its own follow-up.
 - [A Google outage or misconfiguration] → the email link is unaffected, and an
   unset client id hides the button.
 
