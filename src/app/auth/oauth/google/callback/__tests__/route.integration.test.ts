@@ -242,7 +242,7 @@ describe.skipIf(!hasDb)("the sign-in callback", () => {
     const start = await startSignIn();
     start.searchParams.set("state", "forged");
     expect(await comeBack(start)).toBe("/signin?error=google_failed");
-    // The request is used up, so the real state no longer works either.
+    // A forged cancel gets the error too, not the quiet return a real one gets.
     expect(await comeBack(await startSignIn(), { state: "x", error: "access_denied" })).toBe(
       "/signin?error=google_failed",
     );
