@@ -50,6 +50,31 @@ export const sessions = pgTable(
   (t) => [uniqueIndex("sessions_token_hash_unique").on(t.tokenHash)],
 );
 
+export const IDENTITY_PROVIDERS = ["google"] as const;
+
+/** An outside account (Google) that signs in to a Tab account, keyed by the provider's own id. */
+export const userIdentities = pgTable(
+  "user_identities",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    provider: text("provider", { enum: IDENTITY_PROVIDERS }).notNull(),
+    /** The provider's permanent account id (Google's `sub`). */
+    subject: text("subject").notNull(),
+    /** The provider's email when last seen. For display only; never used to find the account. */
+    email: text("email").notNull(),
+    createdAt: timestamp("created_at")
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [
+    uniqueIndex("user_identities_provider_subject_unique").on(t.provider, t.subject),
+    uniqueIndex("user_identities_user_provider_unique").on(t.userId, t.provider),
+  ],
+);
+
 export const events = pgTable(
   "events",
   {
@@ -112,7 +137,7 @@ export const participants = pgTable(
   ],
 );
 
-export const AUTH_TOKEN_PURPOSES = ["signin", "invite"] as const;
+export const AUTH_TOKEN_PURPOSES = ["signin", "invite", "google_signup"] as const;
 export type AuthTokenPurpose = (typeof AUTH_TOKEN_PURPOSES)[number];
 
 export const participantGroup = pgTable(
@@ -138,6 +163,9 @@ export const authTokens = pgTable(
     participantId: integer("participant_id").references(() => participants.id, {
       onDelete: "cascade",
     }),
+    /** Set on `google_signup` tokens: the identity the new account is connected to. */
+    provider: text("provider", { enum: IDENTITY_PROVIDERS }),
+    subject: text("subject"),
     expiresAt: timestamp("expires_at").notNull(),
     usedAt: timestamp("used_at"),
     createdAt: timestamp("created_at")
@@ -317,6 +345,14 @@ export const participantsRelations = relations(participants, ({ one }) => ({
 export const usersRelations = relations(users, ({ many }) => ({
   ownedEvents: many(events),
   participations: many(participants),
+  identities: many(userIdentities),
+}));
+
+export const userIdentitiesRelations = relations(userIdentities, ({ one }) => ({
+  user: one(users, {
+    fields: [userIdentities.userId],
+    references: [users.id],
+  }),
 }));
 
 export const sessionsRelations = relations(sessions, ({ one }) => ({
