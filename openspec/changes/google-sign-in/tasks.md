@@ -3,7 +3,7 @@
 ## 1. Schema and dependency
 
 - [x] 1.1 In `src/db/schema.ts`, add the `user_identities` table (`user_id` → `users.id` on delete cascade, `provider`, `subject`, `email`, `created_at`, unique `(provider, subject)` and `(user_id, provider)`) with relations. Add nullable `provider` / `subject` to `auth_tokens` and `google_signup` to `AUTH_TOKEN_PURPOSES`. Run `pnpm db:generate` and commit the SQL in `drizzle/` in the same commit. Verify: the generated migration only adds things, and `pnpm db:migrate` applies cleanly to the dev database.
-- [ ] 1.2 Add `arctic` to `package.json` with `pnpm add arctic`, and note the reason for the dependency in the PR's Implementation Notes. Verify: `pnpm install --frozen-lockfile` succeeds and `pnpm build` passes.
+- [x] 1.2 Add `arctic` to `package.json` with `pnpm add arctic`, and note the reason for the dependency in the PR's Implementation Notes. Verify: `pnpm install --frozen-lockfile` succeeds and `pnpm build` passes.
 
 ## 2. Token plumbing for Google signups
 
