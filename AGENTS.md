@@ -34,10 +34,11 @@ on **Node 22**.
   `/e/[token]/settings` (owner-only tab settings: name, date, currency,
   simplified payments, delete; settled, regenerate link, and owner are
   rendered disabled until built), `(app)/account` (signed-in user's own
-  account: display name, username, picture, default currency, sign out other
-  sessions; upload, email change, payment handles, notifications, export, and
+  account: display name, username, picture, default currency, connecting and
+  disconnecting Google, sign out other sessions; upload, email change, payment handles, notifications, export, and
   delete account are rendered disabled until built). Auth:
-  `/signin`, `/auth/verify` (magic-link route handler), `/auth/signup`
+  `/signin`, `/auth/verify` (magic-link route handler),
+  `/auth/oauth/google/callback` (where Google sends people back), `/auth/signup`
   (a new account picks a username and display name). `api/accounts/search` backs the add-people search.
 - `src/lib/ledger.ts` — core money math: `computeNetBalances`,
   `simplifyDebts`. All amounts are integers in the tab currency's minor unit
@@ -54,15 +55,23 @@ on **Node 22**.
   loaders have batched `…ForEvents` forms keyed by event id;
   `getTabSummaries` feeds the `/tabs` list); `src/lib/actions.ts` — server actions
   (event create/delete, participants, expenses, claims, groups, payments).
-  `src/lib/auth-actions.ts` — sign-in request, sign-up completion, sign-out.
+  `src/lib/auth-actions.ts` — sign-in request, Google sign-in start, sign-up
+  completion, sign-out.
   `src/lib/account.ts` — `updateProfile`, `updateDefaultCurrency`,
-  `signOutOtherSessions`;
+  `disconnectGoogle`, `signOutOtherSessions`;
   `src/lib/account-actions.ts` — their server actions (errors travel as
   `/account?error=<code>`). `src/lib/account-rules.ts` — the username and
   display-name rules shared by signup and the account page.
 - `src/lib/auth.ts` — magic-link tokens (hashed, 15-minute TTL, rate-limited
   per email), sessions (`tab_session` cookie, 30-day sliding), and
   `getSessionUser` / `requireSession`. `src/lib/email.ts` sends via Resend.
+- `src/lib/google-oauth.ts` — Google's side of "Continue with Google":
+  `googleEnabled` (both `GOOGLE_CLIENT_*` variables set), the `tab_oauth`
+  cookie (state, PKCE verifier, intent), and ID token checks. It's the only
+  file that imports `arctic`, which is deprecated; keep it that way.
+  `src/lib/oauth.ts` — `resolveGoogleSignIn`, every rule for which Tab account
+  a Google account signs in to or joins. Google is optional for every
+  account; the magic link always works.
 - `src/lib/participants.ts` — participant states (`linked` / `invited` /
   `guest`), adding people, account search, linking an account to a
   participant. `src/lib/invite-claim.ts` — links an invited participant at
@@ -92,8 +101,10 @@ on **Node 22**.
   step, and `content/en/account.ts` labels each slug.
 - `src/db/schema.ts` — drizzle schema, PostgreSQL via postgres.js:
   - accounts: `users` (`avatar` is null for the generated picture or
-    `preset:<slug>`; `currency` is the default for new tabs), `sessions`, `auth_tokens` (purpose `signin` or
-    `invite`);
+    `preset:<slug>`; `currency` is the default for new tabs), `sessions`, `auth_tokens` (purpose `signin`,
+    `invite`, or `google_signup`, which only `/auth/signup` accepts),
+    `user_identities` (a connected Google account, keyed by provider and the
+    provider's account id, never by email; at most one per user and provider);
   - events: `events` (has an `ownerId`, optional `startsOn` / `endsOn`
     calendar dates, a `simplifyDebts` setting, default on, and a
     `currency` every amount on it is in),
@@ -155,7 +166,7 @@ on **Node 22**.
     `saved-notice` (the page's success banner).
   - `tabs/` — `tab-list` (the `/tabs` rows: name, date, total, and the
     viewer's balance).
-  - `auth/` — `sign-in-form`, `sign-up-form`. `marketing/` — landing blocks.
+  - `auth/` — `sign-in-form`, `sign-up-form`, `google-mark`. `marketing/` — landing blocks.
     `layout/` — `app-frame` (renders the header, a page's `<main>` at its
     `width`, and the footer; every `(app)` page wraps its content in it),
     `site-header` (the one header on every page, landing and sign-in
@@ -252,6 +263,7 @@ on **Node 22**.
     "from" is always checked against these rules, never trusted. Don't widen
     payment access, or copy it to other endpoints, without a similar reason.
   - **Account writes** (`updateProfileAction`, `updateDefaultCurrencyAction`,
+    `connectGoogleAction`, `disconnectGoogleAction`,
     `signOutOtherSessionsAction`)
     act only on the signed-in user's own row from `requireSession()`; they
     never take a user id from the form.
@@ -370,7 +382,9 @@ A change is done when:
 
 Vercel deploys only `live` automatically (`vercel.json`). To preview a pull
 request, the repository owner comments `/preview` on it
-(`.github/workflows/preview.yml`). Preview builds run `db:migrate`, so check
+(`.github/workflows/preview.yml`). If the `PREVIEW_ALIAS` repository variable is
+set, that fixed hostname moves to the new preview; Google sign-in works only
+there, because Google redirects only to registered hostnames. Preview builds run `db:migrate`, so check
 which database the Preview environment points at before previewing a schema
 change.
 

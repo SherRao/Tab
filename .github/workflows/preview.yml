@@ -83,13 +83,42 @@ jobs:
             esac
             sleep 10
           done
+          echo "id=$id" >>"$GITHUB_OUTPUT"
           echo "url=$url" >>"$GITHUB_OUTPUT"
+
+      # Google only redirects to registered hostnames, so the latest preview also gets a fixed
+      # one. The deployment works without it, so a failure here only warns.
+      - name: Point the fixed preview hostname at the deployment
+        id: alias
+        if: vars.PREVIEW_ALIAS != ''
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          ALIAS: ${{ vars.PREVIEW_ALIAS }}
+          DEPLOYMENT_ID: ${{ steps.deploy.outputs.id }}
+        run: |
+          if res=$(curl --silent --show-error --fail-with-body \
+            --header "Authorization: Bearer $VERCEL_TOKEN" \
+            --header "Content-Type: application/json" \
+            --data "$(jq -n --arg alias "$ALIAS" '{alias: $alias}')" \
+            "https://api.vercel.com/v2/deployments/$DEPLOYMENT_ID/aliases?teamId=$VERCEL_ORG_ID"); then
+            echo "url=https://$ALIAS" >>"$GITHUB_OUTPUT"
+          else
+            echo "$res"
+            echo "::warning::Couldn't point $ALIAS at deployment $DEPLOYMENT_ID."
+          fi
 
       - name: Post the preview URL
         env:
           SHA: ${{ steps.pr.outputs.sha }}
           URL: ${{ steps.deploy.outputs.url }}
-        run: gh pr comment "$PR_NUMBER" --body "Preview of $SHA is ready at $URL"
+          ALIAS_URL: ${{ steps.alias.outputs.url }}
+        run: |
+          body="Preview of $SHA is ready at $URL"
+          if [ -n "$ALIAS_URL" ]; then
+            body+=$'\n\n'"Until the next preview, it's also at $ALIAS_URL. Google sign-in works only there."
+          fi
+          gh pr comment "$PR_NUMBER" --body "$body"
 
       - name: Report a failure
         if: failure()

@@ -10,6 +10,8 @@ export const account = {
     profile: "Saved. Your tabs show your new details.",
     sessions: "Signed out of your other sessions.",
     currency: "Saved. New tabs start in this currency.",
+    google_connected: "Google is connected. You can sign in with it from now on.",
+    google_disconnected: "Google is disconnected. You can still sign in with a link to your email.",
   },
   /** Keyed by the page's `?error=` value; other values are ignored. */
   errors: {
@@ -18,6 +20,10 @@ export const account = {
       "Usernames are {usernameMin} to {usernameMax} letters, numbers, or underscores.",
     username_taken: "That username is taken. Try another.",
     avatar_invalid: "That picture isn't one of the choices. Pick another.",
+    google_in_use: "Another Tab account already uses that Google account. Nothing changed.",
+    google_already_connected:
+      "Your account already has a Google account connected. Disconnect it first.",
+    google_failed: "Connecting Google didn't work. Try again.",
     currency_invalid: "That currency isn't one of the choices. Pick another.",
   },
 
@@ -70,8 +76,16 @@ export const account = {
   signIn: {
     heading: "Sign-in",
     email: "Email",
-    emailHint: "You sign in with a link sent here.",
+    emailHint: "You can always sign in with a link sent here.",
     changeEmail: "Change",
+    google: "Google",
+    googleHint: "Sign in without waiting for an email.",
+    /** Under "Google" once connected; the email is the Google account's. */
+    googleConnected: "Connected as {email}",
+    connectGoogle: "Connect Google",
+    connectingGoogle: "Opening Google…",
+    disconnectGoogle: "Disconnect Google",
+    disconnectingGoogle: "Disconnecting…",
     otherSessions: "Other sessions",
     otherSessionsHint:
       "Sign out everywhere else, like a lost phone or a shared computer. You stay signed in here.",

@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { peekLoginToken, readSignupToken } from "@/lib/auth";
+import { peekLoginToken, readSignupToken, SIGNUP_TOKEN_PURPOSES } from "@/lib/auth";
 import { SignUpForm } from "@/components/auth/sign-up-form";
 import type { Metadata } from "next";
 import { meta } from "@/content/en/meta";
@@ -15,7 +15,7 @@ export default async function SignUpPage({
 }) {
   const { error, next } = await searchParams;
   const token = await readSignupToken();
-  const peeked = token ? await peekLoginToken(token) : null;
+  const peeked = token ? await peekLoginToken(token, SIGNUP_TOKEN_PURPOSES) : null;
   if (!peeked) redirect("/signin?error=expired");
 
   return (
