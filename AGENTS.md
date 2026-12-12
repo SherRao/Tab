@@ -166,7 +166,7 @@ on **Node 22**.
     `saved-notice` (the page's success banner).
   - `tabs/` — `tab-list` (the `/tabs` rows: name, date, total, and the
     viewer's balance).
-  - `auth/` — `sign-in-form`, `sign-up-form`. `marketing/` — landing blocks.
+  - `auth/` — `sign-in-form`, `sign-up-form`, `google-mark`. `marketing/` — landing blocks.
     `layout/` — `app-frame` (renders the header, a page's `<main>` at its
     `width`, and the footer; every `(app)` page wraps its content in it),
     `site-header` (the one header on every page, landing and sign-in

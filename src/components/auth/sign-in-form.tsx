@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requestSignInAction, startGoogleSignInAction } from "@/lib/auth-actions";
 import { delayStyle } from "@/lib/motion";
+import { GoogleMark } from "@/components/auth/google-mark";
 import { ErrorNote } from "@/components/ui/error-note";
 import { Field } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -52,7 +53,11 @@ export function SignInForm({
         <>
           <form action={startGoogleSignInAction}>
             <input type="hidden" name="next" value={next ?? ""} />
-            <SubmitButton className="btn-ghost w-full" pendingText={copy.google.pending}>
+            <SubmitButton
+              className="btn-ghost w-full gap-2.5 border-[#747775] bg-white hover:bg-stone-100"
+              pendingText={copy.google.pending}
+            >
+              <GoogleMark />
               {copy.google.submit}
             </SubmitButton>
           </form>

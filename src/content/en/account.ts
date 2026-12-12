@@ -11,7 +11,7 @@ export const account = {
     sessions: "Signed out of your other sessions.",
     currency: "Saved. New tabs start in this currency.",
     google_connected: "Google is connected. You can sign in with it from now on.",
-    google_disconnected: "Google is disconnected. Sign in with a link to your email.",
+    google_disconnected: "Google is disconnected. You can still sign in with a link to your email.",
   },
   /** Keyed by the page's `?error=` value; other values are ignored. */
   errors: {
@@ -81,7 +81,7 @@ export const account = {
     google: "Google",
     googleHint: "Sign in without waiting for an email.",
     /** Under "Google" once connected; the email is the Google account's. */
-    googleConnected: "Connected as {email}.",
+    googleConnected: "Connected as {email}",
     connectGoogle: "Connect Google",
     connectingGoogle: "Opening Google…",
     disconnectGoogle: "Disconnect Google",
