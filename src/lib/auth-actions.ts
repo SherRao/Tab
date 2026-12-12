@@ -15,6 +15,7 @@ import {
   readSignupToken,
   safeNextPath,
   SIGNUP_TOKEN_PURPOSES,
+  withNext,
   destroySession,
   findUserByEmail,
   normalizeEmail,
@@ -27,13 +28,9 @@ import {
 } from "./account-rules";
 import { isUniqueViolation } from "./account";
 import { claimInvite } from "./invite-claim";
+import { googleEnabled, startGoogleRequest } from "./google-oauth";
 import { sendEmail } from "./email";
 import { signInEmail } from "@/content/en/email";
-
-/** Append the return path, if any, to a URL that already has a query string. */
-function withNext(url: string, next: string | null): string {
-  return next ? `${url}&next=${encodeURIComponent(next)}` : url;
-}
 
 /**
  * Request a magic link. The response is identical whether or not the email
@@ -67,6 +64,13 @@ export async function requestSignInAction(formData: FormData) {
     }
   }
   redirect(withNext("/signin?sent=1", next));
+}
+
+/** Send the person to Google to sign in; its callback route finishes the job. */
+export async function startGoogleSignInAction(formData: FormData): Promise<void> {
+  const next = safeNextPath(String(formData.get("next") ?? ""));
+  if (!googleEnabled()) redirect(withNext("/signin?error=google_failed", next));
+  redirect(await startGoogleRequest({ kind: "signin", next }));
 }
 
 /**

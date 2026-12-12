@@ -57,6 +57,12 @@ export function safeNextPath(next: string | null | undefined): string | null {
   return next;
 }
 
+/** Add the return path, if any, to a URL as its `next`. */
+export function withNext(url: string, next: string | null): string {
+  if (!next) return url;
+  return `${url}${url.includes("?") ? "&" : "?"}next=${encodeURIComponent(next)}`;
+}
+
 export function appBaseUrl(): string {
   const url = process.env.NEXT_APP_URL;
   if (url) return url.replace(/\/+$/, "");

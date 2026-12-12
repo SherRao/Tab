@@ -3,7 +3,13 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { currentSessionTokenHash, requireSession } from "./auth";
-import { signOutOtherSessions, updateDefaultCurrency, updateProfile } from "./account";
+import {
+  disconnectGoogle,
+  signOutOtherSessions,
+  updateDefaultCurrency,
+  updateProfile,
+} from "./account";
+import { googleEnabled, startGoogleRequest } from "./google-oauth";
 
 const ACCOUNT_PATH = "/account";
 
@@ -35,6 +41,21 @@ export async function updateDefaultCurrencyAction(formData: FormData): Promise<v
   if (!saved) redirect(`${ACCOUNT_PATH}?error=currency_invalid`);
   revalidatePath("/create");
   redirect(`${ACCOUNT_PATH}?saved=currency`);
+}
+
+/** Send the signed-in user to Google to connect it. Only they can finish it. */
+export async function connectGoogleAction(): Promise<void> {
+  const user = await requireSession(ACCOUNT_PATH);
+  if (!googleEnabled()) redirect(`${ACCOUNT_PATH}?error=google_failed`);
+  redirect(await startGoogleRequest({ kind: "connect", userId: user.id }));
+}
+
+/** Disconnect the signed-in user's own Google account. */
+export async function disconnectGoogleAction(): Promise<void> {
+  const user = await requireSession(ACCOUNT_PATH);
+  await disconnectGoogle(user.id);
+  revalidatePath(ACCOUNT_PATH);
+  redirect(`${ACCOUNT_PATH}?saved=google_disconnected`);
 }
 
 /** End every session of the signed-in user except this one. */
