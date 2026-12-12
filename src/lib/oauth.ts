@@ -30,14 +30,17 @@ async function findOwner(subject: string): Promise<number | null> {
  * Connect, unless the Google account is taken or the user already has one.
  * The unique indexes decide, so two requests at once can't both win.
  */
-async function insertIdentity(userId: number, claims: GoogleClaims): Promise<void> {
+export async function insertIdentity(
+  userId: number,
+  { subject, email }: Pick<GoogleClaims, "subject" | "email">,
+): Promise<void> {
   await db
     .insert(userIdentities)
     .values({
       userId,
       provider: "google",
-      subject: claims.subject,
-      email: normalizeEmail(claims.email),
+      subject,
+      email: normalizeEmail(email),
     })
     .onConflictDoNothing();
 }

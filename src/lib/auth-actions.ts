@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { userIdentities, users } from "@/db/schema";
+import { users } from "@/db/schema";
 import {
   appBaseUrl,
   clearSignupToken,
@@ -29,6 +29,7 @@ import {
 import { isUniqueViolation } from "./account";
 import { claimInvite } from "./invite-claim";
 import { googleEnabled, startGoogleRequest } from "./google-oauth";
+import { insertIdentity } from "./oauth";
 import { sendEmail } from "./email";
 import { signInEmail } from "@/content/en/email";
 
@@ -140,15 +141,7 @@ export async function completeSignUpAction(formData: FormData): Promise<void> {
   if (consumed.googleSubject != null) {
     // A conflict means this Google account, or another one for this user, got
     // connected mid-flight; that connection stands.
-    await db
-      .insert(userIdentities)
-      .values({
-        userId: user.id,
-        provider: "google",
-        subject: consumed.googleSubject,
-        email: consumed.email,
-      })
-      .onConflictDoNothing();
+    await insertIdentity(user.id, { subject: consumed.googleSubject, email: consumed.email });
   }
 
   await createSession(user.id);
