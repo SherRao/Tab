@@ -36,7 +36,9 @@ export function SettingRow({
           {label}
         </label>
         {note && <SettingNote>{note}</SettingNote>}
-        {hint && <p className="mt-0.5 text-sm leading-relaxed text-stone-500">{hint}</p>}
+        {hint && (
+          <p className="mt-0.5 text-sm leading-relaxed break-words text-stone-500">{hint}</p>
+        )}
       </div>
       <div className="shrink-0">{children}</div>
     </div>

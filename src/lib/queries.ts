@@ -9,6 +9,7 @@ import {
   participantGroup,
   participants,
   payments,
+  userIdentities,
   users,
 } from "@/db/schema";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
@@ -36,6 +37,15 @@ export async function getEventNameByToken(token: string): Promise<string | null>
     .from(events)
     .where(eq(events.shareToken, token));
   return row?.name ?? null;
+}
+
+/** The email of the user's connected Google account when last seen, or null. */
+export async function getGoogleEmail(userId: number): Promise<string | null> {
+  const [row] = await db
+    .select({ email: userIdentities.email })
+    .from(userIdentities)
+    .where(and(eq(userIdentities.userId, userId), eq(userIdentities.provider, "google")));
+  return row?.email ?? null;
 }
 
 export async function getEventByToken(token: string): Promise<EventDetail | null> {
