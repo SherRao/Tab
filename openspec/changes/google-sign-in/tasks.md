@@ -25,9 +25,9 @@
 
 ## 5. Previews and end-to-end checks
 
-- [ ] 5.1 In `.github/workflows/preview.yml`, after the deployment is READY, alias it to `vars.PREVIEW_ALIAS` through `POST /v2/deployments/{id}/aliases` (skip if the variable is unset; warn and carry on if the call fails) and include the alias in the PR comment. Verify: `actionlint` (or a careful read) passes. It takes effect only after merge to `main`, which the PR notes.
+- [x] 5.1 In `.github/workflows/preview.yml`, after the deployment is READY, alias it to `vars.PREVIEW_ALIAS` through `POST /v2/deployments/{id}/aliases` (skip if the variable is unset; warn and carry on if the call fails) and include the alias in the PR comment. Verify: `actionlint` (or a careful read) passes. It takes effect only after merge to `main`, which the PR notes.
 - [ ] 5.2 Manual QA with a dev Google client on `localhost:3000`: new Google user → `/auth/signup` → `/tabs`; sign out and back in → same account; an existing magic-link account with the same email gets connected, not duplicated; connect and disconnect on `/account`; the magic link still works for a Google-created account; "sign out other sessions" ends a Google session. Verify: the steps are listed in the PR's Testing Notes. Preview QA needs a human with Vercel and Google console access, so leave it unchecked and flag it in the PR if not done.
-- [ ] 5.3 Run `pnpm lint:ox && pnpm lint:format && pnpm test && pnpm build`, and run integration tests with `POSTGRES_URL` set, `pnpm test`. Verify: all pass, and the integration run is noted in Testing Notes.
+- [x] 5.3 Run `pnpm lint:ox && pnpm lint:format && pnpm test && pnpm build`, and run integration tests with `POSTGRES_URL` set, `pnpm test`. Verify: all pass, and the integration run is noted in Testing Notes.
 
 ## Workflow follow-up
 

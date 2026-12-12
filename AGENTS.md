@@ -382,7 +382,9 @@ A change is done when:
 
 Vercel deploys only `live` automatically (`vercel.json`). To preview a pull
 request, the repository owner comments `/preview` on it
-(`.github/workflows/preview.yml`). Preview builds run `db:migrate`, so check
+(`.github/workflows/preview.yml`). If the `PREVIEW_ALIAS` repository variable is
+set, that fixed hostname moves to the new preview; Google sign-in works only
+there, because Google redirects only to registered hostnames. Preview builds run `db:migrate`, so check
 which database the Preview environment points at before previewing a schema
 change.
 
