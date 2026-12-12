@@ -7,9 +7,9 @@
 
 ## 2. Token plumbing for Google signups
 
-- [ ] 2.1 In `src/lib/auth.ts`, add `createGoogleSignupToken(email, subject)`. Have `peekLoginToken` / `consumeLoginToken` accept an allowed-purposes argument (default `signin` and `invite`) and return `provider` / `subject`. Make `loginTokenRateOk` count only `signin` and `invite`. Verify: unit and integration tests show a `google_signup` token is not counted by the rate limit and is returned with its subject.
-- [ ] 2.2 `src/app/auth/verify/route.ts` accepts only `signin` and `invite` tokens, through the default. In `src/app/auth/signup/page.tsx`, accept `google_signup` too. Verify: an integration test shows a `google_signup` token sent to `/auth/verify` redirects to `/signin?error=expired`.
-- [ ] 2.3 In `src/lib/auth-actions.ts` `completeSignUpAction`, when the consumed token has `provider` / `subject`, insert the `user_identities` row for the new (or race-found existing) user, and ignore a unique violation. Verify: an integration test completes signup from a `google_signup` token and asserts one user plus one identity with that subject.
+- [x] 2.1 In `src/lib/auth.ts`, add `createGoogleSignupToken(email, subject)`. Have `peekLoginToken` / `consumeLoginToken` accept an allowed-purposes argument (default `signin` and `invite`), and have the consumed token return its Google subject. Make `loginTokenRateOk` count only `signin` and `invite`. Verify: unit and integration tests show a `google_signup` token is not counted by the rate limit and is returned with its subject.
+- [x] 2.2 `src/app/auth/verify/route.ts` accepts only `signin` and `invite` tokens, through the default. In `src/app/auth/signup/page.tsx`, accept `google_signup` too. Verify: an integration test shows a `google_signup` token sent to `/auth/verify` redirects to `/signin?error=expired`.
+- [x] 2.3 In `src/lib/auth-actions.ts` `completeSignUpAction`, when the consumed token has a Google subject, insert the `user_identities` row for the new (or race-found existing) user, and ignore a unique violation. Verify: an integration test completes signup from a `google_signup` token and asserts one user plus one identity with that subject.
 
 ## 3. Google provider and linking rules
 

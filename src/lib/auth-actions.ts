@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { users } from "@/db/schema";
+import { userIdentities, users } from "@/db/schema";
 import {
   appBaseUrl,
   clearSignupToken,
@@ -14,6 +14,7 @@ import {
   loginTokenRateOk,
   readSignupToken,
   safeNextPath,
+  SIGNUP_TOKEN_PURPOSES,
   destroySession,
   findUserByEmail,
   normalizeEmail,
@@ -69,9 +70,10 @@ export async function requestSignInAction(formData: FormData) {
 }
 
 /**
- * Complete signup after following a magic link for an email without an
- * account. Consumes the token atomically, creates the user, signs them in,
- * and honors any invite binding on the token.
+ * Complete signup after a magic link or a first Google sign-in, for an email
+ * without an account. Consumes the token atomically, creates the user,
+ * connects the Google account or honors the invite the token carries, and
+ * signs them in.
  */
 export async function completeSignUpAction(formData: FormData): Promise<void> {
   // The token rides in an httpOnly cookie set at the verify step, not the URL (S10).
@@ -101,7 +103,7 @@ export async function completeSignUpAction(formData: FormData): Promise<void> {
     redirect(retryUrl("username"));
   }
 
-  const consumed = await consumeLoginToken(token);
+  const consumed = await consumeLoginToken(token, SIGNUP_TOKEN_PURPOSES);
   await clearSignupToken();
   if (!consumed) {
     redirect("/signin?error=expired");
@@ -130,6 +132,20 @@ export async function completeSignUpAction(formData: FormData): Promise<void> {
     }
   }
   if (!user) redirect("/signin?error=expired");
+
+  if (consumed.googleSubject != null) {
+    // A conflict means this Google account, or another one for this user, got
+    // connected mid-flight; that connection stands.
+    await db
+      .insert(userIdentities)
+      .values({
+        userId: user.id,
+        provider: "google",
+        subject: consumed.googleSubject,
+        email: consumed.email,
+      })
+      .onConflictDoNothing();
+  }
 
   await createSession(user.id);
 

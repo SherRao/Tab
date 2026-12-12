@@ -97,7 +97,7 @@ towards a new table. Reusing the existing one is smaller. A `google_signup`
 token is just another pending credential that resolves to an email. It plugs
 into the same `tab_signup` cookie, the same `peekLoginToken` on the signup
 page, the same atomic `consumeLoginToken` in `completeSignUpAction`, and the
-same `purgeStaleAuthTokens`. On consume, if `provider`/`subject` are set,
+same `purgeStaleAuthTokens`. On consume, if the token has a Google subject,
 `completeSignUpAction` inserts the `user_identities` row in the same flow. Two
 guards keep the purposes apart:
 

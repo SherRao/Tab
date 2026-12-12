@@ -2,9 +2,9 @@ import { createHash, randomBytes } from "node:crypto";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { and, eq, gt, isNull, lt, or, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { authTokens, sessions, users } from "@/db/schema";
+import { authTokens, sessions, users, type AuthTokenPurpose } from "@/db/schema";
 
 const SESSION_COOKIE = "tab_session";
 /**
@@ -22,6 +22,14 @@ const SESSION_RENEW_THRESHOLD_MS = 7 * 24 * 60 * 60 * 1000;
 /** Sliding window and cap for login/invite tokens issued per email address. */
 const LOGIN_TOKEN_RATE_WINDOW_MS = 15 * 60 * 1000;
 const LOGIN_TOKEN_RATE_MAX = 5;
+
+/** Tokens sent by email, the only ones that work as a link at `/auth/verify`. */
+const EMAILED_TOKEN_PURPOSES = ["signin", "invite"] as const satisfies AuthTokenPurpose[];
+/** Tokens that may finish `/auth/signup`: an emailed link, or a first Google sign-in. */
+export const SIGNUP_TOKEN_PURPOSES = [
+  ...EMAILED_TOKEN_PURPOSES,
+  "google_signup",
+] as const satisfies AuthTokenPurpose[];
 
 export function generateToken(): string {
   return randomBytes(32).toString("base64url");
@@ -68,8 +76,9 @@ export function appBaseUrl(): string {
 /**
  * True if another login/invite token may be issued for this email right now.
  * Caps the number of tokens (and therefore emails) an unauthenticated caller
- * can trigger for a single address within the sliding window. Opportunistically
- * purges stale tokens so the table does not grow unbounded.
+ * can trigger for a single address within the sliding window; Google signups
+ * send no email and don't count. Opportunistically purges stale tokens so
+ * the table does not grow unbounded.
  */
 export async function loginTokenRateOk(email: string): Promise<boolean> {
   await purgeStaleAuthTokens();
@@ -77,7 +86,13 @@ export async function loginTokenRateOk(email: string): Promise<boolean> {
   const [row] = await db
     .select({ n: sql<number>`cast(count(*) as integer)` })
     .from(authTokens)
-    .where(and(eq(authTokens.email, normalizeEmail(email)), gt(authTokens.createdAt, since)));
+    .where(
+      and(
+        eq(authTokens.email, normalizeEmail(email)),
+        gt(authTokens.createdAt, since),
+        inArray(authTokens.purpose, EMAILED_TOKEN_PURPOSES),
+      ),
+    );
   return (row?.n ?? 0) < LOGIN_TOKEN_RATE_MAX;
 }
 
@@ -93,9 +108,30 @@ export async function createLoginToken(email: string, participantId?: number): P
   return token;
 }
 
+/**
+ * Hold a verified Google identity while its owner chooses a username. The
+ * token only ever travels in the signup cookie, and only `/auth/signup`
+ * accepts it.
+ */
+export async function createGoogleSignupToken(email: string, subject: string): Promise<string> {
+  await purgeStaleAuthTokens();
+  const token = generateToken();
+  await db.insert(authTokens).values({
+    email: normalizeEmail(email),
+    tokenHash: hashToken(token),
+    purpose: "google_signup",
+    provider: "google",
+    subject,
+    expiresAt: new Date(Date.now() + LOGIN_TOKEN_TTL_MS),
+  });
+  return token;
+}
+
 export interface ConsumedToken {
   email: string;
   participantId: number | null;
+  /** The Google account behind a `google_signup` token; null for emailed links. */
+  googleSubject: string | null;
 }
 
 export interface PeekedToken {
@@ -104,38 +140,42 @@ export interface PeekedToken {
   hasAccount: boolean;
 }
 
+/** Matches an unused, unexpired token issued for one of `purposes`. */
+function usableToken(token: string, purposes: readonly AuthTokenPurpose[]) {
+  return and(
+    eq(authTokens.tokenHash, hashToken(token)),
+    inArray(authTokens.purpose, purposes),
+    isNull(authTokens.usedAt),
+    gt(authTokens.expiresAt, new Date()),
+  );
+}
+
 /** Validate without consuming — lets the verify step decide where to go. */
-export async function peekLoginToken(token: string): Promise<PeekedToken | null> {
+export async function peekLoginToken(
+  token: string,
+  purposes: readonly AuthTokenPurpose[] = EMAILED_TOKEN_PURPOSES,
+): Promise<PeekedToken | null> {
   const [row] = await db
     .select({ email: authTokens.email, participantId: authTokens.participantId })
     .from(authTokens)
-    .where(
-      and(
-        eq(authTokens.tokenHash, hashToken(token)),
-        isNull(authTokens.usedAt),
-        gt(authTokens.expiresAt, new Date()),
-      ),
-    );
+    .where(usableToken(token, purposes));
   if (!row) return null;
   const user = await findUserByEmail(row.email);
   return { email: row.email, participantId: row.participantId, hasAccount: user != null };
 }
 
-/** Single-use consumption: expired or already-used tokens return null. */
-export async function consumeLoginToken(token: string): Promise<ConsumedToken | null> {
+/** Single-use consumption: expired, already-used, or wrong-purpose tokens return null. */
+export async function consumeLoginToken(
+  token: string,
+  purposes: readonly AuthTokenPurpose[] = EMAILED_TOKEN_PURPOSES,
+): Promise<ConsumedToken | null> {
   const [row] = await db
     .update(authTokens)
     .set({ usedAt: new Date() })
-    .where(
-      and(
-        eq(authTokens.tokenHash, hashToken(token)),
-        isNull(authTokens.usedAt),
-        gt(authTokens.expiresAt, new Date()),
-      ),
-    )
+    .where(usableToken(token, purposes))
     .returning();
   if (!row) return null;
-  return { email: row.email, participantId: row.participantId };
+  return { email: row.email, participantId: row.participantId, googleSubject: row.subject };
 }
 
 /** Stash the login token for signup completion, keeping it out of the URL. */
