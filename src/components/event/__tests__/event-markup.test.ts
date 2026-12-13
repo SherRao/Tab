@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import type { ClaimStatus } from "@/db/schema";
 import { BalanceBreakdown } from "../balance-breakdown";
+import { BalanceList } from "../balance-list";
 import { ClaimRequests } from "../claim-requests";
 import { EventHeader } from "../event-header";
 import { GroupManager } from "../group-manager";
@@ -59,6 +61,48 @@ describe("BalanceBreakdown", () => {
   it("is a collapsed button only when there is a balance", () => {
     expect(render(5)).toContain('aria-expanded="false" aria-controls="breakdown-7"');
     expect(render(0)).not.toContain("<button");
+  });
+});
+
+describe("BalanceList claims", () => {
+  const guest = (id: number, name: string) => ({
+    id,
+    name,
+    displayName: name,
+    userId: null,
+    email: null,
+    invitedAt: null,
+  });
+  const render = (claims: [number, ClaimStatus][], viewerParticipantId: number | null = null) =>
+    renderToStaticMarkup(
+      createElement(BalanceList, {
+        token: "tok",
+        people: [guest(1, "Dana"), guest(2, "Milo")],
+        nets: new Map(),
+        viewerClaims: new Map(claims),
+        signedIn: true,
+        viewerParticipantId,
+        addAction: () => {},
+        breakdowns: new Map(),
+        avatarOf: new Map(),
+        currency: "CAD",
+      }),
+    );
+
+  it("offers every guest until the viewer has a pending claim", () => {
+    expect(count(render([]), "as me<")).toBe(2);
+    const pending = render([[1, "pending"]]);
+    expect(pending).not.toContain("as me<");
+    expect(count(pending, "Claim sent, waiting for")).toBe(1);
+  });
+
+  it("offers the others again after a denial, and nobody once the viewer is on the tab", () => {
+    const denied = render([[1, "denied"]]);
+    expect(count(denied, "as me<")).toBe(1);
+    expect(denied).toContain("turned down your claim");
+    const joined = render([[1, "denied"]], 5);
+    expect(joined).not.toContain("as me<");
+    expect(joined).not.toContain("turned down your claim");
   });
 });
 
