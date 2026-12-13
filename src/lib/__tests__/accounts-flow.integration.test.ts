@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { hasDb } from "./test-db";
 import { eq } from "drizzle-orm";
 
@@ -47,6 +47,7 @@ beforeAll(async () => {
   for (const u of [
     { email: "owner@test.dev", username: "ownertest", displayName: "Owner" },
     { email: "friend@test.dev", username: "friendtest", displayName: "Friend" },
+    { email: "rival@test.dev", username: "rivaltest", displayName: "Rival" },
   ]) {
     const [row] = await dbModule.db.insert(schema.users).values(u).returning();
     if (u.username === "ownertest") currentUser.id = ownerUserId = row.id;
@@ -207,6 +208,116 @@ describe.skipIf(!hasDb)("accounts and participants flow", () => {
     );
     expect(nets.get(dana.id)).toBe(1500);
     expect([...nets.values()].reduce((a, b) => a + b, 0)).toBe(0);
+  });
+
+  describe("one claim per person on a tab", () => {
+    type User = typeof currentUser;
+    let owner: User;
+    let friend: User;
+    let rival: User;
+
+    beforeAll(async () => {
+      const { users } = await import("@/db/schema");
+      const load = async (username: string): Promise<User> => {
+        const [row] = await dbModule.db.select().from(users).where(eq(users.username, username));
+        return {
+          id: row.id,
+          email: row.email,
+          username: row.username,
+          displayName: row.displayName,
+        };
+      };
+      owner = await load("ownertest");
+      friend = await load("friendtest");
+      rival = await load("rivaltest");
+    });
+
+    afterEach(() => {
+      currentUser = owner;
+    });
+
+    async function tabWithGuests() {
+      const { event, participants } = await queries.createEventRecord(
+        "One Claim Event",
+        [
+          { mode: "guest", name: "Dana" },
+          { mode: "guest", name: "Milo" },
+        ],
+        owner.id,
+      );
+      const idOf = (name: string) => participants.find((p) => p.name === name)!.id;
+      return { event, dana: idOf("Dana"), milo: idOf("Milo") };
+    }
+
+    function claim(token: string, participantId: number, as = friend) {
+      currentUser = as;
+      const form = new FormData();
+      form.set("token", token);
+      form.set("participantId", String(participantId));
+      return actions.requestClaimAction(form);
+    }
+
+    function decide(token: string, claimId: number, decision: "approve" | "deny") {
+      currentUser = owner;
+      const form = new FormData();
+      form.set("token", token);
+      form.set("claimId", String(claimId));
+      form.set("decision", decision);
+      return actions.decideClaimAction(form);
+    }
+
+    it("frees a requester whose guest went to someone else", async () => {
+      const { event, dana, milo } = await tabWithGuests();
+      await claim(event.shareToken, dana, rival);
+      await claim(event.shareToken, dana);
+      const [rivalClaim] = await queries.getPendingClaims(event.id);
+      await decide(event.shareToken, rivalClaim.id, "approve");
+
+      expect(await queries.getClaimStatusesForUser(event.id, friend.id)).toEqual(new Map());
+      await claim(event.shareToken, milo);
+      expect(await queries.getClaimStatusesForUser(event.id, friend.id)).toEqual(
+        new Map([[milo, "pending"]]),
+      );
+    });
+
+    it("refuses a second guest while a claim is pending, and ignores a repeat", async () => {
+      const { event, dana, milo } = await tabWithGuests();
+      await claim(event.shareToken, dana);
+      await claim(event.shareToken, dana);
+      await expect(claim(event.shareToken, milo)).rejects.toThrow(/claimError=claim_pending/);
+
+      const pending = await queries.getPendingClaims(event.id);
+      expect(pending.map((c) => c.participantId)).toEqual([dana]);
+    });
+
+    it("keeps one claim when two are requested at once", async () => {
+      const { event, dana, milo } = await tabWithGuests();
+      const results = await Promise.allSettled([
+        claim(event.shareToken, dana),
+        claim(event.shareToken, milo),
+      ]);
+      expect(results.map((r) => r.status).toSorted()).toEqual(["fulfilled", "rejected"]);
+      expect(await queries.getPendingClaims(event.id)).toHaveLength(1);
+    });
+
+    it("lets a denied requester claim someone else, and a claim on another tab", async () => {
+      const { event, dana, milo } = await tabWithGuests();
+      await claim(event.shareToken, dana);
+      const other = await tabWithGuests();
+      await claim(other.event.shareToken, other.dana);
+      expect(await queries.getPendingClaims(other.event.id)).toHaveLength(1);
+
+      const [pending] = await queries.getPendingClaims(event.id);
+      await decide(event.shareToken, pending.id, "deny");
+
+      await claim(event.shareToken, milo);
+      expect(await queries.getClaimStatusesForUser(event.id, friend.id)).toEqual(
+        new Map([
+          [dana, "denied"],
+          [milo, "pending"],
+        ]),
+      );
+    });
   });
 
   it("creates a guest-with-email via createEventRecord without sending an invitation", async () => {

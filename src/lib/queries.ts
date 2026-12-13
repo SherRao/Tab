@@ -10,8 +10,9 @@ import {
   participants,
   payments,
   users,
+  type ClaimStatus,
 } from "@/db/schema";
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { addParticipant, toAddParticipantInput, type CreateParticipantEntry } from "./participants";
 import type { EventDates } from "./event-dates";
 import { summarizeTab, type TabSummary } from "./tab-summary";
@@ -149,17 +150,24 @@ export async function getPendingClaims(eventId: number): Promise<ClaimView[]> {
     .orderBy(asc(participantClaims.id));
 }
 
-/** Participant IDs the given user already has a pending or decided claim on. */
-export async function claimedParticipantIdsForUser(
+/** The given user's claims on an event's unlinked people: participant id to the latest status. */
+export async function getClaimStatusesForUser(
   eventId: number,
   userId: number,
-): Promise<Set<number>> {
+): Promise<Map<number, ClaimStatus>> {
   const rows = await db
-    .select({ participantId: participantClaims.participantId })
+    .select({ participantId: participantClaims.participantId, status: participantClaims.status })
     .from(participantClaims)
     .innerJoin(participants, eq(participantClaims.participantId, participants.id))
-    .where(and(eq(participants.eventId, eventId), eq(participantClaims.requesterUserId, userId)));
-  return new Set(rows.map((r) => r.participantId));
+    .where(
+      and(
+        eq(participants.eventId, eventId),
+        isNull(participants.userId),
+        eq(participantClaims.requesterUserId, userId),
+      ),
+    )
+    .orderBy(asc(participantClaims.id));
+  return new Map(rows.map((r) => [r.participantId, r.status]));
 }
 
 export async function getOwnedEvents(ownerId: number) {

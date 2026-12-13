@@ -4,7 +4,7 @@ import {
   getGroupsForEvent,
   getPaymentsForEvent,
   getPendingClaims,
-  claimedParticipantIdsForUser,
+  getClaimStatusesForUser,
 } from "@/lib/queries";
 import {
   computeConsumption,
@@ -43,6 +43,7 @@ import { resolveEventError, resolveLinkNotice } from "@/lib/event-errors";
 import { groupMemberLookupFor, toLedgerExpenses } from "@/lib/ledger-input";
 import { unassignedItemWarnings } from "@/lib/warnings";
 import { resolveAvatar } from "@/lib/avatars";
+import type { ClaimStatus } from "@/db/schema";
 import type { Metadata } from "next";
 import { meta } from "@/content/en/meta";
 import { eventPageMetadata } from "@/lib/event-metadata";
@@ -91,16 +92,15 @@ export default async function EventPage({
   const linkNotice = viewer ? resolveLinkNotice(linkError) : undefined;
 
   const { event, participants: people } = detail;
-  const [expenseRows, pendingClaims, viewerClaimedIds, eventGroups, paymentRows] =
-    await Promise.all([
-      getExpenses(event.id),
-      isOwner ? getPendingClaims(event.id) : Promise.resolve([]),
-      viewer
-        ? claimedParticipantIdsForUser(event.id, viewer.id)
-        : Promise.resolve(new Set<number>()),
-      getGroupsForEvent(event.id),
-      getPaymentsForEvent(event.id),
-    ]);
+  const [expenseRows, pendingClaims, viewerClaims, eventGroups, paymentRows] = await Promise.all([
+    getExpenses(event.id),
+    isOwner ? getPendingClaims(event.id) : Promise.resolve([]),
+    viewer
+      ? getClaimStatusesForUser(event.id, viewer.id)
+      : Promise.resolve(new Map<number, ClaimStatus>()),
+    getGroupsForEvent(event.id),
+    getPaymentsForEvent(event.id),
+  ]);
   const groupMemberLookup = groupMemberLookupFor(eventGroups);
   const ledgerExpenses: LedgerExpense[] = toLedgerExpenses(expenseRows);
 
@@ -270,8 +270,8 @@ export default async function EventPage({
             token={token}
             people={balancePeople}
             nets={nets}
-            viewerClaimedIds={viewerClaimedIds}
-            viewer={viewer ? { id: viewer.id, displayName: viewer.displayName } : null}
+            viewerClaims={viewerClaims}
+            signedIn={viewer != null}
             viewerParticipantId={viewerParticipantId}
             addAction={addParticipantAction}
             breakdowns={breakdowns}

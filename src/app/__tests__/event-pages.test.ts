@@ -7,7 +7,7 @@ const queries = vi.hoisted(() => ({
   getGroupsForEvent: vi.fn(),
   getPaymentsForEvent: vi.fn(),
   getPendingClaims: vi.fn(),
-  claimedParticipantIdsForUser: vi.fn(),
+  getClaimStatusesForUser: vi.fn(),
   eventHasMoney: vi.fn(),
   getEventNameByToken: vi.fn(),
 }));
@@ -95,7 +95,7 @@ describe("event page", () => {
 
     auth.getSessionUser.mockResolvedValue({ id: 10, displayName: "Ana A" });
     queries.getPendingClaims.mockResolvedValue([]);
-    queries.claimedParticipantIdsForUser.mockResolvedValue(new Set());
+    queries.getClaimStatusesForUser.mockResolvedValue(new Map());
     expect(propsOf(await open(), "Notice").children).toBe(copy.linkNotice.alreadyParticipate);
   });
 

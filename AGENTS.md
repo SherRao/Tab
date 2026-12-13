@@ -132,7 +132,8 @@ on **Node 22**.
     `smooth-scroll` (Lenis)). If a pattern repeats, it goes here.
   - `event/` — dashboard sections (`event-header`, `viewer-summary`,
     `balance-list`, `balance-breakdown`, `net-bar` (the diverging bar under
-    each balance, scaled to the largest balance), `claim-requests`,
+    each balance, scaled to the largest balance), `claim-button` (asks to claim
+    a guest, after a confirmation dialog), `claim-requests`,
     `group-manager`,
     `payments-panel` (settle-up suggestions + record-payment
     entry point + payment history), `settle-mode-status`, `receipt-list`,
