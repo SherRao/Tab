@@ -81,7 +81,8 @@ export async function startGoogleSignInAction(formData: FormData): Promise<void>
  * signs them in.
  */
 export async function completeSignUpAction(formData: FormData): Promise<void> {
-  // The token rides in an httpOnly cookie set at the verify step, not the URL (S10).
+  // The token rides in an httpOnly cookie, not the URL (S10). The verify step or
+  // the Google callback set it.
   const token = (await readSignupToken()) ?? "";
   const username = normalizeUsername(String(formData.get("username") ?? ""));
   const displayName = String(formData.get("displayName") ?? "").trim();

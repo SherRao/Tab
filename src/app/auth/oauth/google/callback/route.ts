@@ -37,13 +37,13 @@ export async function GET(request: Request): Promise<Response> {
     if (user.id !== intent.userId) redirect(errorUrl(intent, "google_failed"));
   }
 
-  let claims: GoogleClaims | null = null;
+  let claims: GoogleClaims;
   try {
     claims = await fetchGoogleClaims(params, pending);
   } catch (err) {
     console.error(`[auth] google sign-in failed: ${describeGoogleError(err)}`);
+    redirect(errorUrl(intent, "google_failed"));
   }
-  if (!claims) redirect(errorUrl(intent, "google_failed"));
 
   const outcome = await resolveGoogleSignIn(claims, intent);
   switch (outcome.kind) {
