@@ -151,9 +151,11 @@ The ID token comes back directly from Google's token endpoint over TLS, in
 exchange for our client secret and PKCE verifier. OIDC Core 3.1.3.7 allows
 using TLS server validation instead of the signature check in this flow, and
 `openid-client` does the same unless told otherwise. Decision 1 lists the claim
-checks. `email_verified` counts only when it is the boolean `true`. Scopes are `openid email`. The request also sends
-`prompt=select_account`: without it, Google silently reuses a browser's only
-Google session, so someone refused with one account could never pick another.
+checks. `email_verified` counts only when it is the boolean `true`.
+
+Scopes are `openid email`. The request also sends `prompt=select_account`:
+without it, Google silently reuses a browser's only Google session, so someone
+refused with one account could never pick another.
 
 ### 4. Routes and the OAuth cookie
 
@@ -249,8 +251,8 @@ It never takes an id from the form, and it never touches sessions.
 - `sign-in-form.tsx`: a "Continue with Google" form button (`btn-ghost`)
   with a hidden `next`, above the email form with an "or" divider. It renders
   only when `googleEnabled`. The page body mentions Google only then too.
-- `/auth/signup` needs no changes beyond asking `peekLoginToken` to accept
-  `google_signup`. It already shows "Signing up as {email}".
+- `/auth/signup` asks `peekLoginToken` to accept `google_signup` too, and wraps
+  a long email. It already shows "Signing up as {email}".
 - `sign-in-card.tsx`: a new "Google" `SettingRow` showing the connected Google
   email and a Disconnect button, or a Connect button. The existing email
   row's hint says a link sent there always works.

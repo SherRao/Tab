@@ -65,7 +65,8 @@ Google" (issue #237).
 ## Impact
 
 - **Code:** `src/lib/auth.ts` (signup token learns about Google), new
-  `src/lib/google-oauth.ts` (the protocol) and `src/lib/oauth.ts` (linking rules), `src/lib/auth-actions.ts`, `src/lib/account-actions.ts`,
+  `src/lib/google-oauth.ts` (the protocol) and `src/lib/oauth.ts` (linking
+  rules), `src/lib/auth-actions.ts`, `src/lib/account-actions.ts`,
   new routes under `src/app/auth/oauth/google/`, `src/app/auth/signup/page.tsx`,
   `src/app/signin/page.tsx`, `src/app/(app)/account/page.tsx`,
   `src/components/auth/sign-in-form.tsx`,
