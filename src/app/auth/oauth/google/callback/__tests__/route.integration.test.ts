@@ -73,6 +73,8 @@ beforeEach(() => {
   logged.length = 0;
   tokenStatus = 200;
   vi.stubEnv("GOOGLE_CLIENT_ID", "client-id");
+  vi.stubEnv("NEXT_APP_URL", "https://tab.test");
+  vi.stubEnv("NODE_ENV", "test");
 });
 
 /** Where a server action or route handler redirected to. */
@@ -178,6 +180,24 @@ describe.skipIf(!hasDb)("starting a Google sign-in", () => {
       "/signin?error=google_failed",
     );
     expect(jar.size).toBe(0);
+  });
+
+  it("returns to where it started when production has no NEXT_APP_URL", async () => {
+    await auth.createSession((await seedUser()).id);
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("VERCEL_ENV", "production");
+    vi.stubEnv("NEXT_APP_URL", "");
+    const form = new FormData();
+    form.set("next", "/e/abc");
+    expect(await redirectOf(authActions.startGoogleSignInAction(form))).toBe(
+      "/signin?error=google_failed&next=%2Fe%2Fabc",
+    );
+    expect(await redirectOf(accountActions.connectGoogleAction())).toBe(
+      "/account?error=google_failed",
+    );
+    expect(jar.has("tab_oauth")).toBe(false);
+    expect(logged).toHaveLength(2);
+    expect(logged[0]).toContain("NEXT_APP_URL must be set in production");
   });
 });
 

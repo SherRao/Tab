@@ -69,23 +69,34 @@ function callbackUrl(): URL {
   return new URL(`${appBaseUrl()}${CALLBACK_PATH}`);
 }
 
-/** Remember a new request in this browser and return the Google URL to send it to. */
-export async function startGoogleRequest(intent: GoogleIntent): Promise<string> {
+/**
+ * Remember a new request in this browser and return the Google URL to send it
+ * to, or null if this deployment can't start one.
+ */
+export async function startGoogleRequest(intent: GoogleIntent): Promise<string | null> {
+  if (!googleEnabled()) return null;
   const request: GoogleRequest = {
     state: oidc.randomState(),
     verifier: oidc.randomPKCECodeVerifier(),
     intent,
   };
-  const url = oidc.buildAuthorizationUrl(googleClient(), {
-    redirect_uri: callbackUrl().href,
-    scope: "openid email",
-    state: request.state,
-    code_challenge: await oidc.calculatePKCECodeChallenge(request.verifier),
-    code_challenge_method: "S256",
-    // Otherwise Google reuses a browser's only Google session without asking,
-    // and someone refused with one account could never pick another.
-    prompt: "select_account",
-  });
+  let url: URL;
+  try {
+    url = oidc.buildAuthorizationUrl(googleClient(), {
+      redirect_uri: callbackUrl().href,
+      scope: "openid email",
+      state: request.state,
+      code_challenge: await oidc.calculatePKCECodeChallenge(request.verifier),
+      code_challenge_method: "S256",
+      // Otherwise Google reuses a browser's only Google session without asking,
+      // and someone refused with one account could never pick another.
+      prompt: "select_account",
+    });
+  } catch (err) {
+    // e.g. NEXT_APP_URL missing in production.
+    console.error(`[auth] google sign-in could not start: ${describeGoogleError(err)}`);
+    return null;
+  }
 
   const cookieStore = await cookies();
   cookieStore.set(OAUTH_COOKIE, JSON.stringify(request), {

@@ -28,7 +28,7 @@ import {
 } from "./account-rules";
 import { isUniqueViolation } from "./account";
 import { claimInvite } from "./invite-claim";
-import { googleEnabled, startGoogleRequest } from "./google-oauth";
+import { startGoogleRequest } from "./google-oauth";
 import { insertIdentity } from "./oauth";
 import { sendEmail } from "./email";
 import { signInEmail } from "@/content/en/email";
@@ -70,8 +70,8 @@ export async function requestSignInAction(formData: FormData) {
 /** Send the person to Google to sign in; its callback route finishes the job. */
 export async function startGoogleSignInAction(formData: FormData): Promise<void> {
   const next = safeNextPath(String(formData.get("next") ?? ""));
-  if (!googleEnabled()) redirect(withNext("/signin?error=google_failed", next));
-  redirect(await startGoogleRequest({ kind: "signin", next }));
+  const url = await startGoogleRequest({ kind: "signin", next });
+  redirect(url ?? withNext("/signin?error=google_failed", next));
 }
 
 /**

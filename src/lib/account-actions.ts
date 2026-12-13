@@ -9,7 +9,7 @@ import {
   updateDefaultCurrency,
   updateProfile,
 } from "./account";
-import { googleEnabled, startGoogleRequest } from "./google-oauth";
+import { startGoogleRequest } from "./google-oauth";
 
 const ACCOUNT_PATH = "/account";
 
@@ -46,8 +46,8 @@ export async function updateDefaultCurrencyAction(formData: FormData): Promise<v
 /** Send the signed-in user to Google to connect it. Only they can finish it. */
 export async function connectGoogleAction(): Promise<void> {
   const user = await requireSession(ACCOUNT_PATH);
-  if (!googleEnabled()) redirect(`${ACCOUNT_PATH}?error=google_failed`);
-  redirect(await startGoogleRequest({ kind: "connect", userId: user.id }));
+  const url = await startGoogleRequest({ kind: "connect", userId: user.id });
+  redirect(url ?? `${ACCOUNT_PATH}?error=google_failed`);
 }
 
 /** Disconnect the signed-in user's own Google account. */

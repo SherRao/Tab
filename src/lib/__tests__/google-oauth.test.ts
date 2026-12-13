@@ -54,7 +54,7 @@ describe("startGoogleRequest", () => {
     // The example pair from RFC 7636, appendix B.
     const verifier = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk";
     vi.mocked(oidc.randomPKCECodeVerifier).mockReturnValueOnce(verifier);
-    const { searchParams } = new URL(await startGoogleRequest(pending.intent));
+    const { searchParams } = new URL((await startGoogleRequest(pending.intent))!);
     expect(JSON.parse(cookie).verifier).toBe(verifier);
     expect(searchParams.get("code_challenge")).toBe("E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM");
     expect(searchParams.get("code_challenge_method")).toBe("S256");
@@ -68,6 +68,21 @@ describe("startGoogleRequest", () => {
     expect(second.state).not.toBe(first.state);
     expect(second.verifier).not.toBe(first.verifier);
     expect(google).not.toHaveBeenCalled();
+  });
+
+  it("gives up and logs why when production has no NEXT_APP_URL", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("VERCEL_ENV", "production");
+    vi.stubEnv("NEXT_APP_URL", "");
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    cookie = "";
+    expect(await startGoogleRequest(pending.intent)).toBeNull();
+    expect(cookie).toBe("");
+    expect(log.mock.calls).toEqual([
+      [expect.stringMatching(/^\[auth\] google sign-in could not start: NEXT_APP_URL must be set/)],
+    ]);
+    log.mockRestore();
+    vi.stubEnv("NODE_ENV", "test");
   });
 });
 
@@ -83,7 +98,7 @@ describe("fetchGoogleClaims", () => {
 
   it("names the same redirect URI as the start did, however the app URL is written", async () => {
     vi.stubEnv("NEXT_APP_URL", "https://Tab.test:443/");
-    const { searchParams } = new URL(await startGoogleRequest(pending.intent));
+    const { searchParams } = new URL((await startGoogleRequest(pending.intent))!);
     await claimsFrom();
     const sent = google.mock.calls[0][1]!.body as URLSearchParams;
     expect(sent.get("redirect_uri")).toBe("https://tab.test/auth/oauth/google/callback");
