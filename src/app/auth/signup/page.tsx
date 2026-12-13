@@ -24,7 +24,7 @@ export default async function SignUpPage({
       <p className="mt-3 leading-relaxed text-stone-600">
         <Fill
           template={auth.signUp.page.signingUpAs}
-          values={{ email: <span className="font-mono text-sm">{peeked.email}</span> }}
+          values={{ email: <span className="font-mono text-sm break-words">{peeked.email}</span> }}
         />
       </p>
 
