@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createSession, getSessionUser, setSignupToken, withNext } from "@/lib/auth";
 import {
+  describeGoogleError,
   fetchGoogleClaims,
   googleEnabled,
   takeGoogleRequest,
@@ -36,15 +37,11 @@ export async function GET(request: Request): Promise<Response> {
     if (user.id !== intent.userId) redirect(errorUrl(intent, "google_failed"));
   }
 
-  const code = params.get("code");
   let claims: GoogleClaims | null = null;
   try {
-    if (code) claims = await fetchGoogleClaims(code, pending.verifier);
+    claims = await fetchGoogleClaims(params, pending);
   } catch (err) {
-    // The message only: the error's other fields can hold Google's response.
-    console.error(
-      `[auth] google sign-in failed: ${err instanceof Error ? err.message : "unknown error"}`,
-    );
+    console.error(`[auth] google sign-in failed: ${describeGoogleError(err)}`);
   }
   if (!claims) redirect(errorUrl(intent, "google_failed"));
 

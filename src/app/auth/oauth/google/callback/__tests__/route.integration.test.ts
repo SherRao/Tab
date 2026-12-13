@@ -1,6 +1,6 @@
-import { createHash } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
+import { idTokenClaims, tokenResponse } from "@/lib/__tests__/fake-google";
 import { hasDb } from "@/lib/__tests__/test-db";
 
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
@@ -42,17 +42,15 @@ beforeAll(async () => {
   vi.stubEnv("GOOGLE_CLIENT_ID", "client-id");
   vi.stubEnv("GOOGLE_CLIENT_SECRET", "client-secret");
   vi.stubEnv("NEXT_APP_URL", "https://tab.test");
-  vi.stubGlobal("fetch", async (request: Request) => {
-    tokenRequests.push({ url: request.url, body: new URLSearchParams(await request.text()) });
+  vi.stubGlobal("fetch", async (url: string, init: { body: URLSearchParams }) => {
+    tokenRequests.push({ url, body: init.body });
     if (tokenStatus !== 200) {
       return Response.json(
         { error: "invalid_grant", error_description: "secret-detail" },
         { status: tokenStatus },
       );
     }
-    const part = (data: object) => Buffer.from(JSON.stringify(data)).toString("base64url");
-    const idToken = `${part({ alg: "RS256", typ: "JWT" })}.${part(claims)}.c2ln`;
-    return Response.json({ access_token: "access-secret", id_token: idToken });
+    return tokenResponse(claims);
   });
   vi.spyOn(console, "error").mockImplementation((...args) => void logged.push(args.join(" ")));
   if (!hasDb) return;
@@ -92,15 +90,11 @@ async function redirectOf(work: Promise<unknown>): Promise<string> {
 /** A Google account nobody has used yet, as ID token claims. */
 function googleClaims(overrides: Record<string, unknown> = {}) {
   const n = ++seq;
-  return {
-    iss: "https://accounts.google.com",
-    aud: "client-id",
-    exp: Math.floor(Date.now() / 1000) + 3600,
+  return idTokenClaims({
     sub: `cb-sub-${n}-${run}`,
     email: `cb-google-${n}-${run}@test.dev`,
-    email_verified: true,
     ...overrides,
-  };
+  });
 }
 
 async function seedUser() {
@@ -122,7 +116,8 @@ const startConnect = async () => new URL(await redirectOf(accountActions.connect
 
 /** Google sending the browser back, with the state it was given. */
 function comeBack(start: URL, params: Record<string, string> = { code: "auth-code" }) {
-  const url = new URL("https://tab.test/auth/oauth/google/callback");
+  // Behind a proxy or an alias, the request's host isn't the one Google was given.
+  const url = new URL("http://internal.test:3000/auth/oauth/google/callback");
   url.searchParams.set("state", start.searchParams.get("state")!);
   for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
   return redirectOf(callback.GET(new Request(url)));
@@ -172,9 +167,9 @@ describe.skipIf(!hasDb)("starting a Google sign-in", () => {
     const [request] = tokenRequests;
     expect(request.url).toBe("https://oauth2.googleapis.com/token");
     expect(request.body.get("code_verifier")).toBe(verifier);
-    expect(createHash("sha256").update(verifier).digest("base64url")).toBe(
-      url.searchParams.get("code_challenge"),
-    );
+    expect(request.body.get("code")).toBe("auth-code");
+    // Google refuses the code unless this repeats the first request's exactly.
+    expect(request.body.get("redirect_uri")).toBe(url.searchParams.get("redirect_uri"));
   });
 
   it("goes nowhere when Google isn't configured", async () => {
@@ -281,9 +276,12 @@ describe.skipIf(!hasDb)("the sign-in callback", () => {
     const start = await startSignIn();
     const { verifier } = JSON.parse(jar.get("tab_oauth")!.value);
     expect(await comeBack(start)).toBe("/signin?error=google_failed");
-    expect(logged).toEqual(["[auth] google sign-in failed: OAuth request error: invalid_grant"]);
-    expect(logged.join()).not.toContain(verifier);
     expect(await comeBack(await startSignIn(), {})).toBe("/signin?error=google_failed");
+    expect(logged).toEqual([
+      "[auth] google sign-in failed: server responded with an error in the response body (invalid_grant)",
+      "[auth] google sign-in failed: invalid response encountered (OAUTH_INVALID_RESPONSE)",
+    ]);
+    expect(logged.join()).not.toContain(verifier);
     expect(tokenRequests).toHaveLength(1);
   });
 

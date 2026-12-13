@@ -68,7 +68,7 @@ on **Node 22**.
 - `src/lib/google-oauth.ts` — Google's side of "Continue with Google":
   `googleEnabled` (both `GOOGLE_CLIENT_*` variables set), the `tab_oauth`
   cookie (state, PKCE verifier, intent), and ID token checks. It's the only
-  file that imports `arctic`, which is deprecated; keep it that way.
+  file that imports `openid-client`; keep it that way.
   `src/lib/oauth.ts` — `resolveGoogleSignIn`, every rule for which Tab account
   a Google account signs in to or joins. Google is optional for every
   account; the magic link always works.
