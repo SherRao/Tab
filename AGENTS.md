@@ -126,6 +126,8 @@ on **Node 22**.
     `chip-toggle-group` (also exports `CHIP_ACTION`, the dashed chip for
     actions like "Everyone" or "New group" that sit beside toggle chips),
     `copy-link-button`, `reveal`, `fill`, `release-tag`,
+    `feedback-links` (both footers' "Report a bug" / "Request a feature" links,
+    to the GitHub issue templates via `src/lib/feedback.ts`),
     `submit-button` and `confirm-delete-button` (pending-aware form buttons),
     `smooth-scroll` (Lenis)). If a pattern repeats, it goes here.
   - `event/` — dashboard sections (`event-header`, `viewer-summary`,

@@ -20,6 +20,11 @@ export const common = {
     /** The signed-in account's handle, shown under its name at the top of the menu. */
     handle: "@{username}",
   },
+  /** Footer links to the GitHub issue forms. */
+  feedback: {
+    reportBug: "Report a bug",
+    requestFeature: "Request a feature",
+  },
   actions: {
     cancel: "Cancel",
     save: "Save",
