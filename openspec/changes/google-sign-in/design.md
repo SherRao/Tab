@@ -45,23 +45,56 @@ See proposal.md for why. The behavior is in `specs/authentication` and
 
 ## Decisions
 
-### 1. `arctic` for the protocol, our code for everything else
+### 1. `openid-client` for the protocol, our code for everything else
 
-`arctic` 3.7.0 was checked against its installed source. `new Google(id,
-secret, redirectURI)` has `createAuthorizationURL(state, verifier, scopes)`
-(always PKCE S256) and `validateAuthorizationCode(code, verifier)`, which posts
-to Google's token endpoint. It stores nothing, and it does not compare `state`.
-`decodeIdToken` only decodes: it checks no signature, `aud`, `iss`, or `exp`,
-and returns `object`. We keep state and the verifier in our own cookie, check
-the claims, and decide linking ourselves.
+`openid-client` v6 (OpenID-certified, maintained, runs on Node 20 and later)
+builds the authorization URL, makes the state and PKCE values, exchanges the
+code, and validates the ID token. It stores nothing. We keep state and the
+verifier in our own cookie and decide linking ourselves. Only
+`src/lib/google-oauth.ts` imports it.
 
-**`arctic` was deprecated in July 2026** (npm marks every version, and its
-`@oslojs/crypto` and `@oslojs/jwt` dependencies, as no longer supported;
-https://pilcrowonpaper.com/blog/18). It has no known vulnerabilities and the
-protocol it wraps is stable, so the agreed choice stands for now, but nobody
-will fix it. Only `src/lib/google-oauth.ts` imports it, so it can be replaced
-(we use two HTTP calls' worth of it) without touching the linking rules, routes,
-or UI.
+**It replaced `arctic`**, the first choice, before this change shipped.
+`arctic` was deprecated in July 2026 with no maintenance promised (npm marks
+every version, and its `@oslojs/crypto` and `@oslojs/jwt` dependencies, as no
+longer supported; https://pilcrowonpaper.com/blog/18). Sign-in code shouldn't
+depend on a package nobody will fix. `arctic` also only decoded the ID token,
+so every claim check was ours.
+
+What each side checks, read from the installed 6.9.1 source:
+
+| Check | Who |
+| --- | --- |
+| State matches | Our callback, before anything else; the library again at the exchange |
+| Callback's `iss`, if sent, is Google; `state` and `code` appear once | Library |
+| ID token present, `alg` is RS256, `iat` present, no unexpected `nonce` | Library |
+| `iss` is exactly `https://accounts.google.com` | Library |
+| `exp` is in the future | Library, with its 30-second default tolerance set to 0 |
+| `aud` is our client id | Library, plus ours: it accepts several audiences when `azp` is us, and we don't |
+| `sub` and `email` not empty, `email_verified === true` | Ours |
+
+Google's docs allow `iss` without `https://` too, and the `arctic` version
+accepted both. The library accepts only the issuer Google publishes in its
+discovery document.
+
+**Google's endpoints are fixed in the code, not discovered.** Discovery would
+add a request to Google to the first sign-in on every cold serverless instance,
+and the button would fail or hang whenever that request did. Starting a sign-in
+makes no request today and should stay that way. The three values have to match
+Google's discovery document; `arctic` hardcoded the endpoints as well. The cost
+is that a moved endpoint needs a code change. The metadata leaves out Google's
+`authorization_response_iss_parameter_supported`, so a callback without `iss`
+still works. Requiring it defends against mixing up several providers, and we
+have one.
+
+**The redirect URI is always `appBaseUrl()` plus the callback path.** The
+library derives the exchange's `redirect_uri` from the callback URL it is given,
+minus the query. Behind Vercel's proxy or the preview alias, the incoming
+request's host can differ from the one Google was sent, so we build that URL
+ourselves and copy in only the query.
+
+**Errors** carry Google's response, the callback's parameters, or the claims in
+`cause`, so we log only the message (fixed text in the library) and an error
+code, through `describeGoogleError`.
 
 Alternatives considered: Better Auth (its own users, sessions, accounts, and
 verification tables, and its own cookie. It would mean either two auth systems
@@ -116,11 +149,9 @@ signup action.
 
 The ID token comes back directly from Google's token endpoint over TLS, in
 exchange for our client secret and PKCE verifier. OIDC Core 3.1.3.7 allows
-using TLS server validation instead of the signature check in this flow. We
-read `sub`, `email`, `email_verified` with `arctic`'s `decodeIdToken` and
-check `aud` equals our client id, `iss` is Google (with or without `https://`),
-and `exp` is in the future. `email_verified` counts only when it is the boolean
-`true`. Scopes are `openid email`. The request also sends
+using TLS server validation instead of the signature check in this flow, and
+`openid-client` does the same unless told otherwise. Decision 1 lists the claim
+checks. `email_verified` counts only when it is the boolean `true`. Scopes are `openid email`. The request also sends
 `prompt=select_account`: without it, Google silently reuses a browser's only
 Google session, so someone refused with one account could never pick another.
 
@@ -129,7 +160,7 @@ Google session, so someone refused with one account could never pick another.
 ```
 POST  startGoogleSignInAction(next)        (src/lib/auth-actions.ts)
 POST  connectGoogleAction()                (src/lib/account-actions.ts, requireSession)
-        |  state, codeVerifier = arctic.generate*()
+        |  state, verifier = random; PKCE S256
         |  cookie tab_oauth = {state, verifier, intent, next | userId}
         |     httpOnly, sameSite=lax, path=/auth/oauth, maxAge 10 min
         v
@@ -138,8 +169,7 @@ POST  connectGoogleAction()                (src/lib/account-actions.ts, requireS
 GET   /auth/oauth/google/callback          (route handler)
         |  read + clear tab_oauth; compare state, then handle ?error=
         |  connect: the session user must be the cookie's userId
-        |  arctic.validateAuthorizationCode(code, verifier)
-        |  claims = decodeIdToken(...)
+        |  exchange the code and check the claims (Decision 1)
         v
      resolveGoogleSignIn(claims, intent)                 (src/lib/oauth.ts)
         v
@@ -155,8 +185,13 @@ A connect is bound to the user who started it: their id is in the cookie, and a
 callback that finds a different session user, or none, changes nothing. State is
 compared before `?error=` is read, so a forged callback can't pose as a cancel.
 `next` goes through `safeNextPath` both when it is stored and when it is used.
-A failed exchange logs the error's message only, never the code, verifier, or
-tokens.
+A failed exchange logs the error's message and code only, never the
+authorization code, verifier, or tokens.
+
+If the request can't be built, which happens when `NEXT_APP_URL` is missing in
+production, `startGoogleRequest` logs the cause and returns null, and both
+actions redirect to `google_failed`. They redirect outside the `try`, because
+Next's `redirect` works by throwing.
 
 `googleEnabled()` is true when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`
 are both set. Pages pass it down to decide whether to render Google controls,
@@ -262,9 +297,8 @@ lists the alias and `http://localhost:3000/auth/oauth/google/callback`.
   to a different Tab account] → the identity is keyed by `sub`, so it only
   ever signs in to the account that connected it. The other account keeps its
   email link.
-- [`arctic` is no longer maintained, see Decision 1] → it's a thin wrapper over
-  a stable spec. Replacing it touches only `src/lib/google-oauth.ts`, and should
-  be its own follow-up.
+- [Google moves an endpoint, see Decision 1] → sign-in with Google fails with
+  `google_failed` until the constant is updated; the email link still works.
 - [A Google outage or misconfiguration] → the email link is unaffected, and an
   unset client id hides the button.
 

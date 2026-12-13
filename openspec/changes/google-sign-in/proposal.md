@@ -74,9 +74,10 @@ Google" (issue #237).
 - **Schema:** new `user_identities` table; `auth_tokens` gains nullable
   `provider` and `subject` columns and a `google_signup` purpose. One
   generated migration.
-- **Dependency:** `arctic` (small OAuth 2.0 / OIDC client; handles state,
-  PKCE, and code exchange, and stores nothing). Deprecated by its author in July
-  2026; see design.md, Decision 1.
+- **Dependency:** `openid-client` (certified OAuth 2.0 / OIDC client; handles
+  PKCE, the code exchange, and ID token checks, and stores nothing). It
+  replaced `arctic`, which its author deprecated in July 2026; see design.md,
+  Decision 1.
 - **Config:** `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` for Production
   (one Google client) and Preview / local dev (a second client).
   `NEXT_APP_URL` set to the fixed preview hostname in the Preview environment.

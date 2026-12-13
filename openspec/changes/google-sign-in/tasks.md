@@ -3,7 +3,7 @@
 ## 1. Schema and dependency
 
 - [x] 1.1 In `src/db/schema.ts`, add the `user_identities` table (`user_id` → `users.id` on delete cascade, `provider`, `subject`, `email`, `created_at`, unique `(provider, subject)` and `(user_id, provider)`) with relations. Add nullable `provider` / `subject` to `auth_tokens` and `google_signup` to `AUTH_TOKEN_PURPOSES`. Run `pnpm db:generate` and commit the SQL in `drizzle/` in the same commit. Verify: the generated migration only adds things, and `pnpm db:migrate` applies cleanly to the dev database.
-- [x] 1.2 Add `arctic` to `package.json` with `pnpm add arctic`, and note the reason for the dependency in the PR's Implementation Notes. Verify: `pnpm install --frozen-lockfile` succeeds and `pnpm build` passes.
+- [x] 1.2 Add `openid-client` to `package.json` with `pnpm add openid-client` (it replaced `arctic`, deprecated in July 2026; design.md, Decision 1), and note the reason for the dependency in the PR's Implementation Notes. Verify: `pnpm install --frozen-lockfile` succeeds and `pnpm build` passes.
 
 ## 2. Token plumbing for Google signups
 
@@ -13,9 +13,11 @@
 
 ## 3. Google provider and linking rules
 
-- [x] 3.1 Create `src/lib/google-oauth.ts`, the only importer of `arctic`, with `googleEnabled()`, the Google client (redirect URI from `appBaseUrl()`), a reader/writer for the `tab_oauth` cookie (state, verifier, intent, and next or the connecting user's id; httpOnly, `sameSite=lax`, path `/auth/oauth`, 10 minutes), and the claim checks (`aud`, `iss`, `exp`). Create `src/lib/oauth.ts` with `resolveGoogleSignIn(claims, intent)` returning the outcomes in design.md §5. Verify: `src/lib/__tests__/oauth.integration.test.ts` covers returning user by subject, changed Google email, verified email linking to an existing account (case-insensitive), unverified email refused for both a matching account and no account, new user → `signUp` token, connect success, connect to a subject owned by another user → `google_in_use`, a second different Google on the same user → `google_already_connected`, signing in with a second Google whose email matches keeps the first connected, and an idempotent re-connect. Seed users with emails and usernames unique to the file.
+- [x] 3.1 Create `src/lib/google-oauth.ts`, the only importer of `openid-client`, with `googleEnabled()`, the Google client (redirect URI from `appBaseUrl()`), a reader/writer for the `tab_oauth` cookie (state, verifier, intent, and next or the connecting user's id; httpOnly, `sameSite=lax`, path `/auth/oauth`, 10 minutes), and the claim checks in design.md, Decision 1. Create `src/lib/oauth.ts` with `resolveGoogleSignIn(claims, intent)` returning the outcomes in design.md §5. Verify: `src/lib/__tests__/oauth.integration.test.ts` covers returning user by subject, changed Google email, verified email linking to an existing account (case-insensitive), unverified email refused for both a matching account and no account, new user → `signUp` token, connect success, connect to a subject owned by another user → `google_in_use`, a second different Google on the same user → `google_already_connected`, signing in with a second Google whose email matches keeps the first connected, and an idempotent re-connect. Seed users with emails and usernames unique to the file.
 - [x] 3.2 Add `startGoogleSignInAction` to `src/lib/auth-actions.ts`, and `connectGoogleAction` / `disconnectGoogleAction` (both `requireSession`, never taking a user id from the form) to `src/lib/account-actions.ts`. Verify: an integration test shows `disconnectGoogleAction` deletes only the session user's Google identity and leaves their sessions in place.
 - [x] 3.3 Create `src/app/auth/oauth/google/callback/route.ts`: read and clear the cookie, check state, handle `?error=access_denied` as a cancel, require the session user who started a connect, exchange the code, call `resolveGoogleSignIn`, and map each outcome to `createSession` / `setSignupToken` / a redirect as in design.md §5. Verify: integration tests of the route with Google's token endpoint stubbed (sign-in, signup, link, a mismatched or missing state → `google_failed`; a cancel → `/signin` or `/account` with no error; a connect finished by another user or signed out → nothing connected; wrong `aud` / `iss` / `exp` refused; nothing secret logged), plus the manual check in 5.2.
+
+- [x] 3.4 When the Google request can't be built (`NEXT_APP_URL` missing in production), have `startGoogleRequest` log the cause and return null, and have `startGoogleSignInAction` and `connectGoogleAction` redirect to `google_failed`. Verify: a unit test and an integration test of both actions with `NODE_ENV=production` and no `NEXT_APP_URL`.
 
 ## 4. UI and copy
 
@@ -32,5 +34,4 @@
 ## Workflow follow-up
 
 - Create both Google OAuth clients, set the Vercel env vars per environment, set the `PREVIEW_ALIAS` repo variable (human).
-- Decide what replaces the deprecated `arctic`, as its own change (human).
 - Archive the change with `/opsx:archive` after the implementation PR merges.
