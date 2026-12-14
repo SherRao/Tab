@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { PrivacyLink } from "@/components/ui/privacy-link";
 import { FeedbackLinks } from "@/components/ui/feedback-links";
 import { ReleaseTag } from "@/components/ui/release-tag";
 import { common } from "@/content/en/common";
@@ -15,6 +16,7 @@ export function LandingFooter() {
         </span>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           <FeedbackLinks />
+          <PrivacyLink />
           <p className="label-mono text-stone-500">{landing.footer.tagline}</p>
           <ReleaseTag />
         </div>

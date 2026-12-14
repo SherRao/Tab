@@ -11,6 +11,7 @@ import { landing } from "@/content/en/landing";
 import { meta } from "@/content/en/meta";
 import { payment } from "@/content/en/payment";
 import { people } from "@/content/en/people";
+import { privacy } from "@/content/en/privacy";
 import { tabs } from "@/content/en/tabs";
 
 type Entry = { path: string; value: unknown };
@@ -53,6 +54,7 @@ const content = {
   payment,
   people,
   account,
+  privacy,
 };
 const strings = leaves(content).filter(
   (e): e is { path: string; value: string } => typeof e.value === "string",

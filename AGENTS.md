@@ -38,7 +38,9 @@ on **Node 22**.
   sessions; upload, email change, payment handles, notifications, export, and
   delete account are rendered disabled until built). Auth:
   `/signin`, `/auth/verify` (magic-link route handler), `/auth/signup`
-  (a new account picks a username and display name). `api/accounts/search` backs the add-people search.
+  (a new account picks a username and display name). `/privacy` (public,
+  signed-out readable; what Tab stores and which companies handle it: update
+  it when data, cookies, or outside services change). `api/accounts/search` backs the add-people search.
 - `src/lib/ledger.ts` — core money math: `computeNetBalances`,
   `simplifyDebts`. All amounts are integers in the tab currency's minor unit
   (named **cents** in code); never use floats.
@@ -127,7 +129,8 @@ on **Node 22**.
     actions like "Everyone" or "New group" that sit beside toggle chips),
     `copy-link-button`, `reveal`, `fill`, `release-tag`,
     `feedback-links` (both footers' "Report a bug" / "Request a feature" links,
-    to the GitHub issue templates via `src/lib/feedback.ts`),
+    to the GitHub issue templates via `src/lib/feedback.ts`), `privacy-link`
+    (both footers' link to `/privacy`),
     `submit-button` and `confirm-delete-button` (pending-aware form buttons),
     `smooth-scroll` (Lenis)). If a pattern repeats, it goes here.
   - `event/` — dashboard sections (`event-header`, `viewer-summary`,
@@ -177,7 +180,7 @@ on **Node 22**.
   `src/lib/motion.ts` — `delayStyle` for rise-in animations.
 - `src/content/` — all user-visible copy. `en/` holds one module per page
   (`landing`, `auth`, `create`, `tabs`, `event`, `expense`, `payment`,
-  `people`, `account`) plus shared `common`, and server-only `email` and `meta`
+  `people`, `account`, `privacy`) plus shared `common`, and server-only `email` and `meta`
   (page titles: the root layout's `meta.titleTemplate` turns a page's
   `title` into "<title> | Tab"; give every new page one). Inside a
   module, copy is nested by section in render order (`event.balances.claim`,
