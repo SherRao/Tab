@@ -279,8 +279,9 @@ host that set it, so starting on a deployment's unique URL returns to the alias
 without it and ends in `google_failed`. The comment says which URL to use.
 
 There are two Google OAuth clients. **Production** lists
-`https://<prod>/auth/oauth/google/callback`. **Dev** is in Testing mode and
-lists the alias and `http://localhost:3000/auth/oauth/google/callback`.
+`https://<prod>/auth/oauth/google/callback`. **Dev** lists
+the alias and `http://localhost:3000/auth/oauth/google/callback`. Both are in one
+Google Cloud project, so they share its publishing status.
 
 ## Risks / Trade-offs
 
