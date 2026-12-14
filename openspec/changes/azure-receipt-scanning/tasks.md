@@ -19,7 +19,7 @@ agent leaves them unchecked and says so in the PR.
 
 ## 4. Scan limits
 
-- [ ] 4.1 Add the `receipt_scans` table to `src/db/schema.ts` as in design D5 and run `pnpm db:generate`; commit the SQL in `drizzle/` with it. Verify: `pnpm db:migrate` applies cleanly to an existing dev database.
+- [x] 4.1 Add the `receipt_scans` table to `src/db/schema.ts` as in design D5 and run `pnpm db:generate`; commit the SQL in `drizzle/` with it. Verify: `pnpm db:migrate` applies cleanly to an existing dev database.
 - [ ] 4.2 Add `src/lib/scan-limits.ts` (reserve, release, purge, and reading the two limit settings as in design D5). Verify: `src/lib/__tests__/scan-limits.integration.test.ts`, run against Postgres, covers both limits, two simultaneous reservations for the last slot, release, the 24-hour and month boundaries, purging, the per-user limit set to another number, `off` (with the monthly limit still enforced), and invalid values falling back to the defaults.
 
 ## 5. Server action

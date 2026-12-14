@@ -120,6 +120,13 @@
       "when": 1797067719371,
       "tag": "0016_normal_norrin_radd",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797264621661,
+      "tag": "0017_keen_the_phantom",
+      "breakpoints": true
     }
   ]
 }

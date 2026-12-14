@@ -175,6 +175,20 @@ export const authTokens = pgTable(
   (t) => [uniqueIndex("auth_tokens_token_hash_unique").on(t.tokenHash)],
 );
 
+/** One row per receipt photo sent to be read, kept to count against the scan limits. */
+export const receiptScans = pgTable(
+  "receipt_scans",
+  {
+    id: serial("id").primaryKey(),
+    /** Null once the account is gone; the scan still counts for the month. */
+    userId: integer("user_id").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at")
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [index("receipt_scans_created_at_idx").on(t.createdAt)],
+);
+
 export const CLAIM_STATUSES = ["pending", "approved", "denied"] as const;
 export type ClaimStatus = (typeof CLAIM_STATUSES)[number];
 
