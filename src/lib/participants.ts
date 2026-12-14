@@ -6,6 +6,9 @@ import type { EventErrorCode } from "./event-errors";
 
 export type ParticipantRow = typeof participants.$inferSelect;
 
+/** The database or an open transaction. */
+type Connection = Pick<typeof db, "select" | "insert">;
+
 export type ParticipantState = "linked" | "invited" | "guest";
 
 /** One entry of the shared "add people" payload used by create + add flows. */
@@ -80,16 +83,18 @@ export class ParticipantError extends Error {
   }
 }
 
+/** Pass the transaction as `conn` when the event is created in one. */
 export async function addParticipant(
   eventId: number,
   input: AddParticipantInput,
+  conn: Connection = db,
 ): Promise<ParticipantRow> {
   if (input.mode === "account") {
-    const [user] = await db.select().from(users).where(eq(users.id, input.userId));
+    const [user] = await conn.select().from(users).where(eq(users.id, input.userId));
     if (!user) throw new ParticipantError("account_not_found");
-    const existing = await findLinkedParticipant(eventId, user.id);
+    const existing = await findLinkedParticipant(eventId, user.id, conn);
     if (existing) throw new ParticipantError("account_already_in_event");
-    const [row] = await db
+    const [row] = await conn
       .insert(participants)
       .values({ eventId, name: user.displayName, userId: user.id })
       .returning();
@@ -101,8 +106,8 @@ export async function addParticipant(
 
   if (input.mode === "guest") {
     const email = input.email?.trim().toLowerCase() || undefined;
-    if (email) await assertUsableEmail(eventId, email);
-    const [row] = await db
+    if (email) await assertUsableEmail(eventId, email, conn);
+    const [row] = await conn
       .insert(participants)
       .values({ eventId, name, email: email ?? null })
       .returning();
@@ -110,16 +115,20 @@ export async function addParticipant(
   }
 
   const email = input.email.trim().toLowerCase();
-  await assertUsableEmail(eventId, email);
-  const [row] = await db
+  await assertUsableEmail(eventId, email, conn);
+  const [row] = await conn
     .insert(participants)
     .values({ eventId, name, email, invitedAt: new Date() })
     .returning();
   return row;
 }
 
-export async function findLinkedParticipant(eventId: number, userId: number) {
-  const [row] = await db
+export async function findLinkedParticipant(
+  eventId: number,
+  userId: number,
+  conn: Connection = db,
+) {
+  const [row] = await conn
     .select()
     .from(participants)
     .where(and(eq(participants.eventId, eventId), eq(participants.userId, userId)));
@@ -127,9 +136,9 @@ export async function findLinkedParticipant(eventId: number, userId: number) {
 }
 
 /** Throws unless `email` is well formed and not yet on the event. */
-async function assertUsableEmail(eventId: number, email: string) {
+async function assertUsableEmail(eventId: number, email: string, conn: Connection) {
   if (!isValidEmail(email)) throw new ParticipantError("invalid_email");
-  const [dupe] = await db
+  const [dupe] = await conn
     .select({ id: participants.id })
     .from(participants)
     .where(and(eq(participants.eventId, eventId), eq(participants.email, email)));

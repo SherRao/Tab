@@ -395,25 +395,28 @@ export async function createEventRecord(
   currency: CurrencyCode = DEFAULT_CURRENCY,
 ) {
   const { nanoid } = await import("nanoid");
-  const [event] = await db
-    .insert(events)
-    .values({
-      name,
-      shareToken: nanoid(16),
-      ownerId: ownerId ?? null,
-      startsOn: dates.startsOn,
-      endsOn: dates.endsOn,
-      currency,
-    })
-    .returning();
+  // All or nothing: a rejected person must not leave a half-made tab behind.
+  return db.transaction(async (tx) => {
+    const [event] = await tx
+      .insert(events)
+      .values({
+        name,
+        shareToken: nanoid(16),
+        ownerId: ownerId ?? null,
+        startsOn: dates.startsOn,
+        endsOn: dates.endsOn,
+        currency,
+      })
+      .returning();
 
-  // Same validation as the add-person flow: required names, email format,
-  // and no duplicate emails/accounts (C10).
-  const created = [];
-  for (const entry of entries) {
-    const normalized: CreateParticipantEntry =
-      typeof entry === "string" ? { mode: "guest", name: entry } : entry;
-    created.push(await addParticipant(event.id, toAddParticipantInput(normalized)));
-  }
-  return { event, participants: created };
+    // Same validation as the add-person flow: required names, email format,
+    // and no duplicate emails/accounts (C10).
+    const created = [];
+    for (const entry of entries) {
+      const normalized: CreateParticipantEntry =
+        typeof entry === "string" ? { mode: "guest", name: entry } : entry;
+      created.push(await addParticipant(event.id, toAddParticipantInput(normalized), tx));
+    }
+    return { event, participants: created };
+  });
 }
