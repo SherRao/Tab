@@ -500,7 +500,9 @@ export async function deleteEventAction(token: string) {
   }
 
   await db.transaction(async (tx) => {
+    // Expenses and payments block deleting the participants they name, so they go first.
     await tx.delete(expenses).where(eq(expenses.eventId, detail.event.id));
+    await tx.delete(payments).where(eq(payments.eventId, detail.event.id));
     await tx.delete(participants).where(eq(participants.eventId, detail.event.id));
     await tx.delete(events).where(eq(events.id, detail.event.id));
   });
