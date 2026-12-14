@@ -14,8 +14,8 @@ agent leaves them unchecked and says so in the PR.
 
 ## 3. Azure client
 
-- [ ] 3.1 Add `src/lib/azure-receipt.ts` with `receiptScanEnabled` and the submit, poll, and delete calls in design D6, and document both variables plus `RECEIPT_SCAN_DAILY_LIMIT` (a number or `off`) and `RECEIPT_SCAN_MONTHLY_LIMIT` in `.env.example` and the README's variable table. Verify: `src/lib/__tests__/azure-receipt.test.ts`, with `fetch` stubbed and fake timers, covers success, one 429 retried then `scan_busy`, a wait too long to retry, quota errors, a 429 while polling, the 30-second timeout, a result URL on another origin being refused, and DELETE running after success, failure, and timeout.
-- [ ] 3.2 Check the status values, field names, and quota error in Azure's `2024-11-30` REST reference against the client, the mapping, and the fixtures in `src/lib/__fixtures__/azure-receipts/`. Verify: the fixtures match the documented response shape, and the PR links the pages used.
+- [x] 3.1 Add `src/lib/azure-receipt.ts` with `receiptScanEnabled` and the submit, poll, and delete calls in design D6, and document both variables plus `RECEIPT_SCAN_DAILY_LIMIT` (a number or `off`) and `RECEIPT_SCAN_MONTHLY_LIMIT` in `.env.example` and the README's variable table. Verify: `src/lib/__tests__/azure-receipt.test.ts`, with `fetch` stubbed and fake timers, covers success, one 429 retried then `scan_busy`, a wait too long to retry, quota errors, a 429 while polling, the 30-second timeout, a result URL on another origin being refused, and DELETE running after success, failure, and timeout.
+- [x] 3.2 Check the status values, field names, and quota error in Azure's `2024-11-30` REST reference against the client, the mapping, and the fixtures in `src/lib/__fixtures__/azure-receipts/`. Verify: the fixtures match the documented response shape, and the PR links the pages used.
 
 ## 4. Scan limits
 
