@@ -1,12 +1,4 @@
-/** The `/privacy` page: short sections, each a few plain sentences or a list. */
-export interface PrivacySection {
-  heading: string;
-  /** Paragraphs shown before the list. */
-  paragraphs?: string[];
-  items?: string[];
-  /** Label of a link to the public issue form, shown after the paragraphs. */
-  link?: string;
-}
+import type { PrivacySection } from "../types";
 
 export const privacy = {
   heading: "Privacy",
