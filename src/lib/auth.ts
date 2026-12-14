@@ -5,8 +5,8 @@ import { redirect } from "next/navigation";
 import { and, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { authTokens, sessions, users, type AuthTokenPurpose } from "@/db/schema";
+import { SESSION_COOKIE, SESSION_TTL_MS, sessionCookieOptions } from "./session-cookie";
 
-const SESSION_COOKIE = "tab_session";
 /**
  * Holds the login token during signup completion. Scoped to the signup path so
  * the token stays out of the URL — where it would otherwise leak (with the
@@ -15,10 +15,9 @@ const SESSION_COOKIE = "tab_session";
  */
 const SIGNUP_TOKEN_COOKIE = "tab_signup";
 const SIGNUP_TOKEN_COOKIE_PATH = "/auth/signup";
-const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const LOGIN_TOKEN_TTL_MS = 15 * 60 * 1000;
-/** Renew the session row once less than this much lifetime remains. */
-const SESSION_RENEW_THRESHOLD_MS = 7 * 24 * 60 * 60 * 1000;
+/** Renew the session row at most this often, so most page loads don't write. */
+const SESSION_RENEW_INTERVAL_MS = 24 * 60 * 60 * 1000;
 /** Sliding window and cap for login/invite tokens issued per email address. */
 const LOGIN_TOKEN_RATE_WINDOW_MS = 15 * 60 * 1000;
 const LOGIN_TOKEN_RATE_MAX = 5;
@@ -214,13 +213,7 @@ export async function createSession(userId: number): Promise<void> {
     expiresAt: new Date(Date.now() + SESSION_TTL_MS),
   });
   const cookieStore = await cookies();
-  cookieStore.set(SESSION_COOKIE, token, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: SESSION_TTL_MS / 1000,
-  });
+  cookieStore.set(SESSION_COOKIE, token, sessionCookieOptions());
 }
 
 export interface SessionUser {
@@ -256,7 +249,8 @@ export const getSessionUser = cache(async function getSessionUser(): Promise<Ses
   if (!row) return null;
 
   const remaining = row.expiresAt.getTime() - Date.now();
-  if (remaining < SESSION_RENEW_THRESHOLD_MS) {
+  // `src/proxy.ts` renews the browser's cookie.
+  if (remaining < SESSION_TTL_MS - SESSION_RENEW_INTERVAL_MS) {
     await db
       .update(sessions)
       .set({ expiresAt: new Date(Date.now() + SESSION_TTL_MS) })

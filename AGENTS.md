@@ -66,7 +66,10 @@ on **Node 22**.
   display-name rules shared by signup and the account page.
 - `src/lib/auth.ts` — magic-link tokens (hashed, 15-minute TTL, rate-limited
   per email), sessions (`tab_session` cookie, 30-day sliding), and
-  `getSessionUser` / `requireSession`. `src/lib/email.ts` sends via Resend.
+  `getSessionUser` / `requireSession`. `src/proxy.ts` renews the session cookie
+  on page loads (pages can't set cookies while rendering); it does no access
+  checks. `src/lib/session-cookie.ts` holds the cookie's name and options.
+  `src/lib/email.ts` sends via Resend.
   `src/lib/email-html.ts` — `renderEmailHtml`, the inline-styled receipt layout
   every email's HTML version uses; it escapes all the copy it is given. Each
   email in `content/en/email.ts` returns both `text` and `html`.
