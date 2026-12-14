@@ -19,7 +19,7 @@ export const privacy = {
       items: [
         "Your account: email address, username, display name, picture choice, and default currency.",
         "Your tabs: the name, optional dates, currency, the people on it, receipts with their items, tax and tip, payments and their notes, groups, and requests to be linked to a person.",
-        "Emails of people you add by email, so Tab can invite them. They don't need an account yet.",
+        "Emails of people you add by email, so Tab can invite them. They don't need an account yet. If you enter only an email, the part before the @ becomes their name on the tab.",
         "Sign-in links and sessions, which keep you signed in.",
         "If you choose Google sign-in: your Google account id and the email Google has for it.",
       ],
@@ -44,7 +44,7 @@ export const privacy = {
       items: [
         "Vercel hosts Tab and counts page views with Vercel Analytics.",
         "Resend delivers the emails Tab sends. It gets the recipient's address and the message, which includes the sign-in link.",
-        "Google, only if you choose Google sign-in. Tab asks Google for your account id and email, uses them only to sign you in, and keeps no Google access tokens. Google knows you signed in to Tab, and its own privacy policy covers that.",
+        "Google, only if you choose Google sign-in. Tab asks Google for your account id and email address and nothing else. It uses them to sign you in, and a new account uses that email as its Tab email. Tab keeps no Google access tokens. Google knows you signed in to Tab, and its own privacy policy covers that.",
         "jsDelivr, a public content network, when you scan a receipt for the first time. See the next section.",
       ],
     },
@@ -76,7 +76,7 @@ export const privacy = {
       heading: "What you can do",
       items: [
         "Change your name, username, picture, and default currency on your account page, and sign out your other sessions there.",
-        "Disconnect Google there, if you use it. Tab then removes the stored Google account id and email, and your Tab account stays.",
+        "Disconnect Google there, if you use it. Tab then removes the stored Google account id and email, and your Tab account and its email stay.",
         "If you own a tab, delete it in its settings.",
         "Deleting your account and downloading your data aren't available yet.",
       ],
