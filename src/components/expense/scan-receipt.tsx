@@ -78,7 +78,7 @@ export default function ScanReceipt({
       <div className="receipt-lined p-6 pb-8">
         <h2 className="text-lg font-medium">{copy.heading}</h2>
         <p className="mt-1 text-sm text-stone-500">{copy.intro}</p>
-        <p className="mt-2 text-sm text-stone-500">{copy.disclosure}</p>
+        <p className="mt-3 text-sm text-stone-600">{copy.disclosure}</p>
 
         <input
           ref={inputRef}
@@ -133,7 +133,7 @@ export default function ScanReceipt({
               revokeUrl();
               onCancel();
             }}
-            className="btn-ghost"
+            className="btn-ghost disabled:cursor-not-allowed disabled:bg-transparent disabled:opacity-50"
           >
             {copy.enterManually}
           </button>
