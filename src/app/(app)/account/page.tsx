@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { requireSession } from "@/lib/auth";
+import { googleEnabled } from "@/lib/google-oauth";
+import { getGoogleEmail } from "@/lib/queries";
 import AppFrame from "@/components/layout/app-frame";
 import { ProfileForm } from "@/components/account/profile-form";
 import { SignInCard } from "@/components/account/sign-in-card";
@@ -25,6 +27,8 @@ export default async function AccountPage({
   const errorMessage = errorTemplate && fill(errorTemplate, ACCOUNT_LIMITS);
   const savedMessage = errorMessage ? undefined : ownValue(copy.saved, saved);
 
+  const google = googleEnabled() ? { email: await getGoogleEmail(user.id) } : null;
+
   return (
     <AppFrame width="max-w-xl" className="pb-16">
       <h1 className="display text-4xl sm:text-5xl">{copy.heading}</h1>
@@ -45,7 +49,7 @@ export default async function AccountPage({
         username={user.username}
         avatar={user.avatar}
       />
-      <SignInCard email={user.email} />
+      <SignInCard email={user.email} google={google} />
       <PreferencesCard
         // Remount after a save so the select shows the stored value.
         key={user.currency}

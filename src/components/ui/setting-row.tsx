@@ -31,12 +31,14 @@ export function SettingRow({
 }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4 first:pt-0 last:pb-0">
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 basis-32">
         <label htmlFor={htmlFor} className="text-sm font-medium">
           {label}
         </label>
         {note && <SettingNote>{note}</SettingNote>}
-        {hint && <p className="mt-0.5 text-sm leading-relaxed text-stone-500">{hint}</p>}
+        {hint && (
+          <p className="mt-0.5 text-sm leading-relaxed break-words text-stone-500">{hint}</p>
+        )}
       </div>
       <div className="shrink-0">{children}</div>
     </div>

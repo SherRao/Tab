@@ -37,7 +37,7 @@ transfers as possible.
 | 📷 **Scan, don't type** | Photograph a paper receipt and Tab reads it on your device with Tesseract.js. The image never leaves your phone. |
 | 🔁 **Fewest payments possible** | The ledger nets every balance and suggests the minimum set of transfers to settle up. |
 | 🔗 **Share with a link** | Every tab gets a shareable link. Anyone with it can view, and anyone signed in can add receipts. |
-| ✉️ **Magic-link sign-in** | No passwords. Signing in links you to your participant so you can record payments. |
+| ✉️ **Magic-link or Google sign-in** | No passwords. Signing in links you to your participant so you can record payments. |
 
 ## 🚀 Getting started
 
@@ -62,9 +62,10 @@ dev server's console, so copy the magic link from there.
 | Variable | Required | Description |
 | --- | --- | --- |
 | `POSTGRES_URL` | Yes | PostgreSQL connection string. `scripts/dev.sh` sets it for local Docker. |
-| `NEXT_APP_URL` | Production | Public base URL used in emailed links. |
+| `NEXT_APP_URL` | Production | Public base URL used in emailed links and the Google redirect. |
 | `RESEND_API_KEY` | For email | [Resend](https://resend.com) API key for magic-link emails. |
 | `EMAIL_FROM` | Production | Sender address on a domain verified in Resend. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | For Google sign-in | Google OAuth client. The button is hidden unless both are set; see `.env.example`. |
 
 </details>
 

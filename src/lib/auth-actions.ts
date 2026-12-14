@@ -14,6 +14,8 @@ import {
   loginTokenRateOk,
   readSignupToken,
   safeNextPath,
+  SIGNUP_TOKEN_PURPOSES,
+  withNext,
   destroySession,
   findUserByEmail,
   normalizeEmail,
@@ -26,13 +28,10 @@ import {
 } from "./account-rules";
 import { isUniqueViolation } from "./account";
 import { claimInvite } from "./invite-claim";
+import { startGoogleRequest } from "./google-oauth";
+import { insertIdentity } from "./oauth";
 import { sendEmail } from "./email";
 import { signInEmail } from "@/content/en/email";
-
-/** Append the return path, if any, to a URL that already has a query string. */
-function withNext(url: string, next: string | null): string {
-  return next ? `${url}&next=${encodeURIComponent(next)}` : url;
-}
 
 /**
  * Request a magic link. The response is identical whether or not the email
@@ -68,13 +67,22 @@ export async function requestSignInAction(formData: FormData) {
   redirect(withNext("/signin?sent=1", next));
 }
 
+/** Send the person to Google to sign in; its callback route finishes the job. */
+export async function startGoogleSignInAction(formData: FormData): Promise<void> {
+  const next = safeNextPath(String(formData.get("next") ?? ""));
+  const url = await startGoogleRequest({ kind: "signin", next });
+  redirect(url ?? withNext("/signin?error=google_failed", next));
+}
+
 /**
- * Complete signup after following a magic link for an email without an
- * account. Consumes the token atomically, creates the user, signs them in,
- * and honors any invite binding on the token.
+ * Complete signup after a magic link or a first Google sign-in, for an email
+ * without an account. Consumes the token atomically, creates the user,
+ * connects the Google account or honors the invite the token carries, and
+ * signs them in.
  */
 export async function completeSignUpAction(formData: FormData): Promise<void> {
-  // The token rides in an httpOnly cookie set at the verify step, not the URL (S10).
+  // The token rides in an httpOnly cookie, not the URL (S10). The verify step or
+  // the Google callback set it.
   const token = (await readSignupToken()) ?? "";
   const username = normalizeUsername(String(formData.get("username") ?? ""));
   const displayName = String(formData.get("displayName") ?? "").trim();
@@ -101,7 +109,7 @@ export async function completeSignUpAction(formData: FormData): Promise<void> {
     redirect(retryUrl("username"));
   }
 
-  const consumed = await consumeLoginToken(token);
+  const consumed = await consumeLoginToken(token, SIGNUP_TOKEN_PURPOSES);
   await clearSignupToken();
   if (!consumed) {
     redirect("/signin?error=expired");
@@ -130,6 +138,12 @@ export async function completeSignUpAction(formData: FormData): Promise<void> {
     }
   }
   if (!user) redirect("/signin?error=expired");
+
+  if (consumed.googleSubject != null) {
+    // A conflict means this Google account, or another one for this user, got
+    // connected mid-flight; that connection stands.
+    await insertIdentity(user.id, { subject: consumed.googleSubject, email: consumed.email });
+  }
 
   await createSession(user.id);
 

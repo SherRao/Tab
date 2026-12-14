@@ -1,6 +1,6 @@
 import { and, eq, ne } from "drizzle-orm";
 import { db } from "@/db";
-import { sessions, users } from "@/db/schema";
+import { sessions, userIdentities, users } from "@/db/schema";
 import { isValidDisplayName, isValidUsername, normalizeUsername } from "@/lib/account-rules";
 import { isPresetSlug } from "@/lib/avatar-presets";
 import { presetValue } from "@/lib/avatars";
@@ -68,6 +68,13 @@ export async function updateDefaultCurrency(userId: number, currency: string): P
   if (!isCurrencyCode(currency)) return false;
   await db.update(users).set({ currency }).where(eq(users.id, userId));
   return true;
+}
+
+/** Disconnect the user's Google account. Sessions and the email link keep working. */
+export async function disconnectGoogle(userId: number): Promise<void> {
+  await db
+    .delete(userIdentities)
+    .where(and(eq(userIdentities.userId, userId), eq(userIdentities.provider, "google")));
 }
 
 /** End every session of this user except the one making the request. */

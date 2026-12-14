@@ -25,7 +25,11 @@ describe.skipIf(!hasDb)("magic-link tokens", () => {
   it("consumes a valid token exactly once", async () => {
     const token = await auth.createLoginToken("Once@Example.com");
     const consumed = await auth.consumeLoginToken(token);
-    expect(consumed).toEqual({ email: "once@example.com", participantId: null });
+    expect(consumed).toEqual({
+      email: "once@example.com",
+      participantId: null,
+      googleSubject: null,
+    });
 
     const replay = await auth.consumeLoginToken(token);
     expect(replay).toBeNull();
