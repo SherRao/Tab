@@ -4,7 +4,7 @@
 
 ### Requirement: Header menu opens the account page
 
-For a signed-in viewer, the site header SHALL show their profile picture in place of the "My tabs" and "Sign out" links. Activating it SHALL open a menu that starts with their display name and @username, then their notifications section, then My tabs, Account, and Sign out. A signed-out viewer SHALL still see the Sign in link.
+For a signed-in viewer, the site header SHALL show their profile picture in place of the "My tabs" and "Sign out" links. Activating it SHALL open a menu that starts with their display name and @username, then their notifications section, then My tabs, Account, and Sign out. A signed-out viewer SHALL see the Sign in link instead, except on the sign-in and signup pages themselves.
 
 #### Scenario: Signed-in viewer opens the menu
 
@@ -13,5 +13,5 @@ For a signed-in viewer, the site header SHALL show their profile picture in plac
 
 #### Scenario: Signed-out viewer
 
-- **WHEN** a signed-out visitor views any page
+- **WHEN** a signed-out visitor views any page other than sign-in or signup
 - **THEN** the header shows the Sign in link and no picture menu

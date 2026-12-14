@@ -1,7 +1,7 @@
 # guest-email Specification
 
 ## Purpose
-Lets guests added to an event optionally store an email address that can be claimed and linked to an account later, without immediately sending an invitation email.
+Lets a guest be added to an event with an email address on record, without sending them an invitation. The address is only a note: the guest is linked to an account by an approved claim, like any other guest.
 
 ## Requirements
 
@@ -11,17 +11,16 @@ The system SHALL allow a guest participant to be created with an optional email 
 
 #### Scenario: Guest with email is stored without sending invitation
 
-- **WHEN** the event owner adds a person as a guest with an email address (e.g., "John john@example.com")
-- **AND** the person is not an existing account user
+- **WHEN** a signed-in user adds a person as a guest with an email address (e.g., "John john@example.com")
 - **THEN** the participant is created with mode "guest", the email is stored (lowercased, trimmed), and `invitedAt` is not set
 - **AND** no invitation email is sent
-- **AND** the participant appears in the event's participant list with a "no account" badge
+- **AND** the participant appears in the event's participant list with a "No account" badge
 
 #### Scenario: Guest without email behaves as before
 
-- **WHEN** the event owner adds a person as a guest with only a name (e.g., "John")
+- **WHEN** a signed-in user adds a person as a guest with only a name (e.g., "John")
 - **THEN** the participant is created with mode "guest", no email is stored, and no invitation email is sent
-- **AND** the participant appears in the participant list with a "no account" badge
+- **AND** the participant appears in the participant list with a "No account" badge
 
 #### Scenario: Guest email is lowercased and trimmed on storage
 
@@ -37,7 +36,12 @@ The system SHALL allow a guest participant to be created with an optional email 
 
 #### Scenario: Guest with email can be claimed by a signed-in user
 
-- **WHEN** a guest with a stored email requests to claim their participant as themselves
+- **WHEN** a signed-in user asks to claim a guest that has a stored email
 - **AND** the event owner approves the claim
 - **THEN** the participant is linked to that user's account
 - **AND** the stored email is cleared from the participant record
+
+#### Scenario: Signing in with a guest's email does not link them
+
+- **WHEN** a person signs in with the email stored on a guest
+- **THEN** the guest stays unlinked until a claim is approved

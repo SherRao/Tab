@@ -8,26 +8,45 @@ Defines how expenses are entered as itemized receipts and how consumption is ass
 
 ### Requirement: Expense entry with line items
 
-The system SHALL allow recording an expense with a payer, one or more named line items each with an amount, plus tax amount, tip amount, and total.
+The system SHALL allow recording an expense with a payer, a total above zero, an optional description, tax, and tip, and line items, each with an amount. The payer and total SHALL be required. Line items SHALL be optional; one given an amount but no name SHALL be saved as "Item", and one with neither SHALL be dropped. A new expense SHALL start with one blank line item and no payer selected.
 
 #### Scenario: Record itemized lunch
 
 - **WHEN** a link holder records an expense with payer "A", line items ("Tacos" $24, "Guacamole" $8), tax $2.56, tip $6, total $40.56
 - **THEN** the expense is stored with all line items and amounts and appears in the event's expense list
 
+#### Scenario: Only a total
+
+- **WHEN** a link holder records a $90.00 "As a total" expense with a payer and no line items
+- **THEN** the expense is saved
+
+#### Scenario: Total missing or zero
+
+- **WHEN** a link holder saves with the total blank or 0
+- **THEN** nothing is saved and the editor asks for a valid total
+
 ### Requirement: Line item assignment
 
-The system SHALL allow each line item to be assigned to one or more participants who consumed it, with the item's cost divided equally among assignees.
+The system SHALL allow each line item to be assigned to one or more participants who consumed it, with the item's cost divided equally among assignees unless their units are set (see "Per-unit splits store their quantities" in the `expense-weighted-shares` capability).
 
 #### Scenario: Shared appetizer
 
 - **WHEN** a $30 line item is assigned to participants A and B
 - **THEN** each is charged $15 of that item's pre-tax cost
 
+### Requirement: Costs nobody is assigned
+
+A cost with nobody assigned to it SHALL be split equally among everyone on the event at the time balances are computed, so the expense always adds up to its total. This covers a line item with no assignees, an "As a total" expense saved with nobody selected, and tax, tip, or any other difference on an itemized expense whose items charge nobody. The editor, before saving, and the event page, afterward, SHALL warn about line items with no assignees. The warning SHALL NOT block saving.
+
 #### Scenario: Unassigned line item
 
-- **WHEN** an expense in itemized mode contains a line item with no assignees
-- **THEN** the system warns that the item is unassigned before the expense can be considered fully allocated
+- **WHEN** an itemized expense has a $10.00 line item with no assignees on an event with Alice, Bob, and Carol, listed in that order
+- **THEN** it can be saved, Alice consumes 334 cents of it and Bob and Carol 333 each, and the event page warns that the item is split equally among everyone
+
+#### Scenario: Assigning the item clears the warning
+
+- **WHEN** a link holder edits that expense and assigns the item to Bob
+- **THEN** Bob alone consumes 1000 cents and the warning is gone
 
 ### Requirement: Tax and tip allocation
 
@@ -64,7 +83,7 @@ The expense editor SHALL read a comma in a typed amount or percentage only as a 
 
 ### Requirement: Total reconciliation
 
-The system SHALL compare the sum of line items plus tax plus tip against the entered total and warn when they do not match.
+For "By items" expenses, the editor SHALL compare the sum of line items plus tax plus tip against the entered total and warn when they do not match.
 
 #### Scenario: Totals match
 

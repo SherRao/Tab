@@ -75,6 +75,29 @@ describe.skipIf(!hasDb)("accounts and participants flow", () => {
     expect(participants[1].invitedAt).not.toBeNull();
   });
 
+  it("creates no tab when one of the people is rejected", async () => {
+    const schema = await import("@/db/schema");
+    const tabsNamed = (name: string) =>
+      dbModule.db.select().from(schema.events).where(eq(schema.events.name, name));
+    sendEmailMock.mockClear();
+
+    const form = new FormData();
+    form.set("name", "Rejected Trip");
+    form.set("currency", "CAD");
+    const twice = { mode: "invite", name: "Carl", email: "carl-twice@test.dev" };
+    form.set("participantsJson", JSON.stringify([twice, twice]));
+    await expect(actions.createEventAction(form)).rejects.toThrow("NEXT_REDIRECT:/create?error=1");
+
+    expect(await tabsNamed("Rejected Trip")).toHaveLength(0);
+    expect(
+      await dbModule.db
+        .select()
+        .from(schema.participants)
+        .where(eq(schema.participants.email, twice.email)),
+    ).toHaveLength(0);
+    expect(sendEmailMock).not.toHaveBeenCalled();
+  });
+
   it("adds an account-backed participant only via explicit selection", async () => {
     const { event } = await queries.createEventRecord("Search Event", ["A", "B"], currentUser.id);
 

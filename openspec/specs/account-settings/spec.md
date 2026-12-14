@@ -2,23 +2,23 @@
 
 ## Purpose
 Gives a signed-in person one page to manage their own account: their name,
-username, and picture, their sessions, and the place
-where account settings planned next will appear.
+username, and picture, how they sign in, their default currency, their other
+sessions, and the place where account settings planned next will appear.
 
 ## Requirements
 
 ### Requirement: Header menu opens the account page
 
-For a signed-in viewer, the site header SHALL show their profile picture in place of the "My tabs" and "Sign out" links. Activating it SHALL open a menu with My tabs, Account, and Sign out. A signed-out viewer SHALL still see the Sign in link.
+For a signed-in viewer, the site header SHALL show their profile picture in place of the "My tabs" and "Sign out" links. Activating it SHALL open a menu that starts with their display name and @username, then My tabs, Account, and Sign out. A signed-out viewer SHALL see the Sign in link instead, except on the sign-in and signup pages themselves.
 
 #### Scenario: Signed-in viewer opens the menu
 
 - **WHEN** a signed-in user activates their picture in the header
-- **THEN** a menu shows My tabs (to `/tabs`), Account (to `/account`), and Sign out
+- **THEN** a menu shows their display name and @username, then My tabs (to `/tabs`), Account (to `/account`), and Sign out
 
 #### Scenario: Signed-out viewer
 
-- **WHEN** a signed-out visitor views any page
+- **WHEN** a signed-out visitor views any page other than sign-in or signup
 - **THEN** the header shows the Sign in link and no picture menu
 
 ### Requirement: Only a signed-in user can open the account page
@@ -84,7 +84,7 @@ The account page SHALL offer to sign out of every other session. Doing so SHALL 
 
 ### Requirement: Planned account settings are shown disabled
 
-The account page SHALL show controls for uploading a picture, changing email, payment handles, default currency, email notifications, exporting data, and deleting the account. Each SHALL be disabled, SHALL be marked as coming later, and SHALL never be submitted or change anything.
+The account page SHALL show controls for uploading a picture, changing email, payment handles, email notifications, exporting data, and deleting the account. Each SHALL be disabled, SHALL be marked as coming later, and SHALL never be submitted or change anything.
 
 #### Scenario: Planned controls
 
@@ -95,3 +95,69 @@ The account page SHALL show controls for uploading a picture, changing email, pa
 
 - **WHEN** a user opens the account page
 - **THEN** the delete-account control is disabled, and no request from the page can delete the account
+
+### Requirement: Sign-in card shows the sign-in methods
+
+The Sign-in card SHALL show that the account can always sign in with a link to its email. When Google sign-in is configured, it SHALL also show whether a Google account is connected and, if so, that Google account's email.
+
+#### Scenario: Google connected
+
+- **WHEN** a user whose account is connected to Google opens the account page
+- **THEN** the Sign-in card shows the email link as always on and Google as connected, with the Google account's email
+
+#### Scenario: Google not configured
+
+- **WHEN** a user opens the account page on a deployment without Google sign-in configured
+- **THEN** the Sign-in card shows the email link and no Google row
+
+### Requirement: User connects Google
+
+A user without a connected Google account SHALL be able to connect one from the account page. Any Google account not already connected to a different Tab account SHALL be accepted, whatever its email or verification status. The account's email SHALL NOT change.
+
+#### Scenario: Connect
+
+- **WHEN** a user connects a Google account that no Tab account uses
+- **THEN** they return to the account page, which confirms Google is connected, and continuing with Google later signs in to this account
+
+#### Scenario: Google account already used elsewhere
+
+- **WHEN** a user tries to connect a Google account that is connected to a different Tab account
+- **THEN** nothing changes and the account page says that Google account is already used by another account
+
+#### Scenario: Another Google account is already connected
+
+- **WHEN** a user whose account is connected to one Google account finishes connecting a different one
+- **THEN** nothing changes and the account page says to disconnect the current Google account first
+
+#### Scenario: Signed-in user changed on the way
+
+- **WHEN** a user starts connecting Google and, before Google returns, the browser signs out or signs in to another Tab account
+- **THEN** no account is connected and the person sees that connecting failed
+
+#### Scenario: Cancelled at Google
+
+- **WHEN** a user cancels on Google's consent screen while connecting
+- **THEN** they return to the account page and nothing changes
+
+### Requirement: User disconnects Google
+
+A user with a connected Google account SHALL be able to disconnect it at any time. The account SHALL keep signing in by email link. Sessions SHALL NOT end.
+
+#### Scenario: Disconnect
+
+- **WHEN** a user disconnects Google
+- **THEN** the account page confirms it, the current session stays signed in, and continuing with that Google account later is treated as a new Google sign-in
+
+### Requirement: Default currency is saved on its own
+
+The account page's preferences SHALL include a working default-currency picker showing the user's current default, saved with its own save control. Saving it SHALL change only the signed-in user's default currency, SHALL confirm the save on the account page, and SHALL never take a user id from the request.
+
+#### Scenario: Save the default
+
+- **WHEN** a user picks "Euro (EUR)" in preferences and saves
+- **THEN** the account page confirms the save and shows EUR, and their display name, username, and picture are unchanged
+
+#### Scenario: Signed-out request
+
+- **WHEN** a request to save a default currency arrives with no session
+- **THEN** nothing changes and the visitor is sent to sign in

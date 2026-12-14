@@ -71,9 +71,8 @@ every page, tells them what happened and takes them to it.
 ### Modified Capabilities
 
 - `account-settings`: "Header menu opens the account page" changes. The
-  menu now opens with the viewer's name and handle (shipped in #223 and not
-  yet in the spec) and a notifications section, above My tabs, Account, and
-  Sign out.
+  menu gains a notifications section between the viewer's name and handle and
+  My tabs, Account, and Sign out.
 
 ## Impact
 

@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.10.0](https://github.com/SherRao/Tab/compare/v0.9.0...v0.10.0) (2026-12-14)
+
+
+### Features
+
+* **email:** style sign-in and invitation emails as receipts ([#301](https://github.com/SherRao/Tab/issues/301)) ([32870ae](https://github.com/SherRao/Tab/commit/32870ae2d7b9559c7657837fbd608a0b8ea3c7f9))
+
+
+### Bug Fixes
+
+* **auth:** keep people signed in while they use Tab ([#310](https://github.com/SherRao/Tab/issues/310)) ([de27802](https://github.com/SherRao/Tab/commit/de2780218d2b5c76db3293a8b82ee2bab5eb99d3))
+* **event:** delete tabs that have recorded payments ([#308](https://github.com/SherRao/Tab/issues/308)) ([e05b865](https://github.com/SherRao/Tab/commit/e05b865d2733dde19e89ae3e0dfd4b51226534a6))
+* **event:** don't leave a half-made tab when creating one fails ([#309](https://github.com/SherRao/Tab/issues/309)) ([19b7fdf](https://github.com/SherRao/Tab/commit/19b7fdf85099a57f773457e0346bfbbed06805c4))
+* **ui:** inset the dropdown chevron from the border ([#303](https://github.com/SherRao/Tab/issues/303)) ([2fa7c30](https://github.com/SherRao/Tab/commit/2fa7c30bfe12645446a6f09695614f56dab112d9))
+
+
+### Documentation
+
+* **openspec:** archive google-sign-in and sync its specs ([#302](https://github.com/SherRao/Tab/issues/302)) ([609d5ef](https://github.com/SherRao/Tab/commit/609d5ef82ca6cca0e71c286173a6cd1359023a01))
+* **openspec:** archive tab-currency and tabs-list-balances ([#306](https://github.com/SherRao/Tab/issues/306)) ([cfe83a0](https://github.com/SherRao/Tab/commit/cfe83a0f7acd9dd4319d4f6864c44fc7cd1811cc))
+* **openspec:** check off google sign-in manual QA ([#305](https://github.com/SherRao/Tab/issues/305)) ([69bc565](https://github.com/SherRao/Tab/commit/69bc56524e3ed066fe6180f2ba1a285a66f8de40))
+* **openspec:** restore the participants spec and match specs to the app ([#307](https://github.com/SherRao/Tab/issues/307)) ([3bdddf2](https://github.com/SherRao/Tab/commit/3bdddf2dfa85eb4e6d49a062c343f721cd91425a))
+
 ## [0.9.0](https://github.com/SherRao/Tab/compare/v0.8.4...v0.9.0) (2026-12-14)
 
 

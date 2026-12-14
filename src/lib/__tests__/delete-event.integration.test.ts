@@ -120,6 +120,33 @@ describe.skipIf(!hasDb)("deleteEventAction", () => {
     expect(remaining.find((e) => e.id === event.id)).toBeUndefined();
   });
 
+  it("owner deletes an event that has recorded payments and a group", async () => {
+    const { event, participants } = await queries.createEventRecord(
+      "Settled trip",
+      ["Alice", "Bob"],
+      ownerId,
+    );
+    const token = event.shareToken;
+    const [alice, bob] = participants;
+    expect(await actions.createGroupAction(token, "Both", [alice.id, bob.id])).toMatchObject({
+      ok: true,
+    });
+    expect(
+      await actions.createPaymentAction(token, {
+        fromParticipantId: alice.id,
+        toParticipantId: bob.id,
+        amountCents: 1234,
+      }),
+    ).toEqual({ ok: true });
+    expect(await queries.getPaymentsForEvent(event.id)).toHaveLength(1);
+
+    await expect(actions.deleteEventAction(token)).rejects.toThrow("NEXT_REDIRECT:/tabs");
+
+    expect(await queries.getEventByToken(token)).toBeNull();
+    expect(await queries.getPaymentsForEvent(event.id)).toHaveLength(0);
+    expect(await queries.getGroupsForEvent(event.id)).toHaveLength(0);
+  });
+
   it("non-owner cannot delete: redirected back with error and event survives", async () => {
     const { event } = await queries.createEventRecord(
       "Trip that survives",

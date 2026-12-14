@@ -2,8 +2,8 @@
 
 ## Purpose
 
-Gives an event's owner one settings page for the tab: editing its name and
-date, choosing how settle-up works, deleting it, and the place where
+Gives an event's owner one settings page for the tab: editing its name, date,
+and currency, choosing how settle-up works, deleting it, and the place where
 settings planned next will appear.
 
 ## Requirements
@@ -43,21 +43,21 @@ The settings page SHALL be available only to the event's owner. A signed-out vis
 
 ### Requirement: Settings page shows the current values
 
-The settings page SHALL open with the event's current name, date (none, one day, or a range), and simplified-payments setting filled in.
+The settings page SHALL open with the event's current name, date (none, one day, or a range), currency, and simplified-payments setting filled in.
 
 #### Scenario: Dated tab with simplification off
 
-- **WHEN** the owner opens settings for "Ski Trip", dated 2027-01-12 to 2027-01-15, with simplified payments off
-- **THEN** the name field reads "Ski Trip", the date is set to a range from 2027-01-12 to 2027-01-15, and simplified payments is unchecked
+- **WHEN** the owner opens settings for "Ski Trip", dated 2027-01-12 to 2027-01-15, in EUR, with simplified payments off
+- **THEN** the name field reads "Ski Trip", the date is set to a range from 2027-01-12 to 2027-01-15, the currency reads "Euro (EUR)", and simplified payments is unchecked
 
 #### Scenario: Undated tab
 
 - **WHEN** the owner opens settings for an undated tab
 - **THEN** the date fields are empty
 
-### Requirement: Owner saves name, date, and simplified payments together
+### Requirement: Owner saves the settings together
 
-Saving the settings form SHALL update the event's name, date, and simplified-payments setting in one step. Afterward the owner SHALL land on the event page, which, along with the tabs list, shows the new values.
+Saving the settings form SHALL update the event's name, date, currency, and simplified-payments setting in one step. Afterward the owner SHALL land on the event page, which, along with the tabs list, shows the new values.
 
 #### Scenario: Rename and redate
 
@@ -74,9 +74,14 @@ Saving the settings form SHALL update the event's name, date, and simplified-pay
 - **WHEN** the owner unchecks simplified payments and saves
 - **THEN** every viewer's settle-up shows the direct settlement
 
+#### Scenario: Change currency
+
+- **WHEN** the owner of a CAD tab whose grand total is 123450 picks "US dollar (USD)" and saves
+- **THEN** the event page shows the grand total as $1,234.50
+
 ### Requirement: Settings input is validated like event creation
 
-The name SHALL be required after trimming whitespace and at most 100 characters. The date SHALL follow the event date rules: empty, one day, or a range whose end is after its start. Invalid input SHALL leave the event unchanged and show the settings page again with an error.
+The name SHALL be required after trimming whitespace and at most 100 characters. The date SHALL follow the event date rules: empty, one day, or a range whose end is after its start. The currency SHALL be a supported currency and SHALL follow the rule for changing a tab's currency. Invalid input SHALL leave the event unchanged and show the settings page again with an error.
 
 #### Scenario: Blank name
 
@@ -93,6 +98,16 @@ The name SHALL be required after trimming whitespace and at most 100 characters.
 - **WHEN** the owner sets a range from 2027-01-15 to 2027-01-12 and saves
 - **THEN** the event is unchanged and the settings page shows an error about the date
 
+#### Scenario: Different decimals once money exists
+
+- **WHEN** the owner of a CAD tab with at least one expense or payment picks "Japanese yen (JPY)" and saves
+- **THEN** the event, including its name, date, and simplified-payments setting, is unchanged and the settings page shows an error explaining that the currency can only change to one with the same decimals once the tab has expenses or payments
+
+#### Scenario: Unsupported currency
+
+- **WHEN** a settings save carries a currency code outside the supported list
+- **THEN** the event is unchanged and the settings page shows an error
+
 ### Requirement: Only the owner can save settings
 
 The system SHALL reject a settings save from anyone but the event's owner, leaving the event unchanged, even when the request is sent directly rather than through the page.
@@ -100,7 +115,7 @@ The system SHALL reject a settings save from anyone but the event's owner, leavi
 #### Scenario: Non-owner submits a save
 
 - **WHEN** a signed-in user who is not the owner submits a settings save for the event
-- **THEN** the name, date, and simplified-payments setting are unchanged and they land on the event page with an error saying only the owner can change settings
+- **THEN** the name, date, currency, and simplified-payments setting are unchanged and they land on the event page with an error saying only the owner can change settings
 
 #### Scenario: Signed-out request
 
@@ -118,14 +133,14 @@ The settings page SHALL end with a danger zone holding the "Delete tab" control,
 
 ### Requirement: Planned settings appear disabled
 
-The settings page SHALL show controls for currency, mark as settled, regenerate share link, and transfer ownership, each in its group and styled like the working controls, but disabled. They SHALL show the event's current state where one exists, and saving SHALL never change anything through them.
+The settings page SHALL show controls for mark as settled, regenerate share link, and transfer ownership, each in its group and styled like the working controls, but disabled. They SHALL show the event's current state where one exists, and saving SHALL never change anything through them.
 
 #### Scenario: Disabled controls render
 
 - **WHEN** the owner opens settings
-- **THEN** a currency control showing the app's currency, an unchecked "mark as settled" control, the share link with a regenerate control, and an owner control naming the current owner are shown, and none of them can be changed
+- **THEN** an unchecked "mark as settled" control, the share link with a regenerate control, and an owner control naming the current owner are shown, and none of them can be changed
 
 #### Scenario: Forged values are ignored
 
-- **WHEN** a save request includes values for currency, settled, share link, or owner
-- **THEN** those values are ignored: the event's token and owner are unchanged, and only name, date, and simplified payments are saved
+- **WHEN** a save request includes values for settled, share link, or owner
+- **THEN** those values are ignored: the event's token and owner are unchanged, and only name, date, currency, and simplified payments are saved

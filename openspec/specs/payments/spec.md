@@ -7,7 +7,7 @@ Lets participants record direct participant-to-participant payments on an event 
 
 ### Requirement: Record a payment
 
-The system SHALL allow an authorized viewer (see "Who can record a payment") to record a payment on an event, capturing the sender, recipient, amount in integer cents, an optional short note, the user who recorded it, and a creation timestamp. The amount MAY be any positive value, including one that does not exactly match a suggested transfer.
+The system SHALL allow an authorized viewer (see "Who can record a payment") to record a payment on an event, capturing the sender, recipient, amount in the currency's minor unit, an optional note of up to 200 characters, the user who recorded it, and a creation timestamp. The amount MAY be any positive value up to 100,000,000 minor units, including one that does not exactly match a suggested transfer.
 
 #### Scenario: Free-form payment
 
@@ -50,7 +50,7 @@ The system SHALL apply a saved payment to the ledger the moment it is written, w
 
 ### Requirement: Payment history is visible on the event page
 
-The system SHALL display a chronological payment history for the event inline under the settle-up section, showing sender, recipient, amount, note when present, and creation time. When a payment was recorded by someone other than the payer, the row SHALL also name the user who recorded it. Each row the current viewer may edit (see "Who can edit or delete a payment") SHALL expose edit and delete affordances.
+The system SHALL display the event's payment history, newest first, inline under the settle-up section, showing sender, recipient, amount, note when present, and creation time. When a payment was recorded by someone other than the payer, the row SHALL also name the user who recorded it. Each row the current viewer may edit (see "Who can edit or delete a payment") SHALL expose edit and delete affordances.
 
 #### Scenario: Viewing history
 
@@ -60,7 +60,7 @@ The system SHALL display a chronological payment history for the event inline un
 #### Scenario: Empty history
 
 - **WHEN** no payments have been recorded
-- **THEN** the history section is either hidden or shows an empty state without affecting the rest of the page
+- **THEN** the history section is hidden
 
 #### Scenario: Recorded by someone else
 

@@ -8,17 +8,41 @@ Lets a person create an event (trip, night out) with named participants and shar
 
 ### Requirement: Event creation
 
-The system SHALL allow a signed-in user to create an event with a name and an initial list of people. Participants themselves do not need accounts — they can be added as guests. See the `event-creation` capability for the creation flow.
+The system SHALL allow a signed-in user to create an event with a name and at least one other person. The creator SHALL become the event's owner and SHALL be added as a participant linked to their account. Other people do not need accounts; the `participants` capability describes the ways to add them, and `event-creation` the creation flow.
 
 #### Scenario: Create event with participants
 
-- **WHEN** a user submits an event name and at least two participant names
-- **THEN** the system creates the event, stores the participants as name-only entries, and presents a shareable link
+- **WHEN** a signed-in user submits an event name and one other person
+- **THEN** the system creates the event with two participants, the creator and that person, and opens the event page, which has a shareable link
 
-#### Scenario: Reject empty participants
+#### Scenario: Reject a tab with nobody else
 
-- **WHEN** a user submits an event with fewer than two participants
-- **THEN** the system rejects creation with a validation message
+- **WHEN** a user submits an event with no other person
+- **THEN** no event is created and they see a message asking for a name and at least one other person
+
+#### Scenario: Signed-out visitor
+
+- **WHEN** a signed-out visitor tries to create an event
+- **THEN** nothing is created and they are sent to sign in
+
+### Requirement: Event ownership
+
+Every event SHALL have one owner, the account that created it. The `/tabs` page SHALL list the events the viewer owns, and separately the ones they are on but don't own, each linking to its event page.
+
+#### Scenario: Creator becomes owner
+
+- **WHEN** a signed-in user creates an event
+- **THEN** their account is its owner
+
+#### Scenario: Owned and shared tabs
+
+- **WHEN** a user who owns "Ski Trip" and is a participant on a friend's "Dinner" opens `/tabs`
+- **THEN** "Ski Trip" is listed under the tabs they own and "Dinner" under the tabs they're on
+
+#### Scenario: Signed-out visitor opens the list
+
+- **WHEN** a signed-out visitor opens `/tabs`
+- **THEN** they are sent to sign in and returned to `/tabs` afterward
 
 ### Requirement: Shareable link access
 
@@ -36,17 +60,22 @@ The system SHALL give each event an unguessable link (random high-entropy token)
 
 ### Requirement: Participant management
 
-The system SHALL allow any signed-in user with the link to add participants to an existing event; they need not be a participant themselves.
+The system SHALL allow any signed-in user with the link to add participants to an existing event; they need not be a participant themselves. Adding someone SHALL NOT change splits that name specific people. Anything split among everyone by default (see "Costs nobody is assigned" in the `expenses` capability) SHALL include the new person.
 
 #### Scenario: Add a participant mid-event
 
-- **WHEN** a signed-in link holder adds a new participant name
-- **THEN** the participant becomes available as a payer and line-item assignee, and participates in even/group splits going forward
+- **WHEN** a signed-in link holder adds a new person
+- **THEN** that person can be picked as a payer, an item's assignee, and a group member
 
-#### Scenario: Participant with past expenses
+#### Scenario: Past expenses split between named people
 
-- **WHEN** a participant is added after expenses exist
-- **THEN** their balance is computed only from expenses recorded after they were added; prior expenses are unaffected
+- **WHEN** Carol is added after a $30.00 expense was split equally between Alice and Bob
+- **THEN** Alice and Bob still consume $15.00 each and Carol's balance is $0.00
+
+#### Scenario: Past expenses with an unassigned item
+
+- **WHEN** Carol is added to a tab of Alice and Bob that has a $30.00 line item with no assignees
+- **THEN** the item is now split three ways and each consumes $10.00
 
 ### Requirement: Access tiers
 
@@ -69,7 +98,7 @@ Access to an event SHALL come in three tiers. Viewing SHALL need only the link. 
 
 ### Requirement: Events carry an optional date
 
-An event SHALL store an optional start day and an optional end day as calendar dates with no time or time zone. An event with neither is undated; with only a start day it is a single day; with both it is a range whose end is after its start. Events created before this change are undated.
+An event SHALL store an optional start day and an optional end day as calendar dates with no time or time zone. An event with neither is undated; with only a start day it is a single day; with both it is a range whose end is after its start. Events created before dates existed are undated.
 
 #### Scenario: Calendar day is stable across time zones
 
@@ -102,7 +131,7 @@ The event page SHALL show the event's date under its name when one is set, to an
 
 ### Requirement: Tabs list shows the event date
 
-The `/tabs` list SHALL show each tab's event date or range when set, and SHALL show the tab's creation date for an undated tab, as it does today.
+The `/tabs` list SHALL show each tab's event date or range when set, and SHALL show the tab's creation date for an undated tab.
 
 #### Scenario: Dated tab in the list
 
@@ -122,3 +151,46 @@ When signing in or signing up from an invite cannot link the account to the invi
 
 - **WHEN** a person who is already a participant opens an invite for another participant of the same event
 - **THEN** they are signed in, the invited participant stays unlinked, and the event page says their account is already in the tab
+
+#### Scenario: Invite already used by another account
+
+- **WHEN** a person opens an invite whose participant is already linked to a different account
+- **THEN** they are signed in, that link is unchanged, and the event page says the invite belongs to another account
+
+### Requirement: Tabs list shows each tab's total
+
+Each row of the `/tabs` list SHALL show the tab's total: the sum in cents of every receipt's total on the tab, matching the receipts total in the event page header.
+
+#### Scenario: Tab with receipts
+
+- **WHEN** the viewer's tabs include one with receipts of $10.00 and $2.50
+- **THEN** its row shows "$12.50 total"
+
+### Requirement: Tabs list shows the viewer's balance
+
+When the signed-in viewer is a participant on a tab, its row SHALL show the viewer's net balance as "You owe" or "You get back" with the amount, or as "You're settled". The amount SHALL equal, to the cent, what the event page's "Your balance" card shows for that viewer, including group shares, rounding remainders, and recorded payments. The words SHALL carry the meaning; color only reinforces it.
+
+#### Scenario: Viewer owes on a tab
+
+- **WHEN** the viewer is on a tab whose only receipt is $10.00 paid by a friend and split evenly among the viewer, the friend, and a guest
+- **THEN** the row shows "$10.00 total" and "You owe $3.34", the viewer taking the remainder cent as on the event page (3.34 / 3.33 / 3.33)
+
+#### Scenario: Recorded payment changes the balance
+
+- **WHEN** the viewer paid a $10.00 receipt split evenly three ways and a guest has recorded paying the viewer $2.00
+- **THEN** the row shows "You get back $4.66" (1000 − 334 − 200 cents), the same as the event page
+
+#### Scenario: Settled tab
+
+- **WHEN** the viewer is on a tab with no receipts, or whose balance nets to zero
+- **THEN** the row shows "You're settled"
+
+#### Scenario: Owner who isn't a participant
+
+- **WHEN** the viewer owns a tab with a $9.99 receipt but isn't one of its participants
+- **THEN** the row shows "$9.99 total" and no balance
+
+#### Scenario: Narrow screen
+
+- **WHEN** the list is viewed 390px wide
+- **THEN** the date, total, and balance sit below the tab name and nothing overflows the row
