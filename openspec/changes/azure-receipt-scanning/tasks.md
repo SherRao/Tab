@@ -40,10 +40,10 @@ agent leaves them unchecked and says so in the PR.
 
 ## 8. Copy and docs
 
-- [ ] 8.1 Update `src/content/en/privacy.ts`: replace jsDelivr with Microsoft Azure, rewrite "Receipt scanning" (what is sent, deletion right after reading, Azure's 24-hour backstop), add that Tab records who scanned and when, and change the date. Verify: every claim matches designs D5 and D6, and the page renders signed out.
-- [ ] 8.2 Update `src/content/en/landing.ts`: reword the "Scan, don't type" card and remove the "Receipt photos never leave your device" row. Verify: the landing page and its comparison table look right on phone and desktop widths.
-- [ ] 8.3 Update `README.md` (feature table and stack) and `AGENTS.md` (the receipt files, the `receipt_scans` table, and `azure-receipt.ts` as the only file that calls Azure). Verify: neither file mentions Tesseract or on-device scanning.
-- [ ] 8.4 Rewrite the Purpose in `openspec/specs/receipt-scanning/spec.md`, which says the photo is never uploaded. Verify: `openspec validate --all` passes.
+- [x] 8.1 Update `src/content/en/privacy.ts`: replace jsDelivr with Microsoft Azure, rewrite "Receipt scanning" (what is sent, deletion right after reading, Azure's 24-hour backstop), add that Tab records who scanned and when, and change the date. Verify: every claim matches designs D5 and D6, and the page renders signed out.
+- [x] 8.2 Update `src/content/en/landing.ts`: reword the "Scan, don't type" card and remove the "Receipt photos never leave your device" row. Verify: the landing page and its comparison table look right on phone and desktop widths.
+- [x] 8.3 Update `README.md` (feature table and stack) and `AGENTS.md` (the receipt files, the `receipt_scans` table, and `azure-receipt.ts` as the only file that calls Azure). Verify: neither file mentions Tesseract or on-device scanning.
+- [x] 8.4 Rewrite the Purpose in `openspec/specs/receipt-scanning/spec.md`, which says the photo is never uploaded. Verify: `openspec validate --all` passes.
 
 ## 9. Final checks
 

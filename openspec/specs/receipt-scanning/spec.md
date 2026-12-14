@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Lets users photograph a paper receipt and have the app draft the expense automatically. OCR runs entirely in the browser; the photo is never uploaded. Scanned output is always an editable draft that the user reviews before saving.
+Lets users photograph a paper receipt and have the app draft the expense automatically. The photo goes through Tab's server to an outside service that reads it; Tab doesn't keep it, and manual entry sends no photo. Scanned output is always an editable draft that the user reviews before saving.
 
 ## Requirements
 

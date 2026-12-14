@@ -34,7 +34,7 @@ transfers as possible.
 | | |
 | --- | --- |
 | 🧾 **Itemized to the line** | Assign each line item to the people who actually had it. Tax and tip split proportionally. |
-| 📷 **Scan, don't type** | Photograph a paper receipt and Tab reads it on your device with Tesseract.js. The image never leaves your phone. |
+| 📷 **Scan, don't type** | Photograph a paper receipt and Tab fills in the items, tax, tip, and total for you to check. Azure reads the photo, and Tab never stores it. |
 | 🔁 **Fewest payments possible** | The ledger nets every balance and suggests the minimum set of transfers to settle up. |
 | 🔗 **Share with a link** | Every tab gets a shareable link. Anyone with it can view, and anyone signed in can add receipts. |
 | ✉️ **Magic-link or Google sign-in** | No passwords. Signing in links you to your participant so you can record payments. |
@@ -94,7 +94,7 @@ OpenSpec.
 - **[Next.js](https://nextjs.org)** (App Router) + **React 19**
 - **[Tailwind CSS v4](https://tailwindcss.com)** with a paper-and-ink design system
 - **[Drizzle ORM](https://orm.drizzle.team)** on **PostgreSQL** (postgres.js)
-- **[Tesseract.js](https://tesseract.projectnaptha.com)** for on-device receipt OCR
+- **[Azure Document Intelligence](https://learn.microsoft.com/azure/ai-services/document-intelligence/)** for reading receipt photos
 - **[Resend](https://resend.com)** for magic-link email
 
 All money is stored and computed as integer cents, never floats.
@@ -106,7 +106,7 @@ src/
 ├── app/          # App Router pages: landing, /e/[token] dashboard, expense editor
 ├── components/   # UI, grouped by domain (event, expense, payment, people, ui, …)
 ├── db/           # Drizzle schema and migrations runner
-└── lib/          # Ledger math, queries, server actions, receipt parsing
+└── lib/          # Ledger math, queries, server actions, receipt scanning
 ```
 
 ## 📦 Releasing
