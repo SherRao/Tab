@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.9.0](https://github.com/SherRao/Tab/compare/v0.8.4...v0.9.0) (2026-12-14)
+
+
+### Features
+
+* **auth:** add sign in with google ([#291](https://github.com/SherRao/Tab/issues/291)) ([ba684ef](https://github.com/SherRao/Tab/commit/ba684ef06ffa181a379b3bab409d936d0749b6d8))
+* **event:** confirm claims and allow one per person on a tab ([#293](https://github.com/SherRao/Tab/issues/293)) ([d249d2c](https://github.com/SherRao/Tab/commit/d249d2cbcb9db23484109ae91f6b33aa2bde9e61))
+* **privacy:** add a public privacy page ([#296](https://github.com/SherRao/Tab/issues/296)) ([95454a1](https://github.com/SherRao/Tab/commit/95454a1bed65ed3e96ee31073d72175bbba73b40))
+* **ui:** link to bug and feature request forms from the footer ([#292](https://github.com/SherRao/Tab/issues/292)) ([2e69251](https://github.com/SherRao/Tab/commit/2e69251759ae39fe1c6a0dd6ff054aee26fb4292))
+
+
+### Documentation
+
+* **openspec:** archive one-claim-per-tab and sync its spec ([#295](https://github.com/SherRao/Tab/issues/295)) ([a28d11e](https://github.com/SherRao/Tab/commit/a28d11e3f840b03e021c3f0e310e52ce61364cea))
+* **openspec:** archive privacy-policy and sync its spec ([#300](https://github.com/SherRao/Tab/issues/300)) ([87a0aa5](https://github.com/SherRao/Tab/commit/87a0aa5caab6fd44d5e5ab5683788c529cae961d))
+
+
+### Miscellaneous Chores
+
+* **deps:** bump @types/node from 26.6.11 to 26.6.12 ([#298](https://github.com/SherRao/Tab/issues/298)) ([704d359](https://github.com/SherRao/Tab/commit/704d35919f7d0d5d86d6c8ef3b73b82d39795e2f))
+* **deps:** bump postgres from 4.2.0 to 4.3.0 ([#297](https://github.com/SherRao/Tab/issues/297)) ([439bf7f](https://github.com/SherRao/Tab/commit/439bf7f9c2e05c64f5a1154a55915a0002d9639a))
+* **deps:** bump resend from 6.42.0 to 6.43.2 ([#299](https://github.com/SherRao/Tab/issues/299)) ([45bd6e0](https://github.com/SherRao/Tab/commit/45bd6e0037dfbf66787b2f68e518672b01e611ea))
+
 ## [0.8.4](https://github.com/SherRao/Tab/compare/v0.8.3...v0.8.4) (2026-12-11)
 
 
