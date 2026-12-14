@@ -24,7 +24,7 @@ agent leaves them unchecked and says so in the PR.
 
 ## 5. Server action
 
-- [ ] 5.1 Add the five `scan_*` codes to `src/lib/action-errors.ts` with copy in `src/content/en/expense.ts`, and let an `ActionError` carry values for its message (design D7). Verify: `src/lib/__tests__/action-errors.test.ts` passes with the new codes and shows the daily limit in force.
+- [x] 5.1 Add the five `scan_*` codes to `src/lib/action-errors.ts` with copy in `src/content/en/expense.ts`, and let an `ActionError` carry values for its message (design D7). Verify: `src/lib/__tests__/action-errors.test.ts` passes with the new codes and shows the daily limit in force.
 - [ ] 5.2 Add `scanReceiptAction` to `src/lib/actions.ts` in the order shown in design D1, and set `experimental.serverActions.bodySizeLimit` to `"2mb"` in `next.config.ts`, after checking the option's name in the installed Next.js docs. Verify: `src/lib/__tests__/scan-receipt-action.integration.test.ts`, with the Azure client and the scan limits stubbed (4.2 tests the limits for real, and the monthly count is shared by every test file), shows that signed-out, unknown-tab, and invalid-file requests never reach Azure, that an outage releases the scan, and that the currency comes from the tab.
 
 ## 6. Scan screen

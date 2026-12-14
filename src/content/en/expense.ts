@@ -24,6 +24,13 @@ export const expense = {
     errors: {
       unreadableImage: "Could not read that image. Try another photo.",
       failed: "Scanning failed. You can re-scan or enter the expense manually.",
+      photoInvalid: "That photo can't be scanned. Try another one, or enter the expense manually.",
+      dailyLimit:
+        "You've reached the daily scan limit ({scans} in 24 hours). Enter this one manually, or scan it later.",
+      monthlyLimit: "Tab has used up its scans for this month. You can still enter it manually.",
+      busy: "Scanning is busy right now. Wait a minute and try again, or enter the expense manually.",
+      unavailable:
+        "Scanning isn't working right now. Try again later, or enter the expense manually.",
     },
   },
 

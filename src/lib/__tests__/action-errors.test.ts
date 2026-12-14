@@ -11,6 +11,13 @@ describe("toActionResult", () => {
     await expect(toActionResult(async () => ({ id: 7 }))).resolves.toEqual({ ok: true, id: 7 });
   });
 
+  it("passes along the values an error's message needs", async () => {
+    const result = await toActionResult(async () => {
+      throw new ActionError("scan_daily_limit", { scans: 20 });
+    });
+    expect(result).toEqual({ ok: false, code: "scan_daily_limit", values: { scans: 20 } });
+  });
+
   it("lets every other error through", async () => {
     const boom = new Error("connection refused");
     await expect(
@@ -30,4 +37,17 @@ describe("actionErrorMessage", () => {
       "Enter an amount up to ¥100,000,000.",
     );
   });
+
+  it("names the daily scan limit in force", () => {
+    expect(actionErrorMessage("scan_daily_limit", "CAD", { scans: 5 })).toContain(
+      "(5 in 24 hours)",
+    );
+  });
+
+  it.each(["scan_photo_invalid", "scan_monthly_limit", "scan_busy", "scan_unavailable"] as const)(
+    "points to manual entry for %s",
+    (code) => {
+      expect(actionErrorMessage(code, "CAD")).toContain("manually");
+    },
+  );
 });

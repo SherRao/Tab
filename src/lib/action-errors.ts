@@ -7,7 +7,7 @@
 import { common } from "@/content/en/common";
 import { expense } from "@/content/en/expense";
 import { payment } from "@/content/en/payment";
-import { fill } from "@/content/format";
+import { fill, type TemplateValue } from "@/content/format";
 import { formatCents } from "./format";
 
 /** Largest amount a single money field accepts, in minor units. */
@@ -29,6 +29,11 @@ const MESSAGES = {
   split_group_not_found: expense.editor.errors.splitGroupNotFound,
   group_not_found: expense.groups.errors.notFound,
   group_in_use: expense.groups.errors.inUse,
+  scan_photo_invalid: expense.scan.errors.photoInvalid,
+  scan_daily_limit: expense.scan.errors.dailyLimit,
+  scan_monthly_limit: expense.scan.errors.monthlyLimit,
+  scan_busy: expense.scan.errors.busy,
+  scan_unavailable: expense.scan.errors.unavailable,
   payment_not_found: payment.errors.notFound,
   payment_amount_out_of_range: payment.errors.amountOutOfRange,
   payment_needs_claim: payment.needsClaim,
@@ -42,12 +47,18 @@ export type ActionErrorCode = keyof typeof MESSAGES;
 
 export type GroupErrorCode = "event_not_found" | "group_not_found" | "group_in_use";
 
+/** What a message needs filled in that only the server knows. */
+type ErrorValues = Record<string, TemplateValue>;
+
 export type ActionResult<T extends object = object, C extends ActionErrorCode = ActionErrorCode> =
   | ({ ok: true } & T)
-  | { ok: false; code: C };
+  | { ok: false; code: C; values?: ErrorValues };
 
 export class ActionError extends Error {
-  constructor(readonly code: ActionErrorCode) {
+  constructor(
+    readonly code: ActionErrorCode,
+    readonly values?: ErrorValues,
+  ) {
     super(code);
     this.name = "ActionError";
   }
@@ -65,17 +76,26 @@ export async function toActionResult<
     return { ok: true, ...((await body()) as T) };
   } catch (e) {
     if (!(e instanceof ActionError)) throw e;
-    return { ok: false, code: e.code as C };
+    return { ok: false, code: e.code as C, values: e.values };
   }
 }
 
 /** Display text for a code. Amount limits are shown in the tab's currency. */
 export function actionErrorMessage(code: GroupErrorCode): string;
-export function actionErrorMessage(code: ActionErrorCode, currency: string): string;
-export function actionErrorMessage(code: ActionErrorCode, currency?: string): string {
+export function actionErrorMessage(
+  code: ActionErrorCode,
+  currency: string,
+  values?: ErrorValues,
+): string;
+export function actionErrorMessage(
+  code: ActionErrorCode,
+  currency?: string,
+  values?: ErrorValues,
+): string {
   if (!currency) return MESSAGES[code];
   return fill(MESSAGES[code], {
     zero: formatCents(0, currency),
     limit: formatCents(MAX_AMOUNT_CENTS, currency),
+    ...values,
   });
 }
