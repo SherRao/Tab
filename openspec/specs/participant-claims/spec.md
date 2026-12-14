@@ -42,3 +42,27 @@ A person SHALL have at most one pending claim on a tab, and someone already on t
 
 - **WHEN** the owner denies a person's claim on Dana
 - **THEN** Dana's row tells that person the claim was turned down, and they can claim a different guest
+
+### Requirement: The owner decides claims
+
+The event page SHALL show the owner each pending claim with the requester's username and the guest's name, and let them approve or deny it. Approving SHALL link the requester's account to the guest, leaving the guest's item assignments, payments, and balance unchanged. Denying SHALL leave the guest as they were. Nobody else SHALL be shown this list or be able to decide a claim.
+
+#### Scenario: Owner approves
+
+- **WHEN** the owner approves @sam's claim on the guest "Dana", whose balance is −1250 cents
+- **THEN** Dana's row shows Sam's display name and picture, and the balance is still −1250 cents
+
+#### Scenario: Owner denies
+
+- **WHEN** the owner denies @sam's claim on "Dana"
+- **THEN** Dana stays a guest and Sam is not linked to anyone on the tab
+
+#### Scenario: Someone else tries to decide
+
+- **WHEN** a signed-in user who is not the owner submits a decision on a claim
+- **THEN** nothing changes and they see an error saying only the owner can decide claims
+
+#### Scenario: Requester joined in the meantime
+
+- **WHEN** the owner approves a claim from someone who has since been linked to another participant on the tab
+- **THEN** the guest stays unlinked and the owner sees an error

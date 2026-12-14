@@ -1,13 +1,13 @@
 # expense-weighted-shares Specification
 
 ## Purpose
-Unified weight storage and computation for both line-item and whole-expense splits. Replaces the `evenParticipantIds` array and `group` split mode with a single `expense_shares` table that stores per-participant weights (`equal` | `percent` | `amount`) at either the line-item level or the expense-total level.
+Stores every split, of one line item or a whole expense, as weighted shares (`equal`, `percent`, or `amount`) in a single `expense_shares` table, and defines how the ledger turns them into exact amounts. Examples use a two-decimal currency.
 
 ## Requirements
 
 ### Requirement: Expense shares storage
 
-The system SHALL store split weights for each expense in an `expense_shares` table, with one row per participant per scope (line item or whole expense).
+The system SHALL store split weights for each expense in an `expense_shares` table, with one row per participant or group per scope (line item or whole expense).
 
 #### Scenario: Save expense with equal shares at total level
 
@@ -72,10 +72,10 @@ The system SHALL validate that shares are internally consistent, using one rule 
 - **WHEN** a client scopes a share to a line item
 - **THEN** it MUST use `itemIndex` within the submitted items; a raw `lineItemId` or an out-of-range index is rejected
 
-#### Scenario: Equal shares require no validation beyond participant count
+#### Scenario: Equal shares weigh the same
 
-- **WHEN** saving an expense with `weightType = 'equal'` shares
-- **THEN** `weightValue` MUST be 10000 for all participants in that scope
+- **WHEN** an expense has `weightType = 'equal'` shares in a scope
+- **THEN** everyone they resolve to counts once at the same weight, whatever `weightValue` holds (the editor stores 10000)
 
 ### Requirement: Ledger computation from shares
 
@@ -93,8 +93,8 @@ The system SHALL compute consumption using `expense_shares` as the single source
 
 #### Scenario: Amount shares assign exact cents
 
-- **WHEN** an expense has shares with `weightType = 'amount'` values 4000 and 2056
-- **THEN** consumed shares are exactly 4000 and 2056 cents (remainder cents absorbed by last participant)
+- **WHEN** an expense with `totalCents = 6056` has shares with `weightType = 'amount'` values 4000 and 2056
+- **THEN** consumed shares are exactly 4000 and 2056 cents
 
 #### Scenario: Line-item shares only affect assigned line items
 
@@ -103,17 +103,17 @@ The system SHALL compute consumption using `expense_shares` as the single source
 
 ### Requirement: Tax and tip allocation with shares
 
-The system SHALL allocate tax and tip proportionally to each participant's pre-tax subtotal within the resolved participant set for that scope.
+For itemized expenses, the system SHALL allocate tax and tip proportionally to each participant's pre-tax subtotal across the line items. For "As a total" expenses, tax and tip are already inside the total the shares divide, so the system SHALL NOT allocate them separately.
 
-#### Scenario: Tax allocated by subtotal weights at total level
+#### Scenario: Tax inside a whole-expense split
 
-- **WHEN** an "As a total" expense has tax $900 and two participants with pre-tax weights 60% / 40%
-- **THEN** tax allocated $540 and $360 (largest-remainder)
+- **WHEN** an "As a total" expense has `totalCents = 9900`, of which 900 is tax, and shares of 60% and 40%
+- **THEN** the participants consume 5940 and 3960 cents, and nothing is added for tax
 
 #### Scenario: Tax allocated by line-item weights
 
-- **WHEN** an itemized expense has line items with different participant weights
-- **THEN** tax/tip allocated proportionally to each participant's pre-tax subtotal across all line items
+- **WHEN** an itemized expense has $60.00 of items for Alice, $30.00 for Bob, and $9.00 tax
+- **THEN** Alice is allocated 600 cents of the tax and Bob 300
 
 ### Requirement: One record for line-item assignments
 
@@ -146,6 +146,11 @@ When a line item has a quantity and its assignees' unit counts are set, the syst
 - **WHEN** a $10.00 line item has quantity 3, with Alice, Bob, and Carol (listed in that order) assigned 1 unit each
 - **THEN** each share stores quantity 1
 - **AND** Alice consumes 334 cents and Bob and Carol 333 cents each, summing to exactly 1000 cents
+
+#### Scenario: More units than the line has
+
+- **WHEN** a save gives an assignee more units than the line item's quantity, or a quantity that is negative or not a whole number
+- **THEN** the save is rejected
 
 #### Scenario: Line without a quantity
 

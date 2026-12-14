@@ -17,8 +17,8 @@ The system SHALL compute each participant's net balance as total paid on expense
 
 #### Scenario: Balances sum to zero
 
-- **WHEN** any set of expenses and payments exists with no rounding error beyond one cent per allocation
-- **THEN** the sum of all participants' net balances equals zero (within one cent)
+- **WHEN** any set of expenses and payments exists
+- **THEN** the sum of all participants' net balances is exactly zero, because every split assigns its leftover cents to someone
 
 #### Scenario: Recompute after change
 
@@ -82,7 +82,7 @@ The system SHALL let only the event owner turn simplified payments on or off, fr
 - **WHEN** a signed-in user who is not the owner tries to change the setting
 - **THEN** the setting is unchanged and the event page shows an error saying only the owner can change it
 
-#### Scenario: Signed-out viewer sees no control
+#### Scenario: Event page has no control
 
 - **WHEN** anyone, including the owner, views the event
 - **THEN** the settle-up section shows the current mode without a control to change it
@@ -175,5 +175,5 @@ The system SHALL apply the greedy min-cash-flow simplification to balances deriv
 
 #### Scenario: Multiple debts after mixed expenses
 
-- **WHEN** net balances are Alice +$20, Bob +$10, Carol −$15, Dave −$25
-- **THEN** simplification produces at most three transfers that settle every balance
+- **WHEN** net balances are Alice +$20, Bob +$10, Carol −$5, Dave −$25
+- **THEN** simplification produces three transfers: Dave pays Alice $20, Dave pays Bob $5, and Carol pays Bob $5

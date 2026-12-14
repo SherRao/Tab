@@ -1,17 +1,17 @@
 # expense-groups Specification
 
 ## Purpose
-Event-scoped participant groups that act as live shortcuts in the split UI. Groups persist on the event, can be created inline, and resolve to current membership at balance-compute time (live link).
+Event-scoped participant groups that act as live shortcuts when a receipt is split "As a total". Groups persist on the event, can be managed from the event page or while splitting, and resolve to their current members whenever balances are computed (live link).
 
 ## Requirements
 
 ### Requirement: Group creation and membership
 
-The system SHALL allow creating named groups within an event and assigning participants to them.
+The system SHALL let any signed-in link holder create named groups within an event and choose their members, from the expense editor or the event page. A group SHALL have a name and at least one member.
 
 #### Scenario: Create group from split UI
 
-- **WHEN** a user taps "New Group" in the split-between row and enters name "Car A" with Alice and Bob
+- **WHEN** a user taps "New group" in the split-between row and enters name "Car A" with Alice and Bob
 - **THEN** a row is inserted into `groups` and `participantGroup` with Alice and Bob as members
 
 #### Scenario: Group persists on event
@@ -23,6 +23,25 @@ The system SHALL allow creating named groups within an event and assigning parti
 
 - **WHEN** a user edits a group's members
 - **THEN** `participantGroup` rows are updated to reflect the new membership
+
+#### Scenario: Signed-out viewer
+
+- **WHEN** a signed-out viewer opens an event with groups
+- **THEN** they see each group and its members, with no way to add or edit one
+
+### Requirement: A group in use can't be deleted
+
+The system SHALL let any signed-in link holder delete a group, unless an expense's split still references it.
+
+#### Scenario: Delete an unused group
+
+- **WHEN** a user deletes a group no expense splits by
+- **THEN** the group is removed and no balance changes
+
+#### Scenario: Delete a group an expense uses
+
+- **WHEN** a user tries to delete "Car A" while an expense is split by it
+- **THEN** the group and the expense are unchanged, and the user is told to change that receipt's split first
 
 ### Requirement: Group resolution at compute time (live link)
 
@@ -47,7 +66,7 @@ The system SHALL resolve group membership at balance-compute time, not at save t
 
 ### Requirement: Group selection in expense editor
 
-The system SHALL display group pills in the split-between row and allow selecting them.
+For an "As a total" split, the system SHALL display group pills in the split-between row and allow selecting them. While any group is selected, everyone in the split SHALL have an equal share, and custom percentages or amounts SHALL NOT be offered.
 
 #### Scenario: Tap group pill unions current selection
 
@@ -57,12 +76,17 @@ The system SHALL display group pills in the split-between row and allow selectin
 #### Scenario: Group pill shows member count
 
 - **WHEN** group "Car A" has 2 members
-- **THEN** the pill displays "Car A (2)" or similar indicator
+- **THEN** the pill displays "Car A (2)"
 
 #### Scenario: Explicit participant + group selection
 
 - **WHEN** user selects Alice explicitly and also taps "Car A" (which includes Bob)
 - **THEN** the resolved set is Alice + Bob (no duplicates)
+
+#### Scenario: Custom shares with a group selected
+
+- **WHEN** a user selects "Car A" on a split where Alice had a 60% share
+- **THEN** the editor says groups split evenly and that clearing the group pills allows custom shares
 
 ### Requirement: Group ID stored on expense shares
 

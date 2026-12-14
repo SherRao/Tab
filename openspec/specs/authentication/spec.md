@@ -48,6 +48,11 @@ A person signing in for the first time, by link or Google, SHALL reach `/auth/si
 - **WHEN** a person follows a sign-in link for an address with no account
 - **THEN** they reach `/auth/signup`, and submitting a valid username and display name creates the account and signs them in
 
+#### Scenario: Username already taken
+
+- **WHEN** a person submits a username another account has
+- **THEN** no account is created, the page says the username is taken or not allowed, and they can try another without requesting a new link
+
 #### Scenario: Abandoned signup
 
 - **WHEN** a person reaches `/auth/signup` and leaves without submitting
@@ -61,6 +66,20 @@ An invitation email's link SHALL sign the person in, creating an account through
 
 - **WHEN** a person whose account was created with Google follows an invitation sent to that account's email
 - **THEN** they are signed in to that account and linked to the invited participant
+
+### Requirement: Accepting an invitation keeps the participant's money
+
+Linking an invited participant SHALL leave their item assignments, payments, and balance unchanged. An invitation link SHALL expire like a sign-in link, and signing in any other way SHALL NOT link the participant.
+
+#### Scenario: New person joins from an invitation
+
+- **WHEN** a person with no account follows an invitation within 15 minutes and finishes signup
+- **THEN** the invited participant is linked to their new account, with the same balance as before
+
+#### Scenario: Expired invitation
+
+- **WHEN** a person follows an invitation link more than 15 minutes after it was sent
+- **THEN** they are not signed in or linked, and `/signin` says the link expired
 
 ### Requirement: Sessions
 
@@ -169,3 +188,17 @@ If the Google step is cancelled, fails, or comes back without the request this b
 
 - **WHEN** a Google callback arrives whose state does not match the one this browser started, or after the 10-minute window
 - **THEN** nobody is signed in and `/signin` shows that Google sign-in failed
+
+### Requirement: Sign-in and invitation emails
+
+Sign-in links and invitations SHALL be emailed with both a plain-text and an HTML version. When no email provider is configured, as in local development, the email, including its link, SHALL be written to the server log instead of being sent.
+
+#### Scenario: Local development
+
+- **WHEN** a person requests a sign-in link on a server with no email provider configured
+- **THEN** the link is printed in the server log and no email is sent
+
+#### Scenario: Sign-in email can't be sent
+
+- **WHEN** the email provider rejects a sign-in email
+- **THEN** `/signin` says the link couldn't be sent, whether or not the address has an account
