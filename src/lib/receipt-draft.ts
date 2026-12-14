@@ -30,7 +30,7 @@ export interface AzureField {
   content?: string;
   valueString?: string;
   valueNumber?: number;
-  valueCurrency?: { amount: number; currencySymbol?: string; currencyCode?: string };
+  valueCurrency?: { amount: number };
   valueArray?: AzureField[];
   valueObject?: AzureFields;
 }

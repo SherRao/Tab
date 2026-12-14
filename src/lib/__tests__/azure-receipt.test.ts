@@ -77,8 +77,11 @@ describe("receiptScanEnabled", () => {
 
 describe("readReceipt", () => {
   it("submits the photo, polls, and deletes the result", async () => {
-    replies.GET = [operation({ status: "notStarted" }), operation({ status: "running" })];
-    replies.GET.push(operation(cafe));
+    replies.GET = [
+      operation({ status: "notStarted" }),
+      operation({ status: "running" }),
+      operation(cafe),
+    ];
 
     expect(await read()).toEqual(cafe.analyzeResult.documents[0].fields);
     expect(methods()).toEqual(["POST", "GET", "GET", "GET", "DELETE"]);
@@ -128,7 +131,7 @@ describe("a submit Azure turns away", () => {
     replies.POST = [status(429, "Please retry after 57 seconds.", { "Retry-After": "57" })];
     expect(await read()).toMatchObject({ code: "scan_busy", accepted: false });
     expect(methods()).toEqual(["POST"]);
-    expect(Date.now()).toBeLessThan(30_000 + 1);
+    expect(Date.now()).toBe(0);
   });
 
   it.each([403, 429])("is over the monthly limit when a %i mentions a quota", async (code) => {
