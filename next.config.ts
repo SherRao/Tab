@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-// CSP deferred until CDN dependencies are self-hosted.
+// No CSP yet. Nothing loads from a CDN, so one could be added.
 const securityHeaders = [
   // No `preload` — hard to reverse.
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },

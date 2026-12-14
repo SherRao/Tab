@@ -35,8 +35,8 @@ agent leaves them unchecked and says so in the PR.
 
 ## 7. Remove on-device scanning
 
-- [ ] 7.1 Delete `src/lib/receipt-parse.ts`, `src/lib/__tests__/receipt-parse.test.ts`, and `src/lib/__fixtures__/receipts/`, and remove `tesseract.js` from `package.json`, `pnpm-lock.yaml`, and the build allowlist in `pnpm-workspace.yaml`. Update the CDN comment in `next.config.ts`. Verify: a search of `src/` for `tesseract`, `jsdelivr`, and `receipt-parse` finds nothing outside the privacy copy that 8.1 replaces.
-- [ ] 7.2 Delete `openspec/changes/self-host-ocr-assets/`. Verify: `openspec list` no longer shows it.
+- [x] 7.1 Delete `src/lib/receipt-parse.ts`, `src/lib/__tests__/receipt-parse.test.ts`, and `src/lib/__fixtures__/receipts/`, and remove `tesseract.js` from `package.json`, `pnpm-lock.yaml`, and the build allowlist in `pnpm-workspace.yaml`. Update the CDN comment in `next.config.ts`. Verify: a search of `src/` for `tesseract`, `jsdelivr`, and `receipt-parse` finds nothing outside the privacy copy that 8.1 replaces.
+- [x] 7.2 Delete `openspec/changes/self-host-ocr-assets/`. Verify: `openspec list` no longer shows it.
 
 ## 8. Copy and docs
 
