@@ -3,7 +3,9 @@ import { invitationEmail, signInEmail } from "@/content/en/email";
 
 describe("signInEmail", () => {
   it("renders the magic link without a return path", () => {
-    expect(signInEmail({ url: "https://tab.test/auth/verify?token=abc", next: null })).toEqual({
+    expect(
+      signInEmail({ url: "https://tab.test/auth/verify?token=abc", next: null }),
+    ).toMatchObject({
       subject: "Your Tab sign-in link",
       text: "Open this link to sign in to Tab (valid for 15 minutes):\n\nhttps://tab.test/auth/verify?token=abc",
     });
@@ -24,7 +26,7 @@ describe("invitationEmail", () => {
         verifyUrl: "https://tab.test/auth/verify?token=t&next=%2Fe%2Fabc",
         eventUrl: "https://tab.test/e/abc",
       }),
-    ).toEqual({
+    ).toMatchObject({
       subject: 'You\'re on the "Beach weekend" tab',
       text: [
         'You\'ve been added to "Beach weekend" on Tab.',
@@ -42,5 +44,35 @@ describe("invitationEmail", () => {
     expect(
       invitationEmail({ eventName: "{eventName}", verifyUrl: "v", eventUrl: "e" }).subject,
     ).toBe('You\'re on the "{eventName}" tab');
+  });
+});
+
+describe("HTML versions", () => {
+  it("links the sign-in button to the magic link", () => {
+    const { html } = signInEmail({ url: "https://tab.test/v?token=t&next=%2Fe", next: "/e" });
+    expect(html).toContain('href="https://tab.test/v?token=t&amp;next=%2Fe"');
+  });
+
+  it("links an invitation to both the join link and the tab", () => {
+    const { html } = invitationEmail({
+      eventName: "Trip",
+      verifyUrl: "https://tab.test/v?token=t",
+      eventUrl: "https://tab.test/e/abc",
+    });
+    expect(html).toContain('href="https://tab.test/v?token=t"');
+    expect(html).toContain('href="https://tab.test/e/abc"');
+  });
+
+  it("escapes markup in the tab name", () => {
+    const { html, subject } = invitationEmail({
+      eventName: `<a href="https://evil.test">Tom & Jo's</a>`,
+      verifyUrl: "https://tab.test/v",
+      eventUrl: "https://tab.test/e/abc",
+    });
+    expect(html).not.toContain('<a href="https://evil.test');
+    expect(html).toContain(
+      "&lt;a href=&quot;https://evil.test&quot;&gt;Tom &amp; Jo&#39;s&lt;/a&gt;",
+    );
+    expect(subject).toContain("Tom & Jo's");
   });
 });

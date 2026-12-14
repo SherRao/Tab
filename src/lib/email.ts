@@ -3,7 +3,9 @@ import { Resend } from "resend";
 export interface EmailMessage {
   to: string;
   subject: string;
+  /** Plain-text version, for clients that don't show HTML. */
   text: string;
+  html: string;
 }
 
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
@@ -32,6 +34,7 @@ export async function sendEmail(message: EmailMessage): Promise<boolean> {
       to: message.to,
       subject: message.subject,
       text: message.text,
+      html: message.html,
     });
     if (error) {
       console.error(`[email] Resend send failed (from=${FROM}): ${error.name}: ${error.message}`);
