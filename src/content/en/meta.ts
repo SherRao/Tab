@@ -16,6 +16,7 @@ export const meta = {
   create: { title: "Create a new tab" },
   tabs: { title: "My tabs" },
   account: { title: "Account" },
+  privacy: { title: "Privacy" },
   /** Pages under `/e/[token]`, titled by the tab's name. */
   event: {
     dashboard: "{eventName}",

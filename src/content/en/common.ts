@@ -17,8 +17,15 @@ export const common = {
     newTab: "New tab",
     /** Signed-in link back to the landing page's walkthrough. */
     howItWorks: "How it works",
+    /** Footer link to the privacy page. */
+    privacy: "Privacy",
     /** The signed-in account's handle, shown under its name at the top of the menu. */
     handle: "@{username}",
+  },
+  /** Footer links to the GitHub issue forms. */
+  feedback: {
+    reportBug: "Report a bug",
+    requestFeature: "Request a feature",
   },
   actions: {
     cancel: "Cancel",
