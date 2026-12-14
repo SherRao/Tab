@@ -48,7 +48,7 @@ agent leaves them unchecked and says so in the PR.
 ## 9. Final checks
 
 - [ ] 9.1 **(human)** Scan real receipts on a phone against the F0 resource, then set the two variables in Vercel's Production environment. Touches no files. Verify: a scan fills in the editor, and the resource's metrics show the analyze and delete calls.
-- [ ] 9.2 Run `pnpm lint:ox`, `pnpm lint:format`, `pnpm test` with `POSTGRES_URL` set so the integration tests run, and `pnpm build`. Touches no files. Verify: all four pass, and the PR's Testing Notes say the integration tests ran.
+- [x] 9.2 Run `pnpm lint:ox`, `pnpm lint:format`, `pnpm test` with `POSTGRES_URL` set so the integration tests run, and `pnpm build`. Touches no files. Verify: all four pass, and the PR's Testing Notes say the integration tests ran.
 
 ## Workflow follow-up
 
