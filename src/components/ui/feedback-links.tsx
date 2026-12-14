@@ -1,6 +1,10 @@
 import { common } from "@/content/en/common";
 import { feedbackUrls } from "@/lib/feedback";
 
+/** The look of every text link in the footers. */
+export const FOOTER_LINK =
+  "label-mono text-stone-500 underline decoration-foreground/25 underline-offset-4 transition-colors hover:text-foreground hover:decoration-foreground focus-visible:text-foreground focus-visible:decoration-foreground";
+
 const LINKS = [
   { href: feedbackUrls.bug, label: common.feedback.reportBug },
   { href: feedbackUrls.feature, label: common.feedback.requestFeature },
@@ -16,7 +20,7 @@ export function FeedbackLinks() {
           href={href}
           target="_blank"
           rel="noopener noreferrer"
-          className="label-mono inline-flex items-center gap-1 text-stone-500 underline decoration-foreground/25 underline-offset-4 transition-colors hover:text-foreground hover:decoration-foreground focus-visible:text-foreground focus-visible:decoration-foreground"
+          className={`${FOOTER_LINK} inline-flex items-center gap-1`}
         >
           {label}
           {/* Arrow leaving to the top right: opens another site in a new tab. */}
