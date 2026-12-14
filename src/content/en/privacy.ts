@@ -28,6 +28,7 @@ export const privacy = {
       heading: "Why",
       paragraphs: [
         "To sign you in, work out who owes whom, and send sign-in links and invitations.",
+        "Tab doesn't sell your data, and it doesn't show ads.",
       ],
     },
     {
