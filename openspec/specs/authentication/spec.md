@@ -64,7 +64,17 @@ An invitation email's link SHALL sign the person in, creating an account through
 
 ### Requirement: Sessions
 
-Signing in by any method SHALL start a session that lasts 30 days. Signing out SHALL end the current session. Signing out of other sessions SHALL end every other session of the account, whatever method started it.
+Signing in by any method SHALL start a session that ends after 30 days without use. Opening any page while signed in SHALL restart the 30 days, counted to within a day. Signing out SHALL end the current session. Signing out of other sessions SHALL end every other session of the account, whatever method started it.
+
+#### Scenario: Regular use
+
+- **WHEN** a person signs in and opens Tab every couple of weeks
+- **THEN** they stay signed in past 30 days without signing in again
+
+#### Scenario: 30 days without use
+
+- **WHEN** a signed-in person doesn't open Tab for more than 30 days
+- **THEN** their next request is signed out
 
 #### Scenario: Sign out after Google sign-in
 
