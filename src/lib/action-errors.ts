@@ -13,6 +13,11 @@ import { formatCents } from "./format";
 /** Largest amount a single money field accepts, in minor units. */
 export const MAX_AMOUNT_CENTS = 100_000_000;
 
+/** Longest text and most lines a save accepts; a scanned draft is cut to fit. */
+export const MAX_NAME_LEN = 100;
+export const MAX_DESCRIPTION_LEN = 200;
+export const MAX_LINE_ITEMS = 200;
+
 const MESSAGES = {
   event_not_found: common.errors.eventNotFound,
   expense_not_found: expense.editor.errors.notFound,

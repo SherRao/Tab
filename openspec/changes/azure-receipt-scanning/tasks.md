@@ -10,7 +10,7 @@ agent leaves them unchecked and says so in the PR.
 
 ## 2. Draft mapping
 
-- [ ] 2.1 Add `src/lib/receipt-draft.ts` with `ReceiptDraft` (now with `merchant` and item `quantity`, without `confidence`) and the pure mapping in design D4. Add made-up Azure responses under `src/lib/__fixtures__/azure-receipts/` and tests in `src/lib/__tests__/receipt-draft.test.ts`. Verify: tests assert exact minor units for CAD and JPY, unit price × quantity (3 × 333 = 999), the 1-cent remainder (999 of 1000), an amount that doesn't fit the currency, summed tax lines, tax already in the prices, negative and weighed lines, text limits, and an empty result.
+- [x] 2.1 Add `src/lib/receipt-draft.ts` with `ReceiptDraft` (now with `merchant` and item `quantity`, without `confidence`) and the pure mapping in design D4. Add made-up Azure responses under `src/lib/__fixtures__/azure-receipts/` and tests in `src/lib/__tests__/receipt-draft.test.ts`. Verify: tests assert exact minor units for CAD and JPY, unit price × quantity (3 × 333 = 999), the 1-cent remainder (999 of 1000), an amount that doesn't fit the currency, summed tax lines, tax already in the prices, negative and weighed lines, text limits, and an empty result.
 
 ## 3. Azure client
 

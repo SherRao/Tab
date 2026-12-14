@@ -40,6 +40,9 @@ import { eventErrorPath } from "./event-errors";
 import {
   ActionError,
   MAX_AMOUNT_CENTS,
+  MAX_DESCRIPTION_LEN,
+  MAX_LINE_ITEMS,
+  MAX_NAME_LEN,
   toActionResult,
   type ActionResult,
   type GroupErrorCode,
@@ -70,10 +73,7 @@ function assertSafeCents(value: number, label: string) {
 
 // Upper bounds on user input so a single request can't persist unbounded data (C11).
 const MAX_PARTICIPANTS = 100;
-const MAX_NAME_LEN = 100;
 const MAX_EMAIL_LEN = 254; // RFC 5321 address limit
-const MAX_DESCRIPTION_LEN = 200;
-const MAX_LINE_ITEMS = 200;
 
 /**
  * Item-level shares are the one record of who had each line item. When an

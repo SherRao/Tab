@@ -1,0 +1,27 @@
+{
+  "status": "succeeded",
+  "createdDateTime": "2026-12-14T09:00:00Z",
+  "lastUpdatedDateTime": "2026-12-14T09:00:03Z",
+  "analyzeResult": {
+    "apiVersion": "2024-11-30",
+    "modelId": "prebuilt-receipt",
+    "stringIndexType": "textElements",
+    "content": "",
+    "pages": [
+      {
+        "pageNumber": 1,
+        "width": 1200,
+        "height": 2400,
+        "unit": "pixel",
+        "spans": [
+          {
+            "offset": 0,
+            "length": 0
+          }
+        ]
+      }
+    ],
+    "documents": [],
+    "contentFormat": "text"
+  }
+}
