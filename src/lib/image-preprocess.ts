@@ -1,4 +1,8 @@
-const MAX_SCAN_EDGE = 1600;
+/** Long enough to keep small print legible to Azure. */
+const MAX_SCAN_EDGE = 2400;
+/** Largest photo a scan accepts. Fits the server action body limit in `next.config.ts`. */
+export const MAX_PHOTO_BYTES = 1.5 * 1024 * 1024;
+const JPEG_QUALITIES = [0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3];
 
 export function computeTargetSize(
   width: number,
@@ -15,7 +19,20 @@ export function computeTargetSize(
   };
 }
 
-export async function preprocessReceiptImage(file: File): Promise<string> {
+/** The best-quality encoding that fits in `MAX_PHOTO_BYTES`; throws when none does. */
+export async function encodeToFit(encode: (quality: number) => Promise<Blob>): Promise<Blob> {
+  for (const quality of JPEG_QUALITIES) {
+    const blob = await encode(quality);
+    if (blob.size <= MAX_PHOTO_BYTES) return blob;
+  }
+  throw new Error("Photo is too large");
+}
+
+/**
+ * Shrink a photo to a JPEG small enough to upload. Redrawing it also drops its
+ * metadata, such as the GPS location.
+ */
+export async function preprocessReceiptImage(file: File): Promise<Blob> {
   const bitmap = await createImageBitmap(file);
   try {
     const { width, height } = computeTargetSize(bitmap.width, bitmap.height);
@@ -24,20 +41,20 @@ export async function preprocessReceiptImage(file: File): Promise<string> {
     canvas.height = height;
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Canvas unavailable");
+    // JPEG has no transparency; without this, clear areas of a PNG turn black.
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, width, height);
     ctx.drawImage(bitmap, 0, 0, width, height);
-    const image = ctx.getImageData(0, 0, width, height);
-    const px = image.data;
-    const contrast = 1.35;
-    const offset = -40;
-    for (let i = 0; i < px.length; i += 4) {
-      const gray = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
-      const adjusted = Math.max(0, Math.min(255, gray * contrast + offset));
-      px[i] = adjusted;
-      px[i + 1] = adjusted;
-      px[i + 2] = adjusted;
-    }
-    ctx.putImageData(image, 0, 0);
-    return canvas.toDataURL("image/png");
+    return await encodeToFit(
+      (quality) =>
+        new Promise((resolve, reject) => {
+          canvas.toBlob(
+            (blob) => (blob ? resolve(blob) : reject(new Error("Could not encode the photo"))),
+            "image/jpeg",
+            quality,
+          );
+        }),
+    );
   } finally {
     bitmap.close();
   }

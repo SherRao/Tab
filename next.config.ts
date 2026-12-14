@@ -17,6 +17,10 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  experimental: {
+    // Room for a receipt photo (`MAX_PHOTO_BYTES`). It applies to every action, so keep it low.
+    serverActions: { bodySizeLimit: "2mb" },
+  },
   headers() {
     return Promise.resolve([{ source: "/:path*", headers: securityHeaders }]);
   },

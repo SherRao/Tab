@@ -13,17 +13,18 @@ export const expense = {
 
   scan: {
     heading: "Scan a receipt",
-    intro: "Take a photo of the receipt. The photo stays on your device.",
+    intro: "Take a photo of the receipt, and Tab fills in the items, tax, tip, and total.",
+    /** Shown before a photo can be chosen. Keep it in step with the privacy page. */
+    disclosure:
+      "Tab sends the photo to Microsoft Azure to be read, then asks Azure to delete it. Tab doesn't keep it. To send no photo, enter the receipt manually.",
     previewAlt: "Receipt preview",
-    preparing: "Preparing scanner…",
-    reading: "Reading receipt… {progress}%",
+    preparing: "Preparing photo…",
+    reading: "Reading receipt…",
     scanning: "Scanning…",
     rescan: "Re-scan",
     choosePhoto: "Add a photo",
     enterManually: "Enter manually",
     errors: {
-      unreadableImage: "Could not read that image. Try another photo.",
-      failed: "Scanning failed. You can re-scan or enter the expense manually.",
       photoInvalid: "That photo can't be scanned. Try another one, or enter the expense manually.",
       dailyLimit:
         "You've reached the daily scan limit ({scans} in 24 hours). Enter this one manually, or scan it later.",

@@ -55,6 +55,10 @@ import {
   type PaymentAccessContext,
 } from "./payments-access";
 import { buildItemShares } from "./item-shares";
+import { readReceipt, ReceiptReadError, receiptScanEnabled } from "./azure-receipt";
+import { MAX_PHOTO_BYTES } from "./image-preprocess";
+import { toReceiptDraft, type ReceiptDraft } from "./receipt-draft";
+import { releaseScan, reserveScan } from "./scan-limits";
 import { assertValidShares } from "./share-rules";
 import { parseEventDates } from "./event-dates";
 import { event as eventCopy } from "@/content/en/event";
@@ -474,6 +478,41 @@ async function updateExpense(token: string, expenseId: number, payload: ExpenseP
   });
 
   revalidatePath(`/e/${token}`);
+}
+
+/** Read a receipt photo (`photo` in the form) into a draft. Nothing about the receipt is stored. */
+export async function scanReceiptAction(
+  token: string,
+  formData: FormData,
+): Promise<ActionResult<{ draft: ReceiptDraft }>> {
+  return toActionResult(() => scanReceipt(token, formData));
+}
+
+async function scanReceipt(token: string, formData: FormData): Promise<{ draft: ReceiptDraft }> {
+  const user = await requireSession();
+  const detail = await getEventByToken(token);
+  if (!detail) throw new ActionError("event_not_found");
+  if (!receiptScanEnabled()) throw new ActionError("scan_unavailable");
+  const photo = formData.get("photo");
+  if (!(photo instanceof Blob) || photo.size > MAX_PHOTO_BYTES || !(await isJpeg(photo))) {
+    throw new ActionError("scan_photo_invalid");
+  }
+
+  const scanId = await reserveScan(user.id);
+  try {
+    return { draft: toReceiptDraft(await readReceipt(photo), detail.event.currency) };
+  } catch (err) {
+    if (!(err instanceof ReceiptReadError)) throw err;
+    // Azure never took the photo, so it doesn't use up anyone's scans.
+    if (!err.accepted) await releaseScan(scanId);
+    throw new ActionError(err.code);
+  }
+}
+
+/** Checks the file's first bytes, since the type a client sends can say anything. */
+async function isJpeg(file: Blob): Promise<boolean> {
+  const start = new Uint8Array(await file.slice(0, 3).arrayBuffer());
+  return start[0] === 0xff && start[1] === 0xd8 && start[2] === 0xff;
 }
 
 export async function deleteExpenseAction(formData: FormData) {
