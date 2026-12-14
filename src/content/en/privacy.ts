@@ -36,7 +36,7 @@ export const privacy = {
         "Anyone with a tab's link can open it without signing in. They see its people, receipts, payments, and balances. Share the link only with people on the tab.",
         "Signed-in people can search for accounts by part of a username, or by an exact email address. Results show the username, display name, and picture, never the email. An exact email match does reveal that an account exists.",
         "Tab doesn't show your email address to other people.",
-        "Whoever runs Tab, and the companies below, can reach the stored data.",
+        "Whoever runs Tab can reach the stored data. The companies below handle only the parts described there.",
       ],
     },
     {
