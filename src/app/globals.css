@@ -176,6 +176,22 @@ body {
   .input-ink::placeholder {
     color: rgb(28 26 23 / 0.35);
   }
+  /* the native chevron ignores padding and sits on the border, so draw our own */
+  select.input-ink {
+    appearance: none;
+    padding-right: 2.5rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%231c1a17' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.875rem center;
+    background-size: 1rem;
+  }
+  /* the drawn chevron can't follow forced colours; the native one can */
+  @media (forced-colors: active) {
+    select.input-ink {
+      appearance: auto;
+      background-image: none;
+    }
+  }
 
   .btn-ink {
     display: inline-flex;
