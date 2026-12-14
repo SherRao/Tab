@@ -4,6 +4,14 @@ export const auth = {
     page: {
       heading: "Sign in to tab.",
       body: "We'll email you a link to sign in. There's no password to remember.",
+      bodyWithGoogle:
+        "Use your Google account, or we'll email you a link. There's no password to remember.",
+    },
+    google: {
+      submit: "Continue with Google",
+      pending: "Opening Google…",
+      /** Between the Google button and the email form. */
+      or: "or",
     },
     form: {
       emailLabel: "Email",
@@ -22,6 +30,9 @@ export const auth = {
       invalid: "That doesn't look like an email address.",
       expired: "That link was already used or has expired. Request a new one below.",
       send: "We couldn't send your sign-in link. Please try again in a bit.",
+      google_unverified:
+        "Google hasn't verified that account's email, so we can't use it. Get a sign-in link by email instead.",
+      google_failed: "Google sign-in didn't work. Try again, or get a sign-in link by email.",
     },
   },
   signUp: {

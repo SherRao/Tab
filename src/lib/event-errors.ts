@@ -15,6 +15,7 @@ const MESSAGE_KEY = {
   already_linked: "alreadyLinked",
   already_participate: "alreadyParticipate",
   cannot_claim: "cannotClaim",
+  claim_pending: "claimPending",
   only_owner_can_decide_claims: "onlyOwnerCanDecideClaims",
   invite_email_failed: "inviteEmailFailed",
   only_owner: "deleteOnlyOwner",

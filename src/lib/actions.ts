@@ -13,10 +13,11 @@ import {
   SPLIT_MODES,
   type SplitMode,
   events,
+  users,
 } from "@/db/schema";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { and, eq, not } from "drizzle-orm";
+import { and, eq, isNull, not } from "drizzle-orm";
 import { createEventRecord, getEventByToken, getGroupsForEvent, hasMoneySql } from "./queries";
 import {
   requireSession,
@@ -563,7 +564,10 @@ export async function updateEventSettingsAction(formData: FormData) {
   redirect(`/e/${token}`);
 }
 
-/** A signed-in user asks to claim a bare-name guest as themselves. */
+/**
+ * A signed-in user asks to claim a bare-name guest as themselves. They get one
+ * pending claim per event; a denied claim frees them to ask for someone else.
+ */
 export async function requestClaimAction(formData: FormData) {
   const user = await requireSession();
   const token = String(formData.get("token") ?? "");
@@ -579,13 +583,29 @@ export async function requestClaimAction(formData: FormData) {
     redirect(eventErrorPath(token, "claim", "already_participate"));
   }
 
-  try {
-    await db.insert(participantClaims).values({
-      participantId,
-      requesterUserId: user.id,
-    });
-  } catch {
-    // Unique pending claim per (participant, requester): already requested.
+  const pendingParticipantId = await db.transaction(async (tx) => {
+    // Serialize this user's requests so two tabs can't each claim someone.
+    await tx.select({ id: users.id }).from(users).where(eq(users.id, user.id)).for("no key update");
+    const [pending] = await tx
+      .select({ participantId: participantClaims.participantId })
+      .from(participantClaims)
+      .innerJoin(participants, eq(participantClaims.participantId, participants.id))
+      .where(
+        and(
+          eq(participants.eventId, detail.event.id),
+          // A claim on someone linked to another account since can't succeed.
+          isNull(participants.userId),
+          eq(participantClaims.requesterUserId, user.id),
+          eq(participantClaims.status, "pending"),
+        ),
+      );
+    if (pending) return pending.participantId;
+    await tx.insert(participantClaims).values({ participantId, requesterUserId: user.id });
+    return participantId;
+  });
+  // Asking again for the same person is a harmless repeat.
+  if (pendingParticipantId !== participantId) {
+    redirect(eventErrorPath(token, "claim", "claim_pending"));
   }
   revalidatePath(`/e/${token}`);
 }

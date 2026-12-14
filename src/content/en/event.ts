@@ -45,9 +45,15 @@ export const event = {
       settled: "Settled",
     },
     claim: {
-      alreadyClaimed: "You already have a claim here",
+      pending: "Claim sent, waiting for the tab's owner",
+      denied: "The tab's owner turned down your claim",
       request: 'Claim "{name}" as me',
-      requesting: "Requesting…",
+      confirm: {
+        title: "Are you sure you're {name}?",
+        body: "If the tab's owner approves, {name}'s balance, receipts, and payments become yours. You can only be one person on a tab, and you can't undo this yourself.",
+        submit: "Yes, that's me",
+        requesting: "Requesting…",
+      },
     },
     signInToAdd: "Sign in to add people",
   },
@@ -185,6 +191,8 @@ export const event = {
     alreadyLinked: "That participant is already linked to an account",
     alreadyParticipate: "You already participate in this event",
     cannotClaim: "That participant cannot be claimed",
+    claimPending:
+      "You already asked to claim someone on this tab. Wait for the owner to decide first",
     onlyOwnerCanDecideClaims: "Only the event owner can decide claims",
     inviteEmailFailed: "Couldn't send the invite email. Share the tab link with them instead",
     deleteOnlyOwner: "Only the event owner can delete this event",
