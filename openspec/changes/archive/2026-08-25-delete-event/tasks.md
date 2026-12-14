@@ -18,7 +18,7 @@
 - [x] 3.2 Implement confirmation dialog with "Are you sure?" message showing event name
 - [x] 3.3 On confirm, call `deleteEventAction` and show success state
 - [x] 3.4 Handle non-owner access: redirect with error if non-owner attempts deletion
-- [ ] 3.5 After deletion, share link `/e/<token>` shows "event deleted" state — PARTIAL: plain visits get generic 404; distinguishing deleted from never-existed needs a tombstone or spec amendment
+- [x] 3.5 After deletion, share link `/e/<token>` stops working. Resolved 2026-12-14 by amending the `event-deletion` spec: the link shows the ordinary not-found page, because an "event deleted" page would reveal that the tab once existed
 
 ## 4. Integration Tests
 

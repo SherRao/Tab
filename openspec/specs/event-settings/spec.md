@@ -2,8 +2,8 @@
 
 ## Purpose
 
-Gives an event's owner one settings page for the tab: editing its name and
-date, choosing how settle-up works, deleting it, and the place where
+Gives an event's owner one settings page for the tab: editing its name, date,
+and currency, choosing how settle-up works, deleting it, and the place where
 settings planned next will appear.
 
 ## Requirements
@@ -55,7 +55,7 @@ The settings page SHALL open with the event's current name, date (none, one day,
 - **WHEN** the owner opens settings for an undated tab
 - **THEN** the date fields are empty
 
-### Requirement: Owner saves name, date, and simplified payments together
+### Requirement: Owner saves the settings together
 
 Saving the settings form SHALL update the event's name, date, currency, and simplified-payments setting in one step. Afterward the owner SHALL land on the event page, which, along with the tabs list, shows the new values.
 

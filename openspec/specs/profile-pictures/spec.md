@@ -9,7 +9,7 @@ tell apart and accounts are easy to tell from guests.
 
 ### Requirement: Every account has a generated picture by default
 
-An account that hasn't chosen a picture SHALL show a generated picture (an identicon). It SHALL be derived only from the account's id, so it SHALL NOT change when the user edits their name or username, and SHALL look the same everywhere it appears. Accounts created before this change SHALL get one too.
+An account that hasn't chosen a picture SHALL show a generated picture (an identicon). It SHALL be derived only from the account's id, so it SHALL NOT change when the user edits their name or username, and SHALL look the same everywhere it appears. This includes accounts created before pictures existed.
 
 #### Scenario: New account
 

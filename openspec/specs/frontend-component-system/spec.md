@@ -2,13 +2,13 @@
 
 ## Purpose
 
-Defines how Tab's interface is composed: recurring UI patterns are defined once as shared primitives, feature screens compose domain components instead of inlining them, money rendering follows one formatting discipline, and structural refactors never change what users see or interact with.
+Defines how Tab's interface is composed: recurring UI patterns are defined once as shared primitives, feature screens compose domain components instead of inlining them, money rendering follows one formatting discipline, and all copy lives in one content tree.
 
 ## Requirements
 
 ### Requirement: Shared UI patterns are single-sourced
 
-The system SHALL define each recurring UI pattern — error note, labeled field, section heading, empty state, watermark, money input, and participant chip toggle group — exactly once as a shared primitive, and every screen that presents one of these patterns SHALL compose the shared primitive rather than re-implementing its markup.
+The system SHALL define each recurring UI pattern — error note, notice, labeled field, section heading, empty state, dialog, money input, currency picker, picture, and participant chip toggle group — exactly once as a shared primitive, and every screen that presents one of these patterns SHALL compose the shared primitive rather than re-implementing its markup.
 
 #### Scenario: Inline error on any form
 
@@ -24,6 +24,11 @@ The system SHALL define each recurring UI pattern — error note, labeled field,
 
 - **WHEN** a screen renders a mono-labeled ruled section heading
 - **THEN** the heading comes from the shared section-heading primitive
+
+#### Scenario: Primitive without interactivity
+
+- **WHEN** a primitive has no interactivity of its own (error note, field, section heading, empty state)
+- **THEN** it is usable directly inside server components without becoming a client component
 
 ### Requirement: Money formatting discipline
 
@@ -61,30 +66,7 @@ Feature screens SHALL be data-fetching-and-composition files: reusable blocks sp
 #### Scenario: Landing page decomposition
 
 - **WHEN** the landing route is read
-- **THEN** hero, receipt stack, feature list, how-it-works, header, and footer come from named marketing components
-
-### Requirement: Refactors preserve rendered output
-
-Structural refactors to components SHALL NOT alter DOM structure, class names, visible text content, routing, or interaction behavior of any existing screen; variation between usages of a shared primitive SHALL be carried by explicit props, not divergent copies of markup.
-
-#### Scenario: Extraction parity
-
-- **WHEN** a component is extracted from a page into a shared or domain location
-- **THEN** the server-rendered HTML of affected routes is unchanged compared to before the extraction
-
-#### Scenario: Server/client boundary respect
-
-- **WHEN** a primitive has no interactivity of its own (error note, field, section heading, empty state, watermark)
-- **THEN** it remains usable directly inside server components without becoming a client component
-
-### Requirement: Existing capabilities unaffected
-
-This restructuring SHALL NOT change the behavior specified by existing capabilities — tab creation, expense splitting, receipt scanning, participant management, and event deletion continue to satisfy their current specs without modification.
-
-#### Scenario: Regression gates
-
-- **WHEN** the test suite, lint, and production build run after the restructure
-- **THEN** all pass without test changes beyond import-path updates caused by file moves
+- **THEN** hero, receipt stack, feature list, ledger demo, comparison, how-it-works, and footer come from named marketing components, and the header is the one every other page uses
 
 ### Requirement: User-visible copy is single-sourced by locale and page
 
@@ -99,11 +81,11 @@ messages.
 #### Scenario: Landing page copy
 
 - **WHEN** a person edits the `en` landing module
-- **THEN** the landing header, hero, receipt samples, features, ledger demo, comparison, how-it-works, and footer text change without editing any component
+- **THEN** the landing hero, receipt samples, features, ledger demo, comparison, how-it-works, and footer text change without editing any component
 
 #### Scenario: App screen copy
 
-- **WHEN** a screen under `/create`, `/tabs`, `/signin`, `/auth/signup`, or `/e/[token]` renders text
+- **WHEN** a screen under `/create`, `/tabs`, `/account`, `/privacy`, `/signin`, `/auth/signup`, or `/e/[token]` renders text
 - **THEN** its page-specific copy comes from that page's content module, and phrases shared across screens come from the shared `common` module
 
 #### Scenario: Repeated control labels
@@ -113,15 +95,15 @@ messages.
 
 ### Requirement: Server-only copy stays out of client bundles
 
-Email bodies, email subjects, page metadata, and any locale lookup that imports
-every content module SHALL be usable only from server code. Client components
-SHALL import only the specific page or shared section they render, so marketing,
-email, and metadata copy is not shipped to the browser.
+Email bodies, email subjects, and page metadata SHALL be usable only from server
+code. Client components SHALL import only the specific page or shared sections
+they render, so marketing, email, and metadata copy is not shipped to the
+browser. There SHALL be no module that re-exports every content module.
 
 #### Scenario: Client component imports
 
 - **WHEN** a module marked `"use client"` needs copy
-- **THEN** it imports a single section module for the active locale and does not import the locale lookup or the email and metadata modules
+- **THEN** it imports the section modules it renders and never the email or metadata modules, which an automated test enforces
 
 #### Scenario: Email content
 
@@ -146,19 +128,16 @@ sites.
 - **WHEN** copy renders a count such as receipts, people, line items, or transfers
 - **THEN** the singular and plural forms come from content and the component selects between them with the shared plural helper
 
-### Requirement: Centralizing copy preserves rendered output
+### Requirement: Event-page errors travel as codes
 
-Moving copy into content SHALL NOT change visible text, page titles and
-descriptions, email subject or body, URLs, form field names, DOM structure,
-class names, routing, or interaction behavior. Event-page errors SHALL travel in
-URLs as stable codes resolved against a whitelist, never as display text.
+Errors shown on the event page SHALL travel in URLs as stable codes resolved against a whitelist, never as display text, so a link can't put words on the page.
 
-#### Scenario: Rendered parity
+#### Scenario: Known code
 
-- **WHEN** the affected routes render after the change
-- **THEN** their server-rendered HTML contains the same text as before, and metadata and email output are unchanged
+- **WHEN** a redirect carries `?addError=`, `?claimError=`, `?deleteError=`, `?settingsError=`, or `?linkError=` with a known code (e.g. `name_required`, `only_owner`)
+- **THEN** the page shows the content text for that code
 
-#### Scenario: Error URL compatibility
+#### Scenario: Unknown value
 
-- **WHEN** a redirect carries `?addError=`, `?claimError=`, or `?deleteError=`
-- **THEN** the value is a stable code (e.g. `name_required`, `only_owner`) that maps to content text, and unknown values render no error
+- **WHEN** one of those parameters carries any other value
+- **THEN** the page shows no error

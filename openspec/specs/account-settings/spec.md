@@ -2,23 +2,23 @@
 
 ## Purpose
 Gives a signed-in person one page to manage their own account: their name,
-username, and picture, their sessions, and the place
-where account settings planned next will appear.
+username, and picture, how they sign in, their default currency, their other
+sessions, and the place where account settings planned next will appear.
 
 ## Requirements
 
 ### Requirement: Header menu opens the account page
 
-For a signed-in viewer, the site header SHALL show their profile picture in place of the "My tabs" and "Sign out" links. Activating it SHALL open a menu with My tabs, Account, and Sign out. A signed-out viewer SHALL still see the Sign in link.
+For a signed-in viewer, the site header SHALL show their profile picture in place of the "My tabs" and "Sign out" links. Activating it SHALL open a menu that starts with their display name and @username, then My tabs, Account, and Sign out. A signed-out viewer SHALL see the Sign in link instead, except on the sign-in and signup pages themselves.
 
 #### Scenario: Signed-in viewer opens the menu
 
 - **WHEN** a signed-in user activates their picture in the header
-- **THEN** a menu shows My tabs (to `/tabs`), Account (to `/account`), and Sign out
+- **THEN** a menu shows their display name and @username, then My tabs (to `/tabs`), Account (to `/account`), and Sign out
 
 #### Scenario: Signed-out viewer
 
-- **WHEN** a signed-out visitor views any page
+- **WHEN** a signed-out visitor views any page other than sign-in or signup
 - **THEN** the header shows the Sign in link and no picture menu
 
 ### Requirement: Only a signed-in user can open the account page
