@@ -61,9 +61,10 @@ export default async function EventPage({
     deleteError?: string;
     settingsError?: string;
     linkError?: string;
+    claim?: string;
   }>;
 }) {
-  const [{ token }, { addError, claimError, deleteError, settingsError, linkError }] =
+  const [{ token }, { addError, claimError, deleteError, settingsError, linkError, claim }] =
     await Promise.all([params, searchParams]);
   const detail = await getEventByToken(token);
   if (!detail) {
@@ -266,6 +267,7 @@ export default async function EventPage({
             viewerClaims={viewerClaims}
             signedIn={viewer != null}
             viewerParticipantId={viewerParticipantId}
+            claimOnLoad={claim}
             addAction={addParticipantAction}
             breakdowns={breakdowns}
             avatarOf={avatarOf}
