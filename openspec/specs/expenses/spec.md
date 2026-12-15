@@ -44,11 +44,6 @@ While the expense editor's total is empty, it SHALL be filled with the line item
 - **WHEN** the total was filled with 10.00, the link holder types 10.00 into it, and then adds a $20 line
 - **THEN** the total still reads 10.00
 
-#### Scenario: Entered total is kept
-
-- **WHEN** a link holder types a total of 40.00 and then adds a line item
-- **THEN** the total still reads 40.00
-
 #### Scenario: Emptied total is filled again
 
 - **WHEN** a link holder empties the total of an expense with a $24 line and leaves the field
