@@ -49,7 +49,12 @@ describe("personColors", () => {
       { id: 2, hue: hueOf(0) },
     ]);
     expect(colors.get(2)).toBe(0);
-    expect(steps(colors.get(1)!, 0)).toBeGreaterThan(1);
+    expect(colors.get(1)).toBe(8);
+  });
+
+  it("spreads people without a picture around the wheel", () => {
+    const colors = personColors([1, 2, 3, 4].map((id) => ({ id, hue: null })));
+    expect([...colors.values()]).toEqual([0, 8, 4, 12]);
   });
 
   it("keeps everyone's color when someone with a picture is added", () => {

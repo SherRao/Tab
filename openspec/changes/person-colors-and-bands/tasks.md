@@ -10,9 +10,9 @@
 
 ## 2. Names on receipts
 
-- [ ] 2.1 Add `src/components/ui/person-chip.tsx` and use it in `src/components/event/receipt-list.tsx`, passing participant ids and the color map from the event page. Update `src/app/__tests__/event-pages.test.ts` and cover separated names in `src/components/event/__tests__/event-markup.test.ts`. Verify: `pnpm test src/app src/components` passes.
-- [ ] 2.2 Use `PersonChip` in `src/components/marketing/ledger-demo.tsx`. Verify: the demo's four people show four colors.
-- [ ] 2.3 List `picture-color.ts`, `avatar-preset-hues.ts`, `person-colors.ts`, and `person-chip` in `AGENTS.md`. Verify: every file it names exists.
+- [x] 2.1 Add `src/components/ui/person-chip.tsx` and use it in `src/components/event/receipt-list.tsx`, passing participant ids and the color map from the event page. Update `src/app/__tests__/event-pages.test.ts` and cover separated names in `src/components/event/__tests__/event-markup.test.ts`. Verify: `pnpm test src/app src/components` passes.
+- [x] 2.2 Use `PersonChip` in `src/components/marketing/ledger-demo.tsx`. Verify: the demo's four people show four colors.
+- [x] 2.3 List `picture-color.ts`, `avatar-preset-hues.ts`, `person-colors.ts`, and `person-chip` in `AGENTS.md`. Verify: every file it names exists.
 
 ## 3. Bands
 

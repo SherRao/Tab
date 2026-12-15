@@ -8,6 +8,12 @@ export interface ColorCandidate {
   hue: number | null;
 }
 
+/** Steps between two colors on the wheel, the short way round. */
+function steps(a: number, b: number): number {
+  const d = Math.abs(a - b) % COUNT;
+  return Math.min(d, COUNT - d);
+}
+
 /** Degrees between two hues, the short way round. */
 function hueDistance(a: number, b: number): number {
   const d = Math.abs(a - b) % 360;
@@ -18,7 +24,7 @@ function hueDistance(a: number, b: number): number {
  * Each person's color on a tab, as an index into `IDENTICON_PALETTE`, keyed by
  * id. People with a picture hue go first, in the order given (the order they
  * were added), each taking the free color closest to their hue; people
- * without one follow and take the first free color.
+ * without one follow, each taking the free color farthest from those in use.
  *
  * Free means used the fewest times so far. Among those, a color whose
  * neighbors on the wheel are also unused is preferred, so up to eight people
@@ -52,7 +58,10 @@ export function personColors(people: ColorCandidate[]): Map<number, number> {
   }
   for (const { id, hue } of people) {
     if (hue != null) continue;
-    take(id, freeColors()[0]);
+    const used = [...uses.keys()].filter((i) => uses[i] > 0);
+    const room = (c: number) => Math.min(COUNT, ...used.map((u) => steps(c, u)));
+    const [farthest] = freeColors().sort((x, y) => room(y) - room(x) || x - y);
+    take(id, farthest);
   }
   return out;
 }

@@ -8,6 +8,7 @@ import { ClaimRequests } from "../claim-requests";
 import { EventHeader } from "../event-header";
 import { GroupManager } from "../group-manager";
 import { PaymentsPanel } from "../payments-panel";
+import { ReceiptList } from "../receipt-list";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 
@@ -34,6 +35,51 @@ describe("EventHeader", () => {
     expect(render(true, "2026-07-04")).toContain("Jul 4, 2026");
     expect(render(false, null)).not.toContain("/e/tok/settings");
     expect(render(false, null)).not.toContain("aria-label");
+  });
+});
+
+describe("ReceiptList", () => {
+  const html = renderToStaticMarkup(
+    createElement(ReceiptList, {
+      token: "tok",
+      receipts: [
+        {
+          expense: {
+            id: 1,
+            description: "Dinner",
+            payerId: 1,
+            taxCents: 0,
+            tipCents: 0,
+            totalCents: 2000,
+            splitMode: "itemized",
+          },
+          items: [
+            {
+              id: 10,
+              name: "Tacos",
+              amountCents: 2000,
+              participantIds: [1, 2],
+              participantNames: ["Ana", "Bo"],
+            },
+          ],
+          shares: [],
+        },
+      ],
+      nameOf: new Map([[1, "Ana"]]),
+      colorOf: new Map([
+        [1, 3],
+        [2, 9],
+      ]),
+      canEdit: false,
+      currency: "CAD",
+    }),
+  );
+
+  it("names each person on a line in their color, read as a list", () => {
+    expect(html).toMatch(
+      />Ana<\/span><\/span><span><span class="sr-only">, <\/span><span[^>]*>Bo</,
+    );
+    expect(count(html, "background:")).toBe(2);
   });
 });
 

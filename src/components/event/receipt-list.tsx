@@ -8,6 +8,7 @@ import { common } from "@/content/en/common";
 import { fill } from "@/content/format";
 import { event } from "@/content/en/event";
 import { splitModeLabel } from "@/components/expense/split-mode-label";
+import { PersonChip } from "@/components/ui/person-chip";
 
 const copy = event.receipts;
 
@@ -15,6 +16,8 @@ interface ReceiptItemRow {
   id: number;
   name: string;
   amountCents: number;
+  /** Same order as `participantNames`. */
+  participantIds: number[];
   participantNames: string[];
 }
 
@@ -49,12 +52,15 @@ export function ReceiptList({
   token,
   receipts,
   nameOf,
+  colorOf,
   canEdit,
   currency,
 }: {
   token: string;
   receipts: ReceiptCardData[];
   nameOf: Map<number, string>;
+  /** Each person's color on this tab, by participant id. */
+  colorOf: Map<number, number>;
   /** Editing and deleting need a session; signed-out viewers see the receipts only. */
   canEdit: boolean;
   currency: string;
@@ -77,6 +83,7 @@ export function ReceiptList({
                 items={items}
                 shares={shares}
                 nameOf={nameOf}
+                colorOf={colorOf}
                 canEdit={canEdit}
                 currency={currency}
               />
@@ -94,6 +101,7 @@ function ReceiptCard({
   items,
   shares,
   nameOf,
+  colorOf,
   canEdit,
   currency,
 }: {
@@ -102,6 +110,7 @@ function ReceiptCard({
   items: ReceiptItemRow[];
   shares: ReceiptCardData["shares"];
   nameOf: Map<number, string>;
+  colorOf: Map<number, number>;
   canEdit: boolean;
   currency: string;
 }) {
@@ -131,8 +140,14 @@ function ReceiptCard({
                 <span className="min-w-0">
                   {item.name}
                   {item.participantNames.length > 0 && (
-                    <span className="ml-2 text-xs text-stone-500">
-                      ({item.participantNames.join(", ")})
+                    <span className="ml-2 inline-flex flex-wrap gap-1 align-baseline text-xs">
+                      {item.participantNames.map((name, i) => (
+                        <span key={item.participantIds[i]}>
+                          {/* Read as a list; the chips' gaps separate them on screen. */}
+                          {i > 0 && <span className="sr-only">, </span>}
+                          <PersonChip name={name} color={colorOf.get(item.participantIds[i])} />
+                        </span>
+                      ))}
                     </span>
                   )}
                 </span>

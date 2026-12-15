@@ -28,7 +28,7 @@ Inside a tab, the system SHALL give each person one color from a fixed set of si
 
 ### Requirement: A person's color comes from their picture
 
-A person's color on a tab SHALL be the closest of the sixteen to the main color of their picture that is free for them under the rules above, in the order people were added. The main color SHALL be read from the picture itself, not assigned by hand. A person with no picture, or whose picture has no clear color, SHALL get the first unused color once everyone with a picture color has theirs.
+A person's color on a tab SHALL be the closest of the sixteen to the main color of their picture that is free for them under the rules above, in the order people were added. The main color SHALL be read from the picture itself, not assigned by hand. A person with no picture, or whose picture has no clear color, SHALL get the unused color farthest from the colors in use, once everyone with a picture color has theirs.
 
 #### Scenario: Animal picture
 

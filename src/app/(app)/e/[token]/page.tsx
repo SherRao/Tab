@@ -202,6 +202,7 @@ export default async function EventPage({
       id: item.id,
       name: item.name,
       amountCents: item.amountCents,
+      participantIds,
       participantNames: participantIds.map((id) => nameOf.get(id) ?? "?"),
     })),
     // `ledgerExpenses` has the same rows in order, with shares already mapped.
@@ -260,6 +261,7 @@ export default async function EventPage({
             token={token}
             receipts={receipts}
             nameOf={nameOf}
+            colorOf={colorOf}
             canEdit={viewer != null}
             currency={event.currency}
           />
