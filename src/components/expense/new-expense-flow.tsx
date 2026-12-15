@@ -3,10 +3,14 @@
 import { useState } from "react";
 import type { ReceiptDraft } from "@/lib/receipt-parse";
 import { toFixedMoney } from "@/lib/format";
-import type { EditorItem } from "./expense-editor";
+import ExpenseEditor, {
+  type EditorGroup,
+  type EditorItem,
+  type EditorParticipant,
+  type ExpenseEditorProps,
+} from "./expense-editor";
 import { emptyItem } from "./line-item-row";
-import ExpenseEditor, { type EditorParticipant, type EditorGroup } from "./expense-editor";
-import ScanReceipt, { type ScanOutcome } from "./scan-receipt";
+import ScanReceipt from "./scan-receipt";
 import { Notice } from "@/components/ui/notice";
 import { expense } from "@/content/en/expense";
 
@@ -33,7 +37,8 @@ export default function NewExpenseFlow({
   eventName = "",
   currency,
 }: NewExpenseFlowProps) {
-  const [initial, setInitial] = useState<Parameters<typeof ExpenseEditor>[0]["initial"]>({
+  const everyone = participants.map((p) => p.id);
+  const blank: NonNullable<ExpenseEditorProps["initial"]> = {
     description: "",
     payerId: defaultPayerId,
     items: [emptyItem()],
@@ -41,53 +46,36 @@ export default function NewExpenseFlow({
     tip: "",
     total: "",
     splitMode: "itemized",
-    selectedParticipantIds: participants.map((p) => p.id),
-  });
+    selectedParticipantIds: everyone,
+  };
+  const [initial, setInitial] = useState<ExpenseEditorProps["initial"]>(blank);
   const [stage, setStage] = useState<Stage>("choose");
   const [scanNotice, setScanNotice] = useState<{ ok: boolean; text: string } | null>(null);
 
-  function applyDraft(
-    draft: ReceiptDraft,
-    outcome: Exclude<ScanOutcome, { status: "error" }>["status"],
-  ) {
+  function applyDraft(draft: ReceiptDraft) {
     // Scanned items start shared by everyone, equally; people narrow them down
     // from there rather than assigning every line from scratch.
-    const everyone = participants.map((p) => p.id);
     const scannedItems: EditorItem[] = draft.items.map((i) => ({
+      ...emptyItem(),
       name: i.name,
       amount: toFixedMoney(i.amountCents, currency),
       participantIds: everyone,
-      groupIds: [],
-      quantity: "",
-      participantQuantities: {},
     }));
     setInitial({
-      description: "",
-      payerId: defaultPayerId,
-      items: scannedItems.length > 0 ? scannedItems : [emptyItem()],
+      ...blank,
+      items: scannedItems.length > 0 ? scannedItems : blank.items,
       tax: draft.taxCents ? toFixedMoney(draft.taxCents, currency) : "",
       tip: draft.tipCents ? toFixedMoney(draft.tipCents, currency) : "",
       total: draft.totalCents ? toFixedMoney(draft.totalCents, currency) : "",
-      splitMode: "itemized",
-      selectedParticipantIds: participants.map((p) => p.id),
     });
-    setScanNotice(
-      outcome === "success"
-        ? { ok: true, text: copy.scanned }
-        : { ok: false, text: copy.unreadable },
-    );
+    setScanNotice({ ok: draft.usable, text: draft.usable ? copy.scanned : copy.unreadable });
     setStage("editor");
-  }
-
-  function handleOutcome(outcome: ScanOutcome) {
-    if (outcome.status === "error") return;
-    applyDraft(outcome.draft, outcome.status);
   }
 
   if (stage === "choose") {
     // The scan card's own "Enter manually" is the way past this step.
     return (
-      <ScanReceipt currency={currency} onDone={handleOutcome} onCancel={() => setStage("editor")} />
+      <ScanReceipt currency={currency} onDone={applyDraft} onCancel={() => setStage("editor")} />
     );
   }
 

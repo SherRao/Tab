@@ -1,17 +1,16 @@
 import type { ExpenseWithItems } from "@/lib/queries";
+import type { TotalShare } from "@/lib/share-rules";
 
-export interface EditorShare {
+export interface EditorShare extends TotalShare {
   participantId: number;
-  weightType: "equal" | "percent" | "amount";
-  weightValue: number;
 }
 
 /**
  * Rebuild the editor's whole-expense share state from stored `expense_shares`.
  *
- * Only total-level rows (no `lineItemId`) that name a participant are editable
- * today. Group rows are skipped until the editor grows group pills, and
- * line-item rows are skipped until per-item weights are editable.
+ * Only total-level rows (no `lineItemId`) that name a participant belong here.
+ * Group rows load through `hydrateSelectedGroupIds`, and line-item rows come
+ * back as each item's assignees and units (`getExpenses`).
  */
 export function hydrateTotalShares(shares: ExpenseWithItems["shares"]): EditorShare[] {
   return shares

@@ -167,6 +167,7 @@ on **Node 22**.
     person's color for the tab), `picture-picker` (the chosen picture and a
     searchable dialog of every preset, plus the planned upload control; its
     copy is `account.picture`),
+    `back-link` (the link above a page's heading, back to its tab),
     `empty-state`, `money-input` (takes the tab's `currency`),
     `currency-select` (the one currency picker),
     `chip-toggle-group` (also exports `CHIP_ACTION`, the dashed chip for

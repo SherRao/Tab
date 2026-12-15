@@ -74,7 +74,7 @@ export default async function EventPage({
     await Promise.all([params, searchParams]);
   let detail = await getEventByToken(token);
   if (!detail) {
-    const error = resolveEventError(undefined, undefined, deleteError);
+    const error = resolveEventError(deleteError);
     if (error) {
       return (
         <AppFrame width="max-w-6xl" className="pb-20">

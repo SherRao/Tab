@@ -1,3 +1,5 @@
+import type { WeightType } from "@/db/schema";
+
 /**
  * Validation rules for `expense_shares`, shared by the expense editor (to block
  * Save with a message) and the save/update actions (to reject bad payloads).
@@ -17,8 +19,6 @@
  *
  * Returns data, not copy; callers turn a problem into text.
  */
-
-export type WeightType = "equal" | "percent" | "amount";
 
 export interface TotalShare {
   weightType: WeightType;

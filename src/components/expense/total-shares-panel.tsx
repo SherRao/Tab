@@ -7,7 +7,8 @@ import { MoneyInput } from "@/components/ui/money-input";
 import { Modal } from "@/components/ui/modal";
 import { common } from "@/content/en/common";
 import { fill } from "@/content/format";
-import type { TotalShare, WeightType } from "@/lib/share-rules";
+import type { WeightType } from "@/db/schema";
+import type { TotalShare } from "@/lib/share-rules";
 import { expense } from "@/content/en/expense";
 import { EQUAL_WEIGHT } from "./share-state";
 
@@ -24,6 +25,17 @@ interface TotalSharesPanelProps {
   onChange: (shares: ShareConfig[]) => void;
   /** ISO code of the tab's currency; amount weights are in its minor unit. */
   currency: string;
+}
+
+function shareLabel({ weightType, weightValue }: ShareConfig, currency: string): string {
+  switch (weightType) {
+    case "equal":
+      return copy.equal;
+    case "percent":
+      return fill(copy.percentValue, { percent: weightValue / 100 });
+    case "amount":
+      return formatCents(weightValue, currency);
+  }
 }
 
 export function TotalSharesPanel({
@@ -47,13 +59,6 @@ export function TotalSharesPanel({
           const participant = participants.find((p) => p.id === share.participantId);
           if (!participant) return null;
 
-          const display =
-            share.weightType === "equal"
-              ? copy.equal
-              : share.weightType === "percent"
-                ? fill(copy.percentValue, { percent: share.weightValue / 100 })
-                : formatCents(share.weightValue, currency);
-
           return (
             <li
               key={share.participantId}
@@ -61,7 +66,9 @@ export function TotalSharesPanel({
             >
               <span className="text-sm font-medium">{participant.name}</span>
               <div className="flex items-center gap-3">
-                <span className="font-mono text-xs text-stone-500">{display}</span>
+                <span className="font-mono text-xs text-stone-500">
+                  {shareLabel(share, currency)}
+                </span>
                 <button
                   type="button"
                   onClick={() => setEditingId(share.participantId)}

@@ -4,8 +4,8 @@ import { canEditEvent } from "@/lib/event-access";
 import { notFound, redirect } from "next/navigation";
 import NewExpenseFlow from "@/components/expense/new-expense-flow";
 import AppFrame from "@/components/layout/app-frame";
+import { BackLink } from "@/components/ui/back-link";
 import type { EditorParticipant } from "@/components/expense/expense-editor";
-import Link from "next/link";
 import { meta } from "@/content/en/meta";
 import { eventPageMetadata } from "@/lib/event-metadata";
 import { fill } from "@/content/format";
@@ -34,12 +34,9 @@ export default async function NewExpensePage({ params }: { params: Promise<{ tok
 
   return (
     <AppFrame width="max-w-xl" className="pb-16">
-      <Link
-        href={`/e/${token}`}
-        className="label-mono text-stone-500 transition-colors hover:text-foreground"
-      >
+      <BackLink href={`/e/${token}`}>
         {fill(copy.page.back, { eventName: detail.event.name })}
-      </Link>
+      </BackLink>
       <h1 className="display mt-3 text-4xl sm:text-5xl">{copy.page.newHeading}</h1>
       <div className="mt-8 pb-4">
         <NewExpenseFlow

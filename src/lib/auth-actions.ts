@@ -136,15 +136,10 @@ export async function completeSignUpAction(formData: FormData): Promise<void> {
         isUniqueViolation(err, "users_username_unique");
       if (!taken) throw err;
       // Someone registered this email or username mid-flight.
-      const existing = await findUserByEmail(consumed.email);
-      if (existing) {
-        user = existing;
-      } else {
-        // Rare username race after token consumption; request a new link.
-        redirect("/signin?error=expired");
-      }
+      user = await findUserByEmail(consumed.email);
     }
   }
+  // Rare username race after token consumption; request a new link.
   if (!user) redirect("/signin?error=expired");
 
   if (consumed.googleSubject != null) {

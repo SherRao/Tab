@@ -7,7 +7,7 @@ import { ErrorNote } from "@/components/ui/error-note";
 import { Modal } from "@/components/ui/modal";
 import { formatCents, toCents, toFixedMoney } from "@/lib/format";
 import { fill } from "@/content/format";
-import { actionErrorMessage } from "@/lib/action-errors";
+import { actionErrorMessage, type ActionResult } from "@/lib/action-errors";
 import { createPaymentAction, deletePaymentAction, updatePaymentAction } from "@/lib/actions";
 import { common } from "@/content/en/common";
 import { payment as copy } from "@/content/en/payment";
@@ -107,6 +107,20 @@ function PaymentEditorOpen({
     );
   }
 
+  /** Run a payment write, then close the editor or show why it failed. */
+  function write(action: () => Promise<ActionResult>) {
+    startTransition(async () => {
+      try {
+        const result = await action();
+        if (result.ok) onClose();
+        else setError(actionErrorMessage(result.code, currency));
+      } catch (e) {
+        unstable_rethrow(e);
+        setError(common.errors.generic);
+      }
+    });
+  }
+
   function submit() {
     setError(null);
     const cents = toCents(amount, currency);
@@ -122,44 +136,19 @@ function PaymentEditorOpen({
       setError(copy.errors.recipient);
       return;
     }
-    const trimmedNote = note.trim() || undefined;
-    startTransition(async () => {
-      try {
-        const result = isEditing
-          ? await updatePaymentAction(token, state.editingPaymentId!, {
-              amountCents: cents,
-              note: trimmedNote ?? null,
-              toParticipantId: toId,
-            })
-          : await createPaymentAction(token, {
-              fromParticipantId: fromId,
-              toParticipantId: toId,
-              amountCents: cents,
-              note: trimmedNote,
-            });
-        if (result.ok) onClose();
-        else setError(actionErrorMessage(result.code, currency));
-      } catch (e) {
-        unstable_rethrow(e);
-        setError(common.errors.generic);
-      }
-    });
+    const details = { toParticipantId: toId, amountCents: cents, note: note.trim() || null };
+    write(() =>
+      isEditing
+        ? updatePaymentAction(token, state.editingPaymentId!, details)
+        : createPaymentAction(token, { fromParticipantId: fromId, ...details }),
+    );
   }
 
   function remove() {
     if (!isEditing) return;
     if (!confirm(copy.deleteConfirm)) return;
     setError(null);
-    startTransition(async () => {
-      try {
-        const result = await deletePaymentAction(token, state.editingPaymentId!);
-        if (result.ok) onClose();
-        else setError(actionErrorMessage(result.code, currency));
-      } catch (e) {
-        unstable_rethrow(e);
-        setError(common.errors.generic);
-      }
-    });
+    write(() => deletePaymentAction(token, state.editingPaymentId!));
   }
 
   return (
