@@ -115,7 +115,7 @@ export default async function EventPage({
   const viewerParticipantId = viewer
     ? (people.find((p) => p.userId === viewer.id)?.id ?? null)
     : null;
-  const canEdit = viewer != null && canEditEvent(viewer.id, event.ownerId, people);
+  const canEdit = viewer != null && canEditEvent(viewer.id, detail);
   const nameOf = new Map(ledgerParticipants.map((p) => [p.id, p.name]));
   const avatarOf = new Map(
     people.map((p) => [

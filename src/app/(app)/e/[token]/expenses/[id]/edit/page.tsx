@@ -23,9 +23,9 @@ export default async function EditExpensePage({
   const detail = await getEventByToken(token);
   if (!detail) notFound();
   // Saving needs a session, so send signed-out visitors to sign in and back.
-  const user = await requireSession(`/e/${token}/expenses/${id}/edit`);
+  const viewer = await requireSession(`/e/${token}/expenses/${id}/edit`);
   // The event page says why someone who isn't on the tab can't make changes.
-  if (!canEditEvent(user.id, detail.event.ownerId, detail.participants)) redirect(`/e/${token}`);
+  if (!canEditEvent(viewer.id, detail)) redirect(`/e/${token}`);
   const rows = await getExpenses(detail.event.id);
   const row = rows.find((r) => r.expense.id === Number(id));
   if (!row) notFound();

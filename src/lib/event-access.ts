@@ -6,8 +6,10 @@
  */
 export function canEditEvent(
   viewerUserId: number,
-  ownerUserId: number | null,
-  participants: { userId: number | null }[],
+  {
+    event,
+    participants,
+  }: { event: { ownerId: number | null }; participants: { userId: number | null }[] },
 ): boolean {
-  return viewerUserId === ownerUserId || participants.some((p) => p.userId === viewerUserId);
+  return viewerUserId === event.ownerId || participants.some((p) => p.userId === viewerUserId);
 }

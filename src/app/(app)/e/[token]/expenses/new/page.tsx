@@ -20,7 +20,7 @@ export default async function NewExpensePage({ params }: { params: Promise<{ tok
   // Saving needs a session, so send signed-out visitors to sign in and back.
   const viewer = await requireSession(`/e/${token}/expenses/new`);
   // The event page says why someone who isn't on the tab can't make changes.
-  if (!canEditEvent(viewer.id, detail.event.ownerId, detail.participants)) redirect(`/e/${token}`);
+  if (!canEditEvent(viewer.id, detail)) redirect(`/e/${token}`);
 
   const editorParticipants: EditorParticipant[] = detail.participants.map((p) => ({
     id: p.id,

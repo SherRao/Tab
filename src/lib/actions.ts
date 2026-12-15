@@ -241,7 +241,7 @@ export async function addParticipantAction(formData: FormData) {
   const token = String(formData.get("token") ?? "");
   const detail = await getEventByToken(token);
   if (!detail) redirect("/");
-  if (!canEditEvent(user.id, detail.event.ownerId, detail.participants)) {
+  if (!canEditEvent(user.id, detail)) {
     redirect(eventErrorPath(token, "add", "not_on_tab"));
   }
 
@@ -352,7 +352,7 @@ async function requireEditableEvent(token: string) {
   const user = await requireSession();
   const detail = await getEventByToken(token);
   if (!detail) throw new ActionError("event_not_found");
-  if (!canEditEvent(user.id, detail.event.ownerId, detail.participants)) {
+  if (!canEditEvent(user.id, detail)) {
     throw new ActionError("not_on_tab");
   }
   return detail;
@@ -492,10 +492,9 @@ export async function deleteExpenseAction(formData: FormData) {
   const token = String(formData.get("token") ?? "");
   const expenseId = Number(formData.get("expenseId"));
   const detail = await getEventByToken(token);
-  if (detail && !canEditEvent(user.id, detail.event.ownerId, detail.participants)) {
-    redirect(eventErrorPath(token, "delete", "not_on_tab"));
-  }
-  if (detail && Number.isFinite(expenseId)) {
+  if (!detail) return;
+  if (!canEditEvent(user.id, detail)) redirect(eventErrorPath(token, "delete", "not_on_tab"));
+  if (Number.isFinite(expenseId)) {
     await db
       .delete(expenses)
       .where(and(eq(expenses.id, expenseId), eq(expenses.eventId, detail.event.id)));
