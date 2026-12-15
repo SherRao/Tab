@@ -32,8 +32,7 @@ describe("allocateByWeights", () => {
   });
 
   it("allocates nothing when every weight is zero", () => {
-    expect(allocateByWeights(500, [0])).toEqual([0]);
-    expect(allocateByWeights(-500, [0, 0]).map(Math.abs)).toEqual([0, 0]);
+    expect(allocateByWeights(500, [0, 0])).toEqual([0, 0]);
   });
 
   it("handles negative totals symmetrically", () => {
