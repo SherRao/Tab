@@ -90,6 +90,7 @@ function withItemShares(payload: ExpensePayload, validIds: Set<number>): Expense
   const derived = buildItemShares(
     payload.items.map((item) => ({
       participantIds: [...new Set(item.participantIds)].filter((id) => validIds.has(id)),
+      groupIds: [...new Set(item.groupIds ?? [])],
       quantity: item.quantity ?? 0,
       participantQuantities: item.participantQuantities ?? {},
     })),
@@ -298,6 +299,8 @@ export interface ExpensePayload {
     name: string;
     amountCents: number;
     participantIds: number[];
+    /** Groups the line is assigned to; their live members share it equally. */
+    groupIds?: number[];
     quantity?: number;
     participantQuantities?: Record<number, number>;
   }[];

@@ -36,7 +36,14 @@ function saveButton(node: ReactNode): ButtonProps | undefined {
 }
 
 function line(amount: string): EditorItem {
-  return { name: "Dish", amount, participantIds: [1], quantity: "", participantQuantities: {} };
+  return {
+    name: "Dish",
+    amount,
+    participantIds: [1],
+    groupIds: [],
+    quantity: "",
+    participantQuantities: {},
+  };
 }
 
 async function save(initial: Partial<Initial>, currency = "CAD") {
