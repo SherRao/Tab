@@ -68,6 +68,9 @@ export default async function EditExpensePage({
             tax: toFixedMoney(expense.taxCents, detail.event.currency),
             tip: toFixedMoney(expense.tipCents, detail.event.currency),
             total: toFixedMoney(expense.totalCents, detail.event.currency),
+            occurredOn: expense.occurredOn ?? "",
+            // Postgres returns `HH:MM:SS`; the editor works in `HH:MM`.
+            occurredTime: expense.occurredTime?.slice(0, 5) ?? "",
             splitMode: expense.splitMode as "itemized" | "even",
             selectedParticipantIds,
             selectedGroupIds,

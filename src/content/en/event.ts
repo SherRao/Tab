@@ -92,6 +92,7 @@ export const event = {
     addFirst: "Add the first one →",
     untitled: "Untitled",
     meta: "Paid by {name} · {mode}",
+    metaDated: "Paid by {name} · {mode} · {when}",
     /** "As a total" receipts note whether the split is equal or custom. */
     weighted: "{mode} · {weighting}",
     weightings: {
