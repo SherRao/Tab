@@ -39,7 +39,9 @@ on **Node 22**.
   delete account are rendered disabled until built). Auth:
   `/signin`, `/auth/verify` (magic-link route handler),
   `/auth/oauth/google/callback` (where Google sends people back), `/auth/signup`
-  (a new account picks a username and display name). `/privacy` (public,
+  (a new account picks a username and display name), then `/auth/welcome`
+  (optional picture step for a new account; skipping goes straight on).
+  `/privacy` (public,
   signed-out readable; what Tab stores and which companies handle it: update
   it when data, cookies, or outside services change). `api/accounts/search` backs the add-people search.
 - `src/lib/ledger.ts` — core money math: `computeNetBalances`,
@@ -162,7 +164,9 @@ on **Node 22**.
     `PLANNED` disabled look; pass `note={common.comingLater}` on a row that
     isn't built yet, or use its `SettingNote` tag outside a row), `avatar` (a person's picture at `sm`/`md`/`lg`, or `grid` in
     pickers; decorative unless given a `label`), `person-chip` (a name on that
-    person's color for the tab),
+    person's color for the tab), `picture-picker` (the chosen picture and a
+    searchable dialog of every preset, plus the planned upload control; its
+    copy is `account.picture`),
     `empty-state`, `money-input` (takes the tab's `currency`),
     `currency-select` (the one currency picker),
     `chip-toggle-group` (also exports `CHIP_ACTION`, the dashed chip for
@@ -198,12 +202,12 @@ on **Node 22**.
   - `people/` — account-search hook, `search-chooser`, and the two add-people
     controls (create-event input, event-page control).
   - `account/` — the account page's cards: `profile-form` (name, username,
-    picture), `picture-picker` (the chosen picture and a searchable dialog of
-    every preset, plus the planned upload control), `sign-in-card`, `preferences-card`, `data-card`, and
+    picture), `sign-in-card`, `preferences-card`, `data-card`, and
     `saved-notice` (the page's success banner).
   - `tabs/` — `tab-list` (the `/tabs` rows: name, date, total, and the
     viewer's balance).
-  - `auth/` — `sign-in-form`, `sign-up-form`, `google-mark`. `marketing/` — landing blocks.
+  - `auth/` — `sign-in-form`, `sign-up-form`, `sign-up-picture-form` (the
+    optional picture step at `/auth/welcome`), `google-mark`. `marketing/` — landing blocks.
     `layout/` — `app-frame` (renders the header, a page's `<main>` at its
     `width`, and the footer; every `(app)` page wraps its content in it),
     `site-header` (the one header on every page, landing and sign-in

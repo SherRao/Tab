@@ -13,6 +13,7 @@ export const meta = {
   },
   signIn: { title: "Sign in" },
   signUp: { title: "Create your account" },
+  signUpPicture: { title: "Pick a picture" },
   create: { title: "Create a new tab" },
   tabs: { title: "My tabs" },
   account: { title: "Account" },
