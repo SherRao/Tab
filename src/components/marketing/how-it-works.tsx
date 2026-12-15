@@ -6,7 +6,7 @@ const { howItWorks } = landing;
 
 export function HowItWorks() {
   return (
-    <section id="how" className="band mx-auto w-full max-w-6xl px-6 py-20">
+    <section id="how" className="mx-auto w-full max-w-6xl px-6 py-20">
       <Reveal>
         <h2 className="display text-4xl sm:text-5xl">{howItWorks.heading}</h2>
       </Reveal>

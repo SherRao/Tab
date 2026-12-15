@@ -30,7 +30,7 @@ export default async function SiteHeader({
   const viewer = await getSessionUser();
   return (
     <header
-      className={`band mx-auto flex w-full ${CHROME_WIDTH} items-center justify-between px-6 py-4`}
+      className={`mx-auto flex w-full ${CHROME_WIDTH} items-center justify-between px-6 py-4`}
     >
       {/* Signed in, home is your tabs rather than the marketing page. */}
       <Link

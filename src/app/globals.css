@@ -8,21 +8,6 @@
   --accent-strong: #0a5c3f;
   /* what someone owes: a warm counterpart to the accent's "gets back" */
   --debit: #c2410c;
-
-  /* a full-width band (.band): its surface, text, muted text, and highlight */
-  --band: #0a5c3f;
-  --band-ink: #fffdf6;
-  --band-muted: #c3dccf;
-  --band-accent: #3fbf8a;
-
-  /* the page's own values, restored on cards that sit on a band */
-  --page-background: var(--background);
-  --page-foreground: var(--foreground);
-  --page-accent: var(--accent);
-  --page-accent-strong: var(--accent-strong);
-  --page-stone-400: var(--color-stone-400);
-  --page-stone-500: var(--color-stone-500);
-  --page-stone-600: var(--color-stone-600);
 }
 
 /* The one easing curve for hovers, entrances, and scroll beats. Overriding the
@@ -48,8 +33,8 @@ body {
   background-color: var(--background);
   color: var(--foreground);
   background-image:
-    linear-gradient(rgb(from var(--foreground) r g b / 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(from var(--foreground) r g b / 0.04) 1px, transparent 1px);
+    linear-gradient(rgb(28 26 23 / 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(28 26 23 / 0.04) 1px, transparent 1px);
   background-size: 28px 28px;
 }
 
@@ -79,7 +64,7 @@ body {
     align-items: center;
     gap: 0.5rem;
     padding-bottom: 0.5rem;
-    border-bottom: 1px solid rgb(from var(--foreground) r g b / 0.12);
+    border-bottom: 1px solid rgb(28 26 23 / 0.12);
     font-size: 0.9375rem;
     font-weight: 500;
     color: var(--foreground);
@@ -96,7 +81,7 @@ body {
   .paper-card {
     position: relative;
     background: var(--paper);
-    border: 1px solid rgb(from var(--foreground) r g b / 0.1);
+    border: 1px solid rgb(28 26 23 / 0.1);
     border-radius: 10px;
     box-shadow:
       0 1px 2px rgb(28 26 23 / 0.05),
@@ -109,38 +94,6 @@ body {
     box-shadow:
       0 1px 2px rgb(28 26 23 / 0.06),
       0 16px 40px -20px rgb(28 26 23 / 0.25);
-  }
-
-  /* A full-width band of color behind a block (header, hero, tab title).
-     border-image paints past the column without a wrapper or a horizontal
-     scrollbar. Text, muted text, rules, and buttons on it follow the band;
-     cards and receipts on it keep the page's own colors. */
-  .band {
-    --background: var(--band);
-    --foreground: var(--band-ink);
-    --accent: var(--band-accent);
-    --accent-strong: var(--band-ink);
-    --btn-bg: var(--band-ink);
-    --btn-fg: var(--band);
-    --btn-bg-hover: var(--band-muted);
-    --color-stone-400: var(--band-muted);
-    --color-stone-500: var(--band-muted);
-    --color-stone-600: var(--band-muted);
-    color: var(--foreground);
-    border-image: conic-gradient(var(--band) 0 0) fill 0 / 0 / 0 100vmax;
-  }
-  .band :is(.paper-card, .receipt-card) {
-    --background: var(--page-background);
-    --foreground: var(--page-foreground);
-    --accent: var(--page-accent);
-    --accent-strong: var(--page-accent-strong);
-    --btn-bg: var(--foreground);
-    --btn-fg: var(--paper);
-    --btn-bg-hover: #3a3631;
-    --color-stone-400: var(--page-stone-400);
-    --color-stone-500: var(--page-stone-500);
-    --color-stone-600: var(--page-stone-600);
-    color: var(--foreground);
   }
 
   /* torn / zigzag bottom edge, pointing down; the torn side has no corners */
@@ -156,10 +109,12 @@ body {
     left: 0;
     width: 100%;
     height: 10px;
-    /* two triangles per tile, meeting in a tooth that hangs from the card */
     background:
-      linear-gradient(135deg, var(--paper) 7px, transparent 0) left top / 14px 10px repeat-x,
-      linear-gradient(225deg, var(--paper) 7px, transparent 0) left top / 14px 10px repeat-x;
+      linear-gradient(-45deg, var(--paper) 7px, transparent 0),
+      linear-gradient(45deg, var(--paper) 7px, transparent 0);
+    background-position: left bottom;
+    background-repeat: repeat-x;
+    background-size: 14px 10px;
     filter: drop-shadow(0 2px 2px rgb(28 26 23 / 0.06));
   }
 
@@ -169,20 +124,20 @@ body {
       to bottom,
       transparent 0,
       transparent 27px,
-      rgb(from var(--foreground) r g b / 0.045) 27px,
-      rgb(from var(--foreground) r g b / 0.045) 28px
+      rgb(28 26 23 / 0.045) 27px,
+      rgb(28 26 23 / 0.045) 28px
     );
   }
 
   .rule-dashed {
-    border-bottom: 1px dashed rgb(from var(--foreground) r g b / 0.22);
+    border-bottom: 1px dashed rgb(28 26 23 / 0.22);
   }
 
   /* dotted leader between a label and its amount (receipt style) */
   .leader-dots {
     flex: 1 1 auto;
     min-width: 1rem;
-    border-bottom: 2px dotted rgb(from var(--foreground) r g b / 0.25);
+    border-bottom: 2px dotted rgb(28 26 23 / 0.25);
     transform: translateY(-4px);
   }
 
@@ -205,7 +160,7 @@ body {
 
   .input-ink {
     width: 100%;
-    border: 1px solid rgb(from var(--foreground) r g b / 0.25);
+    border: 1px solid rgb(28 26 23 / 0.25);
     border-radius: 6px;
     background: var(--paper);
     padding: 0.625rem 0.875rem;
@@ -216,10 +171,10 @@ body {
   .input-ink:focus {
     outline: none;
     border-color: var(--accent);
-    box-shadow: 0 0 0 3px rgb(from var(--accent) r g b / 0.14);
+    box-shadow: 0 0 0 3px rgb(14 122 84 / 0.14);
   }
   .input-ink::placeholder {
-    color: rgb(from var(--foreground) r g b / 0.35);
+    color: rgb(28 26 23 / 0.35);
   }
   /* the native chevron ignores padding and sits on the border, so draw our own */
   select.input-ink {
@@ -238,15 +193,14 @@ body {
     }
   }
 
-  /* --btn-bg / --btn-fg / --btn-bg-hover let a surface (a .band) flip it */
   .btn-ink {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
     border-radius: 6px;
-    background: var(--btn-bg, var(--foreground));
-    color: var(--btn-fg, var(--paper));
+    background: var(--foreground);
+    color: var(--paper);
     font-size: 0.875rem;
     font-weight: 500;
     padding: 0.75rem 1.25rem;
@@ -257,7 +211,7 @@ body {
   }
   /* a step up the ink, not a fade: an opacity hover turns the button grey */
   .btn-ink:hover {
-    background: var(--btn-bg-hover, #3a3631);
+    background: #3a3631;
   }
   .btn-ink:active {
     transform: scale(0.98);
@@ -269,7 +223,7 @@ body {
     outline-offset: 2px;
   }
   .btn-ink:disabled {
-    background: var(--btn-bg, var(--foreground));
+    background: var(--foreground);
     opacity: 0.35;
     box-shadow: none;
   }
@@ -279,7 +233,7 @@ body {
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    border: 1px solid rgb(from var(--foreground) r g b / 0.25);
+    border: 1px solid rgb(28 26 23 / 0.25);
     border-radius: 6px;
     background: transparent;
     font-size: 0.875rem;
@@ -296,7 +250,7 @@ body {
     transform: none;
   }
   .btn-ghost:hover {
-    background: rgb(from var(--foreground) r g b / 0.06);
+    background: rgb(28 26 23 / 0.06);
   }
 
   /* compact size for btn-ink / btn-ghost inside a row (mark as paid, edit, copy link) */
@@ -310,7 +264,7 @@ body {
   .chip {
     display: inline-flex;
     align-items: center;
-    border: 1px solid rgb(from var(--foreground) r g b / 0.2);
+    border: 1px solid rgb(28 26 23 / 0.2);
     border-radius: 6px;
     background: transparent;
     font-family: var(--font-mono);
@@ -327,7 +281,7 @@ body {
   }
   .chip[aria-pressed="true"] {
     border-color: var(--accent-strong);
-    background: rgb(from var(--accent) r g b / 0.1);
+    background: rgb(14 122 84 / 0.1);
     color: var(--accent-strong);
   }
 }

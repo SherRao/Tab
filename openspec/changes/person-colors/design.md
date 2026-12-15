@@ -8,13 +8,12 @@ See proposal.md for motivation. What shapes the approach:
 - In a trial, sixteen evenly spaced pill colors were readable (text at least 7.8:1), but some neighbors were hard to tell apart, such as two oranges, two teals, and two pinks.
 - `src/app/(app)/e/[token]/page.tsx` builds `avatarOf`, a map of participant id to `AvatarSource`, and passes it to `BalanceList`, `ClaimRequests`, and `PaymentsPanel`. `ReceiptList` gets names only.
 - `people` is ordered by participant id, which is the order people were added.
-- `globals.css` writes ink as `rgb(28 26 23 / …)`, so borders, hovers, and ghost buttons cannot follow a surface with light text.
 
 ## Goals / Non-Goals
 
-**Goals:** color assigned in one pure function on the server; the band's colors changeable in one place.
+**Goals:** color assigned in one pure function on the server.
 
-**Non-Goals:** a general theming system. Only what the bands need becomes a token.
+**Non-Goals:** a general theming system.
 
 ## Decisions
 
@@ -32,10 +31,6 @@ See proposal.md for motivation. What shapes the approach:
 
 **A `ui/person-chip` primitive** renders a name on its color, used by receipt lines and the landing demo. Two domains need it, which is the rule for `ui/`. `IDENTICON_PALETTE` gains a darker `text` value per pair, since some foregrounds miss 4.5:1 on their background. A visually hidden comma separates names for screen readers.
 
-**A `band` utility in `globals.css`.** It paints past its column with `border-image`, which needs no wrapper and adds no horizontal scroll, and it resets `--foreground`, the muted greys, and the button colors for what sits on it. `--band`, `--band-ink`, `--band-muted`, and `--band-accent` hold the colors. Paper cards and receipts on a band restore the page's own values. The `rgb(28 26 23 / …)` inks become `--foreground` based, which renders the same off a band. Alternative: full-width wrapper elements. Rejected, because the header and tab title sit inside `AppFrame`'s column.
-
-**The band starts as `#0a5c3f`, the existing `--accent-strong`.** This keeps new colors out of a structural change; changing it later means editing the `--band-*` tokens.
-
 There is no schema or migration, and no change to who can read or write what.
 
 ## Risks / Trade-offs
@@ -46,4 +41,3 @@ There is no schema or migration, and no change to who can read or write what.
 - [Someone's color in a tab can differ from their header picture] → Only when another person on the tab already has it; the pattern is unchanged.
 - [A clash leaves someone's animal and pill in different colors] → The next closest color is used, and the artwork is not recolored.
 - [Changing a picture, adding someone with one, or removing someone can shift other people's colors, guests most often] → Acceptable: names are always shown and nothing is stored.
-- [`border-image` and relative colors need recent browsers] → Tailwind v4 already requires them; check in Chrome, Safari, and Firefox.

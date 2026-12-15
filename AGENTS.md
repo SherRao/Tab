@@ -232,12 +232,7 @@ on **Node 22**.
   `receipt-edge`, `receipt-lined`, `label-mono`, `receipt-print`,
   `section-heading`, `leader-dots`, `paper-card`, `input-ink`, `btn-ink`,
   `btn-ghost`, `btn-sm` (add to either button for the compact size used inside
-  rows), `chip` (set `aria-pressed` for a selected toggle chip), `band` (a
-  full-width strip of `--band` behind a block: the header, landing hero, tab
-  title, and "How it works"; text, rules, and `btn-ink` on it follow
-  `--band-ink` / `--band-muted`, and cards on it keep the page's colors).
-  Inks are `rgb(from var(--foreground) …)` rather than literal colors so they
-  follow a band; shadows stay literal. Use these
+  rows), `chip` (set `aria-pressed` for a selected toggle chip). Use these
   instead of one-off styles; Tailwind v4 `@theme inline` maps them to
   `bg-paper`, `text-accent`, etc.
 - Chrome text is sentence case: no `uppercase` or wide `tracking-*` on labels,

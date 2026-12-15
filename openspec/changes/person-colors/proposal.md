@@ -11,12 +11,10 @@ Tab's pages are almost all cream, paper, and ink, so nothing draws the eye, and 
 - **The color comes from the person's picture.** It is read from the picture's pixels, and the closest of the sixteen that is free is used. Animal pictures work this way now, and uploaded pictures can later without changing how colors are picked.
 - Guests and invited people get a color too, instead of the neutral grey square. Preset pictures are unchanged.
 - The landing page's ledger demo shows its sample people the same way.
-- **Bands:** the site header, the landing hero, the tab title block, and "How it works" sit on a full-width band of color. The band's color is one token, so a later palette change is a small edit.
-- The torn edge on receipts is drawn upside down today (a strip floating under the card). Cream on cream hides it; a band does not, so it is fixed here.
 
 ## Non-goals
 
-- Choosing Tab's overall colors. The band starts as the green already in the palette (`--accent-strong`); the new mint, sky, and other trial colors are not part of this.
+- Choosing Tab's overall colors.
 - The other trial changes: green headings and buttons, a solid "Your balance" card, balances colored by direction, tinted sections.
 - A dark theme.
 - Uploading pictures. That change will need to read and save a picture's color when it is uploaded; this one only makes the reading reusable.
@@ -32,8 +30,6 @@ None.
 
 - `profile-pictures`: generated pictures draw from sixteen colors, and their color can differ inside a tab; guests and invited people get a colored square; new requirement for distinct colors within a tab.
 - `expenses`: a receipt's lines show each assignee's name in that person's color.
-
-The bands and the torn edge are styling only, so they have no spec change.
 
 ## Impact
 
