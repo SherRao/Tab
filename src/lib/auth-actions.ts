@@ -15,6 +15,7 @@ import {
   readSignupToken,
   requireSession,
   safeNextPath,
+  SIGNUP_PICTURE_PATH,
   SIGNUP_TOKEN_PURPOSES,
   destroySession,
   findUserByEmail,
@@ -74,9 +75,6 @@ export async function startGoogleSignInAction(formData: FormData): Promise<void>
   const url = await startGoogleRequest({ kind: "signin", next });
   redirect(url ?? withNext("/signin?error=google_failed", next));
 }
-
-/** The optional picture step a new account sees right after signup. */
-const SIGNUP_PICTURE_PATH = "/auth/welcome";
 
 /**
  * Complete signup after a magic link or a first Google sign-in, for an email

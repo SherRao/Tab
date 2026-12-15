@@ -32,6 +32,9 @@ export const SIGNUP_TOKEN_PURPOSES = [
   "google_signup",
 ] as const satisfies AuthTokenPurpose[];
 
+/** The optional picture step a new account sees right after signup. */
+export const SIGNUP_PICTURE_PATH = "/auth/welcome";
+
 export function generateToken(): string {
   return randomBytes(32).toString("base64url");
 }

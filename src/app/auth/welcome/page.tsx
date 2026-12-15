@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { requireSession, safeNextPath } from "@/lib/auth";
+import { requireSession, safeNextPath, SIGNUP_PICTURE_PATH } from "@/lib/auth";
 import { resolveAvatar } from "@/lib/avatars";
 import { SignUpPictureForm } from "@/components/auth/sign-up-picture-form";
 import { meta } from "@/content/en/meta";
@@ -15,7 +15,7 @@ export default async function SignUpPicturePage({
 }: {
   searchParams: Promise<{ error?: string; next?: string }>;
 }) {
-  const user = await requireSession("/auth/welcome");
+  const user = await requireSession(SIGNUP_PICTURE_PATH);
   const { error, next } = await searchParams;
 
   return (
