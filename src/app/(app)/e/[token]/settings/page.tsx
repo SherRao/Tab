@@ -1,9 +1,9 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { eventHasMoney, getEventByToken } from "@/lib/queries";
 import { requireSession } from "@/lib/auth";
 import { eventErrorPath } from "@/lib/event-errors";
 import AppFrame from "@/components/layout/app-frame";
+import { BackLink } from "@/components/ui/back-link";
 import { EventSettingsForm } from "@/components/event/event-settings-form";
 import DeleteTabButton from "@/components/event/delete-tab-button";
 import { ErrorNote } from "@/components/ui/error-note";
@@ -40,12 +40,7 @@ export default async function EventSettingsPage({
 
   return (
     <AppFrame width="max-w-xl" className="pb-16">
-      <Link
-        href={`/e/${token}`}
-        className="label-mono text-stone-500 transition-colors hover:text-foreground"
-      >
-        {fill(copy.back, { eventName: event.name })}
-      </Link>
+      <BackLink href={`/e/${token}`}>{fill(copy.back, { eventName: event.name })}</BackLink>
       <h1 className="display mt-3 text-4xl sm:text-5xl">{copy.heading}</h1>
 
       {errorMessage && (

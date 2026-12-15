@@ -32,9 +32,6 @@ export const SIGNUP_TOKEN_PURPOSES = [
   "google_signup",
 ] as const satisfies AuthTokenPurpose[];
 
-/** The optional picture step a new account sees right after signup. */
-export const SIGNUP_PICTURE_PATH = "/auth/welcome";
-
 export function generateToken(): string {
   return randomBytes(32).toString("base64url");
 }
@@ -229,9 +226,8 @@ export interface SessionUser {
 }
 
 export const getSessionUser = cache(async function getSessionUser(): Promise<SessionUser | null> {
-  const cookieStore = await cookies();
-  const token = cookieStore.get(SESSION_COOKIE)?.value;
-  if (!token) return null;
+  const tokenHash = await currentSessionTokenHash();
+  if (!tokenHash) return null;
 
   const [row] = await db
     .select({
@@ -246,26 +242,20 @@ export const getSessionUser = cache(async function getSessionUser(): Promise<Ses
     })
     .from(sessions)
     .innerJoin(users, eq(sessions.userId, users.id))
-    .where(and(eq(sessions.tokenHash, hashToken(token)), gt(sessions.expiresAt, new Date())));
+    .where(and(eq(sessions.tokenHash, tokenHash), gt(sessions.expiresAt, new Date())));
   if (!row) return null;
 
-  const remaining = row.expiresAt.getTime() - Date.now();
+  const { sessionId, expiresAt, ...user } = row;
+  const remaining = expiresAt.getTime() - Date.now();
   // `src/proxy.ts` renews the browser's cookie.
   if (remaining < SESSION_TTL_MS - SESSION_RENEW_INTERVAL_MS) {
     await db
       .update(sessions)
       .set({ expiresAt: new Date(Date.now() + SESSION_TTL_MS) })
-      .where(eq(sessions.id, row.sessionId));
+      .where(eq(sessions.id, sessionId));
   }
 
-  return {
-    id: row.id,
-    email: row.email,
-    username: row.username,
-    displayName: row.displayName,
-    avatar: row.avatar,
-    currency: row.currency,
-  };
+  return user;
 });
 
 /** Hash of this request's session token, or null when there's no session cookie. */
@@ -284,11 +274,11 @@ export async function requireSession(nextPath?: string): Promise<SessionUser> {
 }
 
 export async function destroySession(): Promise<void> {
-  const cookieStore = await cookies();
-  const token = cookieStore.get(SESSION_COOKIE)?.value;
-  if (token) {
-    await db.delete(sessions).where(eq(sessions.tokenHash, hashToken(token)));
+  const tokenHash = await currentSessionTokenHash();
+  if (tokenHash) {
+    await db.delete(sessions).where(eq(sessions.tokenHash, tokenHash));
   }
+  const cookieStore = await cookies();
   cookieStore.delete(SESSION_COOKIE);
 }
 

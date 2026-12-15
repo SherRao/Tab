@@ -1,13 +1,18 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { PaymentEditor, editorKey, type PaymentEditorState } from "../payment-editor";
 
-const props = {
-  token: "t",
+const base = {
+  token: "tok",
   onClose: () => {},
-  participants: [],
-  recordableSenderIds: [],
-  recipientsBySender: {},
-  defaultSenderId: null,
+  participants: [
+    { id: 1, displayName: "Sam" },
+    { id: 2, displayName: "Alex" },
+  ],
+  recordableSenderIds: [1],
+  recipientsBySender: { 1: [2] },
+  defaultSenderId: 1,
   claimHref: "/signin",
   currency: "CAD",
 };
@@ -50,11 +55,41 @@ describe("editorKey", () => {
 
 describe("PaymentEditor", () => {
   it("renders nothing while closed", () => {
-    expect(PaymentEditor({ ...props, state: { open: false } })).toBeNull();
+    const html = renderToStaticMarkup(
+      createElement(PaymentEditor, { ...base, state: { open: false } }),
+    );
+    expect(html).toBe("");
+  });
+
+  it("opens as a labelled modal dialog when open", () => {
+    const html = renderToStaticMarkup(
+      createElement(PaymentEditor, { ...base, state: { open: true } }),
+    );
+    expect(html).toContain('role="dialog"');
+    expect(html).toContain('aria-modal="true"');
+    expect(html).toContain("fixed inset-0");
+  });
+
+  it("uses the modal for the sign-in prompt too", () => {
+    const html = renderToStaticMarkup(
+      createElement(PaymentEditor, {
+        ...base,
+        recordableSenderIds: [],
+        defaultSenderId: null,
+        state: { open: true },
+      }),
+    );
+    expect(html).toContain('role="dialog"');
+    expect(html).toContain('href="/signin"');
   });
 
   it("keys the open form by editorKey", () => {
-    const state = transfer(1, 2, 500);
-    expect(PaymentEditor({ ...props, state })?.key).toBe(editorKey(state));
+    const state: PaymentEditorState = {
+      open: true,
+      initialFromId: 1,
+      initialToId: 2,
+      initialAmountCents: 500,
+    };
+    expect(PaymentEditor({ ...base, state })?.key).toBe(editorKey(state));
   });
 });

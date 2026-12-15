@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.13.0](https://github.com/SherRao/Tab/compare/v0.12.0...v0.13.0) (2026-12-15)
+
+
+### Features
+
+* **auth:** choose a picture on the signup form ([#349](https://github.com/SherRao/Tab/issues/349)) ([bb9210b](https://github.com/SherRao/Tab/commit/bb9210bd64dd8bb7ccd619b482184f3c10b2b7f3))
+* **payments:** let the person owed record a payment someone else made ([#361](https://github.com/SherRao/Tab/issues/361)) ([2ce8166](https://github.com/SherRao/Tab/commit/2ce8166adce3ed54a798c3b81c73056333424737))
+* **receipts:** name who bears the unlisted part of a receipt ([#358](https://github.com/SherRao/Tab/issues/358)) ([c192108](https://github.com/SherRao/Tab/commit/c1921089f8981fb1124a598a31bd3e40663dac26))
+
+
+### Bug Fixes
+
+* **event:** show who a total receipt is split between ([#356](https://github.com/SherRao/Tab/issues/356)) ([116db39](https://github.com/SherRao/Tab/commit/116db39f92305ac8fe6066e70f7add52446ae443))
+* **expenses:** let a line item be assigned to a group ([#362](https://github.com/SherRao/Tab/issues/362)) ([72f1e55](https://github.com/SherRao/Tab/commit/72f1e55ca36dc5c99c72611b76108fe862a359c1))
+* **expenses:** require a line item name and at least one line for itemized splits ([#355](https://github.com/SherRao/Tab/issues/355)) ([ca77299](https://github.com/SherRao/Tab/commit/ca772998977c35a906b4e1a75e779eb1b3928a1f))
+* **payments:** open the payment editor as a modal ([#364](https://github.com/SherRao/Tab/issues/364)) ([f7bb7f4](https://github.com/SherRao/Tab/commit/f7bb7f4caa724a1e2ed1829721fb53a0f30c7515))
+* **receipts:** confirm receipt deletes in an in-app dialog ([#365](https://github.com/SherRao/Tab/issues/365)) ([a05af4b](https://github.com/SherRao/Tab/commit/a05af4b2128a2b8169fa987fbd4c47e6ba4bf74d))
+
+
+### Documentation
+
+* **openspec:** note that the welcome step shipped in [#346](https://github.com/SherRao/Tab/issues/346) ([#357](https://github.com/SherRao/Tab/issues/357)) ([ac6a0b1](https://github.com/SherRao/Tab/commit/ac6a0b1bded4ed99fd33bc96f045d7e46c34c2bc))
+
+
+### Miscellaneous Chores
+
+* **deps:** bump resend from 6.43.2 to 6.44.0 ([#347](https://github.com/SherRao/Tab/issues/347)) ([2193313](https://github.com/SherRao/Tab/commit/219331380cf9ef90f3704449ffe774baa8a8523e))
+
 ## [0.12.0](https://github.com/SherRao/Tab/compare/v0.11.1...v0.12.0) (2026-12-15)
 
 

@@ -82,7 +82,9 @@ beforeEach(() => {
         occurredOn: "2026-07-04",
         occurredTime: "19:42:00",
       },
-      items: [{ item: { id: 7, name: "Soup", amountCents: 1001 }, participantIds: [1, 2] }],
+      items: [
+        { item: { id: 7, name: "Soup", amountCents: 1001 }, participantIds: [1, 2], groupIds: [] },
+      ],
       shares: [itemShare(1), itemShare(2)],
     },
   ]);

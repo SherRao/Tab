@@ -14,7 +14,7 @@ export function toLedgerExpenses(rows: ExpenseWithItems[]): LedgerExpense[] {
     taxCents: expense.taxCents,
     tipCents: expense.tipCents,
     totalCents: expense.totalCents,
-    splitMode: expense.splitMode as "itemized" | "even",
+    splitMode: expense.splitMode,
     lineItems: items.map((i) => ({
       id: i.item.id,
       name: i.item.name,

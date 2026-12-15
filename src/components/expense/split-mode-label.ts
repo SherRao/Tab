@@ -1,4 +1,4 @@
-import type { SplitMode } from "@/lib/ledger";
+import type { SplitMode } from "@/db/schema";
 import { fill } from "@/content/format";
 import { event } from "@/content/en/event";
 import { expense } from "@/content/en/expense";

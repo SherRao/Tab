@@ -20,6 +20,7 @@ function item(amount: string, extra: Partial<EditorItem> = {}): EditorItem {
     name: "Dish",
     amount,
     participantIds: [],
+    groupIds: [],
     quantity: "",
     participantQuantities: {},
     ...extra,

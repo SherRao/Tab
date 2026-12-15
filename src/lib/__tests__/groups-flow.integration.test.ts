@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { hasDb } from "./test-db";
 import { hydrateSelectedGroupIds, hydrateTotalShares } from "@/lib/expense-hydrate";
+import { groupMemberLookupFor, toLedgerExpenses } from "@/lib/ledger-input";
 
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 const redirectMock = vi.fn();
@@ -52,31 +53,8 @@ async function createGroup(token: string, name: string, memberIds: number[]) {
 async function netsFor(eventId: number, shareToken: string) {
   const detail = await queries.getEventByToken(shareToken);
   const rows = await queries.getExpenses(eventId);
-  const lookup = await queries.getGroupMemberLookup(eventId);
-  return ledger.computeNetBalances(
-    detail!.participants,
-    rows.map(({ expense, items, shares }) => ({
-      payerId: expense.payerId,
-      taxCents: expense.taxCents,
-      tipCents: expense.tipCents,
-      totalCents: expense.totalCents,
-      splitMode: expense.splitMode as "itemized" | "even",
-      lineItems: items.map((i) => ({
-        id: i.item.id,
-        name: i.item.name,
-        amountCents: i.item.amountCents,
-        participantIds: i.participantIds,
-      })),
-      shares: shares.map((s) => ({
-        participantId: s.participantId ?? undefined,
-        groupId: s.groupId ?? undefined,
-        lineItemId: s.lineItemId ?? undefined,
-        weightType: s.weightType,
-        weightValue: s.weightValue,
-      })),
-    })),
-    lookup,
-  );
+  const lookup = groupMemberLookupFor(await queries.getGroupsForEvent(eventId));
+  return ledger.computeNetBalances(detail!.participants, toLedgerExpenses(rows), lookup);
 }
 
 describe.skipIf(!hasDb)("group actions + live resolution", () => {
