@@ -2,17 +2,22 @@
 
 import { useEffect, type ReactNode } from "react";
 
+const WIDTHS = { sm: "max-w-sm", lg: "max-w-lg" } as const;
+
 /**
  * A centered dialog on a dimmed page. Escape or a click on the backdrop calls
- * `onClose`; `titleId` names the dialog after its heading.
+ * `onClose`; `titleId` names the dialog after its heading. `width` is `sm`
+ * for forms and `lg` for pickers with a grid.
  */
 export function Modal({
   titleId,
   onClose,
+  width = "sm",
   children,
 }: {
   titleId: string;
   onClose: () => void;
+  width?: keyof typeof WIDTHS;
   children: ReactNode;
 }) {
   useEffect(() => {
@@ -34,7 +39,7 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="paper-card rise-in w-full max-w-sm p-6"
+        className={`paper-card rise-in w-full ${WIDTHS[width]} p-6`}
       >
         {children}
       </div>

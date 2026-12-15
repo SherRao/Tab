@@ -142,12 +142,13 @@ on **Node 22**.
   - `ui/` — shared primitives used across domains (`notice` (the one tinted
     message box: `error`, `warning`, `success`, or `neutral`), `error-note`
     (a `notice` in the error tone), `modal` (dialog over a dimmed page; closes
-    on Escape or a backdrop click), `field`,
+    on Escape or a backdrop click; `width="lg"` for pickers with a grid),
+    `field`,
     `section-heading`, `section-card` (paper surface for a dashboard section),
     `setting-row` (label, hint, and control row for settings pages, plus the
     `PLANNED` disabled look; pass `note={common.comingLater}` on a row that
-    isn't built yet), `avatar` (a person's picture at `sm`/`md`/`lg`,
-    decorative unless given a `label`), `person-chip` (a name on that
+    isn't built yet, or use its `SettingNote` tag outside a row), `avatar` (a person's picture at `sm`/`md`/`lg`, or `grid` in
+    pickers; decorative unless given a `label`), `person-chip` (a name on that
     person's color for the tab),
     `empty-state`, `money-input` (takes the tab's `currency`),
     `currency-select` (the one currency picker),
@@ -183,7 +184,8 @@ on **Node 22**.
   - `people/` — account-search hook, `search-chooser`, and the two add-people
     controls (create-event input, event-page control).
   - `account/` — the account page's cards: `profile-form` (name, username,
-    picture grid), `sign-in-card`, `preferences-card`, `data-card`, and
+    picture), `picture-picker` (the chosen picture and a searchable dialog of
+    every preset, plus the planned upload control), `sign-in-card`, `preferences-card`, `data-card`, and
     `saved-notice` (the page's success banner).
   - `tabs/` — `tab-list` (the `/tabs` rows: name, date, total, and the
     viewer's balance).
