@@ -70,7 +70,7 @@ export function resolveAvatar({
 
 /** The main hue of a picture (OKLCH degrees), or null for an initial. */
 export function avatarHue(source: AvatarSource): number | null {
-  if (source.kind === "identicon") return IDENTICON_PALETTE[source.color]?.hue ?? null;
+  if (source.kind === "identicon") return IDENTICON_PALETTE[source.color].hue;
   if (source.kind === "preset") return AVATAR_PRESET_HUES[source.slug];
   return null;
 }

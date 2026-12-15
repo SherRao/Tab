@@ -39,8 +39,9 @@ describe("personColors", () => {
 
   it("uses neighboring colors only once every color apart is taken", () => {
     const people = Array.from({ length: 9 }, (_, i) => ({ id: i + 1, hue: hueOf(0) }));
-    const colors = personColors(people);
-    expect(new Set(colors.values()).size).toBe(9);
+    const used = [...personColors(people).values()];
+    expect(new Set(used).size).toBe(9);
+    expect(used.some((a) => used.some((b) => steps(a, b) === 1))).toBe(true);
   });
 
   it("colors people with a picture first, so a guest never takes their color", () => {
