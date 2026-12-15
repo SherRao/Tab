@@ -194,3 +194,22 @@ When the signed-in viewer is a participant on a tab, its row SHALL show the view
 
 - **WHEN** the list is viewed 390px wide
 - **THEN** the date, total, and balance sit below the tab name and nothing overflows the row
+
+### Requirement: Link previews name the tab
+
+The event page SHALL give apps that unfurl links a preview titled with the event's name, described by its date or range (when set), number of participants, and currency, with the site's preview image. The preview SHALL NOT include amounts, balances, receipts, or anyone's name or email. A link that matches no event SHALL get the site's generic preview.
+
+#### Scenario: Dated tab shared in a chat
+
+- **WHEN** the link to "Lisbon trip", dated 2026-07-04, with four participants and amounts in EUR, is pasted into a chat app
+- **THEN** the preview is titled "Lisbon trip" and reads "Jul 4, 2026 · 4 people · EUR"
+
+#### Scenario: Undated tab
+
+- **WHEN** the link to an undated tab is unfurled
+- **THEN** the preview text gives the number of people and the currency, with no date
+
+#### Scenario: Deleted or mistyped link
+
+- **WHEN** a link that matches no event is unfurled
+- **THEN** the preview is the site's generic one

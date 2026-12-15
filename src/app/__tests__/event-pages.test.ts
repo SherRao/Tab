@@ -9,7 +9,7 @@ const queries = vi.hoisted(() => ({
   getPendingClaims: vi.fn(),
   getClaimStatusesForUser: vi.fn(),
   eventHasMoney: vi.fn(),
-  getEventNameByToken: vi.fn(),
+  getEventPreviewByToken: vi.fn(),
 }));
 const auth = vi.hoisted(() => ({ getSessionUser: vi.fn(), requireSession: vi.fn() }));
 

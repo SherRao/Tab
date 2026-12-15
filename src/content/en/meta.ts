@@ -25,5 +25,7 @@ export const meta = {
     editExpense: "Edit receipt · {eventName}",
     /** When the link matches no tab (deleted or mistyped). */
     missing: "Tab not found",
+    /** Part of a shared link's preview text. */
+    people: { one: "{count} person", other: "{count} people" },
   },
 };
