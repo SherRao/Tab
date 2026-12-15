@@ -75,4 +75,51 @@ describe("buildItemShares", () => {
     );
     expect([1, 2, 3].map((id) => consumedCents.get(id))).toEqual([334, 333, 333]);
   });
+
+  it("assigns a line to a group as one equal group share, with no units", () => {
+    expect(
+      buildItemShares([
+        { participantIds: [], groupIds: [7], quantity: 3, participantQuantities: { 1: 3 } },
+      ]),
+    ).toEqual([{ groupId: 7, itemIndex: 0, weightType: "equal", weightValue: 10000 }]);
+  });
+
+  it("splits a group line by the group's live members, counting an overlapping pick once", () => {
+    const shares = buildItemShares([
+      { participantIds: [3], groupIds: [7], quantity: 0, participantQuantities: {} },
+    ]);
+    expect(shares).toEqual([
+      { participantId: 3, itemIndex: 0, weightType: "equal", weightValue: 10000 },
+      { groupId: 7, itemIndex: 0, weightType: "equal", weightValue: 10000 },
+    ]);
+    const members = (groupId: number) => (groupId === 7 ? [1, 2, 3] : []);
+    const { consumedCents } = computeConsumption(
+      [
+        { id: 1, name: "Alice" },
+        { id: 2, name: "Bob" },
+        { id: 3, name: "Carol" },
+      ],
+      [
+        {
+          payerId: 1,
+          taxCents: 0,
+          tipCents: 0,
+          totalCents: 1000,
+          splitMode: "itemized",
+          lineItems: [{ id: 10, name: "Pie", amountCents: 1000, participantIds: [] }],
+          shares: shares.map((s) => ({ ...s, lineItemId: 10 })),
+        },
+      ],
+      members,
+    );
+    expect([1, 2, 3].map((id) => consumedCents.get(id))).toEqual([333, 333, 334]);
+  });
+
+  it("emits nothing for a line with neither people nor groups", () => {
+    expect(
+      buildItemShares([
+        { participantIds: [], groupIds: [], quantity: 0, participantQuantities: {} },
+      ]),
+    ).toEqual([]);
+  });
 });

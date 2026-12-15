@@ -21,7 +21,7 @@ import { Field } from "@/components/ui/field";
 import { MoneyInput } from "@/components/ui/money-input";
 import { Notice } from "@/components/ui/notice";
 import { groupSplitShares, sharesForSelection } from "./share-state";
-import { LineItemRow, type EditorItem } from "./line-item-row";
+import { LineItemRow, emptyItem, isAssigned, type EditorItem } from "./line-item-row";
 import { ReceiptDateFields } from "./receipt-date-fields";
 import { SplitModeSelector } from "./split-mode-selector";
 import { TotalSharesPanel, type ShareConfig } from "./total-shares-panel";
@@ -67,10 +67,6 @@ export interface ExpenseEditorProps {
     /** Stored whole-expense weights; omit to default everyone to an equal share. */
     shares?: ShareConfig[];
   };
-}
-
-function emptyItem(): EditorItem {
-  return { name: "", amount: "", participantIds: [], quantity: "", participantQuantities: {} };
 }
 
 export default function ExpenseEditor({
@@ -148,7 +144,7 @@ export default function ExpenseEditor({
     const difference = toCents(total, currency) - expected;
     const discrepancy = unreadableLine || Number.isNaN(difference) ? 0 : difference;
     const unassigned = items.filter(
-      (it) => it.participantIds.length === 0 && toCents(it.amount, currency) > 0,
+      (it) => !isAssigned(it) && toCents(it.amount, currency) > 0,
     ).length;
     return { itemsSum, expected, total, discrepancy, unassigned };
   }, [items, tax, tip, enteredTotal]);
@@ -204,8 +200,17 @@ export default function ExpenseEditor({
     });
   }
 
+  function toggleItemGroup(idx: number, gid: number) {
+    const item = items[idx];
+    updateItem(idx, {
+      groupIds: item.groupIds.includes(gid)
+        ? item.groupIds.filter((x) => x !== gid)
+        : [...item.groupIds, gid],
+    });
+  }
+
   function assignAllToItem(idx: number) {
-    updateItem(idx, { participantIds: participants.map((p) => p.id) });
+    updateItem(idx, { participantIds: participants.map((p) => p.id), groupIds: [] });
   }
 
   /**
@@ -271,7 +276,7 @@ export default function ExpenseEditor({
       // Itemized splits need at least one line, and every line someone is
       // assigned to needs a name. Checked on the raw lines, since blank ones are dropped below.
       if (splitMode === "itemized") {
-        if (items.some((it) => it.participantIds.length > 0 && !it.name.trim())) {
+        if (items.some((it) => isAssigned(it) && !it.name.trim())) {
           setSaveError(copy.errors.itemNameRequired);
           return;
         }
@@ -286,6 +291,7 @@ export default function ExpenseEditor({
           name: it.name.trim() || copy.defaultItemName,
           amountCents: toCents(it.amount, currency),
           participantIds: it.participantIds,
+          groupIds: it.groupIds,
           quantity: parseInt(it.quantity) || 0,
           participantQuantities: it.participantQuantities,
         }));
@@ -440,8 +446,10 @@ export default function ExpenseEditor({
                   key={idx}
                   item={item}
                   participants={participants}
+                  groups={groups}
                   onPatch={(patch) => updateItem(idx, patch)}
                   onToggleAssignee={(pid) => toggleAssignee(idx, pid)}
+                  onToggleGroup={(gid) => toggleItemGroup(idx, gid)}
                   onAssignAll={() => assignAllToItem(idx)}
                   onRemove={() => setItems((prev) => prev.filter((_, i) => i !== idx))}
                   removable={items.length > 1}

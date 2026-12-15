@@ -225,6 +225,8 @@ export interface ExpenseWithItems {
   items: {
     item: typeof lineItems.$inferSelect;
     participantIds: number[];
+    /** Groups the line is assigned to (their members resolve live). */
+    groupIds: number[];
     participantQuantities: Record<number, number>;
   }[];
   shares: {
@@ -301,6 +303,9 @@ export async function getExpensesForEvents(
         return {
           item,
           participantIds: itemShares.map((s) => s.participantId as number),
+          groupIds: shareRows
+            .filter((s) => s.lineItemId === item.id && s.groupId != null)
+            .map((s) => s.groupId as number),
           participantQuantities: pq,
         };
       }),

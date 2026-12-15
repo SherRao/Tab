@@ -207,13 +207,17 @@ export default async function EventPage({
       occurredOn: expense.occurredOn,
       occurredTime: expense.occurredTime,
     },
-    items: items.map(({ item, participantIds }) => ({
-      id: item.id,
-      name: item.name,
-      amountCents: item.amountCents,
-      participantIds,
-      participantNames: participantIds.map((id) => nameOf.get(id) ?? "?"),
-    })),
+    items: items.map(({ item, participantIds: direct, groupIds }) => {
+      // A group's current members count, so a line assigned to a group shows who has it.
+      const participantIds = [...new Set([...direct, ...groupIds.flatMap(groupMemberLookup)])];
+      return {
+        id: item.id,
+        name: item.name,
+        amountCents: item.amountCents,
+        participantIds,
+        participantNames: participantIds.map((id) => nameOf.get(id) ?? "?"),
+      };
+    }),
     // `ledgerExpenses` has the same rows in order, with shares already mapped.
     shares: ledgerExpenses[index].shares ?? [],
     // Who bears the part of the total no line item, tax, or tip accounts for.
