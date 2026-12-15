@@ -56,10 +56,12 @@ export function Avatar({
   const base = `inline-flex shrink-0 items-center justify-center overflow-hidden ${box}`;
 
   if (source.kind === "initial") {
+    const tone = source.color == null ? undefined : IDENTICON_PALETTE[source.color];
     return (
       <span
         {...a11y}
-        className={`${base} label-mono bg-stone-200 tracking-normal text-stone-600 ${text} ${className}`}
+        className={`${base} label-mono tracking-normal ${tone ? "" : "bg-stone-200 text-stone-600"} ${text} ${className}`}
+        style={tone && { background: tone.bg, color: tone.text }}
       >
         {source.letter}
       </span>

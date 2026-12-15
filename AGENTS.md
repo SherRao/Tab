@@ -116,7 +116,15 @@ on **Node 22**.
   stored `users.avatar` (or no account) into a serializable `AvatarSource`
   (`initial`, `preset`, or `identicon`); `src/lib/avatar-presets.ts` — the
   ordered preset slugs; `src/lib/identicon.ts` — the generated picture, pure
-  and client-safe. Preset files live in `public/avatars/<slug>.webp` with
+  and client-safe; its `IDENTICON_PALETTE` (sixteen evenly spaced colors,
+  each with `fg`, `bg`, and `text`) is also every person's color on a tab.
+  `src/lib/picture-color.ts` — `pictureHue`, a picture's main hue read from
+  its pixels. `src/lib/avatar-preset-hues.ts` records each preset's hue; a
+  test re-reads the files with `sharp`, so update it with a new preset.
+  `src/lib/person-colors.ts` — `personColors`, each person's color on a tab
+  from their picture's hue (`avatarHue` in `avatars.ts`), with neighbors
+  held back until needed; the event page passes it down as `colorOf`.
+  Preset files live in `public/avatars/<slug>.webp` with
   credits in `public/avatars/CREDITS.md`; a test keeps files and slugs in
   step, and `content/en/account.ts` labels each slug.
 - `src/db/schema.ts` — drizzle schema, PostgreSQL via postgres.js:
@@ -153,7 +161,8 @@ on **Node 22**.
     `setting-row` (label, hint, and control row for settings pages, plus the
     `PLANNED` disabled look; pass `note={common.comingLater}` on a row that
     isn't built yet, or use its `SettingNote` tag outside a row), `avatar` (a person's picture at `sm`/`md`/`lg`, or `grid` in
-    pickers; decorative unless given a `label`),
+    pickers; decorative unless given a `label`), `person-chip` (a name on that
+    person's color for the tab),
     `empty-state`, `money-input` (takes the tab's `currency`),
     `currency-select` (the one currency picker),
     `chip-toggle-group` (also exports `CHIP_ACTION`, the dashed chip for
