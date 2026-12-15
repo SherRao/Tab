@@ -39,7 +39,9 @@ on **Node 22**.
   delete account are rendered disabled until built). Auth:
   `/signin`, `/auth/verify` (magic-link route handler),
   `/auth/oauth/google/callback` (where Google sends people back), `/auth/signup`
-  (a new account picks a username and display name). `/privacy` (public,
+  (a new account picks a username and display name), then `/auth/welcome`
+  (optional picture step for a new account; skipping goes straight on).
+  `/privacy` (public,
   signed-out readable; what Tab stores and which companies handle it: update
   it when data, cookies, or outside services change). `api/accounts/search` backs the add-people search.
 - `src/lib/ledger.ts` — core money math: `computeNetBalances`,

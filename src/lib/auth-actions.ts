@@ -13,6 +13,7 @@ import {
   createSession,
   loginTokenRateOk,
   readSignupToken,
+  requireSession,
   safeNextPath,
   SIGNUP_TOKEN_PURPOSES,
   destroySession,
@@ -26,7 +27,7 @@ import {
   isValidUsername,
   normalizeUsername,
 } from "./account-rules";
-import { isUniqueViolation } from "./account";
+import { isUniqueViolation, updateProfile } from "./account";
 import { claimInvite } from "./invite-claim";
 import { startGoogleRequest } from "./google-oauth";
 import { insertIdentity } from "./oauth";
@@ -74,6 +75,9 @@ export async function startGoogleSignInAction(formData: FormData): Promise<void>
   redirect(url ?? withNext("/signin?error=google_failed", next));
 }
 
+/** The optional picture step a new account sees right after signup. */
+const SIGNUP_PICTURE_PATH = "/auth/welcome";
+
 /**
  * Complete signup after a magic link or a first Google sign-in, for an email
  * without an account. Consumes the token atomically, creates the user,
@@ -116,12 +120,14 @@ export async function completeSignUpAction(formData: FormData): Promise<void> {
   }
 
   let user = await findUserByEmail(consumed.email);
+  let created = false;
   if (!user) {
     try {
       [user] = await db
         .insert(users)
         .values({ email: consumed.email, username, displayName })
         .returning();
+      created = true;
     } catch (err) {
       const taken =
         isUniqueViolation(err, "users_email_unique") ||
@@ -153,7 +159,29 @@ export async function completeSignUpAction(formData: FormData): Promise<void> {
       : null;
 
   revalidatePath("/", "layout");
-  redirect(notLinked ?? (next || "/tabs"));
+  const destination = notLinked ?? (next || "/tabs");
+  // A new account is offered a picture first; anyone else goes straight on.
+  redirect(created ? withNext(SIGNUP_PICTURE_PATH, destination) : destination);
+}
+
+/**
+ * Save the picture a new account picked on the optional step after signup.
+ * Only the signed-in user's own row is written, and the name and username
+ * come from the session, so the form carries just the picture and the
+ * destination. Skipping this step never calls it.
+ */
+export async function chooseSignUpPictureAction(formData: FormData): Promise<void> {
+  const next = safeNextPath(String(formData.get("next") ?? "")) ?? "/tabs";
+  const user = await requireSession(SIGNUP_PICTURE_PATH);
+  const result = await updateProfile(user.id, {
+    displayName: user.displayName,
+    username: user.username,
+    avatar: String(formData.get("avatar") ?? ""),
+  });
+  if (!result.ok) redirect(withNext(`${SIGNUP_PICTURE_PATH}?error=picture`, next));
+
+  revalidatePath("/", "layout");
+  redirect(next);
 }
 
 export async function signOutAction(): Promise<void> {

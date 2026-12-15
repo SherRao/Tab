@@ -1,4 +1,4 @@
-/** Sign-in (`/signin`) and sign-up (`/auth/signup`) pages and forms. */
+/** Sign-in (`/signin`), sign-up (`/auth/signup`), and its picture step (`/auth/welcome`). */
 export const auth = {
   signIn: {
     page: {
@@ -53,6 +53,21 @@ export const auth = {
       username:
         "That username is taken or not allowed. Use 2 to 24 letters, numbers, or underscores.",
       name: "Please enter a display name.",
+    },
+    /** The optional picture step after an account is created (`/auth/welcome`). */
+    picture: {
+      page: {
+        heading: "Pick a picture",
+        body: "Your picture shows next to your name in every tab. Pick one now, or keep the generated one. You can change it later from your account.",
+      },
+      form: {
+        submit: "Save picture",
+        pending: "Saving…",
+        skip: "Skip for now",
+      },
+      errors: {
+        picture: "That picture didn't save. Try again, or skip for now.",
+      },
     },
   },
 };
