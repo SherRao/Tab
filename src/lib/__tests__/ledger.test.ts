@@ -24,9 +24,16 @@ describe("allocateByWeights", () => {
       const total = Math.floor(Math.random() * 100000);
       const n = 1 + Math.floor(Math.random() * 8);
       const weights = Array.from({ length: n }, () => Math.floor(Math.random() * 10000));
+      // With no weight at all there is nobody to charge; that case is tested below.
+      weights[0] += 1;
       const alloc = allocateByWeights(total, weights);
       expect(alloc.reduce((a, b) => a + b, 0)).toBe(total);
     }
+  });
+
+  it("allocates nothing when every weight is zero", () => {
+    expect(allocateByWeights(500, [0])).toEqual([0]);
+    expect(allocateByWeights(-500, [0, 0]).map(Math.abs)).toEqual([0, 0]);
   });
 
   it("handles negative totals symmetrically", () => {
