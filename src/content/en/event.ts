@@ -105,6 +105,8 @@ export const event = {
       custom: "Custom",
       equal: "Equal",
     },
+    /** Names the people an "as a total" receipt is split between. */
+    sharedWith: "Split between",
     tax: "Tax {amount}",
     tip: "Tip {amount}",
     deleteConfirm: "Delete this receipt? This cannot be undone.",

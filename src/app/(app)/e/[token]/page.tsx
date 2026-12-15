@@ -12,6 +12,7 @@ import {
   simplifyDebts,
   computeParticipantBreakdown,
   directTransfers,
+  totalSplitParticipantIds,
   type LedgerParticipant,
   type LedgerExpense,
   type LedgerPayment,
@@ -214,6 +215,11 @@ export default async function EventPage({
     })),
     // `ledgerExpenses` has the same rows in order, with shares already mapped.
     shares: ledgerExpenses[index].shares ?? [],
+    sharedWithIds: totalSplitParticipantIds(
+      ledgerExpenses[index],
+      ledgerParticipants.map((p) => p.id),
+      groupMemberLookup,
+    ),
   }));
 
   const consumption = computeConsumption(ledgerParticipants, ledgerExpenses, groupMemberLookup);
