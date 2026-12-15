@@ -38,6 +38,7 @@ export function BalanceList({
   viewerClaims,
   signedIn,
   viewerParticipantId,
+  claimOnLoad,
   addAction,
   breakdowns,
   avatarOf,
@@ -51,6 +52,8 @@ export function BalanceList({
   signedIn: boolean;
   /** The viewer's own participant; someone already on the tab can't claim a guest. */
   viewerParticipantId: number | null;
+  /** `?claim=`: the id of the guest a viewer chose before signing in; opens its confirmation. */
+  claimOnLoad: string | undefined;
   addAction: (formData: FormData) => void | Promise<void>;
   breakdowns: Map<number, ParticipantBreakdownView>;
   avatarOf: Map<number, AvatarSource>;
@@ -58,8 +61,7 @@ export function BalanceList({
 }) {
   // Every bar is scaled to the largest balance, either way, so lengths compare.
   const peakCents = Math.max(0, ...people.map((p) => Math.abs(nets.get(p.id) ?? 0)));
-  const canClaim =
-    signedIn && viewerParticipantId == null && ![...viewerClaims.values()].includes("pending");
+  const canClaim = viewerParticipantId == null && ![...viewerClaims.values()].includes("pending");
 
   return (
     <SectionCard heading={copy.heading}>
@@ -120,6 +122,8 @@ export function BalanceList({
                 person={p}
                 isGuest={state === "guest"}
                 canClaim={canClaim}
+                signedIn={signedIn}
+                openOnLoad={signedIn && claimOnLoad === String(p.id)}
                 claimStatus={viewerParticipantId == null ? viewerClaims.get(p.id) : undefined}
               />
             </li>
@@ -140,22 +144,27 @@ export function BalanceList({
 }
 
 /**
- * Under a guest's row, for a signed-in viewer who isn't on the tab yet: the
- * button to claim them, or where the viewer's own claim stands. A viewer gets
- * one pending claim per tab, so the other guests show nothing meanwhile. The
- * owner decides claims in the claim requests card instead.
+ * Under a guest's row, for a viewer who isn't on the tab yet: the button to
+ * claim them (a sign-in link when signed out), or where the viewer's own claim
+ * stands. A viewer gets one pending claim per tab, so the other guests show
+ * nothing meanwhile. The owner decides claims in the claim requests card
+ * instead.
  */
 function ClaimLine({
   token,
   person,
   isGuest,
   canClaim,
+  signedIn,
+  openOnLoad,
   claimStatus,
 }: {
   token: string;
   person: BalancePerson;
   isGuest: boolean;
   canClaim: boolean;
+  signedIn: boolean;
+  openOnLoad: boolean;
   claimStatus: ClaimStatus | undefined;
 }) {
   if (!isGuest) return null;
@@ -164,7 +173,15 @@ function ClaimLine({
   if (claimStatus === "pending" || claimStatus === "denied") {
     line = <p className="label-mono text-stone-500">{copy.claim[claimStatus]}</p>;
   } else if (canClaim) {
-    line = <ClaimButton token={token} participantId={person.id} name={person.displayName} />;
+    line = (
+      <ClaimButton
+        token={token}
+        participantId={person.id}
+        name={person.displayName}
+        signedIn={signedIn}
+        openOnLoad={openOnLoad}
+      />
+    );
   }
 
   return line && <div className="-mt-1 pb-2.5 pl-9">{line}</div>;

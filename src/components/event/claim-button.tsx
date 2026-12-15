@@ -1,6 +1,8 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { requestClaimAction } from "@/lib/actions";
 import { Modal } from "@/components/ui/modal";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -10,21 +12,46 @@ import { event } from "@/content/en/event";
 
 const copy = event.balances.claim;
 
+const TRIGGER_CLASS =
+  "label-mono block text-left text-accent-strong underline-offset-4 transition-colors hover:underline";
+
 /**
  * Asks to claim a guest as the viewer, after a confirmation. Once the request
  * is saved the page stops rendering this button, which closes the dialog too.
+ *
+ * Signed out, it's a link to sign in that comes back with `?claim=<id>`; the
+ * page then sets `openOnLoad`, so the confirmation is already open.
  */
 export function ClaimButton({
   token,
   participantId,
   name,
+  signedIn,
+  openOnLoad,
 }: {
   token: string;
   participantId: number;
   name: string;
+  signedIn: boolean;
+  openOnLoad: boolean;
 }) {
-  const [confirming, setConfirming] = useState(false);
+  const [confirming, setConfirming] = useState(openOnLoad);
   const titleId = useId();
+  const router = useRouter();
+
+  // Drop `?claim=` once it has opened the dialog, so a reload doesn't reopen it.
+  useEffect(() => {
+    if (openOnLoad) router.replace(`/e/${token}`, { scroll: false });
+  }, [openOnLoad, router, token]);
+
+  if (!signedIn) {
+    const next = `/e/${token}?claim=${participantId}`;
+    return (
+      <Link href={`/signin?next=${encodeURIComponent(next)}`} className={TRIGGER_CLASS}>
+        {fill(copy.request, { name })}
+      </Link>
+    );
+  }
 
   return (
     <>
@@ -32,7 +59,7 @@ export function ClaimButton({
         type="button"
         aria-haspopup="dialog"
         onClick={() => setConfirming(true)}
-        className="label-mono block text-left text-accent-strong underline-offset-4 transition-colors hover:underline"
+        className={TRIGGER_CLASS}
       >
         {fill(copy.request, { name })}
       </button>
