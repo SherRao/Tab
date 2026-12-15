@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getOwnedEvents, getParticipatingEvents, getTabSummaries } from "@/lib/queries";
 import { getSessionUser } from "@/lib/auth";
+import { signInPath } from "@/lib/sign-in-path";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SectionHeading } from "@/components/ui/section-heading";
 import AppFrame from "@/components/layout/app-frame";
@@ -13,7 +14,7 @@ export const metadata: Metadata = meta.tabs;
 
 export default async function TabsPage() {
   const viewer = await getSessionUser();
-  if (!viewer) redirect("/signin?next=%2Ftabs");
+  if (!viewer) redirect(signInPath("/tabs"));
 
   const [owned, participating] = await Promise.all([
     getOwnedEvents(viewer.id),

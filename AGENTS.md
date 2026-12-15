@@ -71,6 +71,9 @@ on **Node 22**.
   `getSessionUser` / `requireSession`. `src/proxy.ts` renews the session cookie
   on page loads (pages can't set cookies while rendering); it does no access
   checks. `src/lib/session-cookie.ts` holds the cookie's name and options.
+  `src/lib/sign-in-path.ts` (client-safe) — `signInPath`, the link to
+  `/signin` that returns to a page afterwards, and `withNext`; don't write
+  `/signin?next=` by hand.
   `src/lib/email.ts` sends via Resend.
   `src/lib/email-html.ts` — `renderEmailHtml`, the inline-styled receipt layout
   every email's HTML version uses; it escapes all the copy it is given. Each

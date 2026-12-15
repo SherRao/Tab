@@ -24,6 +24,7 @@ import {
   type PaymentAccessContext,
 } from "@/lib/payments-access";
 import { getSessionUser } from "@/lib/auth";
+import { signInPath } from "@/lib/sign-in-path";
 import { notFound } from "next/navigation";
 import { EventHeader } from "@/components/event/event-header";
 import { BalanceList, type BalancePerson } from "@/components/event/balance-list";
@@ -297,7 +298,7 @@ export default async function EventPage({
                 ? viewerParticipantId
                 : null
             }
-            claimHref={`/signin?next=${encodeURIComponent(`/e/${token}`)}`}
+            claimHref={signInPath(`/e/${token}`)}
             modeControl={<SettleModeStatus simplifyDebts={event.simplifyDebts} />}
             currency={event.currency}
           />
