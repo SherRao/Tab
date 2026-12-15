@@ -253,7 +253,11 @@ export async function getExpensesForEvents(
     .select()
     .from(expenses)
     .where(inArray(expenses.eventId, eventIds))
-    .orderBy(asc(expenses.id));
+    // By when the purchase happened; an undated receipt uses its entry time (UTC).
+    .orderBy(
+      sql`coalesce(${expenses.occurredOn} + coalesce(${expenses.occurredTime}, time '00:00'), ${expenses.createdAt})`,
+      asc(expenses.id),
+    );
   if (rows.length === 0) return byEvent;
   const expenseIds = rows.map((r) => r.id);
   const itemRows = await db

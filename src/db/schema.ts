@@ -9,6 +9,7 @@ import {
   primaryKey,
   serial,
   text,
+  time,
   timestamp,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
@@ -220,11 +221,18 @@ export const expenses = pgTable(
     tipCents: integer("tip_cents").notNull().default(0),
     totalCents: integer("total_cents").notNull().default(0),
     splitMode: text("split_mode", { enum: SPLIT_MODES }).notNull().default("itemized"),
+    /** When the purchase happened, by the merchant's clock; a time needs a date. */
+    occurredOn: date("occurred_on", { mode: "string" }),
+    occurredTime: time("occurred_time", { precision: 0 }),
+    /** When the receipt was entered into Tab. */
     createdAt: timestamp("created_at")
       .notNull()
       .$defaultFn(() => new Date()),
   },
-  (t) => [index("expenses_event_idx").on(t.eventId)],
+  (t) => [
+    index("expenses_event_idx").on(t.eventId),
+    check("expenses_occurred_check", sql`${t.occurredTime} IS NULL OR ${t.occurredOn} IS NOT NULL`),
+  ],
 );
 
 export const lineItems = pgTable(

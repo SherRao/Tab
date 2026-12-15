@@ -54,6 +54,7 @@ import {
 import { buildItemShares } from "./item-shares";
 import { assertValidShares } from "./share-rules";
 import { parseEventDates } from "./event-dates";
+import { parseOccurred } from "./expense-dates";
 import { event as eventCopy } from "@/content/en/event";
 import { invitationEmail } from "@/content/en/email";
 
@@ -284,6 +285,9 @@ export interface ExpensePayload {
   tipCents: number;
   totalCents: number;
   splitMode: SplitMode;
+  /** When the purchase happened (`YYYY-MM-DD` and `HH:MM`); missing means null. */
+  occurredOn?: string | null;
+  occurredTime?: string | null;
   items: {
     name: string;
     amountCents: number;
@@ -302,6 +306,13 @@ export interface ExpensePayload {
     /** Units on a per-unit line item; only valid on item-scoped shares. */
     quantity?: number;
   }[];
+}
+
+/** The purchase date columns. The editor catches bad values first, so one here is tampered. */
+function occurredColumns(payload: ExpensePayload) {
+  const occurred = parseOccurred(payload.occurredOn, payload.occurredTime);
+  if (!occurred.ok) throw new Error(`Invalid purchase ${occurred.field}`);
+  return { occurredOn: occurred.occurredOn, occurredTime: occurred.occurredTime };
 }
 
 async function insertExpenseShares(
@@ -351,6 +362,7 @@ async function saveExpense(token: string, payload: ExpensePayload) {
   const validIds = new Set(detail.participants.map((p) => p.id));
   if (!validIds.has(payload.payerId)) throw new Error("Payer is not a participant of this event");
   assertPayloadWithinLimits(payload);
+  const occurred = occurredColumns(payload);
   payload = withItemShares(payload, validIds);
 
   assertSafeCents(payload.totalCents, "Total");
@@ -376,6 +388,7 @@ async function saveExpense(token: string, payload: ExpensePayload) {
         tipCents: payload.tipCents,
         totalCents: payload.totalCents,
         splitMode: payload.splitMode,
+        ...occurred,
       })
       .returning();
 
@@ -419,6 +432,7 @@ async function updateExpense(token: string, expenseId: number, payload: ExpenseP
   const validIds = new Set(detail.participants.map((p) => p.id));
   if (!validIds.has(payload.payerId)) throw new Error("Payer is not a participant of this event");
   assertPayloadWithinLimits(payload);
+  const occurred = occurredColumns(payload);
   payload = withItemShares(payload, validIds);
 
   assertSafeCents(payload.totalCents, "Total");
@@ -443,6 +457,7 @@ async function updateExpense(token: string, expenseId: number, payload: ExpenseP
         tipCents: payload.tipCents,
         totalCents: payload.totalCents,
         splitMode: payload.splitMode,
+        ...occurred,
       })
       .where(eq(expenses.id, expenseId));
 

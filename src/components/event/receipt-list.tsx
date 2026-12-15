@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { formatOccurred } from "@/lib/expense-dates";
 import { formatCents } from "@/lib/format";
 import { deleteExpenseAction } from "@/lib/actions";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -27,6 +28,8 @@ export interface ReceiptCardData {
     tipCents: number;
     totalCents: number;
     splitMode: string;
+    occurredOn: string | null;
+    occurredTime: string | null;
   };
   items: ReceiptItemRow[];
   shares: {
@@ -105,15 +108,17 @@ function ReceiptCard({
   canEdit: boolean;
   currency: string;
 }) {
+  const when = formatOccurred(expense.occurredOn, expense.occurredTime);
   return (
     <article className="receipt-card receipt-edge receipt-lined group p-5 pb-7 sm:p-6 sm:pb-8">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <h3 className="text-lg font-medium">{expense.description || copy.untitled}</h3>
           <p className="label-mono mt-1 text-stone-500">
-            {fill(copy.meta, {
+            {fill(when ? copy.metaDated : copy.meta, {
               name: nameOf.get(expense.payerId) ?? "",
               mode: getModeLabel(expense.splitMode, shares),
+              when: when ?? "",
             })}
           </p>
         </div>

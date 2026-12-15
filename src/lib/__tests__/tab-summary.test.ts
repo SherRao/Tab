@@ -32,6 +32,8 @@ function expenseRow(
       tipCents: 0,
       totalCents,
       splitMode: opts.splitMode ?? "even",
+      occurredOn: null,
+      occurredTime: null,
       createdAt: now,
     },
     items: (opts.items ?? []).map((i) => ({

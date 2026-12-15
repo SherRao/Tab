@@ -183,6 +183,8 @@ export default async function EventPage({
       tipCents: expense.tipCents,
       totalCents: expense.totalCents,
       splitMode: expense.splitMode,
+      occurredOn: expense.occurredOn,
+      occurredTime: expense.occurredTime,
     },
     items: items.map(({ item, participantIds }) => ({
       id: item.id,

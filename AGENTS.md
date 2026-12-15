@@ -54,7 +54,9 @@ on **Node 22**.
   `Intl`), and `canChangeCurrency` (a tab with expenses or payments can only
   move to a currency with the same decimals; amounts are never rewritten).
 - `src/lib/queries.ts` — read queries (the expense, group, and payment
-  loaders have batched `…ForEvents` forms keyed by event id;
+  loaders have batched `…ForEvents` forms keyed by event id; expenses come
+  back by purchase date and time, with undated ones placed by entry time, and
+  every consumer shares that order;
   `getTabSummaries` feeds the `/tabs` list); `src/lib/actions.ts` — server actions
   (event create/delete, participants, expenses, claims, groups, payments).
   `src/lib/auth-actions.ts` — sign-in request, Google sign-in start, sign-up
@@ -96,6 +98,9 @@ on **Node 22**.
   `src/lib/event-metadata.ts` — `eventPageMetadata`, which builds
   `generateMetadata` for pages under `/e/[token]`: titles them by the tab's
   name and sets the link preview (never money or people's names).
+  `src/lib/expense-dates.ts` — `parseOccurred` and `formatOccurred`, the one
+  place that validates and formats a receipt's optional purchase date and time
+  (the merchant's clock, no time zone; a time needs a date).
   `src/lib/timestamps.ts` — `formatTimestampDay`, the calendar day of a stored
   timestamp (`en-US`, explicit time zone); client components pair it with
   `src/lib/use-viewer-time-zone.ts`, which yields `SERVER_TIME_ZONE` during
@@ -122,7 +127,8 @@ on **Node 22**.
     linked to an existing participant; the owner approves or denies),
     `groups` + `participantGroup` (named sets of participants);
   - money: `expenses` (`splitMode` `itemized` or `even`, tax/tip/total in
-    cents), `line_items`, `payments`. Every split lives in
+    cents, and an optional purchase date `occurredOn` and time `occurredTime`,
+    separate from `createdAt`), `line_items`, `payments`. Every split lives in
     `expense_shares`: weighted shares (`equal` / `percent` / `amount`) for a
     participant or group, at total level or per line item. Item-level rows
     are the only record of who had each line item, and per-unit rows also
@@ -170,7 +176,8 @@ on **Node 22**.
     component; exports `EditorItem`/`EditorParticipant`) plus
     `split-mode-selector`, `split-mode-label` (shared "By items" / "As a total
     · Equal" label), `line-item-row`, `new-expense-flow` (wraps the editor
-    with the scan step), `scan-receipt`, `total-shares-panel` (weighted
+    with the scan step), `receipt-date-fields` (optional purchase date and
+    time), `scan-receipt`, `total-shares-panel` (weighted
     total-level shares), `group-pill-row` and `group-create-modal` (pick or
     create groups while splitting).
   - `people/` — account-search hook, `search-chooser`, and the two add-people

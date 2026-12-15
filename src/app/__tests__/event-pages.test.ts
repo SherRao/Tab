@@ -76,6 +76,8 @@ beforeEach(() => {
         tipCents: 0,
         totalCents: 1001,
         splitMode: "itemized",
+        occurredOn: "2026-07-04",
+        occurredTime: "19:42:00",
       },
       items: [{ item: { id: 7, name: "Soup", amountCents: 1001 }, participantIds: [1, 2] }],
       shares: [itemShare(1), itemShare(2)],
@@ -114,6 +116,7 @@ describe("event page", () => {
     );
     expect(receiptList.receipts).toMatchObject([
       {
+        expense: { occurredOn: "2026-07-04", occurredTime: "19:42:00" },
         items: [{ participantNames: ["Ana A", "Bo"] }],
         shares: [
           { participantId: 1, lineItemId: 7, weightType: "equal", weightValue: 1 },
