@@ -93,8 +93,9 @@ on **Node 22**.
   with an `execCommand` fallback; resolves false when neither copied (used by
   `ui/copy-link-button`). `src/lib/event-dates.ts` — parses and formats an event's
   optional date or range (`YYYY-MM-DD` strings, formatted in UTC).
-  `src/lib/event-metadata.ts` — `eventPageMetadata`, the `generateMetadata`
-  body for pages under `/e/[token]`: titles them by the tab's name.
+  `src/lib/event-metadata.ts` — `eventPageMetadata`, which builds
+  `generateMetadata` for pages under `/e/[token]`: titles them by the tab's
+  name and sets the link preview (never money or people's names).
   `src/lib/timestamps.ts` — `formatTimestampDay`, the calendar day of a stored
   timestamp (`en-US`, explicit time zone); client components pair it with
   `src/lib/use-viewer-time-zone.ts`, which yields `SERVER_TIME_ZONE` during
