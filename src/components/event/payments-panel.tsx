@@ -157,18 +157,16 @@ export function PaymentsPanel({
         </ul>
       )}
 
-      {/* The editor replaces its own entry point while it's open. */}
-      {!state.open && (
-        <div className="mt-4">
-          <button
-            type="button"
-            onClick={() => setState({ open: true })}
-            className="btn-ghost w-full py-2.5"
-          >
-            {payment.recordAPayment}
-          </button>
-        </div>
-      )}
+      {/* Always rendered: the editor opens as a modal, so the card never reflows. */}
+      <div className="mt-4">
+        <button
+          type="button"
+          onClick={() => setState({ open: true })}
+          className="btn-ghost w-full py-2.5"
+        >
+          {payment.recordAPayment}
+        </button>
+      </div>
 
       <PaymentEditor
         token={token}

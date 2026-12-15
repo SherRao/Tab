@@ -134,11 +134,18 @@ function PickerDialog({
 export function PicturePicker({
   generated,
   initial,
+  hints = true,
 }: {
   /** The account's generated picture. */
   generated: AvatarSource;
   /** The saved preset, or null for the generated picture. */
   initial: AvatarPreset | null;
+  /**
+   * Whether to explain the choice under the picture. The account page turns
+   * this on ("save changes"); a form that creates the account turns it off,
+   * since its own copy already says what happens.
+   */
+  hints?: boolean;
 }) {
   const [selected, setSelected] = useState(initial);
   const [open, setOpen] = useState(false);
@@ -149,7 +156,11 @@ export function PicturePicker({
     ...PRESET_CHOICES,
   ];
   const current = choices.find((c) => c.slug === selected) ?? choices[0];
-  const hint = selected !== initial ? copy.unsaved : selected == null ? copy.generatedHint : null;
+  let hint: string | null = null;
+  if (hints) {
+    if (selected !== initial) hint = copy.unsaved;
+    else if (selected == null) hint = copy.generatedHint;
+  }
 
   function close() {
     setOpen(false);

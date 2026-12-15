@@ -5,6 +5,7 @@ import { MoneyInput } from "@/components/ui/money-input";
 import { common } from "@/content/en/common";
 import { fill } from "@/content/format";
 import { expense } from "@/content/en/expense";
+import type { EditorGroup } from "./group-pill-row";
 
 const copy = expense.lineItem;
 
@@ -12,20 +13,35 @@ export interface EditorItem {
   name: string;
   amount: string;
   participantIds: number[];
+  /** Groups the line is assigned to; their live members share it equally. */
+  groupIds: number[];
   quantity: string;
   participantQuantities: Record<number, number>;
 }
 
-/** A new line: no name, amount, assignees, or units. */
 export function emptyItem(): EditorItem {
-  return { name: "", amount: "", participantIds: [], quantity: "", participantQuantities: {} };
+  return {
+    name: "",
+    amount: "",
+    participantIds: [],
+    groupIds: [],
+    quantity: "",
+    participantQuantities: {},
+  };
+}
+
+/** Whether anyone, directly or through a group, is assigned to the line. */
+export function isAssigned(item: EditorItem): boolean {
+  return item.participantIds.length > 0 || item.groupIds.length > 0;
 }
 
 export function LineItemRow({
   item,
   participants,
+  groups,
   onPatch,
   onToggleAssignee,
+  onToggleGroup,
   onAssignAll,
   onRemove,
   removable,
@@ -33,8 +49,10 @@ export function LineItemRow({
 }: {
   item: EditorItem;
   participants: { id: number; name: string }[];
+  groups: EditorGroup[];
   onPatch: (patch: Partial<EditorItem>) => void;
   onToggleAssignee: (participantId: number) => void;
+  onToggleGroup: (groupId: number) => void;
   onAssignAll: () => void;
   onRemove: () => void;
   removable: boolean;
@@ -43,7 +61,8 @@ export function LineItemRow({
   const totalQuantity = parseInt(item.quantity) || 0;
   const hasQuantity = totalQuantity > 0;
   const assignedParticipants = participants.filter((p) => item.participantIds.includes(p.id));
-  const hasMultipleAssignees = assignedParticipants.length > 1;
+  // A group takes the line as an equal split, so units only apply to people.
+  const hasMultipleAssignees = assignedParticipants.length > 1 && item.groupIds.length === 0;
   const assignedTotal = assignedParticipants.reduce(
     (sum, p) => sum + (item.participantQuantities[p.id] || 0),
     0,
@@ -101,6 +120,21 @@ export function LineItemRow({
           selectedIds={item.participantIds}
           onToggle={onToggleAssignee}
         />
+        {groups.map((g) => {
+          const on = item.groupIds.includes(g.id);
+          return (
+            <button
+              key={g.id}
+              type="button"
+              aria-pressed={on}
+              onClick={() => onToggleGroup(g.id)}
+              className="chip px-2.5 py-1 text-xs"
+            >
+              {on && "✓ "}
+              {fill(expense.groups.pill, { name: g.name, count: g.memberIds.length })}
+            </button>
+          );
+        })}
         {removable && (
           <button
             type="button"

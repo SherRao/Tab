@@ -62,6 +62,7 @@ export default async function EditExpensePage({
               name: i.item.name,
               amount: toFixedMoney(i.item.amountCents, detail.event.currency),
               participantIds: i.participantIds,
+              groupIds: i.groupIds,
               quantity: i.item.quantity > 0 ? String(i.item.quantity) : "",
               participantQuantities: i.participantQuantities,
             })),

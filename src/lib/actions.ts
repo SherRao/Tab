@@ -98,6 +98,7 @@ function withItemShares(payload: ExpensePayload, validIds: Set<number>): Expense
   const derived = buildItemShares(
     payload.items.map((item) => ({
       participantIds: [...new Set(item.participantIds)].filter((id) => validIds.has(id)),
+      groupIds: [...new Set(item.groupIds ?? [])],
       quantity: item.quantity ?? 0,
       participantQuantities: item.participantQuantities ?? {},
     })),
@@ -126,6 +127,8 @@ function assertShareQuantities(payload: ExpensePayload) {
 function assertPayloadWithinLimits(payload: ExpensePayload) {
   if (payload.description.length > MAX_DESCRIPTION_LEN)
     throw new ActionError("description_too_long");
+  if (payload.splitMode === "itemized" && payload.items.length === 0)
+    throw new ActionError("items_required");
   if (payload.items.length > MAX_LINE_ITEMS) throw new ActionError("too_many_items");
   for (const item of payload.items) {
     if (item.name.length > MAX_NAME_LEN) throw new ActionError("item_name_too_long");
@@ -300,6 +303,8 @@ export interface ExpensePayload {
     name: string;
     amountCents: number;
     participantIds: number[];
+    /** Groups the line is assigned to; their live members share it equally. */
+    groupIds?: number[];
     quantity?: number;
     participantQuantities?: Record<number, number>;
   }[];
