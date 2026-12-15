@@ -99,7 +99,6 @@ describe("BalanceBreakdown", () => {
     renderToStaticMarkup(
       createElement(BalanceBreakdown, {
         participantId: 7,
-        netCents,
         currency: "CAD",
         breakdown: {
           items: [],
@@ -115,9 +114,9 @@ describe("BalanceBreakdown", () => {
       }),
     );
 
-  it("is a collapsed button only when there is a balance", () => {
+  it("is a collapsed button for settled rows too, so their breakdown opens", () => {
     expect(render(5)).toContain('aria-expanded="false" aria-controls="breakdown-7"');
-    expect(render(0)).not.toContain("<button");
+    expect(render(0)).toContain('aria-expanded="false" aria-controls="breakdown-7"');
   });
 });
 

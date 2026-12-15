@@ -212,7 +212,9 @@ describe.skipIf(!hasDb)("the sign-in callback", () => {
     form.set("username", `cbnew_${run}`);
     form.set("displayName", "New");
     form.set("next", "/e/abc");
-    expect(await redirectOf(authActions.completeSignUpAction(form))).toBe("/e/abc");
+    expect(await redirectOf(authActions.completeSignUpAction(form))).toBe(
+      "/auth/welcome?next=%2Fe%2Fabc",
+    );
     const userId = await sessionUser();
     expect(userId).not.toBeNull();
     expect(await ownerOf(claims.sub)).toBe(userId);
