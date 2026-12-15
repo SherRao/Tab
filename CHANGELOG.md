@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.11.1](https://github.com/SherRao/Tab/compare/v0.11.0...v0.11.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **expenses:** fill an empty total from the line items ([#337](https://github.com/SherRao/Tab/issues/337)) ([07d0092](https://github.com/SherRao/Tab/commit/07d009265bf50783a3a0bd91e0d1bbc3bde74c87))
+* **ui:** keep wheel scrolling inside the modal ([#336](https://github.com/SherRao/Tab/issues/336)) ([fdedef1](https://github.com/SherRao/Tab/commit/fdedef1824899b7bda312d3a2aeff70c9914c626))
+
 ## [0.11.0](https://github.com/SherRao/Tab/compare/v0.10.0...v0.11.0) (2026-12-15)
 
 
