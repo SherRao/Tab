@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { hasDb } from "./test-db";
 import { hydrateTotalShares } from "@/lib/expense-hydrate";
+import { toLedgerExpenses } from "@/lib/ledger-input";
 
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 const redirectMock = vi.fn();
@@ -36,29 +37,7 @@ function toLedger(
   detail: NonNullable<Awaited<ReturnType<typeof import("@/lib/queries").getEventByToken>>>,
   expenseRows: Awaited<ReturnType<typeof import("@/lib/queries").getExpenses>>,
 ) {
-  return ledger.computeNetBalances(
-    detail.participants,
-    expenseRows.map(({ expense, items, shares }) => ({
-      payerId: expense.payerId,
-      taxCents: expense.taxCents,
-      tipCents: expense.tipCents,
-      totalCents: expense.totalCents,
-      splitMode: expense.splitMode as "itemized" | "even",
-      lineItems: items.map((i) => ({
-        id: i.item.id,
-        name: i.item.name,
-        amountCents: i.item.amountCents,
-        participantIds: i.participantIds,
-      })),
-      shares: shares.map((s) => ({
-        participantId: s.participantId ?? undefined,
-        groupId: s.groupId ?? undefined,
-        lineItemId: s.lineItemId ?? undefined,
-        weightType: s.weightType,
-        weightValue: s.weightValue,
-      })),
-    })),
-  );
+  return ledger.computeNetBalances(detail.participants, toLedgerExpenses(expenseRows));
 }
 
 beforeAll(async () => {

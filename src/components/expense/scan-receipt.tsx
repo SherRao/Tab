@@ -9,11 +9,6 @@ import { expense } from "@/content/en/expense";
 
 const copy = expense.scan;
 
-export type ScanOutcome =
-  | { status: "success"; draft: ReceiptDraft }
-  | { status: "unusable"; draft: ReceiptDraft }
-  | { status: "error" };
-
 export default function ScanReceipt({
   currency,
   onDone,
@@ -21,7 +16,8 @@ export default function ScanReceipt({
 }: {
   /** ISO code of the tab's currency; the draft's amounts are in its minor unit. */
   currency: string;
-  onDone: (outcome: ScanOutcome) => void;
+  /** Called with what was read, even when the draft isn't `usable`. */
+  onDone: (draft: ReceiptDraft) => void;
   onCancel: () => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -41,48 +37,44 @@ export default function ScanReceipt({
 
   useEffect(() => revokeUrl, [revokeUrl]);
 
-  const handleFile = useCallback(
-    async (file: File) => {
-      setError(null);
-      setProgress(0);
-      revokeUrl();
-      urlRef.current = URL.createObjectURL(file);
-      setPreviewUrl(urlRef.current);
+  async function handleFile(file: File) {
+    setError(null);
+    setProgress(0);
+    revokeUrl();
+    urlRef.current = URL.createObjectURL(file);
+    setPreviewUrl(urlRef.current);
 
-      let dataUrl: string;
-      try {
-        setPhase("preparing");
-        dataUrl = await preprocessReceiptImage(file);
-      } catch {
-        setPhase("idle");
-        setError(copy.errors.unreadableImage);
-        return;
-      }
+    let dataUrl: string;
+    try {
+      setPhase("preparing");
+      dataUrl = await preprocessReceiptImage(file);
+    } catch {
+      setPhase("idle");
+      setError(copy.errors.unreadableImage);
+      return;
+    }
 
+    try {
+      setPhase("recognizing");
+      const Tesseract = await import("tesseract.js");
+      const worker = await Tesseract.createWorker("eng", 1, {
+        logger: (m) => {
+          if (m.status === "recognizing text") {
+            setProgress(Math.round(m.progress * 100));
+          }
+        },
+      });
       try {
-        setPhase("recognizing");
-        const Tesseract = await import("tesseract.js");
-        const worker = await Tesseract.createWorker("eng", 1, {
-          logger: (m) => {
-            if (m.status === "recognizing text") {
-              setProgress(Math.round(m.progress * 100));
-            }
-          },
-        });
-        try {
-          const { data } = await worker.recognize(dataUrl);
-          const draft = parseReceipt(data.text, currency);
-          onDone(draft.usable ? { status: "success", draft } : { status: "unusable", draft });
-        } finally {
-          await worker.terminate();
-        }
-      } catch {
-        setPhase("idle");
-        setError(copy.errors.failed);
+        const { data } = await worker.recognize(dataUrl);
+        onDone(parseReceipt(data.text, currency));
+      } finally {
+        await worker.terminate();
       }
-    },
-    [currency, onDone, revokeUrl],
-  );
+    } catch {
+      setPhase("idle");
+      setError(copy.errors.failed);
+    }
+  }
 
   const busy = phase !== "idle";
 

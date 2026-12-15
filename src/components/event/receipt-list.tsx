@@ -1,6 +1,8 @@
 import Link from "next/link";
+import type { SplitMode } from "@/db/schema";
 import { formatOccurred } from "@/lib/expense-dates";
 import { formatCents } from "@/lib/format";
+import type { LedgerShare } from "@/lib/ledger";
 import { deleteExpenseAction } from "@/lib/actions";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SectionHeading } from "@/components/ui/section-heading";
@@ -30,23 +32,17 @@ export interface ReceiptCardData {
     taxCents: number;
     tipCents: number;
     totalCents: number;
-    splitMode: string;
+    splitMode: SplitMode;
     occurredOn: string | null;
     occurredTime: string | null;
   };
   items: ReceiptItemRow[];
-  shares: {
-    participantId?: number;
-    groupId?: number;
-    lineItemId?: number | null;
-    weightType: "equal" | "percent" | "amount";
-    weightValue: number;
-  }[];
+  shares: LedgerShare[];
 }
 
-function getModeLabel(splitMode: string, shares: ReceiptCardData["shares"]): string {
+function getModeLabel(splitMode: SplitMode, shares: LedgerShare[]): string {
   const custom = shares.some((s) => s.lineItemId == null && s.weightType !== "equal");
-  return splitModeLabel(splitMode === "itemized" ? "itemized" : "even", custom);
+  return splitModeLabel(splitMode, custom);
 }
 
 const TILTS = ["sm:-rotate-[0.4deg]", "", "sm:rotate-[0.4deg]"];
@@ -111,7 +107,7 @@ function ReceiptCard({
   token: string;
   expense: ReceiptCardData["expense"];
   items: ReceiptItemRow[];
-  shares: ReceiptCardData["shares"];
+  shares: LedgerShare[];
   nameOf: Map<number, string>;
   colorOf: Map<number, number>;
   canEdit: boolean;

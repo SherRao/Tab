@@ -16,6 +16,11 @@ export interface EditorItem {
   participantQuantities: Record<number, number>;
 }
 
+/** A new line: no name, amount, assignees, or units. */
+export function emptyItem(): EditorItem {
+  return { name: "", amount: "", participantIds: [], quantity: "", participantQuantities: {} };
+}
+
 export function LineItemRow({
   item,
   participants,

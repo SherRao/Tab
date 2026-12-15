@@ -5,7 +5,7 @@ import { canEditEvent } from "@/lib/event-access";
 import { notFound, redirect } from "next/navigation";
 import ExpenseEditor from "@/components/expense/expense-editor";
 import AppFrame from "@/components/layout/app-frame";
-import Link from "next/link";
+import { BackLink } from "@/components/ui/back-link";
 import { meta } from "@/content/en/meta";
 import { eventPageMetadata } from "@/lib/event-metadata";
 import { fill } from "@/content/format";
@@ -39,12 +39,9 @@ export default async function EditExpensePage({
 
   return (
     <AppFrame width="max-w-xl" className="pb-16">
-      <Link
-        href={`/e/${token}`}
-        className="label-mono text-stone-500 transition-colors hover:text-foreground"
-      >
+      <BackLink href={`/e/${token}`}>
         {fill(copy.page.back, { eventName: detail.event.name })}
-      </Link>
+      </BackLink>
       <h1 className="display mt-3 text-4xl sm:text-5xl">{copy.page.editHeading}</h1>
       <div className="mt-8 pb-4">
         <ExpenseEditor
@@ -74,7 +71,7 @@ export default async function EditExpensePage({
             occurredOn: expense.occurredOn ?? "",
             // Postgres returns `HH:MM:SS`; the editor works in `HH:MM`.
             occurredTime: expense.occurredTime?.slice(0, 5) ?? "",
-            splitMode: expense.splitMode as "itemized" | "even",
+            splitMode: expense.splitMode,
             selectedParticipantIds,
             selectedGroupIds,
             shares: editorShares,

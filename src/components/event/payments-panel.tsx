@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { formatCents } from "@/lib/format";
+import type { Transfer } from "@/lib/ledger";
 import { formatTimestampDay } from "@/lib/timestamps";
 import { useViewerTimeZone } from "@/lib/use-viewer-time-zone";
 import type { AvatarSource } from "@/lib/avatars";
@@ -20,12 +21,6 @@ import { payment } from "@/content/en/payment";
 
 const copy = event.payments;
 
-interface PanelTransfer {
-  fromId: number;
-  toId: number;
-  amountCents: number;
-}
-
 interface PanelPaymentRow {
   id: number;
   fromParticipantId: number;
@@ -41,7 +36,7 @@ interface PanelPaymentRow {
 
 interface PaymentsPanelProps {
   token: string;
-  transfers: PanelTransfer[];
+  transfers: Transfer[];
   history: PanelPaymentRow[];
   participants: EditorParticipant[];
   nameOf: Map<number, string>;
@@ -98,7 +93,7 @@ export function PaymentsPanel({
   const [state, setState] = useState<PaymentEditorState>(CLOSED);
   const timeZone = useViewerTimeZone();
 
-  function openMarkAsPaid(transfer: PanelTransfer) {
+  function openMarkAsPaid(transfer: Transfer) {
     setState({
       open: true,
       initialFromId: transfer.fromId,
