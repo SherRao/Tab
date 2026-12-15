@@ -74,36 +74,36 @@ The system SHALL display the event's payment history, newest first, inline under
 
 ### Requirement: Who can record a payment
 
-The system SHALL allow a signed-in viewer to record a payment only when one of these holds: the viewer's user is linked to the "from" participant; or the viewer is the event owner and the "to" participant is the owner's linked participant; or the viewer is the event owner and the "from" participant has no linked user (a guest or invited participant). The server SHALL reject every other write and SHALL NOT record a payment from a participant to itself.
+The system SHALL allow a signed-in viewer to record a payment only when one of these holds: the viewer's user is linked to the "from" participant; or the viewer's user is linked to the "to" participant (the person owed); or the viewer is the event owner and the "from" participant has no linked user (a guest or invited participant). The server SHALL reject every other write and SHALL NOT record a payment from a participant to itself.
 
 #### Scenario: Payer records their own payment
 
 - **WHEN** a viewer linked to participant B records a payment from B to any other participant
 - **THEN** the payment is saved
 
-#### Scenario: Owner records a payment they received
+#### Scenario: Recipient records a payment they received
 
-- **WHEN** the owner, linked to participant O, records a payment from linked participant B to O
-- **THEN** the payment is saved with B as sender and the owner as recorder
+- **WHEN** a viewer linked to participant A, owner or not, records a payment from linked participant B to A
+- **THEN** the payment is saved with B as sender, applied to balances immediately, and the viewer as recorder
 
 #### Scenario: Owner records a payment for a guest
 
 - **WHEN** the owner records a payment from guest or invited participant G to participant C, where C is not the owner
 - **THEN** the payment is saved with G as sender and the owner as recorder
 
-#### Scenario: Owner cannot record between two other linked people
+#### Scenario: Nobody records between two other linked people
 
-- **WHEN** the owner submits a payment from linked participant B to participant C, where C is not the owner's participant
+- **WHEN** a viewer, owner or not, submits a payment from linked participant B to participant C, where C is not linked to the viewer
 - **THEN** the server rejects the write and no payment record is created
 
 #### Scenario: Owner without a linked participant
 
-- **WHEN** the owner has no participant linked to their account on the event and submits a payment from a linked participant B
+- **WHEN** the owner has no participant linked to their account on the event and submits a payment from a linked participant B to participant C
 - **THEN** the server rejects the write; payments from unlinked participants are still allowed
 
 #### Scenario: Non-owner cannot record for others
 
-- **WHEN** a viewer who is not the owner submits a payment whose "from" participant is not linked to their own user, including a guest
+- **WHEN** a viewer who is not the owner submits a payment whose "from" and "to" participants are both not linked to their own user, or whose "from" participant is a guest and "to" is not theirs
 - **THEN** the server rejects the write and no payment record is created
 
 #### Scenario: Unclaimed viewer opens the payment editor
@@ -118,7 +118,7 @@ The system SHALL allow a signed-in viewer to record a payment only when one of t
 
 ### Requirement: Who can edit or delete a payment
 
-The system SHALL allow editing or deleting a payment only by a viewer linked to its "from" participant, or by the event owner when the owner recorded that payment and the payment, after the edit, still satisfies an owner rule in "Who can record a payment". The sender of an existing payment SHALL NOT change on edit. The server SHALL reject every other edit or delete.
+The system SHALL allow editing or deleting a payment only by a viewer linked to its "from" participant, or by the viewer who recorded that payment when the payment, after the edit, still satisfies the recipient or owner rule in "Who can record a payment". The payer can therefore always correct or delete a payment someone else logged as theirs. The sender of an existing payment SHALL NOT change on edit. The server SHALL reject every other edit or delete.
 
 #### Scenario: Payer edits or deletes their own payment
 
@@ -130,12 +130,17 @@ The system SHALL allow editing or deleting a payment only by a viewer linked to 
 - **WHEN** the owner recorded a payment from guest G to C and changes the amount from 2000 to 1500 cents
 - **THEN** the payment is updated to exactly 1500 cents and balances reflect the change
 
-#### Scenario: Owner cannot edit or delete a payer's own record
+#### Scenario: Recipient cannot edit or delete a payer's own record
 
-- **WHEN** linked participant B recorded a payment from B to the owner, and the owner attempts to edit or delete it
+- **WHEN** linked participant B recorded a payment from B to A, and A's user attempts to edit or delete it
 - **THEN** the server rejects the write
 
-#### Scenario: Owner edit cannot leave the owner rules
+#### Scenario: Recipient can fix or the payer can undo a payment the recipient logged
+
+- **WHEN** A recorded a payment from B to A
+- **THEN** A can change its amount or note, and B can edit or delete it, but A cannot change its recipient
+
+#### Scenario: Recorder edit cannot leave the recording rules
 
 - **WHEN** the owner recorded a payment from linked participant B to the owner and tries to change the recipient to participant C
 - **THEN** the server rejects the edit
@@ -147,5 +152,5 @@ The system SHALL allow editing or deleting a payment only by a viewer linked to 
 
 #### Scenario: Unrelated viewer cannot edit
 
-- **WHEN** a viewer who is neither linked to the payment's "from" participant nor the owner who recorded it attempts to edit or delete it
+- **WHEN** a viewer who is neither linked to the payment's "from" participant nor the viewer who recorded it attempts to edit or delete it
 - **THEN** the server rejects the write

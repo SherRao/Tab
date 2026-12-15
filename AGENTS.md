@@ -299,11 +299,12 @@ on **Node 22**.
     records (`createPaymentAction`, `updatePaymentAction`,
     `deletePaymentAction`) go through
     `src/lib/payments-access.ts`: the payer (the user linked to the "from"
-    participant) can always record and edit their own. The owner can also
-    record a payment the owner received, or one from a participant with no
-    linked account (guest or invited), and can edit only the payments they
-    recorded while those still fit one of those cases. A client-supplied
-    "from" is always checked against these rules, never trusted. Don't widen
+    participant) can always record and edit their own. The recipient (the user
+    linked to the "to" participant) can also record a payment they received,
+    and the owner can record one from a participant with no linked account
+    (guest or invited). A recorder can edit only the payments they recorded
+    while those still fit one of those cases. A client-supplied "from" is
+    always checked against these rules, never trusted. Don't widen
     payment access, or copy it to other endpoints, without a similar reason.
   - **Account writes** (`updateProfileAction`, `updateDefaultCurrencyAction`,
     `connectGoogleAction`, `disconnectGoogleAction`,
