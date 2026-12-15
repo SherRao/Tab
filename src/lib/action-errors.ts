@@ -21,6 +21,7 @@ const MESSAGES = {
   description_too_long: expense.editor.errors.descriptionTooLong,
   too_many_items: expense.editor.errors.tooManyItems,
   item_name_too_long: expense.editor.errors.itemNameTooLong,
+  items_required: expense.editor.errors.itemsRequired,
   units_exceed_quantity: expense.editor.errors.unitsExceedQuantity,
   split_group_not_found: expense.editor.errors.splitGroupNotFound,
   group_not_found: expense.groups.errors.notFound,

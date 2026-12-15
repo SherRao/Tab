@@ -268,6 +268,18 @@ export default function ExpenseEditor({
         setSaveError(copy.errors.invalidTotal);
         return;
       }
+      // Itemized splits need at least one line, and every line someone is
+      // assigned to needs a name. Checked on the raw lines, since blank ones are dropped below.
+      if (splitMode === "itemized") {
+        if (items.some((it) => it.participantIds.length > 0 && !it.name.trim())) {
+          setSaveError(copy.errors.itemNameRequired);
+          return;
+        }
+        if (items.every((it) => !it.name.trim() && !it.amount.trim())) {
+          setSaveError(copy.errors.itemsRequired);
+          return;
+        }
+      }
       const filteredItems = items
         .filter((it) => it.name.trim() || it.amount.trim())
         .map((it) => ({
