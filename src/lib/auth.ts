@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { and, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { authTokens, sessions, users, type AuthTokenPurpose } from "@/db/schema";
+import { linkInvitesByEmail } from "./invite-claim";
 import { SESSION_COOKIE, SESSION_TTL_MS, sessionCookieOptions } from "./session-cookie";
 import { signInPath } from "./sign-in-path";
 
@@ -209,6 +210,8 @@ export async function createSession(userId: number): Promise<void> {
   });
   const cookieStore = await cookies();
   cookieStore.set(SESSION_COOKIE, token, sessionCookieOptions());
+  // Every way of signing in ends here. Linking must never stop someone signing in.
+  await linkInvitesByEmail(userId).catch((e) => console.error("[auth] linking invites failed", e));
 }
 
 export interface SessionUser {

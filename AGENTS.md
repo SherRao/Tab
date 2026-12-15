@@ -88,7 +88,10 @@ on **Node 22**.
 - `src/lib/participants.ts` — participant states (`linked` / `invited` /
   `guest`), adding people, account search, linking an account to a
   participant. `src/lib/invite-claim.ts` — links an invited participant at
-  sign-in; a conflict is logged and shown on the event page (`?linkError=`).
+  sign-in, through the invite link or the account's email (every account
+  creation path must keep proving the email, or matching on it is unsafe); a
+  conflict is logged, and an invite link's is shown on the event page
+  (`?linkError=`).
   `src/lib/warnings.ts` — unassigned-item warnings.
   `src/lib/expense-hydrate.ts` — rebuilds editor share state from stored
   shares. `src/lib/item-shares.ts` — `buildItemShares`, the one rule turning
