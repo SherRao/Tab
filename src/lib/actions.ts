@@ -378,6 +378,7 @@ async function requireEditableEvent(token: string) {
  * plus what `insertLineItemsAndShares` needs.
  */
 async function prepareExpense(detail: EventDetail, submitted: ExpensePayload) {
+  if (!SPLIT_MODES.includes(submitted.splitMode)) throw new Error("Invalid split mode");
   const participantIds = new Set(detail.participants.map((p) => p.id));
   if (!participantIds.has(submitted.payerId)) {
     throw new Error("Payer is not a participant of this event");
@@ -439,7 +440,6 @@ async function insertLineItemsAndShares(
 
 async function saveExpense(token: string, payload: ExpensePayload) {
   const detail = await requireEditableEvent(token);
-  if (!SPLIT_MODES.includes(payload.splitMode)) throw new Error("Invalid split mode");
   const prepared = await prepareExpense(detail, payload);
 
   await db.transaction(async (tx) => {
