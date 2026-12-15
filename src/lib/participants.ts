@@ -7,7 +7,7 @@ import type { EventErrorCode } from "./event-errors";
 export type ParticipantRow = typeof participants.$inferSelect;
 
 /** The database or an open transaction. */
-type Connection = Pick<typeof db, "select" | "insert">;
+type Connection = Pick<typeof db, "select" | "insert" | "update">;
 
 export type ParticipantState = "linked" | "invited" | "guest";
 
@@ -152,8 +152,9 @@ async function assertUsableEmail(eventId: number, email: string, conn: Connectio
 export async function linkAccountToParticipant(
   participantId: number,
   userId: number,
+  conn: Connection = db,
 ): Promise<void> {
-  const [participant] = await db
+  const [participant] = await conn
     .select()
     .from(participants)
     .where(eq(participants.id, participantId));
@@ -163,10 +164,10 @@ export async function linkAccountToParticipant(
   if (participant.userId != null) {
     throw new ParticipantError("already_linked");
   }
-  const existing = await findLinkedParticipant(participant.eventId, userId);
+  const existing = await findLinkedParticipant(participant.eventId, userId, conn);
   if (existing) throw new ParticipantError("already_participate");
 
-  await db
+  await conn
     .update(participants)
     .set({ userId, email: null, invitedAt: null })
     .where(eq(participants.id, participantId));
