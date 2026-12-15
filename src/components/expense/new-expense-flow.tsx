@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { ReceiptDraft } from "@/lib/receipt-parse";
 import { toFixedMoney } from "@/lib/format";
 import type { EditorItem } from "./expense-editor";
+import { emptyItem } from "./line-item-row";
 import ExpenseEditor, { type EditorParticipant, type EditorGroup } from "./expense-editor";
 import ScanReceipt, { type ScanOutcome } from "./scan-receipt";
 import { Notice } from "@/components/ui/notice";
@@ -35,7 +36,7 @@ export default function NewExpenseFlow({
   const [initial, setInitial] = useState<Parameters<typeof ExpenseEditor>[0]["initial"]>({
     description: "",
     payerId: defaultPayerId,
-    items: [{ name: "", amount: "", participantIds: [], quantity: "", participantQuantities: {} }],
+    items: [emptyItem()],
     tax: "",
     tip: "",
     total: "",
@@ -56,16 +57,14 @@ export default function NewExpenseFlow({
       name: i.name,
       amount: toFixedMoney(i.amountCents, currency),
       participantIds: everyone,
+      groupIds: [],
       quantity: "",
       participantQuantities: {},
     }));
     setInitial({
       description: "",
       payerId: defaultPayerId,
-      items:
-        scannedItems.length > 0
-          ? scannedItems
-          : [{ name: "", amount: "", participantIds: [], quantity: "", participantQuantities: {} }],
+      items: scannedItems.length > 0 ? scannedItems : [emptyItem()],
       tax: draft.taxCents ? toFixedMoney(draft.taxCents, currency) : "",
       tip: draft.tipCents ? toFixedMoney(draft.tipCents, currency) : "",
       total: draft.totalCents ? toFixedMoney(draft.totalCents, currency) : "",

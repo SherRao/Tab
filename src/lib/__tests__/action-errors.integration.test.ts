@@ -65,6 +65,7 @@ describe.skipIf(!hasDb)("actions return a code for rejections a person can hit",
       [{ description: "x".repeat(201) }, "description_too_long"],
       [{ items: Array.from({ length: 201 }, () => item) }, "too_many_items"],
       [{ items: [{ ...item, name: "x".repeat(101) }] }, "item_name_too_long"],
+      [{ splitMode: "itemized", items: [] }, "items_required"],
       [{ taxCents: -500 }, "expense_amount_out_of_range"],
       [{ items: [{ ...item, amountCents: 100_000_001 }] }, "expense_amount_out_of_range"],
     ];

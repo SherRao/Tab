@@ -105,8 +105,14 @@ export const event = {
       custom: "Custom",
       equal: "Equal",
     },
+    /** Names the people an "as a total" receipt is split between. */
+    sharedWith: "Split between",
     tax: "Tax {amount}",
     tip: "Tip {amount}",
+    /** The part of the total no line item, tax, or tip accounts for; the people who bear it follow. */
+    unlisted: "Unlisted {amount}",
+    /** The lines, tax, and tip come to more than the total; the difference comes back to those people. */
+    unlistedDiscount: "Unlisted discount {amount}",
     deleteConfirm: "Delete this receipt? This cannot be undone.",
   },
 

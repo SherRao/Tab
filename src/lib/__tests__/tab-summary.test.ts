@@ -45,6 +45,7 @@ function expenseRow(
         quantity: 0,
       },
       participantIds: [],
+      groupIds: [],
       participantQuantities: {},
     })),
     shares: (opts.shares ?? []).map((s, n) => ({
