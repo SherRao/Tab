@@ -73,6 +73,7 @@ describe("ReceiptList", () => {
               participantNames: ["Ana", "Bo"],
             },
           ],
+          unlistedParticipantIds: [],
           shares: [],
           sharedWithIds: [],
         },
@@ -113,6 +114,7 @@ describe("ReceiptList", () => {
             },
             items: [],
             shares: [{ participantId: 2, weightType: "equal", weightValue: 1 }],
+            unlistedParticipantIds: [],
             sharedWithIds: [1, 2],
           },
         ],
@@ -131,6 +133,82 @@ describe("ReceiptList", () => {
     expect(split).toContain('aria-label="Split between"');
     expect(split).toContain(">Ana</span>");
     expect(split).toContain(">Bo</span>");
+  });
+
+  describe("unlisted amount", () => {
+    const renderWith = (
+      totalCents: number,
+      taxCents: number,
+      itemCents: number,
+      unlistedParticipantIds: number[],
+    ) =>
+      renderToStaticMarkup(
+        createElement(ReceiptList, {
+          token: "tok",
+          receipts: [
+            {
+              expense: {
+                id: 2,
+                description: "Market",
+                payerId: 1,
+                taxCents,
+                tipCents: 0,
+                totalCents,
+                splitMode: "itemized",
+                occurredOn: null,
+                occurredTime: null,
+              },
+              items: [
+                {
+                  id: 20,
+                  name: "Bread",
+                  amountCents: itemCents,
+                  participantIds: [1],
+                  participantNames: ["Ana"],
+                },
+              ],
+              unlistedParticipantIds,
+              shares: [],
+              sharedWithIds: [],
+            },
+          ],
+          nameOf: new Map([
+            [1, "Ana"],
+            [2, "Bo"],
+          ]),
+          colorOf: new Map([
+            [1, 3],
+            [2, 9],
+          ]),
+          canEdit: false,
+          currency: "CAD",
+        }),
+      );
+
+    it("names the people who bear a total above the lines, tax, and tip", () => {
+      // Lines 2000 + tax 200 = 2200 against a 2400 total: 200 is unlisted, borne by Bo.
+      const html = renderWith(2400, 200, 2000, [2]);
+      expect(html).toContain("Unlisted CA$2.00");
+      expect(html).toMatch(
+        /Unlisted CA\$2\.00<\/span><span class="inline-flex[^>]*><span[^>]*>Bo</,
+      );
+      expect(html).not.toContain("Unlisted discount");
+      expect(html).not.toContain("in proportion");
+    });
+
+    it("labels a total below the lines as a discount", () => {
+      // Lines 2000 against a 1800 total: 200 comes back to Ana.
+      const html = renderWith(1800, 0, 2000, [1]);
+      expect(html).toContain("Unlisted discount CA$2.00");
+      expect(html).toMatch(
+        /Unlisted discount CA\$2\.00<\/span><span class="inline-flex[^>]*><span[^>]*>Ana</,
+      );
+    });
+
+    it("shows nothing extra when the lines, tax, and tip add up to the total", () => {
+      const html = renderWith(2200, 200, 2000, []);
+      expect(html).not.toContain("Unlisted");
+    });
   });
 });
 

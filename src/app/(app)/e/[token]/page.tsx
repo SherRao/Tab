@@ -13,6 +13,7 @@ import {
   computeParticipantBreakdown,
   directTransfers,
   totalSplitParticipantIds,
+  unlistedAllocation,
   type LedgerParticipant,
   type LedgerExpense,
   type LedgerPayment,
@@ -109,6 +110,7 @@ export default async function EventPage({
   ]);
   const groupMemberLookup = groupMemberLookupFor(eventGroups);
   const ledgerExpenses: LedgerExpense[] = toLedgerExpenses(expenseRows);
+  const allPersonIds = people.map((p) => p.id);
 
   // PaymentRow is structurally a LedgerPayment (extra eventId is ignored).
   const ledgerPayments: LedgerPayment[] = paymentRows;
@@ -220,6 +222,13 @@ export default async function EventPage({
       ledgerParticipants.map((p) => p.id),
       groupMemberLookup,
     ),
+    // Who bears the part of the total no line item, tax, or tip accounts for.
+    unlistedParticipantIds:
+      expense.splitMode === "itemized"
+        ? [...unlistedAllocation(ledgerExpenses[index], allPersonIds, groupMemberLookup)]
+            .filter(([, cents]) => cents !== 0)
+            .map(([participantId]) => participantId)
+        : [],
   }));
 
   const consumption = computeConsumption(ledgerParticipants, ledgerExpenses, groupMemberLookup);

@@ -39,8 +39,8 @@ on **Node 22**.
   delete account are rendered disabled until built). Auth:
   `/signin`, `/auth/verify` (magic-link route handler),
   `/auth/oauth/google/callback` (where Google sends people back), `/auth/signup`
-  (a new account picks a username and display name), then `/auth/welcome`
-  (optional picture step for a new account; skipping goes straight on).
+  (a new account picks a username, display name, and picture on one form,
+  and the account is created with them).
   `/privacy` (public,
   signed-out readable; what Tab stores and which companies handle it: update
   it when data, cookies, or outside services change). `api/accounts/search` backs the add-people search.
@@ -206,8 +206,8 @@ on **Node 22**.
     `saved-notice` (the page's success banner).
   - `tabs/` — `tab-list` (the `/tabs` rows: name, date, total, and the
     viewer's balance).
-  - `auth/` — `sign-in-form`, `sign-up-form`, `sign-up-picture-form` (the
-    optional picture step at `/auth/welcome`), `google-mark`. `marketing/` — landing blocks.
+  - `auth/` — `sign-in-form`, `sign-up-form` (username, display name, and the
+    `PicturePicker`), `google-mark`. `marketing/` — landing blocks.
     `layout/` — `app-frame` (renders the header, a page's `<main>` at its
     `width`, and the footer; every `(app)` page wraps its content in it),
     `site-header` (the one header on every page, landing and sign-in

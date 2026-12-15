@@ -198,6 +198,78 @@ function resolveShares(
   return Array.from(byId, ([participantId, consumedCents]) => ({ participantId, consumedCents }));
 }
 
+/**
+ * Split an itemized expense's tax, tip, or gap by each participant's line-item
+ * subtotal. When nobody has a subtotal to weight by, split it equally.
+ */
+function allocateBySubtotal(
+  amountCents: number,
+  subtotal: Map<number, number>,
+  allIds: number[],
+): number[] {
+  const allocation = allocateByWeights(
+    amountCents,
+    allIds.map((id) => subtotal.get(id) ?? 0),
+  );
+  if (amountCents !== 0 && allocation.every((v) => v === 0) && allIds.length > 0) {
+    return equalSplit(amountCents, allIds.length);
+  }
+  return allocation;
+}
+
+/**
+ * What each participant consumed on an itemized expense's line items, before
+ * tax, tip, or any gap. Every line item is split over its own shares; an item
+ * with none falls back to an even split across `allIds`, so the subtotals sum
+ * to the line items' total.
+ */
+export function itemSubtotals(
+  expense: LedgerExpense,
+  allIds: number[],
+  groupMemberLookup: (groupId: number) => number[],
+): Map<number, number> {
+  const sharesByLine = new Map<number, LedgerShare[]>();
+  for (const s of expense.shares ?? []) {
+    if (s.lineItemId == null) continue;
+    const arr = sharesByLine.get(s.lineItemId) ?? [];
+    arr.push(s);
+    sharesByLine.set(s.lineItemId, arr);
+  }
+  const subtotal = new Map<number, number>(allIds.map((id) => [id, 0]));
+  for (const lineItem of expense.lineItems) {
+    const itemShares = lineItem.id != null ? (sharesByLine.get(lineItem.id) ?? []) : [];
+    const resolved = resolveShares(itemShares, lineItem.amountCents, allIds, groupMemberLookup);
+    for (const r of resolved) {
+      subtotal.set(r.participantId, (subtotal.get(r.participantId) ?? 0) + r.consumedCents);
+    }
+  }
+  return subtotal;
+}
+
+/**
+ * The part of an itemized expense's total that no line item, tax, or tip
+ * accounts for, split by who bears it: each participant's cents, zero for
+ * anyone who bears none. Negative when the lines exceed the total (a discount
+ * that comes back to those people). Same rule `computeConsumption` applies.
+ */
+export function unlistedAllocation(
+  expense: LedgerExpense,
+  allIds: number[],
+  groupMemberLookup: (groupId: number) => number[],
+): Map<number, number> {
+  const itemsTotal = expense.lineItems.reduce((a, b) => a + b.amountCents, 0);
+  const gap = expense.totalCents - itemsTotal - expense.taxCents - expense.tipCents;
+  const result = new Map<number, number>(allIds.map((id) => [id, 0]));
+  if (gap === 0 || allIds.length === 0) return result;
+  const allocation = allocateBySubtotal(
+    gap,
+    itemSubtotals(expense, allIds, groupMemberLookup),
+    allIds,
+  );
+  allIds.forEach((id, i) => result.set(id, allocation[i]));
+  return result;
+}
+
 export interface Consumption {
   paidCents: Map<number, number>;
   consumedCents: Map<number, number>;
@@ -268,31 +340,7 @@ export function computeConsumption(
       }
     } else {
       // Itemized: line-item level shares
-      const lineShares = (expense.shares ?? []).filter(
-        (s) => s.lineItemId != null && s.lineItemId !== undefined,
-      );
-
-      // Group shares by line item.
-      const sharesByLine = new Map<number, LedgerShare[]>();
-      for (const s of lineShares) {
-        const lid = s.lineItemId!;
-        const arr = sharesByLine.get(lid) ?? [];
-        arr.push(s);
-        sharesByLine.set(lid, arr);
-      }
-
-      // Split every line item over its own shares. An item with no shares of
-      // its own is unassigned; resolveShares then falls back to an even split
-      // across all participants, so the item's money is still consumed and
-      // the receipt sums to its total (C1) rather than silently vanishing.
-      const subtotal = new Map<number, number>(allIds.map((id) => [id, 0]));
-      for (const lineItem of expense.lineItems) {
-        const itemShares = lineItem.id != null ? (sharesByLine.get(lineItem.id) ?? []) : [];
-        const resolved = resolveShares(itemShares, lineItem.amountCents, allIds, groupMemberLookup);
-        for (const r of resolved) {
-          subtotal.set(r.participantId, (subtotal.get(r.participantId) ?? 0) + r.consumedCents);
-        }
-      }
+      const subtotal = itemSubtotals(expense, allIds, groupMemberLookup);
 
       // Add subtotal to consumed
       for (const [id, cents] of subtotal) {
@@ -309,13 +357,7 @@ export function computeConsumption(
       ];
       const extrasMaps = [taxShareCents, tipShareCents, otherExtrasShareCents];
       for (let ei = 0; ei < extrasAmounts.length; ei++) {
-        let allocation = allocateByWeights(
-          extrasAmounts[ei],
-          allIds.map((id) => subtotal.get(id) ?? 0),
-        );
-        if (extrasAmounts[ei] !== 0 && allocation.every((v) => v === 0) && allIds.length > 0) {
-          allocation = equalSplit(extrasAmounts[ei], allIds.length);
-        }
+        const allocation = allocateBySubtotal(extrasAmounts[ei], subtotal, allIds);
         const map = extrasMaps[ei];
         allIds.forEach((id, i) => {
           consumed.set(id, (consumed.get(id) ?? 0) + allocation[i]);
