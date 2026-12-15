@@ -8,7 +8,7 @@ Defines how expenses are entered as itemized receipts and how consumption is ass
 
 ### Requirement: Expense entry with line items
 
-The system SHALL allow recording an expense with a payer, a total above zero, an optional description, tax, and tip, and line items, each with an amount. The payer and total SHALL be required. Line items SHALL be optional; one given an amount but no name SHALL be saved as "Item", and one with neither SHALL be dropped. A new expense SHALL start with one blank line item and no payer selected.
+The system SHALL allow recording an expense with a payer, a total above zero, an optional description, tax, and tip, and line items, each with an amount. The payer and total SHALL be required. Line items SHALL be optional; one given an amount but no name SHALL be saved as "Item", and one with neither SHALL be dropped. A new expense SHALL start with one blank line item. Its payer SHALL start as the signed-in viewer's own participant on the tab when the viewer is one, and as no payer selected otherwise; the payer remains editable.
 
 #### Scenario: Record itemized lunch
 

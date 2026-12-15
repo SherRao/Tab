@@ -24,13 +24,16 @@ export default async function NewExpensePage({ params }: { params: Promise<{ tok
   const detail = await getEventByToken(token);
   if (!detail) notFound();
   // Saving needs a session, so send signed-out visitors to sign in and back.
-  await requireSession(`/e/${token}/expenses/new`);
+  const viewer = await requireSession(`/e/${token}/expenses/new`);
 
   const editorParticipants: EditorParticipant[] = detail.participants.map((p) => ({
     id: p.id,
     // A linked account's current display name, as on the tab dashboard.
     name: p.userDisplayName ?? p.name,
   }));
+  // The person adding a receipt is usually the one who paid; default to them when
+  // they're a participant here, and leave the payer unset otherwise.
+  const viewerParticipantId = detail.participants.find((p) => p.userId === viewer.id)?.id;
   const groups = await getGroupsForEvent(detail.event.id);
 
   return (
@@ -46,6 +49,7 @@ export default async function NewExpensePage({ params }: { params: Promise<{ tok
         <NewExpenseFlow
           token={token}
           participants={editorParticipants}
+          defaultPayerId={viewerParticipantId}
           groups={groups}
           eventName={detail.event.name}
           currency={detail.event.currency}
