@@ -18,6 +18,7 @@ const MESSAGE_KEY = {
   claim_pending: "claimPending",
   only_owner_can_decide_claims: "onlyOwnerCanDecideClaims",
   invite_email_failed: "inviteEmailFailed",
+  not_on_tab: "notOnTab",
   only_owner: "deleteOnlyOwner",
   only_owner_can_change_settings: "settingsOnlyOwner",
 } as const satisfies Record<string, keyof typeof event.errors>;

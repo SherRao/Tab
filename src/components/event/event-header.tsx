@@ -13,6 +13,8 @@ export function EventHeader({
   token,
   eventName,
   viewerSignedIn,
+  canEdit,
+  claimPending,
   isOwner,
   receiptCount,
   grandTotalCents,
@@ -23,6 +25,9 @@ export function EventHeader({
   token: string;
   eventName: string;
   viewerSignedIn: boolean;
+  /** The viewer is the owner or on the tab, so may add and change things. */
+  canEdit: boolean;
+  claimPending: boolean;
   isOwner: boolean;
   receiptCount: number;
   grandTotalCents: number;
@@ -48,9 +53,11 @@ export function EventHeader({
               {copy.settings}
             </Link>
           )}
-          <Link href={`/e/${token}/expenses/new`} className="btn-ink px-4 py-2.5">
-            {copy.addReceipt}
-          </Link>
+          {canEdit && (
+            <Link href={`/e/${token}/expenses/new`} className="btn-ink px-4 py-2.5">
+              {copy.addReceipt}
+            </Link>
+          )}
         </div>
       </div>
 
@@ -73,6 +80,12 @@ export function EventHeader({
           >
             {copy.signInToEdit}
           </Link>
+        </Notice>
+      )}
+
+      {viewerSignedIn && !canEdit && (
+        <Notice tone="neutral" className="mt-4">
+          {claimPending ? copy.claimPending : copy.notOnTab}
         </Notice>
       )}
 

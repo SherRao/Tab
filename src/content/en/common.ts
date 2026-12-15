@@ -45,6 +45,7 @@ export const common = {
   errors: {
     generic: "Something went wrong.",
     eventNotFound: "This tab no longer exists.",
+    notOnTab: "Only people on this tab can make changes.",
   },
   /** Beside a setting that's shown but not built yet. */
   comingLater: "Coming later",

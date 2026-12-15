@@ -58,7 +58,7 @@ export function ReceiptList({
   token: string;
   receipts: ReceiptCardData[];
   nameOf: Map<number, string>;
-  /** Editing and deleting need a session; signed-out viewers see the receipts only. */
+  /** Adding, editing, and deleting are for people on the tab; others only read. */
   canEdit: boolean;
   currency: string;
 }) {
@@ -68,7 +68,7 @@ export function ReceiptList({
       {receipts.length === 0 ? (
         <EmptyState
           message={copy.empty}
-          action={{ href: `/e/${token}/expenses/new`, label: copy.addFirst }}
+          action={canEdit ? { href: `/e/${token}/expenses/new`, label: copy.addFirst } : undefined}
         />
       ) : (
         <ul className="mt-6 space-y-7">

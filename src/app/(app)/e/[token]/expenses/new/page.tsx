@@ -1,6 +1,7 @@
 import { getEventByToken, getGroupsForEvent } from "@/lib/queries";
 import { requireSession } from "@/lib/auth";
-import { notFound } from "next/navigation";
+import { canEditEvent } from "@/lib/event-access";
+import { notFound, redirect } from "next/navigation";
 import NewExpenseFlow from "@/components/expense/new-expense-flow";
 import AppFrame from "@/components/layout/app-frame";
 import type { EditorParticipant } from "@/components/expense/expense-editor";
@@ -18,6 +19,8 @@ export default async function NewExpensePage({ params }: { params: Promise<{ tok
   if (!detail) notFound();
   // Saving needs a session, so send signed-out visitors to sign in and back.
   const viewer = await requireSession(`/e/${token}/expenses/new`);
+  // The event page says why someone who isn't on the tab can't make changes.
+  if (!canEditEvent(viewer.id, detail)) redirect(`/e/${token}`);
 
   const editorParticipants: EditorParticipant[] = detail.participants.map((p) => ({
     id: p.id,

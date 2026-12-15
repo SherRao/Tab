@@ -28,7 +28,7 @@ export function GroupManager({
   eventName: string;
   participants: { id: number; name: string }[];
   groups: EditorGroup[];
-  /** Group writes need a session; signed-out viewers see the groups only. */
+  /** Group writes are for people on the tab; others see the groups only. */
   canEdit: boolean;
 }) {
   const router = useRouter();
