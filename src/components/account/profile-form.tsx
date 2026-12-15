@@ -5,7 +5,7 @@ import {
   USERNAME_INPUT_PATTERN,
 } from "@/lib/account-rules";
 import { presetFromValue, resolveAvatar } from "@/lib/avatars";
-import { PicturePicker } from "@/components/account/picture-picker";
+import { PicturePicker } from "@/components/ui/picture-picker";
 import { Avatar } from "@/components/ui/avatar";
 import { SectionCard } from "@/components/ui/section-card";
 import { SubmitButton } from "@/components/ui/submit-button";

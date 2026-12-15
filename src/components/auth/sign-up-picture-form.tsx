@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { chooseSignUpPictureAction } from "@/lib/auth-actions";
 import type { AvatarSource } from "@/lib/avatars";
-import { PicturePicker } from "@/components/account/picture-picker";
+import { PicturePicker } from "@/components/ui/picture-picker";
 import { ErrorNote } from "@/components/ui/error-note";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { common } from "@/content/en/common";
