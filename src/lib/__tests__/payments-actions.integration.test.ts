@@ -331,6 +331,48 @@ describe.skipIf(!hasDb)("owner-recorded payments", () => {
     expect(await queries.getPaymentsForEvent(event.id)).toEqual([]);
   });
 
+  it("a recipient who isn't the owner records a payment they received, with exact cents", async () => {
+    const { event, owner, friend, ownerP, friendP } = await setupEvent();
+    signInAs(friend);
+    await actions.createPaymentAction(event.shareToken, {
+      fromParticipantId: ownerP.id,
+      toParticipantId: friendP.id,
+      amountCents: 1234,
+    });
+    const [row] = await queries.getPaymentsForEvent(event.id);
+    expect(row).toMatchObject({
+      fromParticipantId: ownerP.id,
+      toParticipantId: friendP.id,
+      amountCents: 1234,
+      recordedByUserId: friend.id,
+    });
+    expect(await netsFor(event.id, [ownerP.id, friendP.id])).toEqual([1234, -1234]);
+
+    // The recorder may fix it; the payer may delete it; the owner as payer is not the recorder.
+    await expect(
+      actions.updatePaymentAction(event.shareToken, row.id, { amountCents: 1000 }),
+    ).resolves.toEqual({ ok: true });
+    signInAs(owner);
+    await expect(actions.deletePaymentAction(event.shareToken, row.id)).resolves.toEqual({
+      ok: true,
+    });
+    expect(await queries.getPaymentsForEvent(event.id)).toEqual([]);
+  });
+
+  it("rejects a non-recipient recording a payment between two other linked people", async () => {
+    const { event, friend, ownerP } = await setupEvent();
+    const { thirdP } = await addThird(event.id);
+    signInAs(friend);
+    await expect(
+      actions.createPaymentAction(event.shareToken, {
+        fromParticipantId: ownerP.id,
+        toParticipantId: thirdP.id,
+        amountCents: 100,
+      }),
+    ).resolves.toEqual({ ok: false, code: "payment_cannot_record" });
+    expect(await queries.getPaymentsForEvent(event.id)).toEqual([]);
+  });
+
   it("owner edits a payment they recorded for a guest from 2000 to 1500 cents", async () => {
     const { event, owner, friendP, guestP } = await setupEvent();
     signInAs(owner);
