@@ -6,7 +6,7 @@
 import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { events, participants, users } from "@/db/schema";
-import { eventErrorPath } from "./event-errors";
+import { eventErrorPath, type EventErrorCode } from "./event-errors";
 import { linkAccountToParticipant, ParticipantError } from "./participants";
 
 /** The dashboard of the event a participant belongs to. */
@@ -17,6 +17,20 @@ export async function invitedEventPath(participantId: number): Promise<string | 
     .innerJoin(events, eq(participants.eventId, events.id))
     .where(eq(participants.id, participantId));
   return row ? `/e/${row.shareToken}` : null;
+}
+
+/** Link, or log why not. Returns the reason for a conflict, which is never thrown. */
+async function tryLink(participantId: number, userId: number): Promise<EventErrorCode | null> {
+  try {
+    await linkAccountToParticipant(participantId, userId);
+    return null;
+  } catch (e) {
+    if (!(e instanceof ParticipantError)) throw e;
+    console.warn(
+      `[auth] participant not linked: participant=${participantId} user=${userId} reason=${e.code}`,
+    );
+    return e.code;
+  }
 }
 
 /**
@@ -30,19 +44,12 @@ export async function claimInvite(
   userId: number,
   next: string | null,
 ): Promise<string | null> {
-  try {
-    await linkAccountToParticipant(participantId, userId);
-    return null;
-  } catch (e) {
-    if (!(e instanceof ParticipantError)) throw e;
-    console.warn(
-      `[auth] participant not linked: participant=${participantId} user=${userId} reason=${e.code}`,
-    );
-    const path = await invitedEventPath(participantId);
-    if (!path || (next && next.split(/[?#]/)[0] !== path)) return null;
-    // Built from the stored token, not from `next`.
-    return eventErrorPath(path.slice("/e/".length), "link", e.code);
-  }
+  const refused = await tryLink(participantId, userId);
+  if (!refused) return null;
+  const path = await invitedEventPath(participantId);
+  if (!path || (next && next.split(/[?#]/)[0] !== path)) return null;
+  // Built from the stored token, not from `next`.
+  return eventErrorPath(path.slice("/e/".length), "link", refused);
 }
 
 /**
@@ -68,15 +75,7 @@ export async function linkInvitesByEmail(userId: number, eventId?: number): Prom
 
   let linked = 0;
   for (const { id } of invites) {
-    try {
-      await linkAccountToParticipant(id, userId);
-      linked += 1;
-    } catch (e) {
-      if (!(e instanceof ParticipantError)) throw e;
-      console.warn(
-        `[auth] participant not linked: participant=${id} user=${userId} reason=${e.code}`,
-      );
-    }
+    if (!(await tryLink(id, userId))) linked += 1;
   }
   return linked;
 }

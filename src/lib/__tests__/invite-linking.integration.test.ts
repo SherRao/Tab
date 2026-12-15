@@ -10,6 +10,18 @@ vi.mock("next/headers", () => ({
   }),
 }));
 
+const linking = vi.hoisted(() => ({ failure: null as Error | null }));
+vi.mock("@/lib/participants", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/participants")>();
+  return {
+    ...actual,
+    linkAccountToParticipant: async (participantId: number, userId: number) => {
+      if (linking.failure) throw linking.failure;
+      return actual.linkAccountToParticipant(participantId, userId);
+    },
+  };
+});
+
 let queries: typeof import("@/lib/queries");
 let auth: typeof import("@/lib/auth");
 let people: typeof import("@/lib/participants");
@@ -84,6 +96,33 @@ describe.skipIf(!hasDb)("linking invitations by email", () => {
 
     expect(await invites.linkInvitesByEmail(fay)).toBe(0);
     expect(await linkedUserIds(tab.shareToken)).toEqual([null, null]);
+  });
+
+  it("leaves an invitation to a different address alone", async () => {
+    const tab = await newTab("Other address");
+    await invite(tab.id, "ivy");
+    const jon = await seedUser("jon");
+
+    await auth.createSession(jon);
+
+    expect(await linkedUserIds(tab.shareToken)).toEqual([null, null]);
+  });
+
+  it("still signs in when linking fails", async () => {
+    const tab = await newTab("Broken");
+    await invite(tab.id, "hal");
+    const hal = await seedUser("hal");
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    linking.failure = new Error("database unavailable");
+    jar.clear();
+
+    await auth.createSession(hal);
+
+    linking.failure = null;
+    expect(jar.size).toBe(1);
+    expect(error).toHaveBeenCalledWith("[auth] linking invites failed", expect.any(Error));
+    expect(await linkedUserIds(tab.shareToken)).toEqual([null, null]);
+    error.mockRestore();
   });
 
   it("signs in someone already on the tab without linking them twice", async () => {

@@ -91,7 +91,7 @@ export default async function EventPage({
   // Someone invited after they signed in would otherwise wait for their next sign-in.
   if (viewer && !detail.participants.some((p) => p.userId === viewer.id)) {
     if (await linkInvitesByEmail(viewer.id, detail.event.id)) {
-      detail = (await getEventByToken(token)) ?? detail;
+      detail = (await getEventByToken(token)) ?? notFound();
     }
   }
 
