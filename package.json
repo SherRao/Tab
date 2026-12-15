@@ -1,6 +1,6 @@
 {
   "name": "tab",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "private": true,
   "scripts": {
     "dev": "bash scripts/dev.sh",
@@ -41,6 +41,7 @@
     "eslint-config-next": "16.5.1",
     "oxfmt": "^0.82.0",
     "oxlint": "^1.97.0",
+    "sharp": "0.35.6",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",

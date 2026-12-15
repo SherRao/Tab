@@ -2,7 +2,7 @@ import type { PrivacySection } from "../types";
 
 export const privacy = {
   heading: "Privacy",
-  updated: "Last updated December 13, 2026",
+  updated: "Last updated December 14, 2026",
   intro:
     "Tab is a shared expense tracker. Here is what it keeps, who can see it, and what you can do about it.",
   sections: [
@@ -10,8 +10,8 @@ export const privacy = {
       heading: "What Tab keeps",
       items: [
         "Your account: email address, username, display name, picture choice, and default currency.",
-        "Your tabs: the name, optional dates, currency, the people on it, receipts with their items, tax and tip, payments and their notes, groups, and requests to be linked to a person.",
-        "Emails of people you add by email, so Tab can invite them. They don't need an account yet. If you enter only an email, the part before the @ becomes their name on the tab.",
+        "Your tabs: the name, optional dates, currency, the people on it, receipts with their items, tax, tip, and optional date and time, payments and their notes, groups, and requests to be linked to a person.",
+        "Emails of people you add by email, so Tab can invite them, and add them to that tab when they sign in with that address. They don't need an account yet. If you enter only an email, the part before the @ becomes their name on the tab.",
         "Sign-in links and sessions, which keep you signed in.",
         "If you choose Google sign-in: your Google account id and the email Google has for it.",
       ],

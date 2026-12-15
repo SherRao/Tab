@@ -40,6 +40,8 @@ export const expense = {
     paidBy: "Paid by",
     selectPayer: "Select…",
     total: "Total",
+    occurredOn: "Date (optional)",
+    occurredTime: "Time (optional)",
     splitQuestion: "How should this be split?",
     lineItems: "Line items",
     addItem: "+ Add item",
@@ -72,6 +74,8 @@ export const expense = {
     },
     errors: {
       invalidTotal: "Enter a valid total.",
+      invalidDate: "Enter a valid date, or clear it.",
+      invalidTime: "Enter a valid time, or clear it.",
       invalidLineAmount: "Enter a valid amount for line {line}.",
       invalidTax: "Enter a valid tax amount.",
       invalidTip: "Enter a valid tip amount.",

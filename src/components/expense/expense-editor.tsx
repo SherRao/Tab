@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { unstable_rethrow, useRouter } from "next/navigation";
 import {
   createGroupAction,
@@ -10,6 +10,7 @@ import {
   updateExpenseAction,
 } from "@/lib/actions";
 import { actionErrorMessage } from "@/lib/action-errors";
+import { parseOccurred } from "@/lib/expense-dates";
 import { formatCents, toCents, toFixedMoney } from "@/lib/format";
 import { buildItemShares, type ItemSplitInput } from "@/lib/item-shares";
 import type { SplitMode } from "@/lib/ledger";
@@ -21,6 +22,7 @@ import { MoneyInput } from "@/components/ui/money-input";
 import { Notice } from "@/components/ui/notice";
 import { groupSplitShares, sharesForSelection } from "./share-state";
 import { LineItemRow, type EditorItem } from "./line-item-row";
+import { ReceiptDateFields } from "./receipt-date-fields";
 import { SplitModeSelector } from "./split-mode-selector";
 import { TotalSharesPanel, type ShareConfig } from "./total-shares-panel";
 import { GroupPillRow, type EditorGroup } from "./group-pill-row";
@@ -55,6 +57,9 @@ export interface ExpenseEditorProps {
     tax: string;
     tip: string;
     total: string;
+    /** Purchase date (`YYYY-MM-DD`) and time (`HH:MM`); blank or omitted when unset. */
+    occurredOn?: string;
+    occurredTime?: string;
     splitMode: "itemized" | "even";
     selectedParticipantIds: number[];
     /** Groups selected for an "As a total" split; each splits equally by live members. */
@@ -84,6 +89,10 @@ export default function ExpenseEditor({
   const [tax, setTax] = useState(initial?.tax ?? "");
   const [tip, setTip] = useState(initial?.tip ?? "");
   const [total, setTotal] = useState(initial?.total ?? "");
+  const [occurredOn, setOccurredOn] = useState(initial?.occurredOn ?? "");
+  const [occurredTime, setOccurredTime] = useState(initial?.occurredTime ?? "");
+  const dateRef = useRef<HTMLInputElement>(null);
+  const timeRef = useRef<HTMLInputElement>(null);
   const [splitMode, setSplitMode] = useState<SplitMode>(initial?.splitMode ?? "itemized");
   const [selectedParticipantIds, setSelectedParticipantIds] = useState<number[]>(
     initial?.selectedParticipantIds ?? participants.map((p) => p.id),
@@ -227,6 +236,17 @@ export default function ExpenseEditor({
         setSaveError(copy.errors.invalidTotal);
         return;
       }
+      // A partly typed date or time reads as blank; only `badInput` tells them apart.
+      // A cleared date drops its time even if the field never blurred.
+      const occurred = parseOccurred(occurredOn, occurredOn ? occurredTime : "");
+      if (dateRef.current?.validity.badInput || (!occurred.ok && occurred.field === "date")) {
+        setSaveError(copy.errors.invalidDate);
+        return;
+      }
+      if (timeRef.current?.validity.badInput || !occurred.ok) {
+        setSaveError(copy.errors.invalidTime);
+        return;
+      }
       const badLine = items.findIndex((it) => Number.isNaN(toCents(it.amount, currency)));
       if (badLine >= 0) {
         setSaveError(fill(copy.errors.invalidLineAmount, { line: badLine + 1 }));
@@ -261,6 +281,8 @@ export default function ExpenseEditor({
         tipCents,
         totalCents,
         splitMode,
+        occurredOn: occurred.occurredOn,
+        occurredTime: occurred.occurredTime,
         items: filteredItems,
         shares: payloadShares,
       };
@@ -373,6 +395,17 @@ export default function ExpenseEditor({
             />
           </Field>
         </div>
+
+        <ReceiptDateFields
+          date={occurredOn}
+          time={occurredTime}
+          onChange={(next) => {
+            setOccurredOn(next.date);
+            setOccurredTime(next.time);
+          }}
+          dateRef={dateRef}
+          timeRef={timeRef}
+        />
 
         <SplitModeSelector value={splitMode} onChange={setSplitMode} />
 

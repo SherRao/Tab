@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import type { Metadata } from "next";
 import { eventHasMoney, getEventByToken } from "@/lib/queries";
 import { requireSession } from "@/lib/auth";
 import { eventErrorPath } from "@/lib/event-errors";
@@ -16,13 +15,7 @@ import { event as eventCopy } from "@/content/en/event";
 
 const copy = eventCopy.settings;
 
-export function generateMetadata({
-  params,
-}: {
-  params: Promise<{ token: string }>;
-}): Promise<Metadata> {
-  return eventPageMetadata(params, meta.event.settings, meta.event.missing);
-}
+export const generateMetadata = eventPageMetadata(meta.event.settings, meta.event);
 
 export default async function EventSettingsPage({
   params,

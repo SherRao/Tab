@@ -24,6 +24,9 @@ import {
   type PaymentAccessContext,
 } from "@/lib/payments-access";
 import { getSessionUser } from "@/lib/auth";
+import { signInPath } from "@/lib/sign-in-path";
+import { canEditEvent } from "@/lib/event-access";
+import { linkInvitesByEmail } from "@/lib/invite-claim";
 import { notFound } from "next/navigation";
 import { EventHeader } from "@/components/event/event-header";
 import { BalanceList, type BalancePerson } from "@/components/event/balance-list";
@@ -42,20 +45,14 @@ import AppFrame from "@/components/layout/app-frame";
 import { resolveEventError, resolveLinkNotice } from "@/lib/event-errors";
 import { groupMemberLookupFor, toLedgerExpenses } from "@/lib/ledger-input";
 import { unassignedItemWarnings } from "@/lib/warnings";
-import { resolveAvatar } from "@/lib/avatars";
+import { avatarHue, inColor, resolveAvatar } from "@/lib/avatars";
+import { personColors } from "@/lib/person-colors";
 import type { ClaimStatus } from "@/db/schema";
-import type { Metadata } from "next";
 import { meta } from "@/content/en/meta";
 import { eventPageMetadata } from "@/lib/event-metadata";
 import { event as copy } from "@/content/en/event";
 
-export function generateMetadata({
-  params,
-}: {
-  params: Promise<{ token: string }>;
-}): Promise<Metadata> {
-  return eventPageMetadata(params, meta.event.dashboard, meta.event.missing);
-}
+export const generateMetadata = eventPageMetadata(meta.event.dashboard, meta.event);
 
 export default async function EventPage({
   params,
@@ -68,11 +65,12 @@ export default async function EventPage({
     deleteError?: string;
     settingsError?: string;
     linkError?: string;
+    claim?: string;
   }>;
 }) {
-  const [{ token }, { addError, claimError, deleteError, settingsError, linkError }] =
+  const [{ token }, { addError, claimError, deleteError, settingsError, linkError, claim }] =
     await Promise.all([params, searchParams]);
-  const detail = await getEventByToken(token);
+  let detail = await getEventByToken(token);
   if (!detail) {
     const error = resolveEventError(undefined, undefined, deleteError);
     if (error) {
@@ -90,6 +88,13 @@ export default async function EventPage({
   const viewer = await getSessionUser();
   const isOwner = viewer != null && detail.event.ownerId === viewer.id;
   const linkNotice = viewer ? resolveLinkNotice(linkError) : undefined;
+
+  // Someone invited after they signed in would otherwise wait for their next sign-in.
+  if (viewer && !detail.participants.some((p) => p.userId === viewer.id)) {
+    if (await linkInvitesByEmail(viewer.id, detail.event.id)) {
+      detail = (await getEventByToken(token)) ?? notFound();
+    }
+  }
 
   const { event, participants: people } = detail;
   const [expenseRows, pendingClaims, viewerClaims, eventGroups, paymentRows] = await Promise.all([
@@ -119,12 +124,20 @@ export default async function EventPage({
   const viewerParticipantId = viewer
     ? (people.find((p) => p.userId === viewer.id)?.id ?? null)
     : null;
+  const canEdit = viewer != null && canEditEvent(viewer.id, detail);
   const nameOf = new Map(ledgerParticipants.map((p) => [p.id, p.name]));
-  const avatarOf = new Map(
+  const pictureOf = new Map(
     people.map((p) => [
       p.id,
       resolveAvatar({ userId: p.userId, avatar: p.userAvatar, name: displayName(p) }),
     ]),
+  );
+  // `people` is in the order they were added, which decides who keeps a color in a clash.
+  const colorOf = personColors(
+    people.map((p) => ({ id: p.id, hue: avatarHue(pictureOf.get(p.id)!) })),
+  );
+  const avatarOf = new Map(
+    people.map((p) => [p.id, inColor(pictureOf.get(p.id)!, colorOf.get(p.id))]),
   );
 
   // Payment access is decided here, on the server, so user ids never reach the client.
@@ -189,11 +202,14 @@ export default async function EventPage({
       tipCents: expense.tipCents,
       totalCents: expense.totalCents,
       splitMode: expense.splitMode,
+      occurredOn: expense.occurredOn,
+      occurredTime: expense.occurredTime,
     },
     items: items.map(({ item, participantIds }) => ({
       id: item.id,
       name: item.name,
       amountCents: item.amountCents,
+      participantIds,
       participantNames: participantIds.map((id) => nameOf.get(id) ?? "?"),
     })),
     // `ledgerExpenses` has the same rows in order, with shares already mapped.
@@ -228,6 +244,8 @@ export default async function EventPage({
         token={token}
         eventName={event.name}
         viewerSignedIn={viewer != null}
+        canEdit={canEdit}
+        claimPending={[...viewerClaims.values()].includes("pending")}
         isOwner={isOwner}
         receiptCount={expenseRows.length}
         grandTotalCents={grandTotal}
@@ -252,7 +270,8 @@ export default async function EventPage({
             token={token}
             receipts={receipts}
             nameOf={nameOf}
-            canEdit={viewer != null}
+            colorOf={colorOf}
+            canEdit={canEdit}
             currency={event.currency}
           />
         </div>
@@ -272,7 +291,9 @@ export default async function EventPage({
             nets={nets}
             viewerClaims={viewerClaims}
             signedIn={viewer != null}
+            canEdit={canEdit}
             viewerParticipantId={viewerParticipantId}
+            claimOnLoad={claim}
             addAction={addParticipantAction}
             breakdowns={breakdowns}
             avatarOf={avatarOf}
@@ -300,7 +321,7 @@ export default async function EventPage({
                 ? viewerParticipantId
                 : null
             }
-            claimHref={`/signin?next=${encodeURIComponent(`/e/${token}`)}`}
+            claimHref={signInPath(`/e/${token}`)}
             modeControl={<SettleModeStatus simplifyDebts={event.simplifyDebts} />}
             currency={event.currency}
           />
@@ -312,7 +333,7 @@ export default async function EventPage({
               eventName={event.name}
               participants={ledgerParticipants}
               groups={eventGroups}
-              canEdit={viewer != null}
+              canEdit={canEdit}
             />
           </SectionCard>
         </aside>

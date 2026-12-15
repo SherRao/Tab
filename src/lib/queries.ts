@@ -13,7 +13,7 @@ import {
   users,
   type ClaimStatus,
 } from "@/db/schema";
-import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { addParticipant, toAddParticipantInput, type CreateParticipantEntry } from "./participants";
 import type { EventDates } from "./event-dates";
 import { summarizeTab, type TabSummary } from "./tab-summary";
@@ -31,13 +31,27 @@ export interface EventDetail {
   participants: ParticipantView[];
 }
 
-/** Just the event's name, for page titles; null when the token matches nothing. */
-export async function getEventNameByToken(token: string): Promise<string | null> {
+export type EventPreview = EventDates & {
+  name: string;
+  currency: string;
+  participantCount: number;
+};
+
+/** What page titles and link previews show; null when the token matches nothing. */
+export async function getEventPreviewByToken(token: string): Promise<EventPreview | null> {
   const [row] = await db
-    .select({ name: events.name })
+    .select({
+      name: events.name,
+      startsOn: events.startsOn,
+      endsOn: events.endsOn,
+      currency: events.currency,
+      participantCount: count(participants.id),
+    })
     .from(events)
-    .where(eq(events.shareToken, token));
-  return row?.name ?? null;
+    .leftJoin(participants, eq(participants.eventId, events.id))
+    .where(eq(events.shareToken, token))
+    .groupBy(events.id);
+  return row ?? null;
 }
 
 /** The email of the user's connected Google account when last seen, or null. */
@@ -239,7 +253,11 @@ export async function getExpensesForEvents(
     .select()
     .from(expenses)
     .where(inArray(expenses.eventId, eventIds))
-    .orderBy(asc(expenses.id));
+    // By when the purchase happened; an undated receipt uses its entry time (UTC).
+    .orderBy(
+      sql`coalesce(${expenses.occurredOn} + coalesce(${expenses.occurredTime}, time '00:00'), ${expenses.createdAt})`,
+      asc(expenses.id),
+    );
   if (rows.length === 0) return byEvent;
   const expenseIds = rows.map((r) => r.id);
   const itemRows = await db

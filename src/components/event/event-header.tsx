@@ -3,6 +3,7 @@ import CopyLinkButton from "@/components/ui/copy-link-button";
 import { Notice } from "@/components/ui/notice";
 import { formatCents } from "@/lib/format";
 import { formatEventDates } from "@/lib/event-dates";
+import { signInPath } from "@/lib/sign-in-path";
 import { fillPlural } from "@/content/format";
 import { event } from "@/content/en/event";
 
@@ -12,6 +13,8 @@ export function EventHeader({
   token,
   eventName,
   viewerSignedIn,
+  canEdit,
+  claimPending,
   isOwner,
   receiptCount,
   grandTotalCents,
@@ -22,6 +25,9 @@ export function EventHeader({
   token: string;
   eventName: string;
   viewerSignedIn: boolean;
+  /** The viewer is the owner or on the tab, so may add and change things. */
+  canEdit: boolean;
+  claimPending: boolean;
   isOwner: boolean;
   receiptCount: number;
   grandTotalCents: number;
@@ -47,9 +53,11 @@ export function EventHeader({
               {copy.settings}
             </Link>
           )}
-          <Link href={`/e/${token}/expenses/new`} className="btn-ink px-4 py-2.5">
-            {copy.addReceipt}
-          </Link>
+          {canEdit && (
+            <Link href={`/e/${token}/expenses/new`} className="btn-ink px-4 py-2.5">
+              {copy.addReceipt}
+            </Link>
+          )}
         </div>
       </div>
 
@@ -67,11 +75,17 @@ export function EventHeader({
         >
           <span>{copy.readOnly}</span>
           <Link
-            href={`/signin?next=${encodeURIComponent(`/e/${token}`)}`}
+            href={signInPath(`/e/${token}`)}
             className="font-medium text-accent-strong underline-offset-4 hover:underline"
           >
             {copy.signInToEdit}
           </Link>
+        </Notice>
+      )}
+
+      {viewerSignedIn && !canEdit && (
+        <Notice tone="neutral" className="mt-4">
+          {claimPending ? copy.claimPending : copy.notOnTab}
         </Notice>
       )}
 

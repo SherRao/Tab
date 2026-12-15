@@ -16,6 +16,8 @@ type Stage = "choose" | "editor";
 export interface NewExpenseFlowProps {
   token: string;
   participants: EditorParticipant[];
+  /** Starting "Paid by": the signed-in viewer's own participant, when they have one. */
+  defaultPayerId?: number;
   groups?: EditorGroup[];
   eventName?: string;
   /** ISO code of the tab's currency. */
@@ -25,13 +27,14 @@ export interface NewExpenseFlowProps {
 export default function NewExpenseFlow({
   token,
   participants,
+  defaultPayerId,
   groups = [],
   eventName = "",
   currency,
 }: NewExpenseFlowProps) {
   const [initial, setInitial] = useState<Parameters<typeof ExpenseEditor>[0]["initial"]>({
     description: "",
-    payerId: undefined,
+    payerId: defaultPayerId,
     items: [{ name: "", amount: "", participantIds: [], quantity: "", participantQuantities: {} }],
     tax: "",
     tip: "",
@@ -58,7 +61,7 @@ export default function NewExpenseFlow({
     }));
     setInitial({
       description: "",
-      payerId: undefined,
+      payerId: defaultPayerId,
       items:
         scannedItems.length > 0
           ? scannedItems

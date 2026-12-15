@@ -103,9 +103,14 @@ The system SHALL pre-fill the expense editor with the parsed draft as an editabl
 - **WHEN** a scanned draft opens in the editor
 - **THEN** every item is assigned to everyone on the tab, equally, for the user to narrow down
 
-#### Scenario: Payer still chosen by user
+#### Scenario: Payer defaults to the viewer
 
-- **WHEN** a scanned draft is loaded into the editor
+- **WHEN** a scanned draft is loaded into the editor and the signed-in viewer is a participant on the tab
+- **THEN** the payer field starts as that participant, and the user can change it
+
+#### Scenario: Payer left for the user when the viewer is not a participant
+
+- **WHEN** a scanned draft is loaded into the editor and the viewer is not a participant on the tab
 - **THEN** the payer field starts empty and must be chosen by the user
 
 ### Requirement: Graceful failure and fallback

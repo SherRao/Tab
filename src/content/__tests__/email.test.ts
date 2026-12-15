@@ -34,7 +34,7 @@ describe("invitationEmail", () => {
         "Open this link to join (it signs you in or creates your account):",
         "https://tab.test/auth/verify?token=t&next=%2Fe%2Fabc",
         "",
-        "The link expires in 15 minutes. After that, you can still open the tab here:",
+        "The link expires in 15 minutes. After that, sign in with this email address to join. The tab is here:",
         "https://tab.test/e/abc",
       ].join("\n"),
     });

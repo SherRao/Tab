@@ -9,6 +9,8 @@ import {
   type LedgerParticipant,
 } from "@/lib/ledger";
 import { useScrollProgress } from "@/lib/use-scroll-progress";
+import { personColors } from "@/lib/person-colors";
+import { PersonChip } from "@/components/ui/person-chip";
 import { fill, fillPlural, plural, type PluralForms } from "@/content/format";
 import { landing } from "@/content/en/landing";
 
@@ -23,6 +25,9 @@ const PEOPLE: LedgerParticipant[] = [
   { id: 3, name: "Sam" },
   { id: 4, name: "Ari" },
 ];
+
+/** The sample people's colors, assigned the way a real tab assigns them. */
+const COLOR_OF = personColors(PEOPLE.map((p) => ({ id: p.id, hue: null })));
 
 const DINNER_ITEMS = [
   { id: 1, name: "Tacos al pastor ×3", amountCents: 1350, participantIds: [2, 3] },
@@ -188,12 +193,12 @@ function DemoReceipt({ beat }: { beat: number }) {
               }`}
             >
               {item.participantIds.map((id) => (
-                <span
+                <PersonChip
                   key={id}
-                  className="rounded-sm border border-accent/40 bg-accent/5 px-1.5 py-0.5 text-xs text-accent-strong"
-                >
-                  {nameOf(id)}
-                </span>
+                  name={nameOf(id)}
+                  color={COLOR_OF.get(id)}
+                  className="text-xs"
+                />
               ))}
             </div>
           </li>

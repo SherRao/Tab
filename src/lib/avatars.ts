@@ -1,12 +1,14 @@
 import { isPresetSlug, type AvatarPreset } from "@/lib/avatar-presets";
-import { identicon, type Identicon } from "@/lib/identicon";
+import { AVATAR_PRESET_HUES } from "@/lib/avatar-preset-hues";
+import { IDENTICON_PALETTE, identicon, type Identicon } from "@/lib/identicon";
 
 /**
  * What to draw for a person: a plain, serializable description that server and
  * client components can both pass to `ui/avatar`.
  */
 export type AvatarSource =
-  | { kind: "initial"; letter: string }
+  /** `color` indexes `IDENTICON_PALETTE`; without one the square is neutral. */
+  | { kind: "initial"; letter: string; color?: number }
   | { kind: "preset"; slug: AvatarPreset; src: string }
   /** The drawn grid, not the account id, so ids never reach the client. */
   | ({ kind: "identicon" } & Identicon);
@@ -16,6 +18,11 @@ const PRESET_PREFIX = "preset:";
 /** The stored `users.avatar` value for a preset. */
 export function presetValue(slug: AvatarPreset): string {
   return `${PRESET_PREFIX}${slug}`;
+}
+
+/** What to draw for a preset, served from the app's own origin. */
+export function presetSource(slug: AvatarPreset): AvatarSource {
+  return { kind: "preset", slug, src: `/avatars/${slug}.webp` };
 }
 
 /** The preset a stored value names, or null for the identicon or an unknown value. */
@@ -57,6 +64,22 @@ export function resolveAvatar({
 }): AvatarSource {
   if (userId == null) return { kind: "initial", letter: initialOf(name) };
   const slug = presetFromValue(avatar);
-  if (slug) return { kind: "preset", slug, src: `/avatars/${slug}.webp` };
+  if (slug) return presetSource(slug);
   return { kind: "identicon", ...identicon(userId) };
+}
+
+/** The main hue of a picture (OKLCH degrees), or null for an initial. */
+export function avatarHue(source: AvatarSource): number | null {
+  if (source.kind === "identicon") return IDENTICON_PALETTE[source.color].hue;
+  if (source.kind === "preset") return AVATAR_PRESET_HUES[source.slug];
+  return null;
+}
+
+/**
+ * The same picture drawn in a person's color on a tab. A preset is artwork and
+ * keeps its own colors; their name still shows in the color.
+ */
+export function inColor(source: AvatarSource, color: number | undefined): AvatarSource {
+  if (color == null || source.kind === "preset") return source;
+  return { ...source, color };
 }

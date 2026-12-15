@@ -9,10 +9,17 @@ Lets a signed-in person who isn't on a tab yet ask to become one of its guests, 
 
 The Balances list SHALL offer a signed-in viewer who is not on the tab, and has no pending claim there, a way to claim every guest whose claim by that viewer hasn't been denied. Choosing one SHALL open a dialog that names the guest and explains that approval makes the guest's balance, receipts, and payments the viewer's. No request SHALL be sent until the viewer confirms.
 
+A signed-out viewer SHALL see the same claim control on every guest. Choosing it SHALL take them to sign in (by email link or Google, signing up if they're new) and bring them back to the tab with that guest's confirmation dialog open, if they may still claim the guest.
+
 #### Scenario: Viewer confirms
 
 - **WHEN** the viewer chooses to claim "Dana" and confirms
 - **THEN** a claim request for Dana is sent to the tab's owner and Dana's row says it is waiting for the owner
+
+#### Scenario: Signed-out viewer claims
+
+- **WHEN** a signed-out viewer chooses to claim "Dana" and signs in
+- **THEN** they return to the tab with the dialog to claim Dana open, and no request is sent until they confirm
 
 #### Scenario: Viewer backs out
 

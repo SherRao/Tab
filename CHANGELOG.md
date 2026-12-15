@@ -1,5 +1,41 @@
 # Changelog
 
+## [0.11.0](https://github.com/SherRao/Tab/compare/v0.10.0...v0.11.0) (2026-12-15)
+
+
+### Features
+
+* **account:** add 126 profile pictures and a searchable picker ([#313](https://github.com/SherRao/Tab/issues/313)) ([99a621a](https://github.com/SherRao/Tab/commit/99a621a043ff10c0bb22d5eb55217fef5de25dd9))
+* **event:** color people by their picture ([#312](https://github.com/SherRao/Tab/issues/312)) ([98d8e0e](https://github.com/SherRao/Tab/commit/98d8e0e3ac6d832263925df6ab6ee06c23e47fe1))
+* **expenses:** add an optional date and time to receipts ([#328](https://github.com/SherRao/Tab/issues/328)) ([e544ee6](https://github.com/SherRao/Tab/commit/e544ee6a7364e789d75d717801a61733935f2901))
+* **expenses:** default paid by to the viewer's participant ([#323](https://github.com/SherRao/Tab/issues/323)) ([61adeea](https://github.com/SherRao/Tab/commit/61adeea83d1cf54ff4b063501537dda023e93faf))
+
+
+### Bug Fixes
+
+* **auth:** link invited people when they sign in with that email ([#327](https://github.com/SherRao/Tab/issues/327)) ([c21b0b0](https://github.com/SherRao/Tab/commit/c21b0b0436d1f3b29213f7a6674144f6efd81e98))
+* **event:** let signed-out visitors start a claim ([#324](https://github.com/SherRao/Tab/issues/324)) ([2f549ed](https://github.com/SherRao/Tab/commit/2f549edcad583bba131e156e6ed60daef110c1b1))
+* **event:** name the tab in link previews ([#322](https://github.com/SherRao/Tab/issues/322)) ([6bd5749](https://github.com/SherRao/Tab/commit/6bd57490025c014ccfbd75cfa11d1655396728bc))
+* **event:** only let people on the tab change it ([#326](https://github.com/SherRao/Tab/issues/326)) ([c8ff0b3](https://github.com/SherRao/Tab/commit/c8ff0b37c52eada9874bcf7ad1dc6649cea2bb9e))
+* **ui:** point the torn receipt edge down ([#332](https://github.com/SherRao/Tab/issues/332)) ([3bd0e39](https://github.com/SherRao/Tab/commit/3bd0e39b94bc61949792fff05f29a9cc32eef55a))
+
+
+### Documentation
+
+* **openspec:** archive person-colors ([#331](https://github.com/SherRao/Tab/issues/331)) ([f0f9242](https://github.com/SherRao/Tab/commit/f0f9242780ac386f562ad93cf96a5d48233845cd))
+* **openspec:** archive receipt-date-time ([#329](https://github.com/SherRao/Tab/issues/329)) ([3467240](https://github.com/SherRao/Tab/commit/34672402e8adbca7b947bb1ac64f4b15a7855e31))
+
+
+### Code Refactoring
+
+* **auth:** build sign-in links with one helper ([#325](https://github.com/SherRao/Tab/issues/325)) ([e3038be](https://github.com/SherRao/Tab/commit/e3038be7c1cc177e44b936f7b41ff5ad027bca88))
+* **ui:** tidy the person color code and tests ([#330](https://github.com/SherRao/Tab/issues/330)) ([5ba9a5d](https://github.com/SherRao/Tab/commit/5ba9a5d07cf22dd13591ee0597079ffdbe2f9560))
+
+
+### Tests
+
+* **ledger:** keep the random allocation test from drawing all zeros ([#333](https://github.com/SherRao/Tab/issues/333)) ([44c5e84](https://github.com/SherRao/Tab/commit/44c5e84dcc4f59e0a03a875c1cdbb116a4274f63))
+
 ## [0.10.0](https://github.com/SherRao/Tab/compare/v0.9.0...v0.10.0) (2026-12-14)
 
 

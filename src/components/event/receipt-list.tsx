@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { formatOccurred } from "@/lib/expense-dates";
 import { formatCents } from "@/lib/format";
 import { deleteExpenseAction } from "@/lib/actions";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -8,6 +9,7 @@ import { common } from "@/content/en/common";
 import { fill } from "@/content/format";
 import { event } from "@/content/en/event";
 import { splitModeLabel } from "@/components/expense/split-mode-label";
+import { PersonChip } from "@/components/ui/person-chip";
 
 const copy = event.receipts;
 
@@ -15,6 +17,8 @@ interface ReceiptItemRow {
   id: number;
   name: string;
   amountCents: number;
+  /** Same order as `participantNames`. */
+  participantIds: number[];
   participantNames: string[];
 }
 
@@ -27,6 +31,8 @@ export interface ReceiptCardData {
     tipCents: number;
     totalCents: number;
     splitMode: string;
+    occurredOn: string | null;
+    occurredTime: string | null;
   };
   items: ReceiptItemRow[];
   shares: {
@@ -49,13 +55,16 @@ export function ReceiptList({
   token,
   receipts,
   nameOf,
+  colorOf,
   canEdit,
   currency,
 }: {
   token: string;
   receipts: ReceiptCardData[];
   nameOf: Map<number, string>;
-  /** Editing and deleting need a session; signed-out viewers see the receipts only. */
+  /** Each person's color on this tab, by participant id. */
+  colorOf: Map<number, number>;
+  /** Adding, editing, and deleting are for people on the tab; others only read. */
   canEdit: boolean;
   currency: string;
 }) {
@@ -65,7 +74,7 @@ export function ReceiptList({
       {receipts.length === 0 ? (
         <EmptyState
           message={copy.empty}
-          action={{ href: `/e/${token}/expenses/new`, label: copy.addFirst }}
+          action={canEdit ? { href: `/e/${token}/expenses/new`, label: copy.addFirst } : undefined}
         />
       ) : (
         <ul className="mt-6 space-y-7">
@@ -77,6 +86,7 @@ export function ReceiptList({
                 items={items}
                 shares={shares}
                 nameOf={nameOf}
+                colorOf={colorOf}
                 canEdit={canEdit}
                 currency={currency}
               />
@@ -94,6 +104,7 @@ function ReceiptCard({
   items,
   shares,
   nameOf,
+  colorOf,
   canEdit,
   currency,
 }: {
@@ -102,18 +113,21 @@ function ReceiptCard({
   items: ReceiptItemRow[];
   shares: ReceiptCardData["shares"];
   nameOf: Map<number, string>;
+  colorOf: Map<number, number>;
   canEdit: boolean;
   currency: string;
 }) {
+  const when = formatOccurred(expense.occurredOn, expense.occurredTime);
   return (
     <article className="receipt-card receipt-edge receipt-lined group p-5 pb-7 sm:p-6 sm:pb-8">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <h3 className="text-lg font-medium">{expense.description || copy.untitled}</h3>
           <p className="label-mono mt-1 text-stone-500">
-            {fill(copy.meta, {
+            {fill(when ? copy.metaDated : copy.meta, {
               name: nameOf.get(expense.payerId) ?? "",
               mode: getModeLabel(expense.splitMode, shares),
+              when: when ?? "",
             })}
           </p>
         </div>
@@ -131,8 +145,14 @@ function ReceiptCard({
                 <span className="min-w-0">
                   {item.name}
                   {item.participantNames.length > 0 && (
-                    <span className="ml-2 text-xs text-stone-500">
-                      ({item.participantNames.join(", ")})
+                    <span className="ml-2 inline-flex flex-wrap gap-1 align-baseline text-xs">
+                      {item.participantNames.map((name, i) => (
+                        <span key={item.participantIds[i]}>
+                          {/* Read as a list; the chips' gaps separate them on screen. */}
+                          {i > 0 && <span className="sr-only">, </span>}
+                          <PersonChip name={name} color={colorOf.get(item.participantIds[i])} />
+                        </span>
+                      ))}
                     </span>
                   )}
                 </span>
