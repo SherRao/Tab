@@ -16,14 +16,14 @@
 
 ## 3. Bands
 
-- [ ] 3.1 Fix the torn edge in `.receipt-edge::after` in `src/app/globals.css`. Verify: teeth point down from the card with no gap on cream.
-- [ ] 3.2 In `src/app/globals.css`, base the ink tints on `--foreground` and add the `--band-*` tokens and `band` utility; describe both in `AGENTS.md`. Verify: pages without a band look unchanged.
-- [ ] 3.3 Apply `band` to `src/components/layout/site-header.tsx`, the hero in `src/app/page.tsx`, `src/components/marketing/how-it-works.tsx`, and `src/components/event/event-header.tsx`. Verify at 1440px and 390px: no horizontal scroll, the account menu opens over the band, keyboard focus is visible, and text on the band has at least 4.5:1 contrast.
+- [x] 3.1 Fix the torn edge in `.receipt-edge::after` in `src/app/globals.css`. Verify: teeth point down from the card with no gap on cream.
+- [x] 3.2 In `src/app/globals.css`, base the ink tints on `--foreground` and add the `--band-*` tokens and `band` utility; describe both in `AGENTS.md`. Verify: pages without a band look unchanged.
+- [x] 3.3 Apply `band` to `src/components/layout/site-header.tsx`, the hero in `src/app/page.tsx`, `src/components/marketing/how-it-works.tsx`, and `src/components/event/event-header.tsx`. Verify at 1440px and 390px: no horizontal scroll, the account menu opens over the band, keyboard focus is visible, and text on the band has at least 4.5:1 contrast.
 
 ## 4. Checks
 
 - [ ] 4.1 Look at `/`, `/tabs`, `/create`, `/account`, `/signin`, a tab (signed in and out), its settings, and the expense editor in Chrome, Safari, and Firefox. Verify: no unreadable text or broken layout.
-- [ ] 4.2 Run `pnpm lint:ox && pnpm lint:format && pnpm test && pnpm build`. Verify: all pass.
+- [x] 4.2 Run `pnpm lint:ox && pnpm lint:format && pnpm test && pnpm build`. Verify: all pass.
 
 ## Workflow follow-up
 

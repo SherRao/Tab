@@ -31,7 +31,8 @@ export function EventHeader({
 }) {
   const dates = formatEventDates({ startsOn, endsOn }, { withYear: true });
   return (
-    <header>
+    // The band reaches up over the frame's top padding to meet the site header's.
+    <header className="band -mt-8 pt-8 pb-7">
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div className="min-w-0">
           <h1 className="display text-5xl sm:text-6xl">{eventName}</h1>
