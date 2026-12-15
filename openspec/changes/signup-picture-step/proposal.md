@@ -13,7 +13,7 @@ Signing up should stay quick, so the picture is an optional choice, not a requir
 - Google sign-up shows the same form.
 - A picture value outside the preset set is refused with a form error; the token stays in its cookie so the person can retry.
 - Signing in to an existing account, and the sign-up that finds its email already taken, are unchanged.
-- The `/auth/welcome` route from the first version of this change is removed; it never shipped outside this change.
+- The `/auth/welcome` route from the first version of this change (shipped in #346) is removed.
 - No schema change.
 
 Decisions:
