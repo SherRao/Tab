@@ -6,12 +6,15 @@ import type { EditorItem } from "../line-item-row";
 // The editor is called as a plain function so Save can be clicked without a DOM:
 // state is its initial value, and every state update is recorded.
 const updates = vi.hoisted((): unknown[] => []);
+const badInputs = vi.hoisted((): boolean[] => []);
 vi.mock("react", async (importOriginal) => ({
   ...(await importOriginal<typeof import("react")>()),
   useState: (initial: unknown) => [
     typeof initial === "function" ? initial() : initial,
     (value: unknown) => updates.push(value),
   ],
+  // The date field's ref first, then the time field's.
+  useRef: () => ({ current: { validity: { badInput: badInputs.shift() ?? false } } }),
   useMemo: (compute: () => unknown) => compute(),
 }));
 const push = vi.hoisted(() => vi.fn());
@@ -59,6 +62,7 @@ async function save(initial: Partial<Initial>, currency = "CAD") {
 describe("saving an expense", () => {
   beforeEach(() => {
     updates.length = 0;
+    badInputs.length = 0;
     push.mockReset();
     saveExpenseAction.mockReset();
     saveExpenseAction.mockResolvedValue({ ok: true });
@@ -74,6 +78,38 @@ describe("saving an expense", () => {
     await save(initial);
     expect(updates).toContain(message);
     expect(saveExpenseAction).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["a partly typed date", [true, false], {}, "Enter a valid date, or clear it."],
+    [
+      "a partly typed time",
+      [false, true],
+      { occurredOn: "2026-07-04" },
+      "Enter a valid time, or clear it.",
+    ],
+    [
+      "a two-digit year",
+      [false, false],
+      { occurredOn: "0026-07-04" },
+      "Enter a valid date, or clear it.",
+    ],
+  ])("is blocked by %s", async (_label, bad, initial, message) => {
+    badInputs.push(...bad);
+    await save(initial);
+    expect(updates).toContain(message);
+    expect(saveExpenseAction).not.toHaveBeenCalled();
+  });
+
+  it("sends the purchase date and time, or null when blank", async () => {
+    await save({ occurredOn: "2026-07-04", occurredTime: "19:42" });
+    await save({});
+    await save({ occurredOn: "", occurredTime: "19:42" });
+    expect(saveExpenseAction.mock.calls.map((call) => call[1])).toMatchObject([
+      { occurredOn: "2026-07-04", occurredTime: "19:42" },
+      { occurredOn: null, occurredTime: null },
+      { occurredOn: null, occurredTime: null },
+    ]);
   });
 
   it("shows the copy for a returned code and stays on the page", async () => {

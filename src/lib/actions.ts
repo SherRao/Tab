@@ -37,6 +37,7 @@ import {
   type CreateParticipantEntry,
 } from "./participants";
 import { eventErrorPath } from "./event-errors";
+import { canEditEvent } from "./event-access";
 import {
   ActionError,
   MAX_AMOUNT_CENTS,
@@ -54,6 +55,7 @@ import {
 import { buildItemShares } from "./item-shares";
 import { assertValidShares } from "./share-rules";
 import { parseEventDates } from "./event-dates";
+import { parseOccurred } from "./expense-dates";
 import { event as eventCopy } from "@/content/en/event";
 import { invitationEmail } from "@/content/en/email";
 
@@ -236,10 +238,13 @@ function invitationEmailFor(eventName: string, token: string, eventPath: string)
 }
 
 export async function addParticipantAction(formData: FormData) {
-  await requireSession();
+  const user = await requireSession();
   const token = String(formData.get("token") ?? "");
   const detail = await getEventByToken(token);
   if (!detail) redirect("/");
+  if (!canEditEvent(user.id, detail)) {
+    redirect(eventErrorPath(token, "add", "not_on_tab"));
+  }
 
   let parsed: CreateParticipantEntry;
   try {
@@ -284,6 +289,9 @@ export interface ExpensePayload {
   tipCents: number;
   totalCents: number;
   splitMode: SplitMode;
+  /** When the purchase happened (`YYYY-MM-DD` and `HH:MM`); missing means null. */
+  occurredOn?: string | null;
+  occurredTime?: string | null;
   items: {
     name: string;
     amountCents: number;
@@ -302,6 +310,13 @@ export interface ExpensePayload {
     /** Units on a per-unit line item; only valid on item-scoped shares. */
     quantity?: number;
   }[];
+}
+
+/** The purchase date columns. The editor catches bad values first, so one here is tampered. */
+function occurredColumns(payload: ExpensePayload) {
+  const occurred = parseOccurred(payload.occurredOn, payload.occurredTime);
+  if (!occurred.ok) throw new Error(`Invalid purchase ${occurred.field}`);
+  return { occurredOn: occurred.occurredOn, occurredTime: occurred.occurredTime };
 }
 
 async function insertExpenseShares(
@@ -343,14 +358,24 @@ export async function saveExpenseAction(
   return toActionResult(() => saveExpense(token, payload));
 }
 
-async function saveExpense(token: string, payload: ExpensePayload) {
-  await requireSession();
+/** Load an event for a write that only people on the tab may make. */
+async function requireEditableEvent(token: string) {
+  const user = await requireSession();
   const detail = await getEventByToken(token);
   if (!detail) throw new ActionError("event_not_found");
+  if (!canEditEvent(user.id, detail)) {
+    throw new ActionError("not_on_tab");
+  }
+  return detail;
+}
+
+async function saveExpense(token: string, payload: ExpensePayload) {
+  const detail = await requireEditableEvent(token);
   if (!SPLIT_MODES.includes(payload.splitMode)) throw new Error("Invalid split mode");
   const validIds = new Set(detail.participants.map((p) => p.id));
   if (!validIds.has(payload.payerId)) throw new Error("Payer is not a participant of this event");
   assertPayloadWithinLimits(payload);
+  const occurred = occurredColumns(payload);
   payload = withItemShares(payload, validIds);
 
   assertSafeCents(payload.totalCents, "Total");
@@ -376,6 +401,7 @@ async function saveExpense(token: string, payload: ExpensePayload) {
         tipCents: payload.tipCents,
         totalCents: payload.totalCents,
         splitMode: payload.splitMode,
+        ...occurred,
       })
       .returning();
 
@@ -408,9 +434,7 @@ export async function updateExpenseAction(
 }
 
 async function updateExpense(token: string, expenseId: number, payload: ExpensePayload) {
-  await requireSession();
-  const detail = await getEventByToken(token);
-  if (!detail) throw new ActionError("event_not_found");
+  const detail = await requireEditableEvent(token);
   const [existing] = await db
     .select()
     .from(expenses)
@@ -419,6 +443,7 @@ async function updateExpense(token: string, expenseId: number, payload: ExpenseP
   const validIds = new Set(detail.participants.map((p) => p.id));
   if (!validIds.has(payload.payerId)) throw new Error("Payer is not a participant of this event");
   assertPayloadWithinLimits(payload);
+  const occurred = occurredColumns(payload);
   payload = withItemShares(payload, validIds);
 
   assertSafeCents(payload.totalCents, "Total");
@@ -443,6 +468,7 @@ async function updateExpense(token: string, expenseId: number, payload: ExpenseP
         tipCents: payload.tipCents,
         totalCents: payload.totalCents,
         splitMode: payload.splitMode,
+        ...occurred,
       })
       .where(eq(expenses.id, expenseId));
 
@@ -477,11 +503,13 @@ async function updateExpense(token: string, expenseId: number, payload: ExpenseP
 }
 
 export async function deleteExpenseAction(formData: FormData) {
-  await requireSession();
+  const user = await requireSession();
   const token = String(formData.get("token") ?? "");
   const expenseId = Number(formData.get("expenseId"));
   const detail = await getEventByToken(token);
-  if (detail && Number.isFinite(expenseId)) {
+  if (!detail) return;
+  if (!canEditEvent(user.id, detail)) redirect(eventErrorPath(token, "delete", "not_on_tab"));
+  if (Number.isFinite(expenseId)) {
     await db
       .delete(expenses)
       .where(and(eq(expenses.id, expenseId), eq(expenses.eventId, detail.event.id)));
@@ -665,13 +693,10 @@ export async function decideClaimAction(formData: FormData) {
 
 /**
  * Load an event by share token and validate a set of member ids against its
- * participants. Group actions are gated the same way as every other write:
- * a signed-in session plus the share token. Throws on any problem.
+ * participants. Only people on the tab may write groups. Throws on any problem.
  */
 async function requireEventForGroup(token: string, memberIds: number[]) {
-  await requireSession();
-  const detail = await getEventByToken(token);
-  if (!detail) throw new ActionError("event_not_found");
+  const detail = await requireEditableEvent(token);
   const validIds = new Set(detail.participants.map((p) => p.id));
   const members = [...new Set(memberIds)].filter((id) => validIds.has(id));
   if (members.length === 0) throw new Error("A group needs at least one member");
@@ -738,9 +763,7 @@ export async function deleteGroupAction(
 }
 
 async function deleteGroup(token: string, groupId: number) {
-  await requireSession();
-  const detail = await getEventByToken(token);
-  if (!detail) throw new ActionError("event_not_found");
+  const detail = await requireEditableEvent(token);
 
   const [group] = await db.select().from(groups).where(eq(groups.id, groupId));
   if (!group || group.eventId !== detail.event.id) throw new ActionError("group_not_found");

@@ -5,7 +5,9 @@ import { redirect } from "next/navigation";
 import { and, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { authTokens, sessions, users, type AuthTokenPurpose } from "@/db/schema";
+import { linkInvitesByEmail } from "./invite-claim";
 import { SESSION_COOKIE, SESSION_TTL_MS, sessionCookieOptions } from "./session-cookie";
+import { signInPath } from "./sign-in-path";
 
 /**
  * Holds the login token during signup completion. Scoped to the signup path so
@@ -54,12 +56,6 @@ export function safeNextPath(next: string | null | undefined): string | null {
   if (next.startsWith("//") || next.startsWith("/\\")) return null;
   if (/\s/.test(next)) return null;
   return next;
-}
-
-/** Add the return path, if any, to a URL as its `next`. */
-export function withNext(url: string, next: string | null): string {
-  if (!next) return url;
-  return `${url}${url.includes("?") ? "&" : "?"}next=${encodeURIComponent(next)}`;
 }
 
 export function appBaseUrl(): string {
@@ -214,6 +210,8 @@ export async function createSession(userId: number): Promise<void> {
   });
   const cookieStore = await cookies();
   cookieStore.set(SESSION_COOKIE, token, sessionCookieOptions());
+  // Every way of signing in ends here. Linking must never stop someone signing in.
+  await linkInvitesByEmail(userId).catch((e) => console.error("[auth] linking invites failed", e));
 }
 
 export interface SessionUser {
@@ -277,7 +275,7 @@ export async function currentSessionTokenHash(): Promise<string | null> {
 export async function requireSession(nextPath?: string): Promise<SessionUser> {
   const user = await getSessionUser();
   if (!user) {
-    redirect(nextPath ? `/signin?next=${encodeURIComponent(nextPath)}` : "/signin");
+    redirect(signInPath(nextPath));
   }
   return user;
 }

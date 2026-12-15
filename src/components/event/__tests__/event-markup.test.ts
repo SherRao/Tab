@@ -15,12 +15,14 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }))
 const count = (html: string, part: string) => html.split(part).length - 1;
 
 describe("EventHeader", () => {
-  const render = (isOwner: boolean, startsOn: string | null) =>
+  const render = (isOwner: boolean, startsOn: string | null, canEdit = true) =>
     renderToStaticMarkup(
       createElement(EventHeader, {
         token: "tok",
         eventName: "Cabin",
         viewerSignedIn: true,
+        canEdit,
+        claimPending: false,
         isOwner,
         receiptCount: 0,
         grandTotalCents: 0,
@@ -35,6 +37,13 @@ describe("EventHeader", () => {
     expect(render(true, "2026-07-04")).toContain("Jul 4, 2026");
     expect(render(false, null)).not.toContain("/e/tok/settings");
     expect(render(false, null)).not.toContain("aria-label");
+  });
+
+  it("offers a new receipt only to viewers who can edit", () => {
+    expect(render(false, null)).toContain('href="/e/tok/expenses/new"');
+    const readOnly = render(false, null, false);
+    expect(readOnly).not.toContain("/e/tok/expenses/new");
+    expect(readOnly).toContain("Only people on this tab can make changes.");
   });
 });
 
@@ -52,6 +61,8 @@ describe("ReceiptList", () => {
             tipCents: 0,
             totalCents: 2000,
             splitMode: "itemized",
+            occurredOn: null,
+            occurredTime: null,
           },
           items: [
             {
@@ -119,15 +130,21 @@ describe("BalanceList claims", () => {
     email: null,
     invitedAt: null,
   });
-  const render = (claims: [number, ClaimStatus][], viewerParticipantId: number | null = null) =>
+  const render = (
+    claims: [number, ClaimStatus][],
+    viewerParticipantId: number | null = null,
+    { signedIn = true, claimOnLoad }: { signedIn?: boolean; claimOnLoad?: string } = {},
+  ) =>
     renderToStaticMarkup(
       createElement(BalanceList, {
         token: "tok",
         people: [guest(1, "Dana"), guest(2, "Milo")],
         nets: new Map(),
         viewerClaims: new Map(claims),
-        signedIn: true,
+        signedIn,
+        canEdit: false,
         viewerParticipantId,
+        claimOnLoad,
         addAction: () => {},
         breakdowns: new Map(),
         avatarOf: new Map(),
@@ -149,6 +166,23 @@ describe("BalanceList claims", () => {
     const joined = render([[1, "denied"]], 5);
     expect(joined).not.toContain("as me<");
     expect(joined).not.toContain("turned down your claim");
+  });
+
+  it("sends a signed-out viewer to sign in and back to the guest they chose", () => {
+    const html = render([], null, { signedIn: false, claimOnLoad: "1" });
+    expect(count(html, "as me<")).toBe(2);
+    expect(html).toContain('href="/signin?next=%2Fe%2Ftok%3Fclaim%3D1"');
+    expect(html).toContain('href="/signin?next=%2Fe%2Ftok%3Fclaim%3D2"');
+    expect(html).not.toContain("<form");
+  });
+
+  it("opens the chosen guest's confirmation only if the viewer can still claim them", () => {
+    const dialog = "Are you sure you&#x27;re Dana?";
+    expect(render([], null, { claimOnLoad: "1" })).toContain(dialog);
+    expect(render([], null, { claimOnLoad: "9" })).not.toContain("Are you sure");
+    expect(render([], 5, { claimOnLoad: "1" })).not.toContain("Are you sure");
+    expect(render([[1, "denied"]], null, { claimOnLoad: "1" })).not.toContain("Are you sure");
+    expect(render([[2, "pending"]], null, { claimOnLoad: "1" })).not.toContain("Are you sure");
   });
 });
 

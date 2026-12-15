@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Lets a person create an event (trip, night out) with named participants and share it through an unguessable link. Holding the link is enough to view the event; changing it also takes a signed-in account, and a few changes are reserved for the event's owner.
+Lets a person create an event (trip, night out) with named participants and share it through an unguessable link. Holding the link is enough to view the event; changing it also takes being on the tab, and a few changes are reserved for the event's owner.
 
 ## Requirements
 
@@ -60,11 +60,11 @@ The system SHALL give each event an unguessable link (random high-entropy token)
 
 ### Requirement: Participant management
 
-The system SHALL allow any signed-in user with the link to add participants to an existing event; they need not be a participant themselves. Adding someone SHALL NOT change splits that name specific people. Anything split among everyone by default (see "Costs nobody is assigned" in the `expenses` capability) SHALL include the new person.
+The system SHALL allow the people who may write to an event (see "Access tiers") to add participants to it. Adding someone SHALL NOT change splits that name specific people. Anything split among everyone by default (see "Costs nobody is assigned" in the `expenses` capability) SHALL include the new person.
 
 #### Scenario: Add a participant mid-event
 
-- **WHEN** a signed-in link holder adds a new person
+- **WHEN** someone on the tab adds a new person
 - **THEN** that person can be picked as a payer, an item's assignee, and a group member
 
 #### Scenario: Past expenses split between named people
@@ -79,17 +79,27 @@ The system SHALL allow any signed-in user with the link to add participants to a
 
 ### Requirement: Access tiers
 
-Access to an event SHALL come in three tiers. Viewing SHALL need only the link. Writes (adding people, expenses, groups, and claim requests) SHALL need the link and a signed-in account, and any signed-in user with the link may make them. Deleting the event, changing its settings, and deciding claims SHALL be owner-only. Payment records follow the `payments` capability.
+Access to an event SHALL come in three tiers. Viewing SHALL need only the link. Writes (adding people, expenses, and groups, and editing or deleting expenses and groups) SHALL need the link and an account that is the event's owner or is linked to a participant on it. Deleting the event, changing its settings, and deciding claims SHALL be owner-only. Asking to claim a guest SHALL need only the link and a signed-in account, as it is how someone gets onto a tab (see `participant-claims`). A pending or denied claim SHALL NOT grant write access. Payment records follow the `payments` capability. The event page SHALL offer write controls only to those who may use them, and SHALL tell a signed-in viewer who may not why.
 
 #### Scenario: Signed-out viewer reads but cannot write
 
 - **WHEN** a signed-out person holding the link tries to add, edit, or delete an expense
 - **THEN** nothing changes and they are sent to sign in
 
-#### Scenario: Any signed-in link holder can edit
+#### Scenario: Signed-in user who is not on the tab
 
-- **WHEN** a signed-in user who holds the link but is not a participant edits or deletes an expense
-- **THEN** the change is applied
+- **WHEN** a signed-in user who holds the link but is not on the tab tries to add a person, or add, edit, or delete an expense or group
+- **THEN** nothing changes and they are told only people on the tab can make changes
+
+#### Scenario: Claim still waiting
+
+- **WHEN** a user whose claim is pending opens the event page
+- **THEN** they see no way to add a receipt and are told they can once the owner approves
+
+#### Scenario: Claim approved
+
+- **WHEN** the owner approves a user's claim
+- **THEN** that user can add expenses to the tab
 
 #### Scenario: Owner-only changes
 
@@ -194,3 +204,22 @@ When the signed-in viewer is a participant on a tab, its row SHALL show the view
 
 - **WHEN** the list is viewed 390px wide
 - **THEN** the date, total, and balance sit below the tab name and nothing overflows the row
+
+### Requirement: Link previews name the tab
+
+The event page SHALL give apps that unfurl links a preview titled with the event's name, described by its date or range (when set), number of participants, and currency, with the site's preview image. The preview SHALL NOT include amounts, balances, receipts, or anyone's name or email. A link that matches no event SHALL get the site's generic preview.
+
+#### Scenario: Dated tab shared in a chat
+
+- **WHEN** the link to "Lisbon trip", dated 2026-07-04, with four participants and amounts in EUR, is pasted into a chat app
+- **THEN** the preview is titled "Lisbon trip" and reads "Jul 4, 2026 · 4 people · EUR"
+
+#### Scenario: Undated tab
+
+- **WHEN** the link to an undated tab is unfurled
+- **THEN** the preview text gives the number of people and the currency, with no date
+
+#### Scenario: Deleted or mistyped link
+
+- **WHEN** a link that matches no event is unfurled
+- **THEN** the preview is the site's generic one

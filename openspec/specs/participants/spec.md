@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines who can be on a tab (people with accounts, people invited by email, and guests known only by name) and how signed-in users add them.
+Defines who can be on a tab (people with accounts, people invited by email, and guests known only by name) and how people on the tab add them.
 
 ## Requirements
 
@@ -31,7 +31,7 @@ Anyone on a tab, whatever their state, SHALL be able to pay, be assigned items, 
 
 ### Requirement: Adding people through one search box
 
-A signed-in user SHALL add people, when creating a tab or on its page, by typing into one box and picking a suggestion. Suggestions SHALL include matching accounts, inviting the typed text when it is an email address, and adding it as a guest. Typed text SHALL NOT be linked to an account unless the user picks that account.
+A signed-in user SHALL add people, when creating a tab or on the page of a tab they may write to (see "Access tiers" in `events`), by typing into one box and picking a suggestion. Suggestions SHALL include matching accounts, inviting the typed text when it is an email address, and adding it as a guest. Typed text SHALL NOT be linked to an account unless the user picks that account.
 
 #### Scenario: Pick an account
 

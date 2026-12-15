@@ -29,7 +29,8 @@ const invitation = {
   subject: 'You\'re on the "{eventName}" tab',
   added: 'You\'ve been added to "{eventName}" on Tab.',
   join: "Open this link to join (it signs you in or creates your account):",
-  fallback: "The link expires in 15 minutes. After that, you can still open the tab here:",
+  fallback:
+    "The link expires in 15 minutes. After that, sign in with this email address to join. The tab is here:",
   html: {
     body: "Join to add receipts and see who owes what. The button signs you in or creates your account.",
     button: "Join the tab",

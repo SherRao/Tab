@@ -36,7 +36,7 @@ transfers as possible.
 | 🧾 **Itemized to the line** | Assign each line item to the people who actually had it. Tax and tip split proportionally. |
 | 📷 **Scan, don't type** | Photograph a paper receipt and Tab reads it on your device with Tesseract.js. The image never leaves your phone. |
 | 🔁 **Fewest payments possible** | The ledger nets every balance and suggests the minimum set of transfers to settle up. |
-| 🔗 **Share with a link** | Every tab gets a shareable link. Anyone with it can view, and anyone signed in can add receipts. |
+| 🔗 **Share with a link** | Every tab gets a shareable link. Anyone with it can view, and people on the tab can add receipts. |
 | ✉️ **Magic-link or Google sign-in** | No passwords. Signing in links you to your participant so you can record payments. |
 
 ## 🚀 Getting started
