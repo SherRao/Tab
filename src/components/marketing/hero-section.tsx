@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { delayStyle } from "@/lib/motion";
+import { signInPath } from "@/lib/sign-in-path";
 import { common } from "@/content/en/common";
 import { landing } from "@/content/en/landing";
 
@@ -39,7 +40,7 @@ function HeroAction({ viewerSignedIn }: { viewerSignedIn: boolean }) {
         </Link>
       ) : (
         <>
-          <Link href={`/signin?next=${encodeURIComponent("/create")}`} className="btn-ink">
+          <Link href={signInPath("/create")} className="btn-ink">
             {hero.cta.signIn}
           </Link>
           <p className="mt-4 max-w-sm text-sm leading-relaxed text-stone-500">

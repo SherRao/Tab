@@ -4,6 +4,7 @@ import { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { requestClaimAction } from "@/lib/actions";
+import { signInPath } from "@/lib/sign-in-path";
 import { Modal } from "@/components/ui/modal";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { common } from "@/content/en/common";
@@ -45,9 +46,8 @@ export function ClaimButton({
   }, [openOnLoad, router, token]);
 
   if (!signedIn) {
-    const next = `/e/${token}?claim=${participantId}`;
     return (
-      <Link href={`/signin?next=${encodeURIComponent(next)}`} className={TRIGGER_CLASS}>
+      <Link href={signInPath(`/e/${token}?claim=${participantId}`)} className={TRIGGER_CLASS}>
         {fill(copy.request, { name })}
       </Link>
     );
