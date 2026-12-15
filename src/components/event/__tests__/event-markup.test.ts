@@ -14,12 +14,14 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }))
 const count = (html: string, part: string) => html.split(part).length - 1;
 
 describe("EventHeader", () => {
-  const render = (isOwner: boolean, startsOn: string | null) =>
+  const render = (isOwner: boolean, startsOn: string | null, canEdit = true) =>
     renderToStaticMarkup(
       createElement(EventHeader, {
         token: "tok",
         eventName: "Cabin",
         viewerSignedIn: true,
+        canEdit,
+        claimPending: false,
         isOwner,
         receiptCount: 0,
         grandTotalCents: 0,
@@ -34,6 +36,13 @@ describe("EventHeader", () => {
     expect(render(true, "2026-07-04")).toContain("Jul 4, 2026");
     expect(render(false, null)).not.toContain("/e/tok/settings");
     expect(render(false, null)).not.toContain("aria-label");
+  });
+
+  it("offers a new receipt only to viewers who can edit", () => {
+    expect(render(false, null)).toContain('href="/e/tok/expenses/new"');
+    const readOnly = render(false, null, false);
+    expect(readOnly).not.toContain("/e/tok/expenses/new");
+    expect(readOnly).toContain("Only people on this tab can make changes.");
   });
 });
 
@@ -85,6 +94,7 @@ describe("BalanceList claims", () => {
         nets: new Map(),
         viewerClaims: new Map(claims),
         signedIn,
+        canEdit: false,
         viewerParticipantId,
         claimOnLoad,
         addAction: () => {},

@@ -1,7 +1,8 @@
 import { getEventByToken, getExpenses, getGroupsForEvent } from "@/lib/queries";
 import { toFixedMoney } from "@/lib/format";
 import { requireSession } from "@/lib/auth";
-import { notFound } from "next/navigation";
+import { canEditEvent } from "@/lib/event-access";
+import { notFound, redirect } from "next/navigation";
 import ExpenseEditor from "@/components/expense/expense-editor";
 import AppFrame from "@/components/layout/app-frame";
 import Link from "next/link";
@@ -22,7 +23,9 @@ export default async function EditExpensePage({
   const detail = await getEventByToken(token);
   if (!detail) notFound();
   // Saving needs a session, so send signed-out visitors to sign in and back.
-  await requireSession(`/e/${token}/expenses/${id}/edit`);
+  const user = await requireSession(`/e/${token}/expenses/${id}/edit`);
+  // The event page says why someone who isn't on the tab can't make changes.
+  if (!canEditEvent(user.id, detail.event.ownerId, detail.participants)) redirect(`/e/${token}`);
   const rows = await getExpenses(detail.event.id);
   const row = rows.find((r) => r.expense.id === Number(id));
   if (!row) notFound();

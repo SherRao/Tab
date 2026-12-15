@@ -263,10 +263,12 @@ on **Node 22**.
   one:
   - **Viewing** an event needs only the share token; anonymous viewers can
     see `/e/[token]`.
-  - **Writes** (creating an event, people, expenses, groups, claim requests)
-    need a signed-in session (`requireSession()`) plus the token. Any
-    signed-in user with the link can write; they don't have to be a
-    participant. `/create` redirects signed-out viewers to `/signin`.
+  - **Writes** (people, expenses, groups) need a session
+    (`requireSession()`), the token, and `canEditEvent`
+    (`src/lib/event-access.ts`): the owner, or an account linked to a
+    participant. A pending claim doesn't count. Creating an event and asking
+    to claim a guest need only a session (plus the token for a claim).
+    `/create` redirects signed-out viewers to `/signin`.
   - **Restricted writes:** deleting an event, changing its settings
     (`updateEventSettingsAction`: name, date, currency, simplified payments),
     and

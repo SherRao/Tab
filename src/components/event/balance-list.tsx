@@ -37,6 +37,7 @@ export function BalanceList({
   nets,
   viewerClaims,
   signedIn,
+  canEdit,
   viewerParticipantId,
   claimOnLoad,
   addAction,
@@ -50,6 +51,8 @@ export function BalanceList({
   /** Where the viewer's own claims stand, by participant id. */
   viewerClaims: Map<number, ClaimStatus>;
   signedIn: boolean;
+  /** Only people on the tab can add others. */
+  canEdit: boolean;
   /** The viewer's own participant; someone already on the tab can't claim a guest. */
   viewerParticipantId: number | null;
   /** `?claim=`: the id of the guest a viewer chose before signing in; opens its confirmation. */
@@ -130,15 +133,14 @@ export function BalanceList({
           );
         })}
       </ul>
-      {signedIn ? (
+      {canEdit && (
         <AddSomeoneControl
           token={token}
           addedUserIds={people.map((p) => p.userId).filter((id): id is number => id != null)}
           addAction={addAction}
         />
-      ) : (
-        <p className="label-mono mt-3 text-stone-500">{copy.signInToAdd}</p>
       )}
+      {!signedIn && <p className="label-mono mt-3 text-stone-500">{copy.signInToAdd}</p>}
     </SectionCard>
   );
 }

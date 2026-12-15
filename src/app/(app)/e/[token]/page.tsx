@@ -25,6 +25,7 @@ import {
 } from "@/lib/payments-access";
 import { getSessionUser } from "@/lib/auth";
 import { signInPath } from "@/lib/sign-in-path";
+import { canEditEvent } from "@/lib/event-access";
 import { notFound } from "next/navigation";
 import { EventHeader } from "@/components/event/event-header";
 import { BalanceList, type BalancePerson } from "@/components/event/balance-list";
@@ -114,6 +115,7 @@ export default async function EventPage({
   const viewerParticipantId = viewer
     ? (people.find((p) => p.userId === viewer.id)?.id ?? null)
     : null;
+  const canEdit = viewer != null && canEditEvent(viewer.id, event.ownerId, people);
   const nameOf = new Map(ledgerParticipants.map((p) => [p.id, p.name]));
   const avatarOf = new Map(
     people.map((p) => [
@@ -223,6 +225,8 @@ export default async function EventPage({
         token={token}
         eventName={event.name}
         viewerSignedIn={viewer != null}
+        canEdit={canEdit}
+        claimPending={[...viewerClaims.values()].includes("pending")}
         isOwner={isOwner}
         receiptCount={expenseRows.length}
         grandTotalCents={grandTotal}
@@ -247,7 +251,7 @@ export default async function EventPage({
             token={token}
             receipts={receipts}
             nameOf={nameOf}
-            canEdit={viewer != null}
+            canEdit={canEdit}
             currency={event.currency}
           />
         </div>
@@ -267,6 +271,7 @@ export default async function EventPage({
             nets={nets}
             viewerClaims={viewerClaims}
             signedIn={viewer != null}
+            canEdit={canEdit}
             viewerParticipantId={viewerParticipantId}
             claimOnLoad={claim}
             addAction={addParticipantAction}
@@ -308,7 +313,7 @@ export default async function EventPage({
               eventName={event.name}
               participants={ledgerParticipants}
               groups={eventGroups}
-              canEdit={viewer != null}
+              canEdit={canEdit}
             />
           </SectionCard>
         </aside>

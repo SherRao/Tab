@@ -97,7 +97,7 @@ For "By items" expenses, the editor SHALL compare the sum of line items plus tax
 
 ### Requirement: Expense editing and deletion
 
-The system SHALL allow any signed-in link holder to edit or delete an expense; balances SHALL reflect the change immediately. A signed-out viewer SHALL NOT be offered edit or delete controls on the event page, and a signed-out visitor who opens the new-expense or edit-expense page SHALL be sent to sign in and returned to that page afterward.
+The system SHALL allow the event's owner and anyone linked to a participant (see "Access tiers" in `events`) to edit or delete an expense; balances SHALL reflect the change immediately. Other viewers SHALL NOT be offered add, edit, or delete controls on the event page. A signed-out visitor who opens the new-expense or edit-expense page SHALL be sent to sign in and returned to that page afterward, and a signed-in user who may not write SHALL be sent to the event page.
 
 #### Scenario: Delete an expense
 

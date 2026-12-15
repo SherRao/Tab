@@ -1,3 +1,5 @@
+import { common } from "./common";
+
 /** Event dashboard (`/e/[token]`), section by section. */
 export const event = {
   header: {
@@ -6,6 +8,10 @@ export const event = {
     share: "Share",
     readOnly: "You're viewing read-only.",
     signInToEdit: "Sign in to edit →",
+    /** Signed in, but not the owner and not linked to anyone on the tab. */
+    notOnTab:
+      "Only people on this tab can make changes. If that's you, claim your name under Balances or ask someone on the tab to add you.",
+    claimPending: "You can make changes once the tab's owner approves your claim.",
     /** Accessible name for the date line under the tab name. */
     dates: "When it took place",
     receiptCount: { one: "{count} receipt on file", other: "{count} receipts on file" },
@@ -195,6 +201,7 @@ export const event = {
       "You already asked to claim someone on this tab. Wait for the owner to decide first",
     onlyOwnerCanDecideClaims: "Only the event owner can decide claims",
     inviteEmailFailed: "Couldn't send the invite email. Share the tab link with them instead",
+    notOnTab: common.errors.notOnTab,
     deleteOnlyOwner: "Only the event owner can delete this event",
     settingsOnlyOwner: "Only the event owner can change this setting",
   },

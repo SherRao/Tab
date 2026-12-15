@@ -15,6 +15,7 @@ export const MAX_AMOUNT_CENTS = 100_000_000;
 
 const MESSAGES = {
   event_not_found: common.errors.eventNotFound,
+  not_on_tab: common.errors.notOnTab,
   expense_not_found: expense.editor.errors.notFound,
   expense_amount_out_of_range: expense.editor.errors.amountOutOfRange,
   description_too_long: expense.editor.errors.descriptionTooLong,
@@ -35,7 +36,7 @@ const MESSAGES = {
 
 export type ActionErrorCode = keyof typeof MESSAGES;
 
-export type GroupErrorCode = "event_not_found" | "group_not_found" | "group_in_use";
+export type GroupErrorCode = "event_not_found" | "not_on_tab" | "group_not_found" | "group_in_use";
 
 export type ActionResult<T extends object = object, C extends ActionErrorCode = ActionErrorCode> =
   | ({ ok: true } & T)

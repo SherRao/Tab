@@ -148,6 +148,36 @@ describe("event page", () => {
   });
 });
 
+describe("who is offered changes", () => {
+  const open = () =>
+    EventPage({ params: Promise.resolve({ token: "t" }), searchParams: Promise.resolve({}) });
+
+  it("offers them to people on the tab only", async () => {
+    queries.getPendingClaims.mockResolvedValue([]);
+    queries.getClaimStatusesForUser.mockResolvedValue(new Map());
+    const offered = async () => {
+      const tree = await open();
+      return ["EventHeader", "ReceiptList", "BalanceList", "GroupManager"].map(
+        (name) => propsOf(tree, name).canEdit,
+      );
+    };
+
+    expect(await offered()).toEqual([false, false, false, false]);
+
+    auth.getSessionUser.mockResolvedValue({ id: 99, displayName: "Stranger" });
+    expect(await offered()).toEqual([false, false, false, false]);
+
+    auth.getSessionUser.mockResolvedValue({ id: 10, displayName: "Ana A" });
+    expect(await offered()).toEqual([true, true, true, true]);
+  });
+
+  it("tells someone with a pending claim that they're waiting", async () => {
+    auth.getSessionUser.mockResolvedValue({ id: 99, displayName: "Stranger" });
+    queries.getClaimStatusesForUser.mockResolvedValue(new Map([[2, "pending"]]));
+    expect(propsOf(await open(), "EventHeader").claimPending).toBe(true);
+  });
+});
+
 describe("settings page errors", () => {
   const errorShown = async (error?: string) => {
     const tree = await SettingsPage({

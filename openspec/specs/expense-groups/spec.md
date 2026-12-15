@@ -7,7 +7,7 @@ Event-scoped participant groups that act as live shortcuts when a receipt is spl
 
 ### Requirement: Group creation and membership
 
-The system SHALL let any signed-in link holder create named groups within an event and choose their members, from the expense editor or the event page. A group SHALL have a name and at least one member.
+The system SHALL let anyone who may write to the event (see "Access tiers" in `events`) create named groups within an event and choose their members, from the expense editor or the event page. A group SHALL have a name and at least one member.
 
 #### Scenario: Create group from split UI
 
@@ -31,7 +31,7 @@ The system SHALL let any signed-in link holder create named groups within an eve
 
 ### Requirement: A group in use can't be deleted
 
-The system SHALL let any signed-in link holder delete a group, unless an expense's split still references it.
+The system SHALL let anyone who may write to the event delete a group, unless an expense's split still references it.
 
 #### Scenario: Delete an unused group
 
