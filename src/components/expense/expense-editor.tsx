@@ -88,7 +88,9 @@ export default function ExpenseEditor({
   const [items, setItems] = useState<EditorItem[]>(initial?.items ?? [emptyItem()]);
   const [tax, setTax] = useState(initial?.tax ?? "");
   const [tip, setTip] = useState(initial?.tip ?? "");
-  const [total, setTotal] = useState(initial?.total ?? "");
+  // What the user typed, or the total the expense opened with. While it is null
+  // the Total field follows the line items.
+  const [enteredTotal, setEnteredTotal] = useState<string | null>(initial?.total || null);
   const [occurredOn, setOccurredOn] = useState(initial?.occurredOn ?? "");
   const [occurredTime, setOccurredTime] = useState(initial?.occurredTime ?? "");
   const dateRef = useRef<HTMLInputElement>(null);
@@ -139,6 +141,9 @@ export default function ExpenseEditor({
       else itemsSum += c;
     }
     const expected = itemsSum + toCents(tax, currency) + toCents(tip, currency);
+    // Tax or tip alone isn't a total, so nothing is filled in until a line has an amount.
+    const autoTotal = itemsSum > 0 && expected > 0 ? toFixedMoney(expected, currency) : "";
+    const total = enteredTotal ?? autoTotal;
     // NaN when the tax, tip, or total is unreadable. Saving is blocked then, so
     // there is no mismatch to warn about.
     const difference = toCents(total, currency) - expected;
@@ -146,8 +151,9 @@ export default function ExpenseEditor({
     const unassigned = items.filter(
       (it) => it.participantIds.length === 0 && toCents(it.amount, currency) > 0,
     ).length;
-    return { itemsSum, expected, discrepancy, unassigned };
-  }, [items, tax, tip, total]);
+    return { itemsSum, expected, total, discrepancy, unassigned };
+  }, [items, tax, tip, enteredTotal]);
+  const { total } = computed;
 
   // Custom "as a total" shares the server would reject. Same rules as the
   // save actions (`checkTotalShares`), so Save is blocked here with a reason
@@ -231,11 +237,6 @@ export default function ExpenseEditor({
     setSaving(true);
     setSaveError(null);
     try {
-      const totalCents = toCents(total, currency);
-      if (Number.isNaN(totalCents) || totalCents <= 0) {
-        setSaveError(copy.errors.invalidTotal);
-        return;
-      }
       // A partly typed date or time reads as blank; only `badInput` tells them apart.
       // A cleared date drops its time even if the field never blurred.
       const occurred = parseOccurred(occurredOn, occurredOn ? occurredTime : "");
@@ -260,6 +261,12 @@ export default function ExpenseEditor({
       const tipCents = toCents(tip, currency);
       if (Number.isNaN(tipCents)) {
         setSaveError(copy.errors.invalidTip);
+        return;
+      }
+      // Checked after the amounts it can be summed from, so their errors come first.
+      const totalCents = toCents(total, currency);
+      if (Number.isNaN(totalCents) || totalCents <= 0) {
+        setSaveError(copy.errors.invalidTotal);
         return;
       }
       const filteredItems = items
@@ -389,7 +396,11 @@ export default function ExpenseEditor({
           <Field label={copy.total}>
             <MoneyInput
               value={total}
-              onChange={setTotal}
+              onChange={setEnteredTotal}
+              // A field left empty goes back to following the line items.
+              onBlur={() => {
+                if (enteredTotal?.trim() === "") setEnteredTotal(null);
+              }}
               currency={currency}
               className="font-semibold"
             />

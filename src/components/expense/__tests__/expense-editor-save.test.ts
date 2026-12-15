@@ -136,6 +136,20 @@ describe("saving an expense", () => {
     });
   });
 
+  it("saves the summed total when none was entered", async () => {
+    await save({ items: [line("10.10"), line("0.20")], tax: "1.05", tip: "2", total: "" });
+    expect(saveExpenseAction.mock.calls[0][1]).toMatchObject({ totalCents: 1335 });
+  });
+
+  it.each([
+    [{ items: [line("12,50")] }, "Enter a valid amount for line 1."],
+    [{ tax: "abc" }, "Enter a valid tax amount."],
+  ])("names the unreadable amount behind an empty total in %j", async (initial, message) => {
+    await save({ ...initial, total: "" });
+    expect(updates).toContain(message);
+    expect(updates).not.toContain("Enter a valid total.");
+  });
+
   it("sends whole yen on a JPY tab", async () => {
     await save({ items: [line("1,250")], tax: "125", total: "1,375" }, "JPY");
     expect(saveExpenseAction.mock.calls[0][1]).toMatchObject({
