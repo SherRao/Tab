@@ -75,6 +75,7 @@ describe("ReceiptList", () => {
           ],
           unlistedParticipantIds: [],
           shares: [],
+          sharedWithIds: [],
         },
       ],
       nameOf: new Map([[1, "Ana"]]),
@@ -92,6 +93,46 @@ describe("ReceiptList", () => {
       />Ana<\/span><\/span><span><span class="sr-only">, <\/span><span[^>]*>Bo</,
     );
     expect(count(html, "background:")).toBe(2);
+  });
+
+  it("shows the people an as-a-total receipt is split between", () => {
+    const split = renderToStaticMarkup(
+      createElement(ReceiptList, {
+        token: "tok",
+        receipts: [
+          {
+            expense: {
+              id: 2,
+              description: "Cab",
+              payerId: 1,
+              taxCents: 0,
+              tipCents: 0,
+              totalCents: 900,
+              splitMode: "even",
+              occurredOn: null,
+              occurredTime: null,
+            },
+            items: [],
+            shares: [{ participantId: 2, weightType: "equal", weightValue: 1 }],
+            unlistedParticipantIds: [],
+            sharedWithIds: [1, 2],
+          },
+        ],
+        nameOf: new Map([
+          [1, "Ana"],
+          [2, "Bo"],
+        ]),
+        colorOf: new Map([
+          [1, 3],
+          [2, 9],
+        ]),
+        canEdit: false,
+        currency: "CAD",
+      }),
+    );
+    expect(split).toContain('aria-label="Split between"');
+    expect(split).toContain(">Ana</span>");
+    expect(split).toContain(">Bo</span>");
   });
 
   describe("unlisted amount", () => {
@@ -128,6 +169,7 @@ describe("ReceiptList", () => {
               ],
               unlistedParticipantIds,
               shares: [],
+              sharedWithIds: [],
             },
           ],
           nameOf: new Map([

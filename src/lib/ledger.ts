@@ -278,6 +278,29 @@ export interface Consumption {
   otherExtrasShareCents: Map<number, number>;
 }
 
+/**
+ * The people an "as a total" receipt is split between, in `allIds` order. Its
+ * total-level shares resolve to people (groups through their live members);
+ * with none, the ledger splits it equally among everyone, so that is everyone.
+ */
+export function totalSplitParticipantIds(
+  expense: LedgerExpense,
+  allIds: number[],
+  groupMemberLookup: (groupId: number) => number[],
+): number[] {
+  if (expense.splitMode !== "even") return [];
+  const totalShares = (expense.shares ?? []).filter((s) => s.lineItemId == null);
+  if (totalShares.length === 0) return allIds;
+  const reached = new Set<number>();
+  for (const share of totalShares) {
+    if (share.participantId != null) reached.add(share.participantId);
+    else if (share.groupId != null) {
+      for (const id of groupMemberLookup(share.groupId)) reached.add(id);
+    }
+  }
+  return allIds.filter((id) => reached.has(id));
+}
+
 export function computeConsumption(
   participants: LedgerParticipant[],
   expenses: LedgerExpense[],

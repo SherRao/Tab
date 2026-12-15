@@ -44,6 +44,8 @@ export interface ReceiptCardData {
     weightType: "equal" | "percent" | "amount";
     weightValue: number;
   }[];
+  /** Who an "as a total" receipt is split between (empty for itemized ones). */
+  sharedWithIds: number[];
 }
 
 function getModeLabel(splitMode: string, shares: ReceiptCardData["shares"]): string {
@@ -80,21 +82,24 @@ export function ReceiptList({
         />
       ) : (
         <ul className="mt-6 space-y-7">
-          {receipts.map(({ expense, items, shares, unlistedParticipantIds }, idx) => (
-            <li key={expense.id} className={TILTS[idx % 3]}>
-              <ReceiptCard
-                token={token}
-                expense={expense}
-                items={items}
-                shares={shares}
-                unlistedParticipantIds={unlistedParticipantIds}
-                nameOf={nameOf}
-                colorOf={colorOf}
-                canEdit={canEdit}
-                currency={currency}
-              />
-            </li>
-          ))}
+          {receipts.map(
+            ({ expense, items, shares, sharedWithIds, unlistedParticipantIds }, idx) => (
+              <li key={expense.id} className={TILTS[idx % 3]}>
+                <ReceiptCard
+                  token={token}
+                  expense={expense}
+                  items={items}
+                  shares={shares}
+                  sharedWithIds={sharedWithIds}
+                  unlistedParticipantIds={unlistedParticipantIds}
+                  nameOf={nameOf}
+                  colorOf={colorOf}
+                  canEdit={canEdit}
+                  currency={currency}
+                />
+              </li>
+            ),
+          )}
         </ul>
       )}
     </section>
@@ -106,6 +111,7 @@ function ReceiptCard({
   expense,
   items,
   shares,
+  sharedWithIds,
   unlistedParticipantIds,
   nameOf,
   colorOf,
@@ -116,6 +122,7 @@ function ReceiptCard({
   expense: ReceiptCardData["expense"];
   items: ReceiptItemRow[];
   shares: ReceiptCardData["shares"];
+  sharedWithIds: number[];
   unlistedParticipantIds: number[];
   nameOf: Map<number, string>;
   colorOf: Map<number, number>;
@@ -145,6 +152,16 @@ function ReceiptCard({
           {formatCents(expense.totalCents, currency)}
         </span>
       </div>
+
+      {sharedWithIds.length > 0 && (
+        <ul aria-label={copy.sharedWith} className="mt-3 flex flex-wrap gap-1 text-xs">
+          {sharedWithIds.map((id) => (
+            <li key={id}>
+              <PersonChip name={nameOf.get(id) ?? "?"} color={colorOf.get(id)} />
+            </li>
+          ))}
+        </ul>
+      )}
 
       {items.length > 0 && (
         <>

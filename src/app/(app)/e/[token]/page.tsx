@@ -12,6 +12,7 @@ import {
   simplifyDebts,
   computeParticipantBreakdown,
   directTransfers,
+  totalSplitParticipantIds,
   unlistedAllocation,
   type LedgerParticipant,
   type LedgerExpense,
@@ -216,6 +217,11 @@ export default async function EventPage({
     })),
     // `ledgerExpenses` has the same rows in order, with shares already mapped.
     shares: ledgerExpenses[index].shares ?? [],
+    sharedWithIds: totalSplitParticipantIds(
+      ledgerExpenses[index],
+      ledgerParticipants.map((p) => p.id),
+      groupMemberLookup,
+    ),
     // Who bears the part of the total no line item, tax, or tip accounts for.
     unlistedParticipantIds:
       expense.splitMode === "itemized"

@@ -105,6 +105,8 @@ export const event = {
       custom: "Custom",
       equal: "Equal",
     },
+    /** Names the people an "as a total" receipt is split between. */
+    sharedWith: "Split between",
     tax: "Tax {amount}",
     tip: "Tip {amount}",
     /** The part of the total no line item, tax, or tip accounts for; the people who bear it follow. */
