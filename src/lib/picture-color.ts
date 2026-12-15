@@ -19,7 +19,7 @@ function linear(channel: number): number {
 }
 
 /** sRGB (0-255) to OKLab. */
-export function oklab(r: number, g: number, b: number): [number, number, number] {
+function oklab(r: number, g: number, b: number): [number, number, number] {
   const [lr, lg, lb] = [linear(r), linear(g), linear(b)];
   const l = Math.cbrt(0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb);
   const m = Math.cbrt(0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb);

@@ -4,8 +4,7 @@ import { describe, expect, it } from "vitest";
 import { AVATAR_PRESETS, isPresetSlug } from "@/lib/avatar-presets";
 import { avatarHue, inColor, presetFromValue, presetValue, resolveAvatar } from "@/lib/avatars";
 import { AVATAR_PRESET_HUES } from "@/lib/avatar-preset-hues";
-import { IDENTICON_PALETTE } from "@/lib/identicon";
-import { identicon } from "@/lib/identicon";
+import { IDENTICON_PALETTE, identicon } from "@/lib/identicon";
 
 describe("resolveAvatar", () => {
   it("gives a participant with no account their initial", () => {
@@ -111,9 +110,8 @@ describe("avatarHue and inColor", () => {
   const initial = resolveAvatar({ userId: null, avatar: null, name: "sam" });
 
   it("reads a generated picture's hue from its palette color and a preset's from its record", () => {
-    expect(generated.kind === "identicon" && avatarHue(generated)).toBe(
-      generated.kind === "identicon" && IDENTICON_PALETTE[generated.color].hue,
-    );
+    if (generated.kind !== "identicon") throw new Error("expected a generated picture");
+    expect(avatarHue(generated)).toBe(IDENTICON_PALETTE[generated.color].hue);
     expect(avatarHue(preset)).toBe(AVATAR_PRESET_HUES.shiba);
     expect(avatarHue(initial)).toBe(null);
   });

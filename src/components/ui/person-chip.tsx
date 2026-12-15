@@ -15,7 +15,7 @@ export function PersonChip({
   color: number | undefined;
   className?: string;
 }) {
-  const tone = color == null ? undefined : IDENTICON_PALETTE[color % IDENTICON_PALETTE.length];
+  const tone = color == null ? undefined : IDENTICON_PALETTE[color];
   return (
     <span
       className={`inline-block rounded-md px-1.5 py-0.5 ${tone ? "" : "bg-foreground/5 text-stone-600"} ${className}`}
