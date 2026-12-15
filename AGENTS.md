@@ -155,8 +155,8 @@ on **Node 22**.
   - `ui/` — shared primitives used across domains (`notice` (the one tinted
     message box: `error`, `warning`, `success`, or `neutral`), `error-note`
     (a `notice` in the error tone), `modal` (dialog over a dimmed page; closes
-    on Escape or a backdrop click; `width="lg"` for pickers with a grid),
-    `field`,
+    on Escape or a backdrop click, and locks the page behind it from
+    scrolling; `width="lg"` for pickers with a grid), `field`,
     `section-heading`, `section-card` (paper surface for a dashboard section),
     `setting-row` (label, hint, and control row for settings pages, plus the
     `PLANNED` disabled look; pass `note={common.comingLater}` on a row that
