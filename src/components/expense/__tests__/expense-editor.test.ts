@@ -103,8 +103,12 @@ describe("total field", () => {
     expect(totalField(render({ items: [item("5")], total: "20" }))).toBe("20");
   });
 
-  it("stays empty until a line has an amount", () => {
-    expect(totalField(render({ items: [item("")], tax: "1", tip: "2" }))).toBe("");
+  it("counts tax and tip before any line has an amount", () => {
+    expect(totalField(render({ items: [item("")], tax: "1", tip: "2" }))).toBe("3.00");
+  });
+
+  it("stays empty when there is nothing to add up", () => {
+    expect(totalField(render({ items: [item("")] }))).toBe("");
   });
 
   it("stays empty while tax or tip is unreadable", () => {

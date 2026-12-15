@@ -141,8 +141,7 @@ export default function ExpenseEditor({
       else itemsSum += c;
     }
     const expected = itemsSum + toCents(tax, currency) + toCents(tip, currency);
-    // Tax or tip alone isn't a total, so nothing is filled in until a line has an amount.
-    const autoTotal = itemsSum > 0 && expected > 0 ? toFixedMoney(expected, currency) : "";
+    const autoTotal = expected > 0 ? toFixedMoney(expected, currency) : "";
     const total = enteredTotal ?? autoTotal;
     // NaN when the tax, tip, or total is unreadable. Saving is blocked then, so
     // there is no mismatch to warn about.
