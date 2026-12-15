@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { currentSessionTokenHash, requireSession } from "./auth";
+import { signInPath } from "./sign-in-path";
 import {
   disconnectGoogle,
   signOutOtherSessions,
@@ -63,7 +64,7 @@ export async function signOutOtherSessionsAction(): Promise<void> {
   const user = await requireSession(ACCOUNT_PATH);
   const tokenHash = await currentSessionTokenHash();
   // requireSession found a session, so the cookie is present.
-  if (!tokenHash) redirect(`/signin?next=${encodeURIComponent(ACCOUNT_PATH)}`);
+  if (!tokenHash) redirect(signInPath(ACCOUNT_PATH));
   await signOutOtherSessions(user.id, tokenHash);
   redirect(`${ACCOUNT_PATH}?saved=sessions`);
 }

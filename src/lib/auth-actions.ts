@@ -15,11 +15,11 @@ import {
   readSignupToken,
   safeNextPath,
   SIGNUP_TOKEN_PURPOSES,
-  withNext,
   destroySession,
   findUserByEmail,
   normalizeEmail,
 } from "./auth";
+import { withNext } from "./sign-in-path";
 import {
   isValidDisplayName,
   isValidEmail,

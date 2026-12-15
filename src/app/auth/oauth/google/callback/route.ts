@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { createSession, getSessionUser, setSignupToken, withNext } from "@/lib/auth";
+import { createSession, getSessionUser, setSignupToken } from "@/lib/auth";
+import { withNext } from "@/lib/sign-in-path";
 import {
   describeGoogleError,
   fetchGoogleClaims,
