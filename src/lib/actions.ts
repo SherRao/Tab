@@ -673,11 +673,14 @@ export async function decideClaimAction(formData: FormData) {
 
   if (decision === "approve") {
     try {
-      await linkAccountToParticipant(claim.participantId, claim.requesterUserId);
-      await db
-        .update(participantClaims)
-        .set({ status: "approved", decidedAt: new Date() })
-        .where(eq(participantClaims.id, claimId));
+      // Linking and approving land together or not at all.
+      await db.transaction(async (tx) => {
+        await linkAccountToParticipant(claim.participantId, claim.requesterUserId, tx);
+        await tx
+          .update(participantClaims)
+          .set({ status: "approved", decidedAt: new Date() })
+          .where(eq(participantClaims.id, claimId));
+      });
     } catch (e) {
       if (!(e instanceof ParticipantError)) throw e;
       redirect(eventErrorPath(token, "claim", e.code));
@@ -716,13 +719,16 @@ async function createGroup(token: string, name: string, memberIds: number[]) {
   if (!trimmed) throw new Error("Group name is required");
   const { detail, members } = await requireEventForGroup(token, memberIds);
 
-  const [group] = await db
-    .insert(groups)
-    .values({ eventId: detail.event.id, name: trimmed })
-    .returning();
-  await db
-    .insert(participantGroup)
-    .values(members.map((participantId) => ({ groupId: group.id, participantId })));
+  const group = await db.transaction(async (tx) => {
+    const [created] = await tx
+      .insert(groups)
+      .values({ eventId: detail.event.id, name: trimmed })
+      .returning();
+    await tx
+      .insert(participantGroup)
+      .values(members.map((participantId) => ({ groupId: created.id, participantId })));
+    return created;
+  });
 
   revalidatePath(`/e/${token}`);
   return { id: group.id };
@@ -746,11 +752,13 @@ async function updateGroup(token: string, groupId: number, name: string, memberI
   const [group] = await db.select().from(groups).where(eq(groups.id, groupId));
   if (!group || group.eventId !== detail.event.id) throw new ActionError("group_not_found");
 
-  await db.update(groups).set({ name: trimmed }).where(eq(groups.id, groupId));
-  await db.delete(participantGroup).where(eq(participantGroup.groupId, groupId));
-  await db
-    .insert(participantGroup)
-    .values(members.map((participantId) => ({ groupId, participantId })));
+  await db.transaction(async (tx) => {
+    await tx.update(groups).set({ name: trimmed }).where(eq(groups.id, groupId));
+    await tx.delete(participantGroup).where(eq(participantGroup.groupId, groupId));
+    await tx
+      .insert(participantGroup)
+      .values(members.map((participantId) => ({ groupId, participantId })));
+  });
 
   revalidatePath(`/e/${token}`);
 }
