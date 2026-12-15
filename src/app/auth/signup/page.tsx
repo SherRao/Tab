@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import { meta } from "@/content/en/meta";
 import { Fill } from "@/components/ui/fill";
 import { auth } from "@/content/en/auth";
+import { resolveAvatar } from "@/lib/avatars";
 
 export const metadata: Metadata = meta.signUp;
 
@@ -28,7 +29,13 @@ export default async function SignUpPage({
         />
       </p>
 
-      <SignUpForm error={error} next={next} />
+      <SignUpForm
+        error={error}
+        next={next}
+        // No account (and so no id to draw from) exists yet, so the generated
+        // choice previews as an initial.
+        generated={resolveAvatar({ userId: null, avatar: null, name: peeked.email })}
+      />
     </main>
   );
 }

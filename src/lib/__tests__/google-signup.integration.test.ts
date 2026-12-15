@@ -99,9 +99,7 @@ describe.skipIf(!hasDb)("completeSignUpAction after Google", () => {
     const email = emailFor("new");
     const subject = `sub-${run}-new`;
     await auth.setSignupToken(await auth.createGoogleSignupToken(email, subject));
-    await expect(signUp(`gnew_${run}`)).rejects.toThrow(
-      /^NEXT_REDIRECT:\/auth\/welcome\?next=%2Ftabs$/,
-    );
+    await expect(signUp(`gnew_${run}`)).rejects.toThrow(/^NEXT_REDIRECT:\/tabs$/);
 
     const created = await usersWith(email);
     expect(created).toHaveLength(1);
@@ -136,9 +134,7 @@ describe.skipIf(!hasDb)("completeSignUpAction after Google", () => {
     await db
       .insert(schema.userIdentities)
       .values({ userId: holder.id, provider: "google", subject, email: "x@test.dev" });
-    await expect(signUp(`glate_${run}`)).rejects.toThrow(
-      /^NEXT_REDIRECT:\/auth\/welcome\?next=%2Ftabs$/,
-    );
+    await expect(signUp(`glate_${run}`)).rejects.toThrow(/^NEXT_REDIRECT:\/tabs$/);
 
     const identities = await identitiesWith(subject);
     expect(identities.map((i) => i.userId)).toEqual([holder.id]);
@@ -147,9 +143,7 @@ describe.skipIf(!hasDb)("completeSignUpAction after Google", () => {
   it("connects nothing after an emailed link", async () => {
     const email = emailFor("link");
     await auth.setSignupToken(await auth.createLoginToken(email));
-    await expect(signUp(`glink_${run}`)).rejects.toThrow(
-      /^NEXT_REDIRECT:\/auth\/welcome\?next=%2Ftabs$/,
-    );
+    await expect(signUp(`glink_${run}`)).rejects.toThrow(/^NEXT_REDIRECT:\/tabs$/);
     const [user] = await usersWith(email);
     const identities = await db
       .select()
