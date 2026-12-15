@@ -30,27 +30,11 @@ export interface ParticipantBreakdownView {
   netCents: number;
 }
 
-function AmountRow({
-  label,
-  cents,
-  currency,
-  strong = false,
-}: {
-  label: string;
-  cents: number;
-  currency: string;
-  strong?: boolean;
-}) {
+function AmountRow({ label, cents, currency }: { label: string; cents: number; currency: string }) {
   return (
-    <div
-      className={`flex justify-between gap-2 ${
-        strong ? "font-medium text-stone-800" : "text-sm text-stone-600"
-      }`}
-    >
+    <div className="flex justify-between gap-2 text-sm text-stone-600">
       <span>{label}</span>
-      <span
-        className={`shrink-0 font-mono tabular-nums ${strong ? "font-semibold" : "text-stone-700"}`}
-      >
+      <span className="shrink-0 font-mono tabular-nums text-stone-800">
         {formatCents(cents, currency)}
       </span>
     </div>
@@ -86,23 +70,23 @@ function BreakdownPanel({
             return (
               <div key={eid}>
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="truncate text-xs font-medium text-stone-800">
+                  <span className="truncate font-semibold text-stone-900">
                     {receipt || copy.receiptFallback}
                   </span>
                   <span className="shrink-0 font-mono text-xs text-stone-500">
                     {splitModeLabel(items[0].splitMode, items[0].customWeights)}
                   </span>
                 </div>
-                <ul className="mt-1 space-y-1">
+                <ul className="mt-1.5 space-y-1 border-l border-foreground/15 pl-3">
                   {items.map((item, i) => (
                     <li key={i} className="flex items-baseline justify-between gap-2 text-sm">
-                      <span className="truncate text-stone-700">
+                      <span className="truncate text-stone-600">
                         {item.itemName ?? (receipt ? copy.itemShare : copy.wholeReceiptItem)}
                         {item.itemAmountCents > item.shareCents && (
                           <span className="ml-1.5 text-xs text-stone-500">{copy.splitMarker}</span>
                         )}
                       </span>
-                      <span className="shrink-0 font-mono tabular-nums text-stone-700">
+                      <span className="shrink-0 font-mono tabular-nums text-stone-800">
                         {formatCents(item.shareCents, currency)}
                         {item.itemAmountCents > item.shareCents && (
                           <span className="ml-1 text-xs text-stone-500">
@@ -145,26 +129,26 @@ function BreakdownPanel({
           label={copy.totalConsumed}
           currency={currency}
           cents={breakdown.totalConsumedCents}
-          strong
         />
         <AmountRow label={copy.paid} currency={currency} cents={breakdown.totalPaidCents} />
+        {/* The one figure the panel is for: larger, and tinted by direction. */}
         <div
-          className={`mt-1 flex justify-between gap-2 border-t border-dashed border-foreground/15 pt-2 ${
+          className={`mt-2 flex items-baseline justify-between gap-2 rounded-md px-3 py-2 text-base font-semibold ${
             breakdown.netCents > 0
-              ? "text-accent-strong"
+              ? "bg-accent/10 text-accent-strong"
               : breakdown.netCents < 0
-                ? "text-debit"
-                : "text-stone-700"
+                ? "bg-debit/10 text-debit"
+                : "bg-foreground/[0.045] text-stone-700"
           }`}
         >
-          <span className="font-medium">
+          <span>
             {breakdown.netCents > 0
               ? copy.getsBack
               : breakdown.netCents < 0
                 ? copy.owes
                 : copy.settled}
           </span>
-          <span className="shrink-0 font-mono font-semibold tabular-nums">
+          <span className="shrink-0 font-mono tabular-nums">
             {formatCents(Math.abs(breakdown.netCents), currency)}
           </span>
         </div>
