@@ -43,11 +43,19 @@ interface PaymentEditorProps {
   currency: string;
 }
 
+/**
+ * Identifies what the form was opened for, so opening a different payment or
+ * transfer resets it. It reads only the opening values, so re-renders and
+ * typing never reset the form.
+ */
+export function editorKey(state: PaymentEditorState): string {
+  if (state.editingPaymentId != null) return `edit:${state.editingPaymentId}`;
+  return `new:${state.initialFromId ?? ""}:${state.initialToId ?? ""}:${state.initialAmountCents ?? ""}`;
+}
+
 export function PaymentEditor(props: PaymentEditorProps) {
   if (!props.state.open) return null;
-  // Key on the id/free-form flag so reopening resets local form state naturally.
-  const editingId = props.state.editingPaymentId ?? "new";
-  return <PaymentEditorOpen key={editingId} {...props} />;
+  return <PaymentEditorOpen key={editorKey(props.state)} {...props} />;
 }
 
 function PaymentEditorOpen({
