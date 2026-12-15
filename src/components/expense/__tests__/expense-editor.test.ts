@@ -84,6 +84,38 @@ describe("itemized summary", () => {
   });
 });
 
+describe("total field", () => {
+  const totalField = (html: string) =>
+    />Total<\/label>.*?<input [^>]*value="([^"]*)"/.exec(html)?.[1];
+
+  it("fills an empty total with the lines, tax, and tip", () => {
+    const html = render({ items: [item("10.10"), item("0.20")], tax: "1.05", tip: "2" });
+    expect(totalField(html)).toBe("13.35");
+    expect(html).not.toContain("You can still save");
+  });
+
+  it("fills whole units on a currency without decimals", () => {
+    const html = render({ items: [item("1,250")], tax: "125" }, { currency: "JPY" });
+    expect(totalField(html)).toBe("1375");
+  });
+
+  it("leaves a total that already has a value", () => {
+    expect(totalField(render({ items: [item("5")], total: "20" }))).toBe("20");
+  });
+
+  it("counts tax and tip before any line has an amount", () => {
+    expect(totalField(render({ items: [item("")], tax: "1", tip: "2" }))).toBe("3.00");
+  });
+
+  it("stays empty when there is nothing to add up", () => {
+    expect(totalField(render({ items: [item("")] }))).toBe("");
+  });
+
+  it("stays empty while tax or tip is unreadable", () => {
+    expect(totalField(render({ items: [item("5")], tax: "abc" }))).toBe("");
+  });
+});
+
 describe("as-a-total split", () => {
   const even = { splitMode: "even" as const, total: "10.00" };
   const amount = (participantId: number) => ({

@@ -25,6 +25,30 @@ The system SHALL allow recording an expense with a payer, a total above zero, an
 - **WHEN** a link holder saves with the total blank or 0
 - **THEN** nothing is saved and the editor asks for a valid total
 
+### Requirement: Total filled from line items
+
+While the expense editor's total is empty, it SHALL be filled with the line items plus tax and tip, and SHALL follow them as they change. Tax and tip SHALL count even before any line item has an amount, and the total SHALL stay empty while there is nothing to add up. The filled total SHALL remain editable. A total the user typed, or one the expense already had when the editor opened, SHALL NOT be changed. A total the user empties SHALL be filled again once they leave the field.
+
+#### Scenario: Total follows the lines
+
+- **WHEN** a link holder leaves the total empty, enters lines of $24 and $8, then a $2.56 tax
+- **THEN** the total reads 32.00 after the lines and 34.56 after the tax
+
+#### Scenario: Tax and tip without line amounts
+
+- **WHEN** a link holder leaves the total and line items empty and enters a $1 tax and a $2 tip
+- **THEN** the total reads 3.00
+
+#### Scenario: Typed total that matches the sum is kept
+
+- **WHEN** the total was filled with 10.00, the link holder types 10.00 into it, and then adds a $20 line
+- **THEN** the total still reads 10.00
+
+#### Scenario: Emptied total is filled again
+
+- **WHEN** a link holder empties the total of an expense with a $24 line and leaves the field
+- **THEN** the total reads 24.00
+
 ### Requirement: Line item assignment
 
 The system SHALL allow each line item to be assigned to one or more participants who consumed it, with the item's cost divided equally among assignees unless their units are set (see "Per-unit splits store their quantities" in the `expense-weighted-shares` capability).
