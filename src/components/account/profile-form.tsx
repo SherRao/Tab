@@ -4,8 +4,8 @@ import {
   DISPLAY_NAME_MAX_LENGTH,
   USERNAME_INPUT_PATTERN,
 } from "@/lib/account-rules";
-import { AVATAR_PRESETS } from "@/lib/avatar-presets";
-import { presetFromValue, presetValue, resolveAvatar, type AvatarSource } from "@/lib/avatars";
+import { presetFromValue, resolveAvatar } from "@/lib/avatars";
+import { PicturePicker } from "@/components/account/picture-picker";
 import { Avatar } from "@/components/ui/avatar";
 import { SectionCard } from "@/components/ui/section-card";
 import { PLANNED, SettingRow } from "@/components/ui/setting-row";
@@ -15,36 +15,6 @@ import { fill } from "@/content/format";
 import { account } from "@/content/en/account";
 
 const copy = account;
-
-/** One choice in the picture grid: a visually hidden radio with the picture as its face. */
-function PictureOption({
-  value,
-  label,
-  source,
-  checked,
-}: {
-  value: string;
-  label: string;
-  source: AvatarSource;
-  checked: boolean;
-}) {
-  return (
-    <label
-      title={label}
-      className="flex cursor-pointer justify-center rounded-lg p-1 ring-accent-strong transition-colors hover:bg-foreground/5 has-checked:ring-2 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
-    >
-      <input
-        type="radio"
-        name="avatar"
-        value={value}
-        defaultChecked={checked}
-        aria-label={label}
-        className="sr-only"
-      />
-      <Avatar source={source} size="md" />
-    </label>
-  );
-}
 
 /**
  * Display name, username, and picture, saved together. The upload control is
@@ -117,27 +87,13 @@ export function ProfileForm({
       </SectionCard>
 
       <SectionCard heading={copy.picture.heading}>
-        <fieldset>
-          <legend className="text-sm text-stone-500">{copy.picture.hint}</legend>
-          <div className="mt-4 grid grid-cols-5 gap-2 sm:grid-cols-7">
-            <PictureOption
-              value=""
-              label={copy.picture.generated}
-              source={resolveAvatar({ userId, avatar: null, name: displayName })}
-              checked={current == null}
-            />
-            {AVATAR_PRESETS.map((slug) => (
-              <PictureOption
-                key={slug}
-                value={slug}
-                label={copy.picture.presets[slug]}
-                source={resolveAvatar({ userId, avatar: presetValue(slug), name: displayName })}
-                checked={current === slug}
-              />
-            ))}
-          </div>
-          <p className="mt-3 text-sm text-stone-500">{copy.picture.generatedHint}</p>
-        </fieldset>
+        <p className="text-sm text-stone-500">{copy.picture.hint}</p>
+        <div className="mt-4">
+          <PicturePicker
+            generated={resolveAvatar({ userId, avatar: null, name: displayName })}
+            initial={current}
+          />
+        </div>
 
         <div className="mt-6 border-t border-dashed border-foreground/15 pt-4">
           <SettingRow

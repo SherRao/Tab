@@ -18,6 +18,11 @@ export function presetValue(slug: AvatarPreset): string {
   return `${PRESET_PREFIX}${slug}`;
 }
 
+/** What to draw for a preset, served from the app's own origin. */
+export function presetSource(slug: AvatarPreset): AvatarSource {
+  return { kind: "preset", slug, src: `/avatars/${slug}.webp` };
+}
+
 /** The preset a stored value names, or null for the identicon or an unknown value. */
 export function presetFromValue(avatar: string | null | undefined): AvatarPreset | null {
   if (!avatar?.startsWith(PRESET_PREFIX)) return null;
@@ -57,6 +62,6 @@ export function resolveAvatar({
 }): AvatarSource {
   if (userId == null) return { kind: "initial", letter: initialOf(name) };
   const slug = presetFromValue(avatar);
-  if (slug) return { kind: "preset", slug, src: `/avatars/${slug}.webp` };
+  if (slug) return presetSource(slug);
   return { kind: "identicon", ...identicon(userId) };
 }

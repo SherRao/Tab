@@ -41,6 +41,16 @@ export const account = {
   picture: {
     heading: "Picture",
     hint: "Shown next to your name inside tabs.",
+    /** Opens the picture picker; sits beside the chosen picture. */
+    choose: "Change picture",
+    /** Under the chosen picture until the form is saved. */
+    unsaved: "Save changes to use this picture.",
+    picker: {
+      title: "Choose a picture",
+      search: "Search pictures",
+      searchPlaceholder: "Koala, pug, octopus…",
+      noMatches: "No pictures match “{query}”.",
+    },
     generated: "Generated",
     generatedHint: "Made from your account. It stays the same if you change your name.",
     upload: "Upload a picture",
