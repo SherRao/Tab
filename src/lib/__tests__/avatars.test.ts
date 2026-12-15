@@ -2,7 +2,9 @@ import { readdirSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { AVATAR_PRESETS, isPresetSlug } from "@/lib/avatar-presets";
-import { presetFromValue, presetValue, resolveAvatar } from "@/lib/avatars";
+import { avatarHue, inColor, presetFromValue, presetValue, resolveAvatar } from "@/lib/avatars";
+import { AVATAR_PRESET_HUES } from "@/lib/avatar-preset-hues";
+import { IDENTICON_PALETTE } from "@/lib/identicon";
 import { identicon } from "@/lib/identicon";
 
 describe("resolveAvatar", () => {
@@ -100,5 +102,26 @@ describe("preset files", () => {
       .map((f) => f.replace(/\.webp$/, ""))
       .sort();
     expect(files).toEqual([...AVATAR_PRESETS].sort());
+  });
+});
+
+describe("avatarHue and inColor", () => {
+  const generated = resolveAvatar({ userId: 7, avatar: null, name: "Sam" });
+  const preset = resolveAvatar({ userId: 7, avatar: "preset:shiba", name: "Sam" });
+  const initial = resolveAvatar({ userId: null, avatar: null, name: "sam" });
+
+  it("reads a generated picture's hue from its palette color and a preset's from its record", () => {
+    expect(generated.kind === "identicon" && avatarHue(generated)).toBe(
+      generated.kind === "identicon" && IDENTICON_PALETTE[generated.color].hue,
+    );
+    expect(avatarHue(preset)).toBe(AVATAR_PRESET_HUES.shiba);
+    expect(avatarHue(initial)).toBe(null);
+  });
+
+  it("recolors generated pictures and initials but never preset artwork", () => {
+    expect(inColor(generated, 4)).toMatchObject({ kind: "identicon", color: 4 });
+    expect(inColor(initial, 4)).toEqual({ kind: "initial", letter: "S", color: 4 });
+    expect(inColor(preset, 4)).toBe(preset);
+    expect(inColor(initial, undefined)).toBe(initial);
   });
 });

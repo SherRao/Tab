@@ -42,7 +42,8 @@ import AppFrame from "@/components/layout/app-frame";
 import { resolveEventError, resolveLinkNotice } from "@/lib/event-errors";
 import { groupMemberLookupFor, toLedgerExpenses } from "@/lib/ledger-input";
 import { unassignedItemWarnings } from "@/lib/warnings";
-import { resolveAvatar } from "@/lib/avatars";
+import { avatarHue, inColor, resolveAvatar } from "@/lib/avatars";
+import { personColors } from "@/lib/person-colors";
 import type { ClaimStatus } from "@/db/schema";
 import type { Metadata } from "next";
 import { meta } from "@/content/en/meta";
@@ -120,11 +121,18 @@ export default async function EventPage({
     ? (people.find((p) => p.userId === viewer.id)?.id ?? null)
     : null;
   const nameOf = new Map(ledgerParticipants.map((p) => [p.id, p.name]));
-  const avatarOf = new Map(
+  const pictureOf = new Map(
     people.map((p) => [
       p.id,
       resolveAvatar({ userId: p.userId, avatar: p.userAvatar, name: displayName(p) }),
     ]),
+  );
+  // `people` is in the order they were added, which decides who keeps a color in a clash.
+  const colorOf = personColors(
+    people.map((p) => ({ id: p.id, hue: avatarHue(pictureOf.get(p.id)!) })),
+  );
+  const avatarOf = new Map(
+    people.map((p) => [p.id, inColor(pictureOf.get(p.id)!, colorOf.get(p.id))]),
   );
 
   // Payment access is decided here, on the server, so user ids never reach the client.

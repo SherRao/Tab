@@ -2,11 +2,11 @@
 
 ## 1. Person colors
 
-- [ ] 1.1 Replace `IDENTICON_PALETTE` in `src/lib/identicon.ts` with sixteen evenly spaced `fg` / `bg` / `text` entries, and in `src/lib/__tests__/identicon.test.ts` assert `text` is at least 4.5:1 on `bg`, `fg` at least 3:1 on `bg`, and that all sixteen are reachable. Verify: `pnpm test identicon` passes.
-- [ ] 1.2 Add `pictureHue` in `src/lib/picture-color.ts` with `src/lib/__tests__/picture-color.test.ts` covering a solid color, a colorful subject on grey, transparent pixels, and an all-grey picture. Verify: `pnpm test picture-color` passes.
-- [ ] 1.3 Add `src/lib/avatar-preset-hues.ts`, and a test that reads each `public/avatars/*.webp` with `sharp` (new dev dependency in `package.json`) and compares. Verify: the test passes, and fails when a hue is changed by hand.
-- [ ] 1.4 Add `personColors` in `src/lib/person-colors.ts` with `src/lib/__tests__/person-colors.test.ts` covering closest color, a clash, neighbors held back until needed, eight people with no neighbors, guests going last, adding a person, and a seventeenth person. Verify: `pnpm test person-colors` passes.
-- [ ] 1.5 Add optional `color` to the `initial` source in `src/lib/avatars.ts` and draw it in `src/components/ui/avatar.tsx`; set colors on `avatarOf` in `src/app/(app)/e/[token]/page.tsx`. Verify: avatar tests pass, and balances, claims, and settle-up show the same color per person.
+- [x] 1.1 Replace `IDENTICON_PALETTE` in `src/lib/identicon.ts` with sixteen evenly spaced `fg` / `bg` / `text` entries, and in `src/lib/__tests__/identicon.test.ts` assert `text` is at least 4.5:1 on `bg`, `fg` at least 3:1 on `bg`, and that all sixteen are reachable. Verify: `pnpm test identicon` passes.
+- [x] 1.2 Add `pictureHue` in `src/lib/picture-color.ts` with `src/lib/__tests__/picture-color.test.ts` covering a solid color, a colorful subject on grey, transparent pixels, and an all-grey picture. Verify: `pnpm test picture-color` passes.
+- [x] 1.3 Add `src/lib/avatar-preset-hues.ts`, and a test that reads each `public/avatars/*.webp` with `sharp` (new dev dependency in `package.json`) and compares. Verify: the test passes, and fails when a hue is changed by hand.
+- [x] 1.4 Add `personColors` in `src/lib/person-colors.ts` with `src/lib/__tests__/person-colors.test.ts` covering closest color, a clash, neighbors held back until needed, eight people with no neighbors, guests going last, adding a person, and a seventeenth person. Verify: `pnpm test person-colors` passes.
+- [x] 1.5 Add optional `color` to the `initial` source in `src/lib/avatars.ts` and draw it in `src/components/ui/avatar.tsx`; set colors on `avatarOf` in `src/app/(app)/e/[token]/page.tsx`. Verify: avatar tests pass, and balances, claims, and settle-up show the same color per person.
 
 ## 2. Names on receipts
 
