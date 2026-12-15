@@ -13,7 +13,10 @@ const queries = vi.hoisted(() => ({
 }));
 const auth = vi.hoisted(() => ({ getSessionUser: vi.fn(), requireSession: vi.fn() }));
 
+const invites = vi.hoisted(() => ({ linkInvitesByEmail: vi.fn(async () => 0) }));
+
 vi.mock("@/lib/queries", () => queries);
+vi.mock("@/lib/invite-claim", () => invites);
 vi.mock("@/lib/auth", () => auth);
 vi.mock("@/lib/actions", () => ({ addParticipantAction: vi.fn() }));
 vi.mock("@/lib/auth-actions", () => ({}));
@@ -172,6 +175,21 @@ describe("who is offered changes", () => {
 
     auth.getSessionUser.mockResolvedValue({ id: 10, displayName: "Ana A" });
     expect(await offered()).toEqual([true, true, true, true]);
+  });
+
+  it("links a signed-in invitee before deciding what to offer them", async () => {
+    auth.getSessionUser.mockResolvedValue({ id: 99, displayName: "Cy" });
+    queries.getClaimStatusesForUser.mockResolvedValue(new Map());
+    const before = await queries.getEventByToken("t");
+    const after = {
+      ...before,
+      participants: [...before.participants, { ...person(3, "cy", "Cy"), userId: 99 }],
+    };
+    queries.getEventByToken.mockResolvedValueOnce(before).mockResolvedValueOnce(after);
+    invites.linkInvitesByEmail.mockResolvedValueOnce(1);
+
+    expect(propsOf(await open(), "EventHeader").canEdit).toBe(true);
+    expect(invites.linkInvitesByEmail).toHaveBeenLastCalledWith(99, 1);
   });
 
   it("tells someone with a pending claim that they're waiting", async () => {

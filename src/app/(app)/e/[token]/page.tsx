@@ -26,6 +26,7 @@ import {
 import { getSessionUser } from "@/lib/auth";
 import { signInPath } from "@/lib/sign-in-path";
 import { canEditEvent } from "@/lib/event-access";
+import { linkInvitesByEmail } from "@/lib/invite-claim";
 import { notFound } from "next/navigation";
 import { EventHeader } from "@/components/event/event-header";
 import { BalanceList, type BalancePerson } from "@/components/event/balance-list";
@@ -68,7 +69,7 @@ export default async function EventPage({
 }) {
   const [{ token }, { addError, claimError, deleteError, settingsError, linkError, claim }] =
     await Promise.all([params, searchParams]);
-  const detail = await getEventByToken(token);
+  let detail = await getEventByToken(token);
   if (!detail) {
     const error = resolveEventError(undefined, undefined, deleteError);
     if (error) {
@@ -86,6 +87,13 @@ export default async function EventPage({
   const viewer = await getSessionUser();
   const isOwner = viewer != null && detail.event.ownerId === viewer.id;
   const linkNotice = viewer ? resolveLinkNotice(linkError) : undefined;
+
+  // Someone invited after they signed in would otherwise wait for their next sign-in.
+  if (viewer && !detail.participants.some((p) => p.userId === viewer.id)) {
+    if (await linkInvitesByEmail(viewer.id, detail.event.id)) {
+      detail = (await getEventByToken(token)) ?? notFound();
+    }
+  }
 
   const { event, participants: people } = detail;
   const [expenseRows, pendingClaims, viewerClaims, eventGroups, paymentRows] = await Promise.all([

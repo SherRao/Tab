@@ -67,9 +67,28 @@ An invitation email's link SHALL sign the person in, creating an account through
 - **WHEN** a person whose account was created with Google follows an invitation sent to that account's email
 - **THEN** they are signed in to that account and linked to the invited participant
 
+### Requirement: Signing in with an invited email connects the person to the participant
+
+Signing in by any method SHALL link the account to every invited participant added with its email address. A signed-in person who opens a tab where their email has a pending invitation SHALL be linked there too. A guest who has an email on file but was never invited SHALL NOT be linked. An account that already has a participant in that tab SHALL NOT be linked to a second one, and sign-in SHALL still succeed.
+
+#### Scenario: Invite link expired
+
+- **WHEN** a person invited as dana@example.com signs in with that address after the invitation link has expired
+- **THEN** they are linked to the invited participant, with the same balance as before
+
+#### Scenario: Invited while already signed in
+
+- **WHEN** a signed-in person opens a tab that invited their email address after they signed in
+- **THEN** they are linked to the invited participant and can make changes
+
+#### Scenario: Different email
+
+- **WHEN** a person signs in with an address other than the invited one, without using the invitation link
+- **THEN** the invited participant stays invited
+
 ### Requirement: Accepting an invitation keeps the participant's money
 
-Linking an invited participant SHALL leave their item assignments, payments, and balance unchanged. An invitation link SHALL expire like a sign-in link, and signing in any other way SHALL NOT link the participant.
+Linking an invited participant SHALL leave their item assignments, payments, and balance unchanged. An invitation link SHALL expire like a sign-in link.
 
 #### Scenario: New person joins from an invitation
 
@@ -79,7 +98,7 @@ Linking an invited participant SHALL leave their item assignments, payments, and
 #### Scenario: Expired invitation
 
 - **WHEN** a person follows an invitation link more than 15 minutes after it was sent
-- **THEN** they are not signed in or linked, and `/signin` says the link expired
+- **THEN** they are not signed in or linked by it, and `/signin` says the link expired
 
 ### Requirement: Sessions
 
