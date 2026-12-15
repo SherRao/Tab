@@ -98,6 +98,7 @@ function withItemShares(payload: ExpensePayload, validIds: Set<number>): Expense
   const derived = buildItemShares(
     payload.items.map((item) => ({
       participantIds: [...new Set(item.participantIds)].filter((id) => validIds.has(id)),
+      groupIds: [...new Set(item.groupIds ?? [])],
       quantity: item.quantity ?? 0,
       participantQuantities: item.participantQuantities ?? {},
     })),
@@ -126,6 +127,8 @@ function assertShareQuantities(payload: ExpensePayload) {
 function assertPayloadWithinLimits(payload: ExpensePayload) {
   if (payload.description.length > MAX_DESCRIPTION_LEN)
     throw new ActionError("description_too_long");
+  if (payload.splitMode === "itemized" && payload.items.length === 0)
+    throw new ActionError("items_required");
   if (payload.items.length > MAX_LINE_ITEMS) throw new ActionError("too_many_items");
   for (const item of payload.items) {
     if (item.name.length > MAX_NAME_LEN) throw new ActionError("item_name_too_long");
@@ -300,6 +303,8 @@ export interface ExpensePayload {
     name: string;
     amountCents: number;
     participantIds: number[];
+    /** Groups the line is assigned to; their live members share it equally. */
+    groupIds?: number[];
     quantity?: number;
     participantQuantities?: Record<number, number>;
   }[];
@@ -651,11 +656,14 @@ export async function decideClaimAction(formData: FormData) {
 
   if (decision === "approve") {
     try {
-      await linkAccountToParticipant(claim.participantId, claim.requesterUserId);
-      await db
-        .update(participantClaims)
-        .set({ status: "approved", decidedAt: new Date() })
-        .where(eq(participantClaims.id, claimId));
+      // Linking and approving land together or not at all.
+      await db.transaction(async (tx) => {
+        await linkAccountToParticipant(claim.participantId, claim.requesterUserId, tx);
+        await tx
+          .update(participantClaims)
+          .set({ status: "approved", decidedAt: new Date() })
+          .where(eq(participantClaims.id, claimId));
+      });
     } catch (e) {
       if (!(e instanceof ParticipantError)) throw e;
       redirect(eventErrorPath(token, "claim", e.code));
@@ -694,13 +702,16 @@ async function createGroup(token: string, name: string, memberIds: number[]) {
   if (!trimmed) throw new Error("Group name is required");
   const { detail, members } = await requireEventForGroup(token, memberIds);
 
-  const [group] = await db
-    .insert(groups)
-    .values({ eventId: detail.event.id, name: trimmed })
-    .returning();
-  await db
-    .insert(participantGroup)
-    .values(members.map((participantId) => ({ groupId: group.id, participantId })));
+  const group = await db.transaction(async (tx) => {
+    const [created] = await tx
+      .insert(groups)
+      .values({ eventId: detail.event.id, name: trimmed })
+      .returning();
+    await tx
+      .insert(participantGroup)
+      .values(members.map((participantId) => ({ groupId: created.id, participantId })));
+    return created;
+  });
 
   revalidatePath(`/e/${token}`);
   return { id: group.id };
@@ -724,11 +735,13 @@ async function updateGroup(token: string, groupId: number, name: string, memberI
   const [group] = await db.select().from(groups).where(eq(groups.id, groupId));
   if (!group || group.eventId !== detail.event.id) throw new ActionError("group_not_found");
 
-  await db.update(groups).set({ name: trimmed }).where(eq(groups.id, groupId));
-  await db.delete(participantGroup).where(eq(participantGroup.groupId, groupId));
-  await db
-    .insert(participantGroup)
-    .values(members.map((participantId) => ({ groupId, participantId })));
+  await db.transaction(async (tx) => {
+    await tx.update(groups).set({ name: trimmed }).where(eq(groups.id, groupId));
+    await tx.delete(participantGroup).where(eq(participantGroup.groupId, groupId));
+    await tx
+      .insert(participantGroup)
+      .values(members.map((participantId) => ({ groupId, participantId })));
+  });
 
   revalidatePath(`/e/${token}`);
 }

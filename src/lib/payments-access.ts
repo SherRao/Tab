@@ -5,12 +5,12 @@
  *
  * A viewer may record a payment from P to Q (P !== Q, both on the event) when:
  *   1. the viewer's user is linked to P (the payer), or
- *   2. the viewer owns the event and Q is linked to the owner (money received), or
+ *   2. the viewer's user is linked to Q (money received), or
  *   3. the viewer owns the event and P has no linked user (guest or invited).
  *
  * A viewer may edit or delete a payment when they are linked to its sender, or
- * when they own the event, recorded that payment themselves, and the payment
- * (after the edit) still satisfies rule 2 or 3.
+ * when they recorded that payment themselves and the payment (after the edit)
+ * still satisfies rule 2 or 3.
  */
 
 export interface AccessParticipant {
@@ -38,15 +38,14 @@ function isOwner(ctx: PaymentAccessContext): boolean {
   return ctx.ownerUserId != null && ctx.ownerUserId === ctx.viewerUserId;
 }
 
-/** True when the owner may speak for this payment under rule 2 or 3. */
-function ownerMayRecord(
+/** Rules 2 and 3: the recipient, or the owner for an unlinked sender. */
+function mayRecordForOthers(
   ctx: PaymentAccessContext,
   from: AccessParticipant,
   to: AccessParticipant,
 ): boolean {
-  if (!isOwner(ctx)) return false;
-  if (from.userId == null) return true;
-  return to.userId === ctx.viewerUserId;
+  if (to.userId === ctx.viewerUserId) return true;
+  return isOwner(ctx) && from.userId == null;
 }
 
 export function canRecordPayment(
@@ -59,7 +58,7 @@ export function canRecordPayment(
   const to = find(ctx, toParticipantId);
   if (!from || !to) return false;
   if (from.userId === ctx.viewerUserId) return true;
-  return ownerMayRecord(ctx, from, to);
+  return mayRecordForOthers(ctx, from, to);
 }
 
 export function canModifyPayment(

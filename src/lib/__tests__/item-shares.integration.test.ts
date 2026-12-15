@@ -207,4 +207,41 @@ describe.skipIf(!hasDb)("item-level shares are the one record of assignments", (
       "Share quantity is only valid on a participant's per-unit share",
     );
   });
+
+  it("stores a line assigned to a group and reads the group back", async () => {
+    const { event, participants } = await queries.createEventRecord(
+      "Group Line",
+      ["Alice", "Bob", "Carol"],
+      ownerId,
+    );
+    const [A, B, C] = participants.map((p) => p.id);
+    const created = await actions.createGroupAction(event.shareToken, "Couple", [B, C]);
+    if (!created.ok) throw new Error("group not created");
+    const items = [
+      {
+        name: "Pie",
+        amountCents: 1000,
+        participantIds: [A],
+        groupIds: [created.id],
+        quantity: 0,
+        participantQuantities: {},
+      },
+    ];
+    await actions.saveExpenseAction(event.shareToken, {
+      payerId: A,
+      description: "Dessert",
+      taxCents: 0,
+      tipCents: 0,
+      totalCents: 1000,
+      splitMode: "itemized",
+      items,
+      shares: buildItemShares(items),
+    });
+    const [row] = await queries.getExpenses(event.id);
+    expect(row.items[0].participantIds).toEqual([A]);
+    expect(row.items[0].groupIds).toEqual([created.id]);
+    expect(await actions.deleteGroupAction(event.shareToken, created.id)).toMatchObject({
+      ok: false,
+    });
+  });
 });

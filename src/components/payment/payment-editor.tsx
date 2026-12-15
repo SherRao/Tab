@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import { unstable_rethrow } from "next/navigation";
 import { MoneyInput } from "@/components/ui/money-input";
 import { ErrorNote } from "@/components/ui/error-note";
+import { Modal } from "@/components/ui/modal";
 import { formatCents, toCents, toFixedMoney } from "@/lib/format";
 import { fill } from "@/content/format";
 import { actionErrorMessage, type ActionResult } from "@/lib/action-errors";
@@ -43,11 +44,19 @@ interface PaymentEditorProps {
   currency: string;
 }
 
+/**
+ * Identifies what the form was opened for, so opening a different payment or
+ * transfer resets it. It reads only the opening values, so re-renders and
+ * typing never reset the form.
+ */
+export function editorKey(state: PaymentEditorState): string {
+  if (state.editingPaymentId != null) return `edit:${state.editingPaymentId}`;
+  return `new:${state.initialFromId ?? ""}:${state.initialToId ?? ""}:${state.initialAmountCents ?? ""}`;
+}
+
 export function PaymentEditor(props: PaymentEditorProps) {
   if (!props.state.open) return null;
-  // Key on the id/free-form flag so reopening resets local form state naturally.
-  const editingId = props.state.editingPaymentId ?? "new";
-  return <PaymentEditorOpen key={editingId} {...props} />;
+  return <PaymentEditorOpen key={editorKey(props.state)} {...props} />;
 }
 
 function PaymentEditorOpen({
@@ -71,6 +80,7 @@ function PaymentEditorOpen({
   const [note, setNote] = useState<string>(state.initialNote ?? "");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const titleId = useId();
 
   const isEditing = state.editingPaymentId != null;
   const nameOf = (id: number | null) => participants.find((p) => p.id === id)?.displayName ?? "";
@@ -88,8 +98,11 @@ function PaymentEditorOpen({
 
   if (!isEditing && recordableSenderIds.length === 0) {
     return (
-      <div className="mt-4 rounded-md border border-foreground/10 bg-background/60 p-4">
-        <p className="text-sm leading-relaxed text-stone-600">{copy.needsClaim}</p>
+      <Modal titleId={titleId} onClose={onClose}>
+        <h3 id={titleId} className="text-sm font-medium">
+          {copy.recordAPayment}
+        </h3>
+        <p className="mt-3 text-sm leading-relaxed text-stone-600">{copy.needsClaim}</p>
         <div className="mt-4 flex gap-2">
           <a href={claimHref} className="btn-ink btn-sm">
             {common.nav.signIn}
@@ -98,7 +111,7 @@ function PaymentEditorOpen({
             {common.actions.close}
           </button>
         </div>
-      </div>
+      </Modal>
     );
   }
 
@@ -147,9 +160,9 @@ function PaymentEditorOpen({
   }
 
   return (
-    <div className="mt-4 rounded-md border border-foreground/10 bg-background/60 p-4">
-      <div className="mb-3 flex items-center justify-between">
-        <h3 className="text-sm font-medium">
+    <Modal titleId={titleId} onClose={onClose}>
+      <div className="mb-4 flex items-center justify-between">
+        <h3 id={titleId} className="text-lg font-medium">
           {isEditing ? copy.editPayment : copy.recordAPayment}
         </h3>
         <button type="button" onClick={onClose} className="btn-ghost btn-sm" disabled={pending}>
@@ -157,7 +170,7 @@ function PaymentEditorOpen({
         </button>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3">
         <label className="block">
           <span className="label-mono text-stone-500">{copy.fields.from}</span>
           {!isEditing && senders.length > 1 ? (
@@ -225,7 +238,7 @@ function PaymentEditorOpen({
         </div>
       )}
 
-      <div className="mt-4 flex items-center justify-between">
+      <div className="mt-6 flex items-center justify-between">
         {isEditing ? (
           <button
             type="button"
@@ -242,6 +255,6 @@ function PaymentEditorOpen({
           {pending ? common.pending.saving : isEditing ? common.actions.saveChanges : copy.submit}
         </button>
       </div>
-    </div>
+    </Modal>
   );
 }

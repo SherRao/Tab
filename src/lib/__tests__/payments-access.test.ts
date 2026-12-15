@@ -59,10 +59,17 @@ describe("canRecordPayment", () => {
     expect(canRecordPayment(c, G, C)).toBe(true);
   });
 
-  it("rejects a non-owner recording for a guest or another linked participant", () => {
+  it("lets a recipient record a payment someone else made to them", () => {
+    expect(canRecordPayment(ctx(B_USER), C, B)).toBe(true);
+    expect(canRecordPayment(ctx(B_USER), G, B)).toBe(true);
+    expect(canRecordPayment(ctx(B_USER), O, B)).toBe(true);
+  });
+
+  it("rejects a non-owner recording between two other participants", () => {
     expect(canRecordPayment(ctx(B_USER), G, C)).toBe(false);
-    expect(canRecordPayment(ctx(B_USER), C, B)).toBe(false);
+    expect(canRecordPayment(ctx(B_USER), C, O)).toBe(false);
     expect(canRecordPayment(ctx(OUTSIDER), G, C)).toBe(false);
+    expect(canRecordPayment(ctx(OUTSIDER), C, B)).toBe(false);
   });
 
   it("rejects from === to and ids that are not on the event", () => {
@@ -90,8 +97,14 @@ describe("allowedRecipients / recordableSenders", () => {
     expect(recordableSenders(ctx(OWNER))).toEqual([O, B, C, G, I]);
   });
 
-  it("lists only the viewer's own participant for a non-owner", () => {
-    expect(recordableSenders(ctx(B_USER))).toEqual([B]);
+  it("limits a non-owner's recipients to themselves, except for their own payments", () => {
+    expect(allowedRecipients(ctx(B_USER), C)).toEqual([B]);
+    expect(allowedRecipients(ctx(B_USER), G)).toEqual([B]);
+    expect(allowedRecipients(ctx(B_USER), B)).toEqual([O, C, G, I]);
+  });
+
+  it("lists every other participant as a sender for a linked non-owner", () => {
+    expect(recordableSenders(ctx(B_USER))).toEqual([O, B, C, G, I]);
     expect(recordableSenders(ctx(OUTSIDER))).toEqual([]);
   });
 });
@@ -130,6 +143,31 @@ describe("canModifyPayment", () => {
   it("rejects an owner edit that leaves the owner rules", () => {
     expect(canModifyPayment(ctx(OWNER), ownerRecordedReceived)).toBe(true);
     expect(canModifyPayment(ctx(OWNER), ownerRecordedReceived, { toParticipantId: C })).toBe(false);
+  });
+
+  it("lets a recipient modify a payment they recorded, but not retarget it", () => {
+    const recipientRecorded = {
+      fromParticipantId: C,
+      toParticipantId: B,
+      recordedByUserId: B_USER,
+    };
+    expect(canModifyPayment(ctx(B_USER), recipientRecorded)).toBe(true);
+    expect(canModifyPayment(ctx(B_USER), recipientRecorded, { toParticipantId: O })).toBe(false);
+  });
+
+  it("rejects a recipient modifying a payment someone else recorded", () => {
+    const payerRecordedToB = { fromParticipantId: C, toParticipantId: B, recordedByUserId: C_USER };
+    expect(canModifyPayment(ctx(B_USER), payerRecordedToB)).toBe(false);
+    expect(canModifyPayment(ctx(C_USER), payerRecordedToB)).toBe(true);
+  });
+
+  it("lets the payer modify a payment the recipient recorded", () => {
+    const recipientRecorded = {
+      fromParticipantId: C,
+      toParticipantId: B,
+      recordedByUserId: B_USER,
+    };
+    expect(canModifyPayment(ctx(C_USER), recipientRecorded)).toBe(true);
   });
 
   it("flips rights when a guest is later linked to a user", () => {

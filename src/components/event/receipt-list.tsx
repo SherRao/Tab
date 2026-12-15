@@ -37,7 +37,11 @@ export interface ReceiptCardData {
     occurredTime: string | null;
   };
   items: ReceiptItemRow[];
+  /** Who bears the part of the total no line item, tax, or tip accounts for. */
+  unlistedParticipantIds: number[];
   shares: LedgerShare[];
+  /** Who an "as a total" receipt is split between (empty for itemized ones). */
+  sharedWithIds: number[];
 }
 
 function getModeLabel(splitMode: SplitMode, shares: LedgerShare[]): string {
@@ -74,20 +78,24 @@ export function ReceiptList({
         />
       ) : (
         <ul className="mt-6 space-y-7">
-          {receipts.map(({ expense, items, shares }, idx) => (
-            <li key={expense.id} className={TILTS[idx % 3]}>
-              <ReceiptCard
-                token={token}
-                expense={expense}
-                items={items}
-                shares={shares}
-                nameOf={nameOf}
-                colorOf={colorOf}
-                canEdit={canEdit}
-                currency={currency}
-              />
-            </li>
-          ))}
+          {receipts.map(
+            ({ expense, items, shares, sharedWithIds, unlistedParticipantIds }, idx) => (
+              <li key={expense.id} className={TILTS[idx % 3]}>
+                <ReceiptCard
+                  token={token}
+                  expense={expense}
+                  items={items}
+                  shares={shares}
+                  sharedWithIds={sharedWithIds}
+                  unlistedParticipantIds={unlistedParticipantIds}
+                  nameOf={nameOf}
+                  colorOf={colorOf}
+                  canEdit={canEdit}
+                  currency={currency}
+                />
+              </li>
+            ),
+          )}
         </ul>
       )}
     </section>
@@ -99,6 +107,8 @@ function ReceiptCard({
   expense,
   items,
   shares,
+  sharedWithIds,
+  unlistedParticipantIds,
   nameOf,
   colorOf,
   canEdit,
@@ -108,12 +118,19 @@ function ReceiptCard({
   expense: ReceiptCardData["expense"];
   items: ReceiptItemRow[];
   shares: LedgerShare[];
+  sharedWithIds: number[];
+  unlistedParticipantIds: number[];
   nameOf: Map<number, string>;
   colorOf: Map<number, number>;
   canEdit: boolean;
   currency: string;
 }) {
   const when = formatOccurred(expense.occurredOn, expense.occurredTime);
+  // The total is what was paid. Any gap between it and the lines, tax, and tip
+  // is shared out by the ledger, so name the people who bear it.
+  const listedCents =
+    items.reduce((sum, item) => sum + item.amountCents, 0) + expense.taxCents + expense.tipCents;
+  const unlistedCents = expense.totalCents - listedCents;
   return (
     <article className="receipt-card receipt-edge receipt-lined group p-5 pb-7 sm:p-6 sm:pb-8">
       <div className="flex items-start justify-between gap-4">
@@ -131,6 +148,16 @@ function ReceiptCard({
           {formatCents(expense.totalCents, currency)}
         </span>
       </div>
+
+      {sharedWithIds.length > 0 && (
+        <ul aria-label={copy.sharedWith} className="mt-3 flex flex-wrap gap-1 text-xs">
+          {sharedWithIds.map((id) => (
+            <li key={id}>
+              <PersonChip name={nameOf.get(id) ?? "?"} color={colorOf.get(id)} />
+            </li>
+          ))}
+        </ul>
+      )}
 
       {items.length > 0 && (
         <>
@@ -169,6 +196,20 @@ function ReceiptCard({
                     .join(" · ")}
                 </span>
                 <span className="leader-dots" />
+              </li>
+            )}
+            {unlistedCents !== 0 && (
+              <li className="flex flex-wrap items-baseline gap-x-2 gap-y-1 pt-0.5 text-xs text-stone-500">
+                <span>
+                  {fill(unlistedCents > 0 ? copy.unlisted : copy.unlistedDiscount, {
+                    amount: formatCents(Math.abs(unlistedCents), currency),
+                  })}
+                </span>
+                <span className="inline-flex flex-wrap gap-1">
+                  {unlistedParticipantIds.map((id) => (
+                    <PersonChip key={id} name={nameOf.get(id) ?? "?"} color={colorOf.get(id)} />
+                  ))}
+                </span>
               </li>
             )}
           </ul>

@@ -91,7 +91,7 @@ export default function NewExpenseFlow({
             type="button"
             onClick={() => {
               setScanNotice(null);
-              setInitial(undefined);
+              setInitial(blank);
               setStage("choose");
             }}
             className="shrink-0 font-medium underline-offset-4 transition-colors hover:underline"

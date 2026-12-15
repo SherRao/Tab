@@ -13,9 +13,7 @@ import {
   createSession,
   loginTokenRateOk,
   readSignupToken,
-  requireSession,
   safeNextPath,
-  SIGNUP_PICTURE_PATH,
   SIGNUP_TOKEN_PURPOSES,
   destroySession,
   findUserByEmail,
@@ -28,7 +26,9 @@ import {
   isValidUsername,
   normalizeUsername,
 } from "./account-rules";
-import { isUniqueViolation, updateProfile } from "./account";
+import { isUniqueViolation } from "./account";
+import { isPresetSlug } from "./avatar-presets";
+import { presetValue } from "./avatars";
 import { claimInvite } from "./invite-claim";
 import { startGoogleRequest } from "./google-oauth";
 import { insertIdentity } from "./oauth";
@@ -78,9 +78,9 @@ export async function startGoogleSignInAction(formData: FormData): Promise<void>
 
 /**
  * Complete signup after a magic link or a first Google sign-in, for an email
- * without an account. Consumes the token atomically, creates the user,
- * connects the Google account or honors the invite the token carries, and
- * signs them in.
+ * without an account. Consumes the token atomically, creates the user with the
+ * picture they chose (or the generated one), connects the Google account or
+ * honors the invite the token carries, and signs them in.
  */
 export async function completeSignUpAction(formData: FormData): Promise<void> {
   // The token rides in an httpOnly cookie, not the URL (S10). The verify step or
@@ -88,6 +88,7 @@ export async function completeSignUpAction(formData: FormData): Promise<void> {
   const token = (await readSignupToken()) ?? "";
   const username = normalizeUsername(String(formData.get("username") ?? ""));
   const displayName = String(formData.get("displayName") ?? "").trim();
+  const picture = String(formData.get("avatar") ?? "");
   const next = safeNextPath(String(formData.get("next") ?? ""));
 
   // Validation redirects keep the token in its cookie, so the person can retry
@@ -100,6 +101,11 @@ export async function completeSignUpAction(formData: FormData): Promise<void> {
   if (!isValidDisplayName(displayName)) {
     redirect(retryUrl("name"));
   }
+  // "" is the generated picture; anything else must be a preset in the set.
+  if (picture !== "" && !isPresetSlug(picture)) {
+    redirect(retryUrl("picture"));
+  }
+  const avatar = picture === "" ? null : presetValue(picture);
 
   // Check username availability before consuming the token so the person can
   // retry with a different name without requesting a new link.
@@ -118,14 +124,12 @@ export async function completeSignUpAction(formData: FormData): Promise<void> {
   }
 
   let user = await findUserByEmail(consumed.email);
-  let created = false;
   if (!user) {
     try {
       [user] = await db
         .insert(users)
-        .values({ email: consumed.email, username, displayName })
+        .values({ email: consumed.email, username, displayName, avatar })
         .returning();
-      created = true;
     } catch (err) {
       const taken =
         isUniqueViolation(err, "users_email_unique") ||
@@ -152,29 +156,7 @@ export async function completeSignUpAction(formData: FormData): Promise<void> {
       : null;
 
   revalidatePath("/", "layout");
-  const destination = notLinked ?? (next || "/tabs");
-  // A new account is offered a picture first; anyone else goes straight on.
-  redirect(created ? withNext(SIGNUP_PICTURE_PATH, destination) : destination);
-}
-
-/**
- * Save the picture a new account picked on the optional step after signup.
- * Only the signed-in user's own row is written, and the name and username
- * come from the session, so the form carries just the picture and the
- * destination. Skipping this step never calls it.
- */
-export async function chooseSignUpPictureAction(formData: FormData): Promise<void> {
-  const next = safeNextPath(String(formData.get("next") ?? "")) ?? "/tabs";
-  const user = await requireSession(SIGNUP_PICTURE_PATH);
-  const result = await updateProfile(user.id, {
-    displayName: user.displayName,
-    username: user.username,
-    avatar: String(formData.get("avatar") ?? ""),
-  });
-  if (!result.ok) redirect(withNext(`${SIGNUP_PICTURE_PATH}?error=picture`, next));
-
-  revalidatePath("/", "layout");
-  redirect(next);
+  redirect(notLinked ?? (next || "/tabs"));
 }
 
 export async function signOutAction(): Promise<void> {

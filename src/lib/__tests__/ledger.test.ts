@@ -6,6 +6,7 @@ import {
   directTransfers,
   equalSplit,
   simplifyDebts,
+  totalSplitParticipantIds,
   type LedgerExpense,
   type LedgerParticipant,
   type LedgerPayment,
@@ -999,5 +1000,39 @@ describe("directTransfers", () => {
     expect(direct.every((t) => Number.isInteger(t.amountCents) && t.amountCents > 0)).toBe(true);
     expect(sumOf(direct)).toEqual(nets);
     expect(sumOf(simplifyDebts(nets))).toEqual(nets);
+  });
+});
+
+describe("totalSplitParticipantIds", () => {
+  const base: LedgerExpense = {
+    payerId: 1,
+    taxCents: 0,
+    tipCents: 0,
+    totalCents: 900,
+    splitMode: "even",
+    lineItems: [],
+  };
+  const lookup = (groupId: number) => (groupId === 50 ? [2, 3] : []);
+
+  it("is everyone when a total has no total-level shares", () => {
+    expect(totalSplitParticipantIds(base, [1, 2, 3, 4], lookup)).toEqual([1, 2, 3, 4]);
+  });
+
+  it("resolves explicit people and group members in participant order", () => {
+    const expense: LedgerExpense = {
+      ...base,
+      shares: [
+        { participantId: 4, weightType: "equal", weightValue: 1 },
+        { groupId: 50, weightType: "equal", weightValue: 1 },
+        { lineItemId: 9, participantId: 1, weightType: "equal", weightValue: 1 },
+      ],
+    };
+    expect(totalSplitParticipantIds(expense, [1, 2, 3, 4], lookup)).toEqual([2, 3, 4]);
+  });
+
+  it("is empty for itemized receipts, which show their items instead", () => {
+    expect(totalSplitParticipantIds({ ...base, splitMode: "itemized" }, [1, 2], lookup)).toEqual(
+      [],
+    );
   });
 });
