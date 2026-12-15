@@ -5,6 +5,7 @@ import { AVATAR_PRESETS, type AvatarPreset } from "@/lib/avatar-presets";
 import { presetSource, type AvatarSource } from "@/lib/avatars";
 import { Avatar } from "@/components/ui/avatar";
 import { Modal } from "@/components/ui/modal";
+import { PLANNED, SettingNote } from "@/components/ui/setting-row";
 import { account } from "@/content/en/account";
 import { common } from "@/content/en/common";
 import { fill } from "@/content/format";
@@ -33,7 +34,10 @@ export function matchesQuery(label: string, query: string): boolean {
   return ` ${label.toLocaleLowerCase()}`.includes(` ${needle}`);
 }
 
-/** The grid of pictures in a dialog, filtered by name. Picking one closes it. */
+/**
+ * The grid of pictures in a dialog, filtered by name. Picking one closes it.
+ * The upload button is planned: it renders disabled and does nothing.
+ */
 function PickerDialog({
   choices,
   selected,
@@ -107,8 +111,14 @@ function PickerDialog({
           </ul>
         )}
       </div>
-      <div className="mt-4 flex justify-end">
-        <button type="button" onClick={onClose} className="btn-ghost">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-dashed border-foreground/15 pt-4">
+        <div className="flex items-center">
+          <button type="button" disabled className={`btn-ghost ${PLANNED}`}>
+            {copy.upload}
+          </button>
+          <SettingNote>{common.comingLater}</SettingNote>
+        </div>
+        <button type="button" onClick={onClose} className="btn-ghost ml-auto">
           {common.actions.close}
         </button>
       </div>

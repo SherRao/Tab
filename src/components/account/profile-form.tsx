@@ -8,7 +8,6 @@ import { presetFromValue, resolveAvatar } from "@/lib/avatars";
 import { PicturePicker } from "@/components/account/picture-picker";
 import { Avatar } from "@/components/ui/avatar";
 import { SectionCard } from "@/components/ui/section-card";
-import { PLANNED, SettingRow } from "@/components/ui/setting-row";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { common } from "@/content/en/common";
 import { fill } from "@/content/format";
@@ -17,8 +16,7 @@ import { account } from "@/content/en/account";
 const copy = account;
 
 /**
- * Display name, username, and picture, saved together. The upload control is
- * planned: it renders disabled with no `name`, so it's never submitted.
+ * Display name, username, and picture, saved together.
  */
 export function ProfileForm({
   userId,
@@ -93,22 +91,6 @@ export function ProfileForm({
             generated={resolveAvatar({ userId, avatar: null, name: displayName })}
             initial={current}
           />
-        </div>
-
-        <div className="mt-6 border-t border-dashed border-foreground/15 pt-4">
-          <SettingRow
-            label={copy.picture.upload}
-            note={common.comingLater}
-            htmlFor="account-upload"
-          >
-            <input
-              id="account-upload"
-              type="file"
-              accept="image/*"
-              disabled
-              className={`max-w-56 text-sm ${PLANNED}`}
-            />
-          </SettingRow>
         </div>
       </SectionCard>
 

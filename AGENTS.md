@@ -139,7 +139,7 @@ on **Node 22**.
     `section-heading`, `section-card` (paper surface for a dashboard section),
     `setting-row` (label, hint, and control row for settings pages, plus the
     `PLANNED` disabled look; pass `note={common.comingLater}` on a row that
-    isn't built yet), `avatar` (a person's picture at `sm`/`md`/`lg`, or `grid` in
+    isn't built yet, or use its `SettingNote` tag outside a row), `avatar` (a person's picture at `sm`/`md`/`lg`, or `grid` in
     pickers; decorative unless given a `label`),
     `empty-state`, `money-input` (takes the tab's `currency`),
     `currency-select` (the one currency picker),
@@ -176,7 +176,7 @@ on **Node 22**.
     controls (create-event input, event-page control).
   - `account/` — the account page's cards: `profile-form` (name, username,
     picture), `picture-picker` (the chosen picture and a searchable dialog of
-    every preset), `sign-in-card`, `preferences-card`, `data-card`, and
+    every preset, plus the planned upload control), `sign-in-card`, `preferences-card`, `data-card`, and
     `saved-notice` (the page's success banner).
   - `tabs/` — `tab-list` (the `/tabs` rows: name, date, total, and the
     viewer's balance).
