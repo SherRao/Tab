@@ -5,6 +5,7 @@ import { IDENTICON_PALETTE, IDENTICON_SIZE, type Identicon } from "@/lib/identic
 const SIZES = {
   sm: { px: 24, box: "size-6 rounded", text: "text-[0.6875rem]" },
   md: { px: 32, box: "size-8 rounded-md", text: "text-xs" },
+  grid: { px: 48, box: "size-12 rounded-lg", text: "text-lg" },
   lg: { px: 80, box: "size-20 rounded-lg", text: "text-3xl" },
 } as const;
 
