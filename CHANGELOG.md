@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.12.0](https://github.com/SherRao/Tab/compare/v0.11.1...v0.12.0) (2026-12-15)
+
+
+### Features
+
+* **auth:** offer an optional profile picture after signup ([#346](https://github.com/SherRao/Tab/issues/346)) ([8a67de0](https://github.com/SherRao/Tab/commit/8a67de0786b5ac2480e1a2152ec71b214866c410))
+
+
+### Bug Fixes
+
+* **event:** let settled balance rows open their breakdown ([#341](https://github.com/SherRao/Tab/issues/341)) ([d40aa64](https://github.com/SherRao/Tab/commit/d40aa64639284720e62965a8193c4c49c4c56d14))
+* **event:** make the balance breakdown easier to scan ([#343](https://github.com/SherRao/Tab/issues/343)) ([8294817](https://github.com/SherRao/Tab/commit/829481769790275a07b70538331b5910e6298ac0))
+
 ## [0.11.1](https://github.com/SherRao/Tab/compare/v0.11.0...v0.11.1) (2026-12-15)
 
 
