@@ -12,13 +12,20 @@ import {
   payments,
   SPLIT_MODES,
   type SplitMode,
+  type WeightType,
   events,
   users,
 } from "@/db/schema";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { and, eq, isNull, not } from "drizzle-orm";
-import { createEventRecord, getEventByToken, getGroupsForEvent, hasMoneySql } from "./queries";
+import {
+  createEventRecord,
+  getEventByToken,
+  getGroupsForEvent,
+  hasMoneySql,
+  type EventDetail,
+} from "./queries";
 import {
   requireSession,
   getSessionUser,
@@ -35,6 +42,7 @@ import {
   ParticipantError,
   toAddParticipantInput,
   type CreateParticipantEntry,
+  type ParticipantRow,
 } from "./participants";
 import { eventErrorPath } from "./event-errors";
 import { canEditEvent } from "./event-access";
@@ -208,19 +216,7 @@ export async function createEventAction(formData: FormData) {
   // Send invitation emails for any invited participants created up front.
   let inviteFailed = false;
   for (const person of created) {
-    if (person.email == null || person.invitedAt == null) continue;
-    if (!(await loginTokenRateOk(person.email))) continue;
-    try {
-      const token = await createLoginToken(person.email, person.id);
-      const delivered = await sendEmail({
-        to: person.email,
-        ...invitationEmailFor(event.name, token, `/e/${event.shareToken}`),
-      });
-      if (!delivered) inviteFailed = true;
-    } catch (err) {
-      console.error("invite email failed", err);
-      inviteFailed = true;
-    }
+    if (!(await sendInvitation(person, event))) inviteFailed = true;
   }
 
   revalidatePath("/");
@@ -232,12 +228,31 @@ export async function createEventAction(formData: FormData) {
   );
 }
 
-function invitationEmailFor(eventName: string, token: string, eventPath: string) {
-  return invitationEmail({
-    eventName,
-    verifyUrl: `${appBaseUrl()}/auth/verify?token=${token}&next=${encodeURIComponent(eventPath)}`,
-    eventUrl: appBaseUrl() + eventPath,
-  });
+/**
+ * Email someone who was added as invited. Anyone else, and anyone over the
+ * email rate limit, is skipped. Returns false only when a send failed.
+ */
+async function sendInvitation(
+  person: ParticipantRow,
+  event: { name: string; shareToken: string },
+): Promise<boolean> {
+  if (person.email == null || person.invitedAt == null) return true;
+  if (!(await loginTokenRateOk(person.email))) return true;
+  try {
+    const token = await createLoginToken(person.email, person.id);
+    const eventPath = `/e/${event.shareToken}`;
+    return await sendEmail({
+      to: person.email,
+      ...invitationEmail({
+        eventName: event.name,
+        verifyUrl: `${appBaseUrl()}/auth/verify?token=${token}&next=${encodeURIComponent(eventPath)}`,
+        eventUrl: appBaseUrl() + eventPath,
+      }),
+    });
+  } catch (err) {
+    console.error("invite email failed", err);
+    return false;
+  }
 }
 
 export async function addParticipantAction(formData: FormData) {
@@ -262,18 +277,7 @@ export async function addParticipantAction(formData: FormData) {
     if (input.mode === "account" && !Number.isInteger(input.userId)) return;
 
     const row = await addParticipantRow(detail.event.id, input);
-    if (row.email != null && row.invitedAt != null && (await loginTokenRateOk(row.email))) {
-      try {
-        const inviteToken = await createLoginToken(row.email, row.id);
-        inviteFailed = !(await sendEmail({
-          to: row.email,
-          ...invitationEmailFor(detail.event.name, inviteToken, `/e/${token}`),
-        }));
-      } catch (err) {
-        console.error("invite email failed", err);
-        inviteFailed = true;
-      }
-    }
+    inviteFailed = !(await sendInvitation(row, detail.event));
   } catch (e) {
     if (!(e instanceof ParticipantError)) throw e;
     redirect(eventErrorPath(token, "add", e.code));
@@ -310,7 +314,7 @@ export interface ExpensePayload {
     /** Index into `items`, for weights scoped to a single line item. */
     itemIndex?: number;
     lineItemId?: number | null;
-    weightType: "equal" | "percent" | "amount";
+    weightType: WeightType;
     weightValue: number;
     /** Units on a per-unit line item; only valid on item-scoped shares. */
     quantity?: number;
@@ -374,14 +378,19 @@ async function requireEditableEvent(token: string) {
   return detail;
 }
 
-async function saveExpense(token: string, payload: ExpensePayload) {
-  const detail = await requireEditableEvent(token);
-  if (!SPLIT_MODES.includes(payload.splitMode)) throw new Error("Invalid split mode");
-  const validIds = new Set(detail.participants.map((p) => p.id));
-  if (!validIds.has(payload.payerId)) throw new Error("Payer is not a participant of this event");
-  assertPayloadWithinLimits(payload);
-  const occurred = occurredColumns(payload);
-  payload = withItemShares(payload, validIds);
+/**
+ * Check a payload against its event and normalize it: the expense's columns,
+ * plus what `insertLineItemsAndShares` needs.
+ */
+async function prepareExpense(detail: EventDetail, submitted: ExpensePayload) {
+  if (!SPLIT_MODES.includes(submitted.splitMode)) throw new Error("Invalid split mode");
+  const participantIds = new Set(detail.participants.map((p) => p.id));
+  if (!participantIds.has(submitted.payerId)) {
+    throw new Error("Payer is not a participant of this event");
+  }
+  assertPayloadWithinLimits(submitted);
+  const occurred = occurredColumns(submitted);
+  const payload = withItemShares(submitted, participantIds);
 
   assertSafeCents(payload.totalCents, "Total");
   assertSafeCents(payload.taxCents, "Tax");
@@ -393,38 +402,57 @@ async function saveExpense(token: string, payload: ExpensePayload) {
   assertValidShares(payload.shares, payload.totalCents, payload.items.length);
   assertShareQuantities(payload);
 
-  const validGroupIds = new Set((await getGroupsForEvent(detail.event.id)).map((g) => g.id));
+  const groupIds = new Set((await getGroupsForEvent(detail.event.id)).map((g) => g.id));
+
+  return {
+    columns: {
+      payerId: payload.payerId,
+      description: payload.description,
+      taxCents: payload.taxCents,
+      tipCents: payload.tipCents,
+      totalCents: payload.totalCents,
+      splitMode: payload.splitMode,
+      ...occurred,
+    },
+    items: payload.items,
+    shares: payload.shares,
+    participantIds,
+    groupIds,
+  };
+}
+
+async function insertLineItemsAndShares(
+  tx: Pick<typeof db, "insert">,
+  expenseId: number,
+  { items, shares, participantIds, groupIds }: Awaited<ReturnType<typeof prepareExpense>>,
+) {
+  const lineItemIds: number[] = [];
+  for (const item of items) {
+    const [row] = await tx
+      .insert(lineItems)
+      .values({
+        expenseId,
+        name: item.name,
+        amountCents: item.amountCents,
+        quantity: item.quantity ?? 0,
+      })
+      .returning();
+    lineItemIds.push(row.id);
+  }
+
+  await insertExpenseShares(tx, expenseId, shares, lineItemIds, participantIds, groupIds);
+}
+
+async function saveExpense(token: string, payload: ExpensePayload) {
+  const detail = await requireEditableEvent(token);
+  const prepared = await prepareExpense(detail, payload);
 
   await db.transaction(async (tx) => {
     const [expense] = await tx
       .insert(expenses)
-      .values({
-        eventId: detail.event.id,
-        payerId: payload.payerId,
-        description: payload.description,
-        taxCents: payload.taxCents,
-        tipCents: payload.tipCents,
-        totalCents: payload.totalCents,
-        splitMode: payload.splitMode,
-        ...occurred,
-      })
+      .values({ eventId: detail.event.id, ...prepared.columns })
       .returning();
-
-    const lineItemIds: number[] = [];
-    for (const item of payload.items) {
-      const [row] = await tx
-        .insert(lineItems)
-        .values({
-          expenseId: expense.id,
-          name: item.name,
-          amountCents: item.amountCents,
-          quantity: item.quantity ?? 0,
-        })
-        .returning();
-      lineItemIds.push(row.id);
-    }
-
-    await insertExpenseShares(tx, expense.id, payload.shares, lineItemIds, validIds, validGroupIds);
+    await insertLineItemsAndShares(tx, expense.id, prepared);
   });
 
   revalidatePath(`/e/${token}`);
@@ -445,63 +473,13 @@ async function updateExpense(token: string, expenseId: number, payload: ExpenseP
     .from(expenses)
     .where(and(eq(expenses.id, expenseId), eq(expenses.eventId, detail.event.id)));
   if (!existing) throw new ActionError("expense_not_found");
-  const validIds = new Set(detail.participants.map((p) => p.id));
-  if (!validIds.has(payload.payerId)) throw new Error("Payer is not a participant of this event");
-  assertPayloadWithinLimits(payload);
-  const occurred = occurredColumns(payload);
-  payload = withItemShares(payload, validIds);
-
-  assertSafeCents(payload.totalCents, "Total");
-  assertSafeCents(payload.taxCents, "Tax");
-  assertSafeCents(payload.tipCents, "Tip");
-  for (const item of payload.items) {
-    assertSafeCents(item.amountCents, "Item amount");
-  }
-
-  assertValidShares(payload.shares, payload.totalCents, payload.items.length);
-  assertShareQuantities(payload);
-
-  const validGroupIds = new Set((await getGroupsForEvent(detail.event.id)).map((g) => g.id));
+  const prepared = await prepareExpense(detail, payload);
 
   await db.transaction(async (tx) => {
-    await tx
-      .update(expenses)
-      .set({
-        payerId: payload.payerId,
-        description: payload.description,
-        taxCents: payload.taxCents,
-        tipCents: payload.tipCents,
-        totalCents: payload.totalCents,
-        splitMode: payload.splitMode,
-        ...occurred,
-      })
-      .where(eq(expenses.id, expenseId));
-
+    await tx.update(expenses).set(prepared.columns).where(eq(expenses.id, expenseId));
     await tx.delete(expenseShares).where(eq(expenseShares.expenseId, expenseId));
-
-    const oldItems = await tx
-      .select({ id: lineItems.id })
-      .from(lineItems)
-      .where(eq(lineItems.expenseId, expenseId));
-    if (oldItems.length) {
-      await tx.delete(lineItems).where(eq(lineItems.expenseId, expenseId));
-    }
-
-    const lineItemIds: number[] = [];
-    for (const item of payload.items) {
-      const [row] = await tx
-        .insert(lineItems)
-        .values({
-          expenseId,
-          name: item.name,
-          amountCents: item.amountCents,
-          quantity: item.quantity ?? 0,
-        })
-        .returning();
-      lineItemIds.push(row.id);
-    }
-
-    await insertExpenseShares(tx, expenseId, payload.shares, lineItemIds, validIds, validGroupIds);
+    await tx.delete(lineItems).where(eq(lineItems.expenseId, expenseId));
+    await insertLineItemsAndShares(tx, expenseId, prepared);
   });
 
   revalidatePath(`/e/${token}`);
@@ -678,11 +656,14 @@ export async function decideClaimAction(formData: FormData) {
 
   if (decision === "approve") {
     try {
-      await linkAccountToParticipant(claim.participantId, claim.requesterUserId);
-      await db
-        .update(participantClaims)
-        .set({ status: "approved", decidedAt: new Date() })
-        .where(eq(participantClaims.id, claimId));
+      // Linking and approving land together or not at all.
+      await db.transaction(async (tx) => {
+        await linkAccountToParticipant(claim.participantId, claim.requesterUserId, tx);
+        await tx
+          .update(participantClaims)
+          .set({ status: "approved", decidedAt: new Date() })
+          .where(eq(participantClaims.id, claimId));
+      });
     } catch (e) {
       if (!(e instanceof ParticipantError)) throw e;
       redirect(eventErrorPath(token, "claim", e.code));
@@ -721,13 +702,16 @@ async function createGroup(token: string, name: string, memberIds: number[]) {
   if (!trimmed) throw new Error("Group name is required");
   const { detail, members } = await requireEventForGroup(token, memberIds);
 
-  const [group] = await db
-    .insert(groups)
-    .values({ eventId: detail.event.id, name: trimmed })
-    .returning();
-  await db
-    .insert(participantGroup)
-    .values(members.map((participantId) => ({ groupId: group.id, participantId })));
+  const group = await db.transaction(async (tx) => {
+    const [created] = await tx
+      .insert(groups)
+      .values({ eventId: detail.event.id, name: trimmed })
+      .returning();
+    await tx
+      .insert(participantGroup)
+      .values(members.map((participantId) => ({ groupId: created.id, participantId })));
+    return created;
+  });
 
   revalidatePath(`/e/${token}`);
   return { id: group.id };
@@ -751,11 +735,13 @@ async function updateGroup(token: string, groupId: number, name: string, memberI
   const [group] = await db.select().from(groups).where(eq(groups.id, groupId));
   if (!group || group.eventId !== detail.event.id) throw new ActionError("group_not_found");
 
-  await db.update(groups).set({ name: trimmed }).where(eq(groups.id, groupId));
-  await db.delete(participantGroup).where(eq(participantGroup.groupId, groupId));
-  await db
-    .insert(participantGroup)
-    .values(members.map((participantId) => ({ groupId, participantId })));
+  await db.transaction(async (tx) => {
+    await tx.update(groups).set({ name: trimmed }).where(eq(groups.id, groupId));
+    await tx.delete(participantGroup).where(eq(participantGroup.groupId, groupId));
+    await tx
+      .insert(participantGroup)
+      .values(members.map((participantId) => ({ groupId, participantId })));
+  });
 
   revalidatePath(`/e/${token}`);
 }

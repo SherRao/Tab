@@ -5,30 +5,21 @@ import { formatCents } from "@/lib/format";
 import { fill } from "@/content/format";
 import { event } from "@/content/en/event";
 import { splitModeLabel } from "@/components/expense/split-mode-label";
-import type { SplitMode } from "@/lib/ledger";
+import type { ParticipantBreakdown } from "@/lib/ledger";
 
 const copy = event.breakdown;
 
-interface BreakdownItemView {
-  expenseId: number;
-  expenseDescription: string | undefined;
-  splitMode: SplitMode;
-  customWeights: boolean;
-  /** Line-item name, or null for a share of the whole receipt. */
-  itemName: string | null;
-  itemAmountCents: number;
-  shareCents: number;
-}
-
-export interface ParticipantBreakdownView {
-  items: BreakdownItemView[];
-  taxShareCents: number;
-  tipShareCents: number;
-  otherExtrasShareCents: number;
-  totalConsumedCents: number;
-  totalPaidCents: number;
-  netCents: number;
-}
+/** The parts of a person's ledger breakdown this panel shows. */
+export type ParticipantBreakdownView = Pick<
+  ParticipantBreakdown,
+  | "items"
+  | "taxShareCents"
+  | "tipShareCents"
+  | "otherExtrasShareCents"
+  | "totalConsumedCents"
+  | "totalPaidCents"
+  | "netCents"
+>;
 
 function AmountRow({ label, cents, currency }: { label: string; cents: number; currency: string }) {
   return (
@@ -41,6 +32,12 @@ function AmountRow({ label, cents, currency }: { label: string; cents: number; c
   );
 }
 
+function netDisplay(netCents: number): { label: string; tone: string } {
+  if (netCents > 0) return { label: copy.getsBack, tone: "bg-accent/10 text-accent-strong" };
+  if (netCents < 0) return { label: copy.owes, tone: "bg-debit/10 text-debit" };
+  return { label: copy.settled, tone: "bg-foreground/[0.045] text-stone-700" };
+}
+
 function BreakdownPanel({
   breakdown,
   currency,
@@ -48,7 +45,7 @@ function BreakdownPanel({
   breakdown: ParticipantBreakdownView;
   currency: string;
 }) {
-  const groups = new Map<number, BreakdownItemView[]>();
+  const groups = new Map<number, ParticipantBreakdownView["items"]>();
   for (const item of breakdown.items) {
     const arr = groups.get(item.expenseId);
     if (arr) arr.push(item);
@@ -59,6 +56,7 @@ function BreakdownPanel({
     breakdown.taxShareCents > 0 ||
     breakdown.tipShareCents > 0 ||
     breakdown.otherExtrasShareCents > 0;
+  const net = netDisplay(breakdown.netCents);
 
   return (
     <div className="space-y-4 text-sm">
@@ -133,21 +131,9 @@ function BreakdownPanel({
         <AmountRow label={copy.paid} currency={currency} cents={breakdown.totalPaidCents} />
         {/* The one figure the panel is for: larger, and tinted by direction. */}
         <div
-          className={`mt-2 flex items-baseline justify-between gap-2 rounded-md px-3 py-2 text-base font-semibold ${
-            breakdown.netCents > 0
-              ? "bg-accent/10 text-accent-strong"
-              : breakdown.netCents < 0
-                ? "bg-debit/10 text-debit"
-                : "bg-foreground/[0.045] text-stone-700"
-          }`}
+          className={`mt-2 flex items-baseline justify-between gap-2 rounded-md px-3 py-2 text-base font-semibold ${net.tone}`}
         >
-          <span>
-            {breakdown.netCents > 0
-              ? copy.getsBack
-              : breakdown.netCents < 0
-                ? copy.owes
-                : copy.settled}
-          </span>
+          <span>{net.label}</span>
           <span className="shrink-0 font-mono tabular-nums">
             {formatCents(Math.abs(breakdown.netCents), currency)}
           </span>

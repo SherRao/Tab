@@ -19,9 +19,7 @@ export interface WarningExpenseRow {
 export function unassignedItemWarnings(rows: WarningExpenseRow[]): UnassignedItem[] {
   return rows.flatMap(({ expense, items, shares }) => {
     if (expense.splitMode !== "itemized") return [];
-    const assignedItemIds = new Set(
-      shares.filter((s) => s.lineItemId != null).map((s) => s.lineItemId),
-    );
+    const assignedItemIds = new Set(shares.map((s) => s.lineItemId));
     return items
       .filter((i) => !assignedItemIds.has(i.item.id))
       .map((i) => ({

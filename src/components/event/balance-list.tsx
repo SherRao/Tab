@@ -71,11 +71,7 @@ export function BalanceList({
       <ul className="divide-y divide-dashed divide-foreground/10">
         {people.map((p) => {
           const net = nets.get(p.id) ?? 0;
-          const state = participantState({
-            userId: p.userId,
-            email: p.email,
-            invitedAt: p.invitedAt,
-          });
+          const state = participantState(p);
           const badge = STATE_BADGES[state];
           const breakdown = breakdowns.get(p.id);
 

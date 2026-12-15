@@ -1,6 +1,6 @@
 "use client";
 
-import type { SplitMode } from "@/lib/ledger";
+import type { SplitMode } from "@/db/schema";
 import { expense } from "@/content/en/expense";
 
 const MODES: ReadonlyArray<{ value: SplitMode; label: string; hint: string }> = [
