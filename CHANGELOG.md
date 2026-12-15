@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.13.1](https://github.com/SherRao/Tab/compare/v0.13.0...v0.13.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **event:** write groups and claim approvals in one transaction ([#354](https://github.com/SherRao/Tab/issues/354)) ([5d4fce3](https://github.com/SherRao/Tab/commit/5d4fce3e6c55a20c1111536ca1ee2e28b1209b2d))
+* **expenses:** keep the default payer after re-scanning a receipt ([#352](https://github.com/SherRao/Tab/issues/352)) ([0cff987](https://github.com/SherRao/Tab/commit/0cff987d0ca4dac97c7826ab817e6effc9129b6a))
+* **expenses:** validate the split mode when updating an expense ([#353](https://github.com/SherRao/Tab/issues/353)) ([81300e4](https://github.com/SherRao/Tab/commit/81300e47624720d44ef3281700b164be7b734890))
+* **layout:** keep the footer at the bottom of short pages ([#367](https://github.com/SherRao/Tab/issues/367)) ([e27ed10](https://github.com/SherRao/Tab/commit/e27ed10365870c13930ace7ac36c75775c7f764c))
+* **payments:** reset the payment form when a different transfer opens ([#351](https://github.com/SherRao/Tab/issues/351)) ([39a355c](https://github.com/SherRao/Tab/commit/39a355c90684d4fa8a964b399673ef9afeefc25d))
+
+
+### Code Refactoring
+
+* simplify shared logic across the codebase ([#350](https://github.com/SherRao/Tab/issues/350)) ([e1463ce](https://github.com/SherRao/Tab/commit/e1463ce0892cc3232e9aa2efefd70bfcf16db5b5))
+
 ## [0.13.0](https://github.com/SherRao/Tab/compare/v0.12.0...v0.13.0) (2026-12-15)
 
 
