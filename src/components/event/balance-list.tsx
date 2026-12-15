@@ -83,7 +83,6 @@ export function BalanceList({
             <li key={p.id}>
               <BalanceBreakdown
                 participantId={p.id}
-                netCents={net}
                 currency={currency}
                 breakdown={breakdown as ParticipantBreakdownView}
                 left={

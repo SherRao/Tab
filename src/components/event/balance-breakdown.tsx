@@ -207,7 +207,6 @@ function Chevron({ open }: { open: boolean }) {
  */
 export function BalanceBreakdown({
   participantId,
-  netCents,
   currency,
   breakdown,
   left,
@@ -215,7 +214,6 @@ export function BalanceBreakdown({
   bar,
 }: {
   participantId: number;
-  netCents: number;
   currency: string;
   breakdown: ParticipantBreakdownView;
   left: ReactNode;
@@ -224,39 +222,27 @@ export function BalanceBreakdown({
   bar?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
-  const expandable = netCents !== 0;
-
-  const rowContent = (
-    <>
-      <span className="flex items-center justify-between gap-3">
-        <span className="flex min-w-0 items-center gap-3">{left}</span>
-        <span className="flex shrink-0 items-center gap-3">
-          {right}
-          {/* A settled row keeps the chevron's width so amounts line up. */}
-          {expandable ? <Chevron open={open} /> : <span aria-hidden="true" className="size-6" />}
-        </span>
-      </span>
-      {bar && <span className="mt-2 block px-9">{bar}</span>}
-    </>
-  );
 
   return (
     <>
-      {expandable ? (
-        <button
-          type="button"
-          onClick={() => setOpen((v) => !v)}
-          className={`group/row ${ROW} cursor-pointer transition-colors hover:bg-foreground/[0.045] ${
-            open ? "bg-foreground/[0.045]" : ""
-          }`}
-          aria-expanded={open}
-          aria-controls={`breakdown-${participantId}`}
-        >
-          {rowContent}
-        </button>
-      ) : (
-        <div className={ROW}>{rowContent}</div>
-      )}
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className={`group/row ${ROW} cursor-pointer transition-colors hover:bg-foreground/[0.045] ${
+          open ? "bg-foreground/[0.045]" : ""
+        }`}
+        aria-expanded={open}
+        aria-controls={`breakdown-${participantId}`}
+      >
+        <span className="flex items-center justify-between gap-3">
+          <span className="flex min-w-0 items-center gap-3">{left}</span>
+          <span className="flex shrink-0 items-center gap-3">
+            {right}
+            <Chevron open={open} />
+          </span>
+        </span>
+        {bar && <span className="mt-2 block px-9">{bar}</span>}
+      </button>
       {open && (
         <div
           id={`breakdown-${participantId}`}
