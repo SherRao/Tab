@@ -6,8 +6,7 @@ import type { Transfer } from "@/lib/ledger";
 import { formatTimestampDay } from "@/lib/timestamps";
 import { useViewerTimeZone } from "@/lib/use-viewer-time-zone";
 import type { AvatarSource } from "@/lib/avatars";
-import { Avatar } from "@/components/ui/avatar";
-import { SectionCard } from "@/components/ui/section-card";
+import { PersonName } from "@/components/event/person-name";
 import {
   PaymentEditor,
   type EditorParticipant,
@@ -49,23 +48,13 @@ interface PaymentsPanelProps {
   /** The viewer's own participant when they may record for it, else null. */
   defaultSenderId: number | null;
   claimHref: string;
-  /** Simplified-payments status (and the owner's toggle), rendered under the heading. */
+  /** Simplified-payments status (and the owner's toggle), rendered above the suggestions. */
   modeControl?: React.ReactNode;
   /** ISO code of the tab's currency; every amount here is in its minor unit. */
   currency: string;
 }
 
 const CLOSED: PaymentEditorState = { open: false };
-
-/** A participant's picture and bold name, kept together on one line. */
-function PersonName({ name, avatar }: { name: string | undefined; avatar?: AvatarSource }) {
-  return (
-    <span className="inline-flex items-center gap-1.5">
-      {avatar && <Avatar source={avatar} size="sm" />}
-      <span className="font-medium">{name}</span>
-    </span>
-  );
-}
 
 function historyMeta(row: PanelPaymentRow, timeZone: string): string {
   const date = formatTimestampDay(row.createdAt, timeZone);
@@ -114,7 +103,7 @@ export function PaymentsPanel({
   }
 
   return (
-    <SectionCard heading={copy.heading}>
+    <>
       {modeControl}
 
       {transfers.length === 0 ? (
@@ -230,6 +219,6 @@ export function PaymentsPanel({
           </ul>
         </div>
       )}
-    </SectionCard>
+    </>
   );
 }
