@@ -1,0 +1,222 @@
+{
+  "status": "succeeded",
+  "createdDateTime": "2026-12-14T09:00:00Z",
+  "lastUpdatedDateTime": "2026-12-14T09:00:03Z",
+  "analyzeResult": {
+    "apiVersion": "2024-11-30",
+    "modelId": "prebuilt-receipt",
+    "stringIndexType": "textElements",
+    "content": "Maple Street Cafe\n2 Latte 4.50 9.00\n1 Croissant 4.25\nAvocado Toast 12.50\nSubtotal 25.75\nHST 2.06\nTip 4.00\nTotal 31.81\nVisa 31.81",
+    "pages": [
+      {
+        "pageNumber": 1,
+        "width": 1200,
+        "height": 2400,
+        "unit": "pixel",
+        "spans": [
+          {
+            "offset": 0,
+            "length": 128
+          }
+        ]
+      }
+    ],
+    "documents": [
+      {
+        "docType": "receipt.retailMeal",
+        "spans": [
+          {
+            "offset": 0,
+            "length": 128
+          }
+        ],
+        "fields": {
+          "MerchantName": {
+            "type": "string",
+            "valueString": "Maple Street Cafe",
+            "content": "Maple Street Cafe",
+            "confidence": 0.97
+          },
+          "Items": {
+            "type": "array",
+            "valueArray": [
+              {
+                "type": "object",
+                "valueObject": {
+                  "Description": {
+                    "type": "string",
+                    "valueString": "Latte",
+                    "content": "Latte",
+                    "confidence": 0.97
+                  },
+                  "Quantity": {
+                    "type": "number",
+                    "valueNumber": 2,
+                    "content": "2",
+                    "confidence": 0.96
+                  },
+                  "Price": {
+                    "type": "currency",
+                    "valueCurrency": {
+                      "currencySymbol": "$",
+                      "amount": 4.5,
+                      "currencyCode": "CAD"
+                    },
+                    "content": "4.50",
+                    "confidence": 0.98
+                  },
+                  "TotalPrice": {
+                    "type": "currency",
+                    "valueCurrency": {
+                      "currencySymbol": "$",
+                      "amount": 9,
+                      "currencyCode": "CAD"
+                    },
+                    "content": "9.00",
+                    "confidence": 0.98
+                  }
+                },
+                "content": "Latte 2 4.50 9.00",
+                "confidence": 0.95
+              },
+              {
+                "type": "object",
+                "valueObject": {
+                  "Description": {
+                    "type": "string",
+                    "valueString": "Croissant",
+                    "content": "Croissant",
+                    "confidence": 0.97
+                  },
+                  "Quantity": {
+                    "type": "number",
+                    "valueNumber": 1,
+                    "content": "1",
+                    "confidence": 0.96
+                  },
+                  "TotalPrice": {
+                    "type": "currency",
+                    "valueCurrency": {
+                      "currencySymbol": "$",
+                      "amount": 4.25,
+                      "currencyCode": "CAD"
+                    },
+                    "content": "4.25",
+                    "confidence": 0.98
+                  }
+                },
+                "content": "Croissant 1 4.25",
+                "confidence": 0.95
+              },
+              {
+                "type": "object",
+                "valueObject": {
+                  "Description": {
+                    "type": "string",
+                    "valueString": "Avocado Toast",
+                    "content": "Avocado Toast",
+                    "confidence": 0.97
+                  },
+                  "TotalPrice": {
+                    "type": "currency",
+                    "valueCurrency": {
+                      "currencySymbol": "$",
+                      "amount": 12.5,
+                      "currencyCode": "CAD"
+                    },
+                    "content": "12.50",
+                    "confidence": 0.98
+                  }
+                },
+                "content": "Avocado Toast 12.50",
+                "confidence": 0.95
+              }
+            ]
+          },
+          "Subtotal": {
+            "type": "currency",
+            "valueCurrency": {
+              "currencySymbol": "$",
+              "amount": 25.75,
+              "currencyCode": "CAD"
+            },
+            "content": "25.75",
+            "confidence": 0.98
+          },
+          "TotalTax": {
+            "type": "currency",
+            "valueCurrency": {
+              "currencySymbol": "$",
+              "amount": 2.06,
+              "currencyCode": "CAD"
+            },
+            "content": "2.06",
+            "confidence": 0.98
+          },
+          "Tip": {
+            "type": "currency",
+            "valueCurrency": {
+              "currencySymbol": "$",
+              "amount": 4,
+              "currencyCode": "CAD"
+            },
+            "content": "4.00",
+            "confidence": 0.98
+          },
+          "TransactionDate": {
+            "type": "date",
+            "valueDate": "2026-08-21",
+            "content": "2026-08-21",
+            "confidence": 0.995
+          },
+          "TransactionTime": {
+            "type": "time",
+            "valueTime": "12:42:00",
+            "content": "12:42 PM",
+            "confidence": 0.995
+          },
+          "Total": {
+            "type": "currency",
+            "valueCurrency": {
+              "currencySymbol": "$",
+              "amount": 31.81,
+              "currencyCode": "CAD"
+            },
+            "content": "31.81",
+            "confidence": 0.98
+          },
+          "Payments": {
+            "type": "array",
+            "valueArray": [
+              {
+                "type": "object",
+                "valueObject": {
+                  "Method": {
+                    "type": "string",
+                    "valueString": "Visa",
+                    "content": "Visa",
+                    "confidence": 0.97
+                  },
+                  "Amount": {
+                    "type": "currency",
+                    "valueCurrency": {
+                      "currencySymbol": "$",
+                      "amount": 31.81,
+                      "currencyCode": "CAD"
+                    },
+                    "content": "31.81",
+                    "confidence": 0.98
+                  }
+                },
+                "content": "Visa 31.81",
+                "confidence": 0.95
+              }
+            ]
+          }
+        },
+        "confidence": 0.99
+      }
+    ],
+    "contentFormat": "text"
+  }
+}

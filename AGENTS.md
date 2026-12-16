@@ -29,7 +29,8 @@ on **Node 22**.
 ## Architecture
 
 - `src/app/` — App Router pages: `/` (landing), `(app)/create`, `(app)/tabs`,
-  `(app)/e/[token]` (event dashboard: balances, settle-up, receipts),
+  `(app)/e/[token]` (event dashboard: your move, receipts, and the
+  balances, settle-up, and groups tabs, picked by `?view=`),
   `/e/[token]/expenses/new` and `/[id]/edit` (expense editor),
   `/e/[token]/settings` (owner-only tab settings: name, date, currency,
   simplified payments, delete; settled, regenerate link, and owner are
@@ -95,6 +96,10 @@ on **Node 22**.
   conflict is logged, and an invite link's is shown on the event page
   (`?linkError=`).
   `src/lib/warnings.ts` — unassigned-item warnings.
+  `src/lib/viewer-transfers.ts` — `viewerTransfers`, the suggested transfers one
+  participant pays or is paid.
+  `src/lib/event-view.ts` — `parseEventView`, the event page tab a `?view=`
+  value names.
   `src/lib/expense-hydrate.ts` — rebuilds editor share state from stored
   shares. `src/lib/item-shares.ts` — `buildItemShares`, the one rule turning
   a line's assignees and units into item-level shares (editor and save
@@ -134,7 +139,9 @@ on **Node 22**.
     `preset:<slug>`; `currency` is the default for new tabs), `sessions`, `auth_tokens` (purpose `signin`,
     `invite`, or `google_signup`, which only `/auth/signup` accepts),
     `user_identities` (a connected Google account, keyed by provider and the
-    provider's account id, never by email; at most one per user and provider);
+    provider's account id, never by email; at most one per user and provider),
+    `receipt_scans` (who scanned a receipt and when, only to enforce the scan
+    limits; nothing about the receipt);
   - events: `events` (has an `ownerId`, optional `startsOn` / `endsOn`
     calendar dates, a `simplifyDebts` setting, default on, and a
     `currency` every amount on it is in),
@@ -150,8 +157,17 @@ on **Node 22**.
     are the only record of who had each line item, and per-unit rows also
     carry the assignee's `quantity`. Read `saveExpenseAction` and the ledger
     before changing it.
-- `src/lib/receipt-parse.ts` + `src/lib/image-preprocess.ts` — on-device
-  receipt OCR (tesseract.js, client-side only).
+- Receipt scanning (`scanReceiptAction`): `src/lib/image-preprocess.ts` —
+  shrinks the photo to a small JPEG in the browser, which also strips its
+  metadata; `src/lib/azure-receipt.ts` — sends it to Azure Document
+  Intelligence, waits for the result, and deletes it there
+  (`receiptScanEnabled`: both `AZURE_DOCUMENT_INTELLIGENCE_*` variables set;
+  scanning is hidden otherwise). It's the only file that calls Azure; keep it
+  that way, and never log a photo, a result, or the key.
+  `src/lib/receipt-draft.ts` — `toReceiptDraft`, the pure mapping from Azure's
+  fields to a `ReceiptDraft` for the editor. `src/lib/scan-limits.ts` —
+  `reserveScan` / `releaseScan`, the per-person and monthly caps
+  (`RECEIPT_SCAN_*` variables).
 - `src/components/` — UI lives here, not in route files; pages fetch data and
   compose. Folders:
   - `ui/` — shared primitives used across domains (`notice` (the one tinted
@@ -159,7 +175,8 @@ on **Node 22**.
     (a `notice` in the error tone), `modal` (dialog over a dimmed page; closes
     on Escape or a backdrop click, and locks the page behind it from
     scrolling; `width="lg"` for pickers with a grid), `field`,
-    `section-heading`, `section-card` (paper surface for a dashboard section),
+    `section-heading`, `section-card` (paper surface for a dashboard section;
+    an optional `id` lets a link scroll to it),
     `setting-row` (label, hint, and control row for settings pages, plus the
     `PLANNED` disabled look; pass `note={common.comingLater}` on a row that
     isn't built yet, or use its `SettingNote` tag outside a row), `avatar` (a person's picture at `sm`/`md`/`lg`, or `grid` in
@@ -178,7 +195,10 @@ on **Node 22**.
     (both footers' link to `/privacy`),
     `submit-button` and `confirm-delete-button` (pending-aware form buttons),
     `smooth-scroll` (Lenis)). If a pattern repeats, it goes here.
-  - `event/` — dashboard sections (`event-header`, `viewer-summary`,
+  - `event/` — dashboard sections (`event-header`, `your-move` (the viewer's
+    balance and the transfers they're part of), `event-tabs` (the card that
+    switches between balances, settle-up, and groups), `person-name` (a picture
+    and bold name),
     `balance-list`, `balance-breakdown`, `net-bar` (the diverging bar under
     each balance, scaled to the largest balance), `claim-button` (asks to claim
     a guest, after a confirmation dialog), `claim-requests`,
@@ -189,7 +209,8 @@ on **Node 22**.
     and `delete-tab-button`. `event-date-fields` is the one date picker for
     an event's day or range, shared by `/create` and settings.
   - `payment/` — `payment-editor` (client component driving create/edit/delete
-    against `createPaymentAction` etc.). Who may write which payment is
+    against `createPaymentAction` etc.) and `mark-as-paid-button` (opens it
+    filled in with one transfer). Who may write which payment is
     decided by `src/lib/payments-access.ts` (see the access tiers below); the
     event page computes the allowed senders and recipients on the server.
   - `expense/` — `expense-editor.tsx` (the shared new/edit expense form, client
@@ -197,7 +218,8 @@ on **Node 22**.
     `split-mode-selector`, `split-mode-label` (shared "By items" / "As a total
     · Equal" label), `line-item-row`, `new-expense-flow` (wraps the editor
     with the scan step), `receipt-date-fields` (optional purchase date and
-    time), `scan-receipt`, `total-shares-panel` (weighted
+    time), `scan-receipt`, `draft-initial` (a scanned draft as the editor's
+    starting form), `total-shares-panel` (weighted
     total-level shares), `group-pill-row` and `group-create-modal` (pick or
     create groups while splitting).
   - `people/` — account-search hook, `search-chooser`, and the two add-people
@@ -273,7 +295,9 @@ on **Node 22**.
 - Next.js replaces a thrown server action's message in production, so never
   show `e.message`. A rejection a person can reach through the UI is returned
   as `{ ok: false, code }` (throw `ActionError` inside `toActionResult`;
-  `src/lib/action-errors.ts` maps codes to copy). Tampered-payload assertions
+  `src/lib/action-errors.ts` maps codes to copy). A message that needs a
+  server-side value, such as the scan limit in force, gets it through the
+  error's `values`. Tampered-payload assertions
   keep throwing, and the client shows a generic message after
   `unstable_rethrow(e)`, which lets redirects through.
 - Keep copy out of `src/lib/`: domain code (ledger, warnings) returns data and

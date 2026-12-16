@@ -61,7 +61,7 @@ export const landing = {
       },
       {
         title: "Scan, don't type",
-        copy: "Photograph the paper receipt and Tab reads the lines, tax, and tip on your device, so the photo never leaves your phone.",
+        copy: "Photograph the paper receipt and Tab fills in the items, tax, and tip for you to check.",
       },
       {
         title: "Fewest payments possible",
@@ -120,11 +120,6 @@ export const landing = {
         label: "Read a paper receipt from a photo",
         note: "Snap it and the lines, tax, and tip are filled in for you.",
         marks: ["yes", "partial", "no", "no"],
-      },
-      {
-        label: "Receipt photos never leave your device",
-        note: "Tab runs the OCR in your browser and uploads nothing.",
-        marks: ["yes", "no", "no", "yes"],
       },
       {
         label: "Tax and tip follow what you ordered",

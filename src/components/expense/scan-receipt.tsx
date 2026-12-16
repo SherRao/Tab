@@ -1,28 +1,31 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { parseReceipt, type ReceiptDraft } from "@/lib/receipt-parse";
+import { unstable_rethrow } from "next/navigation";
+import { actionErrorMessage } from "@/lib/action-errors";
+import { scanReceiptAction } from "@/lib/actions";
 import { preprocessReceiptImage } from "@/lib/image-preprocess";
+import type { ReceiptDraft } from "@/lib/receipt-draft";
 import { Notice } from "@/components/ui/notice";
-import { fill } from "@/content/format";
 import { expense } from "@/content/en/expense";
 
 const copy = expense.scan;
 
 export default function ScanReceipt({
+  token,
   currency,
-  onDone,
+  onScanned,
   onCancel,
 }: {
-  /** ISO code of the tab's currency; the draft's amounts are in its minor unit. */
+  token: string;
+  /** ISO code of the tab's currency. */
   currency: string;
-  /** Called with what was read, even when the draft isn't `usable`. */
-  onDone: (draft: ReceiptDraft) => void;
+  /** Called with whatever was read, which may not be `usable`. */
+  onScanned: (draft: ReceiptDraft) => void;
   onCancel: () => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [phase, setPhase] = useState<"idle" | "preparing" | "recognizing">("idle");
-  const [progress, setProgress] = useState(0);
+  const [phase, setPhase] = useState<"idle" | "preparing" | "reading">("idle");
   const [error, setError] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const urlRef = useRef<string | null>(null);
@@ -39,41 +42,33 @@ export default function ScanReceipt({
 
   async function handleFile(file: File) {
     setError(null);
-    setProgress(0);
     revokeUrl();
     urlRef.current = URL.createObjectURL(file);
     setPreviewUrl(urlRef.current);
 
-    let dataUrl: string;
+    const formData = new FormData();
     try {
       setPhase("preparing");
-      dataUrl = await preprocessReceiptImage(file);
+      formData.set("photo", await preprocessReceiptImage(file));
     } catch {
       setPhase("idle");
-      setError(copy.errors.unreadableImage);
+      setError(copy.errors.photoInvalid);
       return;
     }
 
     try {
-      setPhase("recognizing");
-      const Tesseract = await import("tesseract.js");
-      const worker = await Tesseract.createWorker("eng", 1, {
-        logger: (m) => {
-          if (m.status === "recognizing text") {
-            setProgress(Math.round(m.progress * 100));
-          }
-        },
-      });
-      try {
-        const { data } = await worker.recognize(dataUrl);
-        onDone(parseReceipt(data.text, currency));
-      } finally {
-        await worker.terminate();
+      setPhase("reading");
+      const result = await scanReceiptAction(token, formData);
+      if (result.ok) {
+        onScanned(result.draft);
+        return;
       }
-    } catch {
-      setPhase("idle");
-      setError(copy.errors.failed);
+      setError(actionErrorMessage(result.code, currency, result.values));
+    } catch (e) {
+      unstable_rethrow(e);
+      setError(copy.errors.unavailable);
     }
+    setPhase("idle");
   }
 
   const busy = phase !== "idle";
@@ -83,6 +78,7 @@ export default function ScanReceipt({
       <div className="receipt-lined p-6 pb-8">
         <h2 className="text-lg font-medium">{copy.heading}</h2>
         <p className="mt-1 text-sm text-stone-500">{copy.intro}</p>
+        <p className="mt-3 text-sm text-stone-600">{copy.disclosure}</p>
 
         <input
           ref={inputRef}
@@ -106,24 +102,17 @@ export default function ScanReceipt({
           />
         )}
 
-        {busy && (
-          <div className="mt-4">
-            <div className="h-1.5 overflow-hidden rounded-full bg-foreground/10">
-              <div
-                className="h-full origin-left bg-accent transition-transform duration-300"
-                style={{
-                  transform: `scaleX(${(phase === "preparing" ? 5 : Math.max(progress, 5)) / 100})`,
-                }}
-              />
-            </div>
-            <p className="label-mono mt-2 text-center text-stone-500">
-              {phase === "preparing" ? copy.preparing : fill(copy.reading, { progress })}
-            </p>
-          </div>
-        )}
+        {/* Always rendered, so screen readers announce the text when it changes. */}
+        <p
+          role="status"
+          className={busy ? "label-mono mt-4 text-center text-stone-500" : undefined}
+        >
+          {phase === "preparing" && copy.preparing}
+          {phase === "reading" && copy.reading}
+        </p>
 
         {error && (
-          <Notice tone="warning" className="mt-4">
+          <Notice tone="warning" role="alert" className="mt-4">
             {error}
           </Notice>
         )}
@@ -144,7 +133,7 @@ export default function ScanReceipt({
               revokeUrl();
               onCancel();
             }}
-            className="btn-ghost"
+            className="btn-ghost disabled:cursor-not-allowed disabled:bg-transparent disabled:opacity-50"
           >
             {copy.enterManually}
           </button>

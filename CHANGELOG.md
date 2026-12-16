@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.14.0](https://github.com/SherRao/Tab/compare/v0.13.2...v0.14.0) (2026-12-16)
+
+
+### Features
+
+* **event:** show your own payments first and put the sections in tabs ([#371](https://github.com/SherRao/Tab/issues/371)) ([02d44f5](https://github.com/SherRao/Tab/commit/02d44f50d84eff8a80c2deb2cd625c230acadcf7))
+* **receipts:** read receipts with Azure ([#311](https://github.com/SherRao/Tab/issues/311)) ([9c11e7f](https://github.com/SherRao/Tab/commit/9c11e7fd76243c7a9f81ed7c72579bbefa67a53d))
+
 ## [0.13.2](https://github.com/SherRao/Tab/compare/v0.13.1...v0.13.2) (2026-12-16)
 
 
