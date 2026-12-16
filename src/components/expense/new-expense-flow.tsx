@@ -2,12 +2,8 @@
 
 import { useState } from "react";
 import type { ReceiptDraft } from "@/lib/receipt-draft";
-import { editorInitialFromDraft } from "./draft-initial";
-import ExpenseEditor, {
-  type EditorGroup,
-  type EditorParticipant,
-  type ExpenseEditorProps,
-} from "./expense-editor";
+import { editorInitialFromDraft, type EditorInitial } from "./draft-initial";
+import ExpenseEditor, { type EditorGroup, type EditorParticipant } from "./expense-editor";
 import { emptyItem } from "./line-item-row";
 import ScanReceipt from "./scan-receipt";
 import { Notice } from "@/components/ui/notice";
@@ -37,7 +33,7 @@ export default function NewExpenseFlow({
   currency,
   scanEnabled,
 }: NewExpenseFlowProps) {
-  const blank: NonNullable<ExpenseEditorProps["initial"]> = {
+  const blank: EditorInitial = {
     description: "",
     payerId: defaultPayerId,
     items: [emptyItem()],

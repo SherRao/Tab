@@ -3,7 +3,7 @@ import type { ReceiptDraft } from "@/lib/receipt-draft";
 import type { ExpenseEditorProps } from "./expense-editor";
 import { emptyItem } from "./line-item-row";
 
-type EditorInitial = NonNullable<ExpenseEditorProps["initial"]>;
+export type EditorInitial = NonNullable<ExpenseEditorProps["initial"]>;
 
 /**
  * The editor's starting form for a scanned receipt, laid over the `blank` one,
