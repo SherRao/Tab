@@ -201,6 +201,17 @@ export const event = {
       regenerateHint: "Make a new link. The old one stops working.",
       owner: "Owner",
       ownerHint: "Hand this tab to another person.",
+      ownerNew: "New owner",
+      /** The owner's own entry in the New owner list, shown but not choosable. */
+      ownerCurrent: "{name} (current)",
+      /** Shown in place of the New owner control when nobody else on the tab has an account. */
+      ownerNoCandidates:
+        "Nobody else on this tab has an account yet. You can hand it over once someone joins with one.",
+      ownerHand: "Hand over",
+      ownerConfirm: "Hand this tab to {name}?",
+      ownerConfirmDetail:
+        "It takes effect right away. You won't be able to change settings, delete the tab, or approve claims, but you stay on it as a participant.",
+      ownerConfirmAction: "Hand over tab",
     },
     danger: {
       heading: "Danger zone",
@@ -240,5 +251,6 @@ export const event = {
     notOnTab: common.errors.notOnTab,
     deleteOnlyOwner: "Only the event owner can delete this event",
     settingsOnlyOwner: "Only the event owner can change this setting",
+    ownerTransferNeedsAccount: "The tab can only go to someone with an account on it",
   },
 };

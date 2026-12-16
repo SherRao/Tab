@@ -46,6 +46,7 @@ import {
 } from "./participants";
 import { eventErrorPath } from "./event-errors";
 import { canEditEvent } from "./event-access";
+import { isTransferCandidate } from "./ownership";
 import {
   ActionError,
   MAX_AMOUNT_CENTS,
@@ -621,6 +622,47 @@ export async function updateEventSettingsAction(formData: FormData) {
 
   revalidatePath(`/e/${token}`);
   revalidatePath(settingsPath);
+  revalidatePath("/tabs");
+  redirect(`/e/${token}`);
+}
+
+/**
+ * Owner-only: hand the tab to the account linked to `participantId`, from the
+ * settings page's Owner control. Takes effect at once; the previous owner
+ * stays a participant. The client sends a participant id, never a user id, so
+ * the new owner is the account linked to that participant on this tab.
+ */
+export async function transferOwnershipAction(formData: FormData) {
+  const token = String(formData.get("token") ?? "");
+  const user = await requireSession(`/e/${token}/settings`);
+  const detail = await getEventByToken(token);
+  if (!detail) redirect("/");
+
+  if (detail.event.ownerId !== user.id) {
+    redirect(eventErrorPath(token, "settings", "only_owner_can_change_settings"));
+  }
+
+  const participantId = Number(formData.get("participantId"));
+  const chosen = detail.participants.find((p) => p.id === participantId);
+  if (!chosen) redirect(eventErrorPath(token, "settings", "participant_not_found"));
+  // Handing the tab to yourself changes nothing.
+  if (chosen.userId === user.id) redirect(`/e/${token}`);
+  if (!isTransferCandidate(chosen, user.id)) {
+    redirect(eventErrorPath(token, "settings", "owner_transfer_needs_account"));
+  }
+
+  // The ownerId guard keeps a concurrent transfer from being overwritten.
+  const moved = await db
+    .update(events)
+    .set({ ownerId: chosen.userId })
+    .where(and(eq(events.id, detail.event.id), eq(events.ownerId, user.id)))
+    .returning({ id: events.id });
+  if (moved.length === 0) {
+    redirect(eventErrorPath(token, "settings", "only_owner_can_change_settings"));
+  }
+
+  revalidatePath(`/e/${token}`);
+  revalidatePath(`/e/${token}/settings`);
   revalidatePath("/tabs");
   redirect(`/e/${token}`);
 }

@@ -90,7 +90,8 @@ on **Node 22**.
   account; the magic link always works.
 - `src/lib/participants.ts` — participant states (`linked` / `invited` /
   `guest`), adding people, account search, linking an account to a
-  participant. `src/lib/invite-claim.ts` — links an invited participant at
+  participant. `src/lib/ownership.ts` — `isTransferCandidate`, who may receive
+  a tab (linked to an account, not the current owner). `src/lib/invite-claim.ts` — links an invited participant at
   sign-in, through the invite link or the account's email (every account
   creation path must keep proving the email, or matching on it is unsafe); a
   conflict is logged, and an invite link's is shown on the event page
@@ -209,7 +210,8 @@ on **Node 22**.
     `payments-panel` (settle-up suggestions + record-payment
     entry point + payment history), `settle-mode-status`, `receipt-list`,
     `unassigned-warnings`), plus the settings page's `event-settings-form`
-    and `delete-tab-button`. `event-date-fields` is the one date picker for
+    `transfer-owner-form` (the Owner handover, its own form outside the save
+    form), and `delete-tab-button`. `event-date-fields` is the one date picker for
     an event's day or range, shared by `/create` and settings.
   - `payment/` — `payment-editor` (client component driving create/edit/delete
     against `createPaymentAction` etc.) and `mark-as-paid-button` (opens it
@@ -322,8 +324,9 @@ on **Node 22**.
     `/create` redirects signed-out viewers to `/signin`.
   - **Restricted writes:** deleting an event, changing its settings
     (`updateEventSettingsAction`: name, date, currency, simplified payments),
-    and
-    approving or denying claims are owner-only (`events.ownerId`). Payment
+    handing the tab to another participant (`transferOwnershipAction` takes a
+    participant id, never a user id), and approving or denying claims are
+    owner-only (`events.ownerId`). Payment
     records (`createPaymentAction`, `updatePaymentAction`,
     `deletePaymentAction`) go through
     `src/lib/payments-access.ts`: the payer (the user linked to the "from"
