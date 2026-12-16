@@ -389,6 +389,7 @@ export async function createEventRecord(
   ownerId?: number | null,
   dates: EventDates = { startsOn: null, endsOn: null },
   currency: CurrencyCode = DEFAULT_CURRENCY,
+  description: string | null = null,
 ) {
   const { nanoid } = await import("nanoid");
   // All or nothing: a rejected person must not leave a half-made tab behind.
@@ -402,6 +403,7 @@ export async function createEventRecord(
         startsOn: dates.startsOn,
         endsOn: dates.endsOn,
         currency,
+        description,
       })
       .returning();
 

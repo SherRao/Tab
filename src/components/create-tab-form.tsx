@@ -5,8 +5,10 @@ import { CreateEventPeopleInput } from "@/components/people/create-event-people-
 import { CurrencySelect } from "@/components/ui/currency-select";
 import { ErrorNote } from "@/components/ui/error-note";
 import { fill, fillPlural, ownValue } from "@/content/format";
+import { common } from "@/content/en/common";
 import { create } from "@/content/en/create";
 import { delayStyle } from "@/lib/motion";
+import { MAX_DESCRIPTION_LEN } from "@/lib/event-description";
 import {
   EventDateFields,
   NO_DATE,
@@ -19,8 +21,12 @@ const copy = create.form;
 const STEP_COUNT = 2;
 const STAMP_MIN_MS = 500;
 
-export function canContinueToPeople(name: string, dates: DateDraft = NO_DATE) {
-  return Boolean(name.trim()) && dateDraftError(dates) === null;
+export function canContinueToPeople(name: string, dates: DateDraft = NO_DATE, description = "") {
+  return (
+    Boolean(name.trim()) &&
+    dateDraftError(dates) === null &&
+    description.length <= MAX_DESCRIPTION_LEN
+  );
 }
 
 export function CreateTabForm({
@@ -37,13 +43,16 @@ export function CreateTabForm({
   const [name, setName] = useState("");
   const [dates, setDates] = useState<DateDraft>(NO_DATE);
   const [currency, setCurrency] = useState(defaultCurrency);
+  const [description, setDescription] = useState("");
   const [showDateError, setShowDateError] = useState(false);
   const [peopleCount, setPeopleCount] = useState(0);
   const [submitting, setSubmitting] = useState(false);
+  // A line break counts as one character, as on the server (the textarea holds LF).
+  const descriptionTooLong = description.length > MAX_DESCRIPTION_LEN;
 
   function continueToPeople(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (canContinueToPeople(name, dates)) setStep(2);
+    if (canContinueToPeople(name, dates, description)) setStep(2);
     else setShowDateError(dateDraftError(dates) !== null);
   }
 
@@ -137,7 +146,32 @@ export function CreateTabForm({
               className="mt-3"
             />
           </div>
-          <button type="submit" className="btn-ink mt-6 w-full">
+          <div className="mt-8">
+            <label htmlFor="description" className="label-mono text-stone-500">
+              {copy.description.label}
+            </label>
+            <p id="description-hint" className="mt-1 text-sm text-stone-500">
+              {copy.description.hint}
+            </p>
+            <textarea
+              id="description"
+              rows={3}
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+              aria-describedby="description-hint description-count"
+              className="input-ink mt-3"
+            />
+            <p
+              id="description-count"
+              className={`mt-1 text-sm tabular-nums ${descriptionTooLong ? "text-debit" : "text-stone-500"}`}
+            >
+              {fill(common.description.count, {
+                count: description.length,
+                max: MAX_DESCRIPTION_LEN,
+              })}
+            </p>
+          </div>
+          <button type="submit" disabled={descriptionTooLong} className="btn-ink mt-6 w-full">
             {copy.name.continue}
           </button>
         </div>
@@ -147,6 +181,7 @@ export function CreateTabForm({
           <input type="hidden" name="startsOn" value={submitted.startsOn} />
           <input type="hidden" name="endsOn" value={submitted.endsOn} />
           <input type="hidden" name="currency" value={currency} />
+          <input type="hidden" name="description" value={description} />
           <p className="display text-3xl">{fill(copy.people.heading, { name: name.trim() })}</p>
           <p className="mt-3 text-stone-500">
             {peopleCount > 0

@@ -52,9 +52,10 @@ export default async function EventSettingsPage({
 
       <EventSettingsForm
         // Remount after a save so the form shows the stored values.
-        key={`${event.name}|${event.startsOn}|${event.endsOn}|${event.simplifyDebts}|${event.currency}`}
+        key={`${event.name}|${event.description}|${event.startsOn}|${event.endsOn}|${event.simplifyDebts}|${event.currency}`}
         token={token}
         eventName={event.name}
+        description={event.description}
         startsOn={event.startsOn}
         endsOn={event.endsOn}
         simplifyDebts={event.simplifyDebts}

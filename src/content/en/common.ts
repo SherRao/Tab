@@ -58,6 +58,12 @@ export const common = {
     failed: "Couldn’t copy",
     failedHint: "Couldn’t copy the link. Copy it from the address bar.",
   },
+  /** The optional tab description, on `/create` and in tab settings. */
+  description: {
+    /** Shown under the field; `count` and `max` are characters. */
+    count: "{count} of {max} characters",
+    tooLong: "Keep the description to 500 characters or fewer.",
+  },
   /** Optional event day or date range, on `/create` and in tab settings. */
   eventDate: {
     label: "When was it?",

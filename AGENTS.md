@@ -109,6 +109,8 @@ on **Node 22**.
   with an `execCommand` fallback; resolves false when neither copied (used by
   `ui/copy-link-button`). `src/lib/event-dates.ts` — parses and formats an event's
   optional date or range (`YYYY-MM-DD` strings, formatted in UTC).
+  `src/lib/event-description.ts` — `parseEventDescription`, the tab description's
+  line-ending normalization and 500-character cap, shared by create and settings.
   `src/lib/event-metadata.ts` — `eventPageMetadata`, which builds
   `generateMetadata` for pages under `/e/[token]`: titles them by the tab's
   name and sets the link preview (never money or people's names).
@@ -144,7 +146,8 @@ on **Node 22**.
     `receipt_scans` (who scanned a receipt and when, only to enforce the scan
     limits; nothing about the receipt);
   - events: `events` (has an `ownerId`, optional `startsOn` / `endsOn`
-    calendar dates, a `simplifyDebts` setting, default on, and a
+    calendar dates, an optional plain-text `description` (500-character cap),
+    a `simplifyDebts` setting, default on, and a
     `currency` every amount on it is in),
     `participants` (optional `userId`
     link and `email`), `participant_claims` (a signed-in user asks to be

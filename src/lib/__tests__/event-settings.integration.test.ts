@@ -71,6 +71,7 @@ type SettingsInput = {
   endsOn?: string;
   simplifyDebts?: boolean;
   currency?: string;
+  description?: string;
   extra?: Record<string, string>;
 };
 
@@ -81,6 +82,7 @@ const save = (token: string, input: SettingsInput = {}) => {
   form.set("startsOn", input.startsOn ?? "");
   form.set("endsOn", input.endsOn ?? "");
   form.set("currency", input.currency ?? "CAD");
+  form.set("description", input.description ?? "");
   if (input.simplifyDebts ?? true) form.set("simplifyDebts", "on");
   for (const [key, value] of Object.entries(input.extra ?? {})) form.set(key, value);
   return actions.updateEventSettingsAction(form);
@@ -287,5 +289,94 @@ describe.skipIf(!hasDb)("updateEventSettingsAction", () => {
       sessionUserId = ownerId;
       expect((await eventFor(token)).currency).toBe("CAD");
     });
+  });
+});
+
+describe.skipIf(!hasDb)("tab description", () => {
+  it("saves a description with the other settings, then clears it when blank", async () => {
+    sessionUserId = ownerId;
+    const { event } = await queries.createEventRecord("Described trip", ["Alice"], ownerId);
+    const token = event.shareToken;
+
+    await expect(
+      save(token, { description: "Four nights in Lisbon\nAirbnb only" }),
+    ).rejects.toThrow(`NEXT_REDIRECT:/e/${token}`);
+    expect((await eventFor(token)).description).toBe("Four nights in Lisbon\nAirbnb only");
+
+    await expect(save(token, { description: "  " })).rejects.toThrow(`NEXT_REDIRECT:/e/${token}`);
+    expect((await eventFor(token)).description).toBeNull();
+  });
+
+  it("refuses a description over 500 characters and keeps the stored one", async () => {
+    sessionUserId = ownerId;
+    const { event } = await queries.createEventRecord(
+      "Kept description",
+      ["Alice"],
+      ownerId,
+      undefined,
+      "CAD",
+      "Stored text",
+    );
+    const token = event.shareToken;
+
+    await expect(save(token, { description: "a".repeat(501) })).rejects.toThrow(
+      `NEXT_REDIRECT:/e/${token}/settings?error=description`,
+    );
+    const saved = await eventFor(token);
+    expect(saved.description).toBe("Stored text");
+    expect(saved.name).toBe("Kept description");
+  });
+
+  it("counts a CRLF line break as one character and stores it as LF", async () => {
+    sessionUserId = ownerId;
+    const { event } = await queries.createEventRecord("Line breaks", ["Alice"], ownerId);
+    const token = event.shareToken;
+    const text = `${"a".repeat(249)}\n${"b".repeat(250)}`;
+
+    await expect(save(token, { description: text.replace(/\n/g, "\r\n") })).rejects.toThrow(
+      `NEXT_REDIRECT:/e/${token}`,
+    );
+    expect((await eventFor(token)).description).toBe(text);
+  });
+
+  it("lets only the owner change the description", async () => {
+    const { event } = await queries.createEventRecord(
+      "Guarded description",
+      ["Alice"],
+      ownerId,
+      undefined,
+      "CAD",
+      "Original",
+    );
+    const token = event.shareToken;
+
+    sessionUserId = strangerId;
+    await expect(save(token, { description: "Hijacked" })).rejects.toThrow(
+      `NEXT_REDIRECT:/e/${token}?settingsError=only_owner_can_change_settings`,
+    );
+    sessionUserId = ownerId;
+    expect((await eventFor(token)).description).toBe("Original");
+  });
+
+  it("stores the description entered on /create, and refuses one over 500 characters", async () => {
+    sessionUserId = ownerId;
+    const form = new FormData();
+    form.set("name", "Created with a description");
+    form.set("participants", "Sam");
+    form.set("currency", "CAD");
+    form.set("description", "Dinner for ten\r\nsplit by course");
+    const before = redirectCalls.length;
+    await expect(actions.createEventAction(form)).rejects.toThrow("NEXT_REDIRECT:/e/");
+    const token = redirectCalls[before].replace(/^\/e\//, "");
+    expect((await eventFor(token)).description).toBe("Dinner for ten\nsplit by course");
+
+    const tooLong = new FormData();
+    tooLong.set("name", "Too long");
+    tooLong.set("participants", "Sam");
+    tooLong.set("currency", "CAD");
+    tooLong.set("description", "a".repeat(501));
+    await expect(actions.createEventAction(tooLong)).rejects.toThrow(
+      "NEXT_REDIRECT:/create?error=description",
+    );
   });
 });
