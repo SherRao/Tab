@@ -89,6 +89,8 @@ export const events = pgTable(
     // startsOn; a range sets both with endsOn after startsOn.
     startsOn: date("starts_on", { mode: "string" }),
     endsOn: date("ends_on", { mode: "string" }),
+    /** Optional plain-text description, up to 500 characters (see `src/lib/event-description.ts`). */
+    description: text("description"),
     /** Settle-up suggests the fewest transfers when on; direct pairwise debts when off. */
     simplifyDebts: boolean("simplify_debts").notNull().default(true),
     /** ISO code every amount on the tab is in, as integer minor units (see `src/lib/currency.ts`). */
