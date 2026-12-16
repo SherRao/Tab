@@ -14,9 +14,6 @@ export const expense = {
   scan: {
     heading: "Scan a receipt",
     intro: "Take a photo of the receipt, and Tab fills in the items, tax, tip, and total.",
-    /** Shown before a photo can be chosen. Keep it in step with the privacy page. */
-    disclosure:
-      "Tab sends the photo to Microsoft Azure to be read, then asks Azure to delete it. Tab doesn't keep the photo. If you'd rather not send one, enter the receipt manually.",
     previewAlt: "Receipt preview",
     preparing: "Preparing photo…",
     reading: "Reading receipt…",

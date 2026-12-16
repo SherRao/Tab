@@ -21,11 +21,17 @@ vi.mock("next/navigation", () => ({
 const count = (html: string, part: string) => html.split(part).length - 1;
 
 describe("EventHeader", () => {
-  const render = (isOwner: boolean, startsOn: string | null, canEdit = true) =>
+  const render = (
+    isOwner: boolean,
+    startsOn: string | null,
+    canEdit = true,
+    description: string | null = null,
+  ) =>
     renderToStaticMarkup(
       createElement(EventHeader, {
         token: "tok",
         eventName: "Cabin",
+        description,
         viewerSignedIn: true,
         canEdit,
         claimPending: false,
@@ -37,6 +43,30 @@ describe("EventHeader", () => {
         endsOn: null,
       }),
     );
+
+  it("shows the description under the title with its line break, as text", () => {
+    const html = render(false, null, true, "Four nights in Lisbon\nAirbnb only");
+    expect(html).toContain('<p class="mt-3 max-w-2xl whitespace-pre-line');
+    expect(html).toContain(">Four nights in Lisbon\nAirbnb only</p>");
+  });
+
+  it("escapes markup in the description so it shows as plain text", () => {
+    const html = render(
+      false,
+      null,
+      true,
+      '<img src=x onerror="alert(1)"> & [link](https://e.test)',
+    );
+    expect(html).not.toContain("<img");
+    expect(html).toContain(
+      "&lt;img src=x onerror=&quot;alert(1)&quot;&gt; &amp; [link](https://e.test)",
+    );
+  });
+
+  it("renders no description block when it is null or blank", () => {
+    expect(render(false, null)).not.toContain("whitespace-pre-line");
+    expect(render(false, null, true, "  \n ")).not.toContain("whitespace-pre-line");
+  });
 
   it("links settings for the owner only and shows dates when set", () => {
     expect(render(true, "2026-07-04")).toContain('href="/e/tok/settings"');
@@ -451,7 +481,7 @@ describe("YourMove", () => {
       [3, 4, 50],
     ]);
     expect(text(html)).toEqual([
-      "Your move",
+      "Your summary",
       "You get back CA$6.67 from 2 people",
       "Ana pays youCA$3.34",
       "Mark as paid",
@@ -466,7 +496,7 @@ describe("YourMove", () => {
       [1, 4, 1800],
     ]);
     expect(text(html)).toEqual([
-      "Your move",
+      "Your summary",
       "You owe CA$42.10 to 2 people",
       "Pay AnaCA$24.10",
       "Mark as paid",
@@ -481,7 +511,7 @@ describe("YourMove", () => {
       [1, 2, 1000],
     ]);
     expect(text(html)).toEqual([
-      "Your move",
+      "Your summary",
       "Overall, you owe CA$6.00",
       "Pay AnaCA$10.00",
       "Mark as paid",
@@ -506,7 +536,7 @@ describe("YourMove", () => {
   });
 
   it("says settled, and lists nothing, when no transfer involves the viewer", () => {
-    expect(text(render(0, [[2, 3, 500]]))).toEqual(["Your move", "You&#x27;re all settled"]);
+    expect(text(render(0, [[2, 3, 500]]))).toEqual(["Your summary", "You&#x27;re all settled"]);
   });
 
   it("links to pending claims, including for an owner who isn't on the tab", () => {
@@ -520,7 +550,7 @@ describe("YourMove", () => {
 
   it("shows a viewer who isn't on the tab no transfers, and an anonymous one nothing", () => {
     const outside = render(0, [[2, 3, 500]], { viewerParticipantId: null });
-    expect(text(outside)).toEqual(["Your move", "You&#x27;re not in this tab yet"]);
+    expect(text(outside)).toEqual(["Your summary", "You&#x27;re not in this tab yet"]);
     expect(render(0, [[2, 3, 500]], { viewer: null, viewerParticipantId: null })).toBe("");
   });
 });

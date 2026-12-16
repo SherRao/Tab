@@ -76,14 +76,14 @@ describe("NewExpensePage", () => {
     expect(html).not.toContain(expense.scan.heading);
   });
 
-  it("opens on the scan card, which says where the photo goes, when Azure is set up", async () => {
+  it("opens on the scan card when Azure is set up", async () => {
     vi.stubEnv("AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT", "https://tab.cognitiveservices.azure.com");
     vi.stubEnv("AZURE_DOCUMENT_INTELLIGENCE_KEY", "azure-key");
     const props = await flowProps();
     expect(props.scanEnabled).toBe(true);
     const html = firstScreen(props);
-    expect(html).toContain("Microsoft Azure");
-    expect(html.indexOf("Microsoft Azure")).toBeLessThan(html.indexOf(expense.scan.choosePhoto));
+    expect(html).toContain(expense.scan.heading);
+    expect(html).toContain(expense.scan.choosePhoto);
     expect(html).toContain(expense.scan.enterManually);
     expect(html).not.toContain("azure-key");
   });

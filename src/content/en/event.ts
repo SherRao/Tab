@@ -26,7 +26,7 @@ export const event = {
   },
 
   yourMove: {
-    heading: "Your move",
+    heading: "Your summary",
     notInTab: "You're not in this tab yet",
     settled: "You're all settled",
     getBack: {
@@ -180,6 +180,8 @@ export const event = {
     details: {
       heading: "Details",
       name: "Name",
+      description: "Description",
+      descriptionHint: "Shown under the name on the tab page. Leave it blank for none.",
       currency: "Currency",
       currencyLockedHint:
         "This tab has expenses or payments, so only currencies with the same number of decimals are available.",
@@ -199,6 +201,17 @@ export const event = {
       regenerateHint: "Make a new link. The old one stops working.",
       owner: "Owner",
       ownerHint: "Hand this tab to another person.",
+      ownerNew: "New owner",
+      /** The owner's own entry in the New owner list, shown but not choosable. */
+      ownerCurrent: "{name} (current)",
+      /** Shown in place of the New owner control when nobody else on the tab has an account. */
+      ownerNoCandidates:
+        "Nobody else on this tab has an account yet. You can hand it over once someone joins with one.",
+      ownerHand: "Hand over",
+      ownerConfirm: "Hand this tab to {name}?",
+      ownerConfirmDetail:
+        "It takes effect right away. You won't be able to change settings, delete the tab, or approve claims, but you stay on it as a participant.",
+      ownerConfirmAction: "Hand over tab",
     },
     danger: {
       heading: "Danger zone",
@@ -209,6 +222,7 @@ export const event = {
     /** Keyed by the settings page's `?error=` value; other values are ignored. */
     errors: {
       name: "Give the tab a name of up to 100 characters.",
+      description: common.description.tooLong,
       dates: "That date didn't look right. Check it and try again.",
       currency: "Pick a currency from the list.",
       currency_decimals:
@@ -237,5 +251,6 @@ export const event = {
     notOnTab: common.errors.notOnTab,
     deleteOnlyOwner: "Only the event owner can delete this event",
     settingsOnlyOwner: "Only the event owner can change this setting",
+    ownerTransferNeedsAccount: "The tab can only go to someone with an account on it",
   },
 };

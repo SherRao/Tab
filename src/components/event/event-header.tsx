@@ -12,6 +12,7 @@ const copy = event.header;
 export function EventHeader({
   token,
   eventName,
+  description,
   viewerSignedIn,
   canEdit,
   claimPending,
@@ -24,6 +25,8 @@ export function EventHeader({
 }: {
   token: string;
   eventName: string;
+  /** Plain text from the owner; rendered as text only, never as markup. */
+  description: string | null;
   viewerSignedIn: boolean;
   /** The viewer is the owner or on the tab, so may add and change things. */
   canEdit: boolean;
@@ -44,6 +47,11 @@ export function EventHeader({
           {dates && (
             <p className="label-mono mt-3 text-stone-500" aria-label={copy.dates}>
               {dates}
+            </p>
+          )}
+          {description?.trim() && (
+            <p className="mt-3 max-w-2xl whitespace-pre-line leading-relaxed text-stone-600">
+              {description}
             </p>
           )}
         </div>

@@ -1,3 +1,5 @@
+import { common } from "./common";
+
 /** Create-a-tab page (`/create`) and its two-step form. */
 export const create = {
   page: {
@@ -12,6 +14,7 @@ export const create = {
       invalid: "Add a name and at least one other person.",
       dates: "That date didn't look right. Check it and try again.",
       currency: "Pick a currency from the list.",
+      description: common.description.tooLong,
     },
     name: {
       label: "What are you splitting?",
@@ -23,6 +26,10 @@ export const create = {
     currency: {
       label: "Currency",
       hint: "Every amount on this tab is in this currency.",
+    },
+    description: {
+      label: "Description (optional)",
+      hint: "Where, why, or which costs are included. Shown under the name.",
     },
     people: {
       heading: "Who's in on {name}?",

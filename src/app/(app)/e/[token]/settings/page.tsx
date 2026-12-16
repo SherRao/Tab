@@ -11,6 +11,7 @@ import { SectionCard } from "@/components/ui/section-card";
 import { fill, ownValue } from "@/content/format";
 import { meta } from "@/content/en/meta";
 import { eventPageMetadata } from "@/lib/event-metadata";
+import { transferCandidates } from "@/lib/ownership";
 import { event as eventCopy } from "@/content/en/event";
 
 const copy = eventCopy.settings;
@@ -51,15 +52,20 @@ export default async function EventSettingsPage({
 
       <EventSettingsForm
         // Remount after a save so the form shows the stored values.
-        key={`${event.name}|${event.startsOn}|${event.endsOn}|${event.simplifyDebts}|${event.currency}`}
+        key={`${event.name}|${event.description}|${event.startsOn}|${event.endsOn}|${event.simplifyDebts}|${event.currency}`}
         token={token}
         eventName={event.name}
+        description={event.description}
         startsOn={event.startsOn}
         endsOn={event.endsOn}
         simplifyDebts={event.simplifyDebts}
         currency={event.currency}
         hasMoney={hasMoney}
         ownerName={viewer.displayName}
+        ownerCandidates={transferCandidates(detail.participants, event.ownerId).map((p) => ({
+          id: p.id,
+          name: p.name,
+        }))}
       />
 
       <SectionCard heading={copy.danger.heading}>

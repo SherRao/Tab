@@ -46,6 +46,7 @@ import {
 } from "./participants";
 import { eventErrorPath } from "./event-errors";
 import { canEditEvent } from "./event-access";
+import { isTransferCandidate } from "./ownership";
 import {
   ActionError,
   MAX_AMOUNT_CENTS,
@@ -70,6 +71,7 @@ import { toReceiptDraft, type ReceiptDraft } from "./receipt-draft";
 import { releaseScan, reserveScan } from "./scan-limits";
 import { assertValidShares } from "./share-rules";
 import { parseEventDates } from "./event-dates";
+import { parseEventDescription } from "./event-description";
 import { parseOccurred } from "./expense-dates";
 import { event as eventCopy } from "@/content/en/event";
 import { invitationEmail } from "@/content/en/email";
@@ -194,6 +196,9 @@ export async function createEventAction(formData: FormData) {
   const currency = String(formData.get("currency") ?? "");
   if (!isCurrencyCode(currency)) redirect("/create?error=currency");
 
+  const description = parseEventDescription(String(formData.get("description") ?? ""));
+  if (!description.ok) redirect("/create?error=description");
+
   let event, created;
   try {
     ({ event, participants: created } = await createEventRecord(
@@ -202,6 +207,7 @@ export async function createEventAction(formData: FormData) {
       user.id,
       { startsOn: dates.startsOn, endsOn: dates.endsOn },
       currency,
+      description.description,
     ));
   } catch (e) {
     if (e instanceof ParticipantError) redirect("/create?error=1");
@@ -561,12 +567,12 @@ export async function deleteEventAction(token: string) {
 }
 
 /**
- * Owner-only: save the tab's name, date, currency, and simplified-payments
- * setting from `/e/[token]/settings`. Reads only those fields; anything else
- * in the form (the disabled planned settings, a forged owner or token) is
- * ignored. A currency with different decimals is refused once the tab has
- * money, checked in the same statement as the write so a concurrent expense
- * can't land at the wrong scale.
+ * Owner-only: save the tab's name, description, date, currency, and
+ * simplified-payments setting from `/e/[token]/settings`. Reads only those
+ * fields; anything else in the form (the disabled planned settings, a forged
+ * owner or token) is ignored. A currency with different decimals is refused
+ * once the tab has money, checked in the same statement as the write so a
+ * concurrent expense can't land at the wrong scale.
  */
 export async function updateEventSettingsAction(formData: FormData) {
   const token = String(formData.get("token") ?? "");
@@ -590,6 +596,10 @@ export async function updateEventSettingsAction(formData: FormData) {
 
   const currency = String(formData.get("currency") ?? "");
   if (!isCurrencyCode(currency)) redirect(`${settingsPath}?error=currency`);
+
+  const description = parseEventDescription(String(formData.get("description") ?? ""));
+  if (!description.ok) redirect(`${settingsPath}?error=description`);
+
   const decimalsChange = currencyDecimals(currency) !== currencyDecimals(detail.event.currency);
 
   const saved = await db
@@ -599,6 +609,7 @@ export async function updateEventSettingsAction(formData: FormData) {
       startsOn: dates.startsOn,
       endsOn: dates.endsOn,
       currency,
+      description: description.description,
       simplifyDebts: formData.get("simplifyDebts") != null,
     })
     .where(
@@ -611,6 +622,47 @@ export async function updateEventSettingsAction(formData: FormData) {
 
   revalidatePath(`/e/${token}`);
   revalidatePath(settingsPath);
+  revalidatePath("/tabs");
+  redirect(`/e/${token}`);
+}
+
+/**
+ * Owner-only: hand the tab to the account linked to `participantId`, from the
+ * settings page's Owner control. Takes effect at once; the previous owner
+ * stays a participant. The client sends a participant id, never a user id, so
+ * the new owner is the account linked to that participant on this tab.
+ */
+export async function transferOwnershipAction(formData: FormData) {
+  const token = String(formData.get("token") ?? "");
+  const user = await requireSession(`/e/${token}/settings`);
+  const detail = await getEventByToken(token);
+  if (!detail) redirect("/");
+
+  if (detail.event.ownerId !== user.id) {
+    redirect(eventErrorPath(token, "settings", "only_owner_can_change_settings"));
+  }
+
+  const participantId = Number(formData.get("participantId"));
+  const chosen = detail.participants.find((p) => p.id === participantId);
+  if (!chosen) redirect(eventErrorPath(token, "settings", "participant_not_found"));
+  // Handing the tab to yourself changes nothing.
+  if (chosen.userId === user.id) redirect(`/e/${token}`);
+  if (!isTransferCandidate(chosen, user.id)) {
+    redirect(eventErrorPath(token, "settings", "owner_transfer_needs_account"));
+  }
+
+  // The ownerId guard keeps a concurrent transfer from being overwritten.
+  const moved = await db
+    .update(events)
+    .set({ ownerId: chosen.userId })
+    .where(and(eq(events.id, detail.event.id), eq(events.ownerId, user.id)))
+    .returning({ id: events.id });
+  if (moved.length === 0) {
+    redirect(eventErrorPath(token, "settings", "only_owner_can_change_settings"));
+  }
+
+  revalidatePath(`/e/${token}`);
+  revalidatePath(`/e/${token}/settings`);
   revalidatePath("/tabs");
   redirect(`/e/${token}`);
 }

@@ -90,7 +90,8 @@ on **Node 22**.
   account; the magic link always works.
 - `src/lib/participants.ts` — participant states (`linked` / `invited` /
   `guest`), adding people, account search, linking an account to a
-  participant. `src/lib/invite-claim.ts` — links an invited participant at
+  participant. `src/lib/ownership.ts` — `isTransferCandidate`, who may receive
+  a tab (linked to an account, not the current owner). `src/lib/invite-claim.ts` — links an invited participant at
   sign-in, through the invite link or the account's email (every account
   creation path must keep proving the email, or matching on it is unsafe); a
   conflict is logged, and an invite link's is shown on the event page
@@ -108,6 +109,8 @@ on **Node 22**.
   with an `execCommand` fallback; resolves false when neither copied (used by
   `ui/copy-link-button`). `src/lib/event-dates.ts` — parses and formats an event's
   optional date or range (`YYYY-MM-DD` strings, formatted in UTC).
+  `src/lib/event-description.ts` — `parseEventDescription`, the tab description's
+  line-ending normalization and 500-character cap, shared by create and settings.
   `src/lib/event-metadata.ts` — `eventPageMetadata`, which builds
   `generateMetadata` for pages under `/e/[token]`: titles them by the tab's
   name and sets the link preview (never money or people's names).
@@ -143,7 +146,8 @@ on **Node 22**.
     `receipt_scans` (who scanned a receipt and when, only to enforce the scan
     limits; nothing about the receipt);
   - events: `events` (has an `ownerId`, optional `startsOn` / `endsOn`
-    calendar dates, a `simplifyDebts` setting, default on, and a
+    calendar dates, an optional plain-text `description` (500-character cap),
+    a `simplifyDebts` setting, default on, and a
     `currency` every amount on it is in),
     `participants` (optional `userId`
     link and `email`), `participant_claims` (a signed-in user asks to be
@@ -206,7 +210,8 @@ on **Node 22**.
     `payments-panel` (settle-up suggestions + record-payment
     entry point + payment history), `settle-mode-status`, `receipt-list`,
     `unassigned-warnings`), plus the settings page's `event-settings-form`
-    and `delete-tab-button`. `event-date-fields` is the one date picker for
+    `transfer-owner-form` (the Owner handover, its own form outside the save
+    form), and `delete-tab-button`. `event-date-fields` is the one date picker for
     an event's day or range, shared by `/create` and settings.
   - `payment/` — `payment-editor` (client component driving create/edit/delete
     against `createPaymentAction` etc.) and `mark-as-paid-button` (opens it
@@ -319,8 +324,9 @@ on **Node 22**.
     `/create` redirects signed-out viewers to `/signin`.
   - **Restricted writes:** deleting an event, changing its settings
     (`updateEventSettingsAction`: name, date, currency, simplified payments),
-    and
-    approving or denying claims are owner-only (`events.ownerId`). Payment
+    handing the tab to another participant (`transferOwnershipAction` takes a
+    participant id, never a user id), and approving or denying claims are
+    owner-only (`events.ownerId`). Payment
     records (`createPaymentAction`, `updatePaymentAction`,
     `deletePaymentAction`) go through
     `src/lib/payments-access.ts`: the payer (the user linked to the "from"

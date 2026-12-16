@@ -275,6 +275,7 @@ export default async function EventPage({
       <EventHeader
         token={token}
         eventName={event.name}
+        description={event.description}
         viewerSignedIn={viewer != null}
         canEdit={canEdit}
         claimPending={[...viewerClaims.values()].includes("pending")}
