@@ -440,10 +440,8 @@ describe("YourMove", () => {
   /** Each block's and button's text, in order, without markup. */
   const text = (html: string) =>
     html
-      .replace(/<button/g, "|<button")
-      .replace(/<\/(h2|p|div|li|a)>/g, "|")
-      .replace(/<[^>]*>/g, "")
-      .split("|")
+      .split(/(?=<button)|<\/(?:h2|p|div|li|a)>/)
+      .map((block) => block.split(/<[^>]*>/).join(""))
       .filter(Boolean);
 
   it("lists who pays the viewer, to the cent", () => {
