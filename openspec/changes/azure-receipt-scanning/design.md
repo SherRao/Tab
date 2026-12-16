@@ -35,7 +35,7 @@ See proposal.md for motivation. What shapes the approach today:
 browser                    Tab server                          Azure
 -------                    ----------                          -----
 shrink to color JPEG
-scanReceiptAction -------> session? tab exists? JPEG, size ok?
+scanReceiptAction -------> session? may edit the tab? JPEG, size ok?
                            reserve a scan (D5)
                            POST analyze ---------------------> 202 + result URL
                            poll every 2 s or more -----------> result
@@ -47,8 +47,8 @@ editor, for review <------ { ok: true, draft }
 ### D2: A Server Action carries the photo
 
 `scanReceiptAction(token, formData)` follows the existing write pattern:
-`requireSession()`, look up the event by token, and return
-`toActionResult(...)` with an `ActionError` code for anything a person can
+`requireSession()`, `requireEditableEvent(token)` (the check saving an expense
+uses), and return `toActionResult(...)` with an `ActionError` code for anything a person can
 reach. The currency comes from the event, never from the client.
 
 The body limit is raised with `experimental.serverActions.bodySizeLimit: "2mb"`.
@@ -170,8 +170,9 @@ the result. The text still lives in `content/en/`.
 
 ### D8: Access and data
 
-- **Who can scan:** anyone who can already write an expense, meaning a signed-in
-  person with the tab's link. No access tier widens.
+- **Who can scan:** anyone who can already write an expense, meaning the tab's
+  owner or an account linked to one of its participants (`canEditEvent`). No
+  access tier widens.
 - **What is stored:** who scanned and when, for the limits. `/privacy` says so.
 - **Schema:** one additive migration. No existing rows change.
 
@@ -197,15 +198,15 @@ the result. The text still lives in `content/en/`.
 
 ## Migration Plan
 
-1. Create the Azure resource and try real receipts in its studio (human).
-2. Set the two variables in Vercel's Production environment (human).
+1. Create the Azure resource (done) and try real receipts (human).
+2. Set the two variables in Vercel's Production environment (done; they apply
+   from the next production deployment).
 3. Release. The migration only adds a table.
 
 To roll back, unset the variables and redeploy: scanning disappears and manual
 entry stays. The table can remain.
 
-## Open Questions
+## Resolved Questions
 
-- Which Azure region to use. It affects latency and where photos are processed,
-  not the code. Choose it when creating the resource, and name it on `/privacy`
-  only if it is fixed.
+- **Azure region:** Canada Central, on the free (F0) tier. `/privacy` doesn't name
+  it, because the resource could move.

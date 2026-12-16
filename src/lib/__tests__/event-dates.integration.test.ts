@@ -150,3 +150,17 @@ describe.skipIf(!hasDb)("currency on creation", () => {
     expect(event.currency).toBe("CAD");
   });
 });
+
+describe.skipIf(!hasDb)("link preview fields", () => {
+  it("reads the name, dates, currency, and participant count by token", async () => {
+    const dates = { startsOn: "2026-07-04", endsOn: "2026-07-06" };
+    const url = await submit({ ...dates, currency: "EUR", name: "Lisbon trip" });
+    expect(await queries.getEventPreviewByToken(url.replace(/^\/e\//, ""))).toEqual({
+      name: "Lisbon trip",
+      ...dates,
+      currency: "EUR",
+      participantCount: 2,
+    });
+    expect(await queries.getEventPreviewByToken("no-such-token")).toBeNull();
+  });
+});

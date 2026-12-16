@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { hasDb } from "./test-db";
 import { hydrateTotalShares } from "@/lib/expense-hydrate";
+import { toLedgerExpenses } from "@/lib/ledger-input";
 
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 const redirectMock = vi.fn();
@@ -36,29 +37,7 @@ function toLedger(
   detail: NonNullable<Awaited<ReturnType<typeof import("@/lib/queries").getEventByToken>>>,
   expenseRows: Awaited<ReturnType<typeof import("@/lib/queries").getExpenses>>,
 ) {
-  return ledger.computeNetBalances(
-    detail.participants,
-    expenseRows.map(({ expense, items, shares }) => ({
-      payerId: expense.payerId,
-      taxCents: expense.taxCents,
-      tipCents: expense.tipCents,
-      totalCents: expense.totalCents,
-      splitMode: expense.splitMode as "itemized" | "even",
-      lineItems: items.map((i) => ({
-        id: i.item.id,
-        name: i.item.name,
-        amountCents: i.item.amountCents,
-        participantIds: i.participantIds,
-      })),
-      shares: shares.map((s) => ({
-        participantId: s.participantId ?? undefined,
-        groupId: s.groupId ?? undefined,
-        lineItemId: s.lineItemId ?? undefined,
-        weightType: s.weightType,
-        weightValue: s.weightValue,
-      })),
-    })),
-  );
+  return ledger.computeNetBalances(detail.participants, toLedgerExpenses(expenseRows));
 }
 
 beforeAll(async () => {
@@ -98,7 +77,7 @@ describe.skipIf(!hasDb)("full event flow", () => {
   });
 
   it("exploration scenario: one payer, mixed assignments, even expense", async () => {
-    const { event } = await queries.createEventRecord("Trip", ["Alice", "Bob", "Carol"]);
+    const { event } = await queries.createEventRecord("Trip", ["Alice", "Bob", "Carol"], ownerId);
     const detail0 = await queries.getEventByToken(event.shareToken);
     const [A, B, C] = detail0!.participants.map((p) => p.id);
 
@@ -188,7 +167,7 @@ describe.skipIf(!hasDb)("full event flow", () => {
   });
 
   it("rejects expenses whose payer is not a participant of the event", async () => {
-    const { event } = await queries.createEventRecord("Guard Test", ["X", "Y"]);
+    const { event } = await queries.createEventRecord("Guard Test", ["X", "Y"], ownerId);
     const detail = await queries.getEventByToken(event.shareToken);
     const otherEventPersonId = detail!.participants[0].id + 999;
     await expect(
@@ -210,7 +189,7 @@ describe.skipIf(!hasDb)("full event flow", () => {
   });
 
   it("creates expense with custom percent shares and verifies balances", async () => {
-    const { event } = await queries.createEventRecord("Percent Test", ["Alice", "Bob"]);
+    const { event } = await queries.createEventRecord("Percent Test", ["Alice", "Bob"], ownerId);
     const detail = await queries.getEventByToken(event.shareToken);
     const [A, B] = detail!.participants.map((p) => p.id);
 
@@ -237,7 +216,7 @@ describe.skipIf(!hasDb)("full event flow", () => {
   });
 
   it("validates percent shares must sum to 100%", async () => {
-    const { event } = await queries.createEventRecord("Validation Test", ["Alice", "Bob"]);
+    const { event } = await queries.createEventRecord("Validation Test", ["Alice", "Bob"], ownerId);
     await expect(
       actions.saveExpenseAction(event.shareToken, {
         payerId: (await queries.getEventByToken(event.shareToken))!.participants[0].id,
@@ -258,7 +237,7 @@ describe.skipIf(!hasDb)("full event flow", () => {
   // Regression: itemized per-item weights were emitted with lineItemId null and
   // never backfilled, so the ledger's itemized branch dropped every line item.
   it("keeps line-item consumption when quantity weights are used", async () => {
-    const { event } = await queries.createEventRecord("Quantity Split", ["Alice", "Bob"]);
+    const { event } = await queries.createEventRecord("Quantity Split", ["Alice", "Bob"], ownerId);
     const detail = await queries.getEventByToken(event.shareToken);
     const [A, B] = detail!.participants.map((p) => p.id);
 
@@ -290,7 +269,11 @@ describe.skipIf(!hasDb)("full event flow", () => {
   // Regression: item-level shares were misread as total-level by the validator,
   // so a second weighted item pushed the percent sum past 100% and threw.
   it("accepts several items that each carry their own percent weights", async () => {
-    const { event } = await queries.createEventRecord("Two Weighted Items", ["Alice", "Bob"]);
+    const { event } = await queries.createEventRecord(
+      "Two Weighted Items",
+      ["Alice", "Bob"],
+      ownerId,
+    );
     const detail = await queries.getEventByToken(event.shareToken);
     const [A, B] = detail!.participants.map((p) => p.id);
 
@@ -322,7 +305,7 @@ describe.skipIf(!hasDb)("full event flow", () => {
 
   // Regression: a total-level share set with no item scope must still be validated.
   it("still rejects total-level percents that miss 100%", async () => {
-    const { event } = await queries.createEventRecord("Still Validated", ["Alice", "Bob"]);
+    const { event } = await queries.createEventRecord("Still Validated", ["Alice", "Bob"], ownerId);
     const detail = await queries.getEventByToken(event.shareToken);
     const [A, B] = detail!.participants.map((p) => p.id);
     await expect(
@@ -345,7 +328,11 @@ describe.skipIf(!hasDb)("full event flow", () => {
   // Regression (split-ux-redesign 3.7): the editor allowed "a fixed amount,
   // the rest equal" but the action demanded fixed amounts cover the total.
   it("saves a fixed amount with the rest split equally", async () => {
-    const { event } = await queries.createEventRecord("Fixed Plus Equal", ["Alice", "Bob", "Cara"]);
+    const { event } = await queries.createEventRecord(
+      "Fixed Plus Equal",
+      ["Alice", "Bob", "Cara"],
+      ownerId,
+    );
     const detail = await queries.getEventByToken(event.shareToken);
     const [A, B, C] = detail!.participants.map((p) => p.id);
     await actions.saveExpenseAction(event.shareToken, {
@@ -372,7 +359,11 @@ describe.skipIf(!hasDb)("full event flow", () => {
   // Regression: the edit page rebuilt every share as "equal", so saving an
   // unrelated field wiped a custom split.
   it("keeps a custom split when an unrelated field is edited", async () => {
-    const { event } = await queries.createEventRecord("Edit Keeps Split", ["Alice", "Bob"]);
+    const { event } = await queries.createEventRecord(
+      "Edit Keeps Split",
+      ["Alice", "Bob"],
+      ownerId,
+    );
     const detail = await queries.getEventByToken(event.shareToken);
     const [A, B] = detail!.participants.map((p) => p.id);
 
@@ -429,7 +420,7 @@ describe.skipIf(!hasDb)("full event flow", () => {
   // Balances must match the old no-shares fallback exactly, tax and tip included.
   it("matches the legacy fallback when items are split equally", async () => {
     async function netsFor(name: string, withShares: boolean) {
-      const { event } = await queries.createEventRecord(name, ["Alice", "Bob", "Cara"]);
+      const { event } = await queries.createEventRecord(name, ["Alice", "Bob", "Cara"], ownerId);
       const detail = await queries.getEventByToken(event.shareToken);
       const [A, B, C] = detail!.participants.map((p) => p.id);
       await actions.saveExpenseAction(event.shareToken, {
@@ -462,7 +453,7 @@ describe.skipIf(!hasDb)("full event flow", () => {
   });
 
   it("rejects non-integer or runaway money amounts before anything is written (C6)", async () => {
-    const { event } = await queries.createEventRecord("C6", ["Alice", "Bob"]);
+    const { event } = await queries.createEventRecord("C6", ["Alice", "Bob"], ownerId);
     const detail = await queries.getEventByToken(event.shareToken);
     const [A] = detail!.participants.map((p) => p.id);
     const base = {

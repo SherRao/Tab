@@ -1,24 +1,18 @@
 import { getEventByToken, getExpenses, getGroupsForEvent } from "@/lib/queries";
 import { toFixedMoney } from "@/lib/format";
 import { requireSession } from "@/lib/auth";
-import { notFound } from "next/navigation";
+import { canEditEvent } from "@/lib/event-access";
+import { notFound, redirect } from "next/navigation";
 import ExpenseEditor from "@/components/expense/expense-editor";
 import AppFrame from "@/components/layout/app-frame";
-import Link from "next/link";
-import type { Metadata } from "next";
+import { BackLink } from "@/components/ui/back-link";
 import { meta } from "@/content/en/meta";
 import { eventPageMetadata } from "@/lib/event-metadata";
 import { fill } from "@/content/format";
 import { expense as copy } from "@/content/en/expense";
 import { hydrateTotalShares, hydrateSelectedGroupIds } from "@/lib/expense-hydrate";
 
-export function generateMetadata({
-  params,
-}: {
-  params: Promise<{ token: string; id: string }>;
-}): Promise<Metadata> {
-  return eventPageMetadata(params, meta.event.editExpense, meta.event.missing);
-}
+export const generateMetadata = eventPageMetadata(meta.event.editExpense, meta.event);
 
 export default async function EditExpensePage({
   params,
@@ -29,7 +23,9 @@ export default async function EditExpensePage({
   const detail = await getEventByToken(token);
   if (!detail) notFound();
   // Saving needs a session, so send signed-out visitors to sign in and back.
-  await requireSession(`/e/${token}/expenses/${id}/edit`);
+  const viewer = await requireSession(`/e/${token}/expenses/${id}/edit`);
+  // The event page says why someone who isn't on the tab can't make changes.
+  if (!canEditEvent(viewer.id, detail)) redirect(`/e/${token}`);
   const rows = await getExpenses(detail.event.id);
   const row = rows.find((r) => r.expense.id === Number(id));
   if (!row) notFound();
@@ -43,12 +39,9 @@ export default async function EditExpensePage({
 
   return (
     <AppFrame width="max-w-xl" className="pb-16">
-      <Link
-        href={`/e/${token}`}
-        className="label-mono text-stone-500 transition-colors hover:text-foreground"
-      >
+      <BackLink href={`/e/${token}`}>
         {fill(copy.page.back, { eventName: detail.event.name })}
-      </Link>
+      </BackLink>
       <h1 className="display mt-3 text-4xl sm:text-5xl">{copy.page.editHeading}</h1>
       <div className="mt-8 pb-4">
         <ExpenseEditor
@@ -69,13 +62,17 @@ export default async function EditExpensePage({
               name: i.item.name,
               amount: toFixedMoney(i.item.amountCents, detail.event.currency),
               participantIds: i.participantIds,
+              groupIds: i.groupIds,
               quantity: i.item.quantity > 0 ? String(i.item.quantity) : "",
               participantQuantities: i.participantQuantities,
             })),
             tax: toFixedMoney(expense.taxCents, detail.event.currency),
             tip: toFixedMoney(expense.tipCents, detail.event.currency),
             total: toFixedMoney(expense.totalCents, detail.event.currency),
-            splitMode: expense.splitMode as "itemized" | "even",
+            occurredOn: expense.occurredOn ?? "",
+            // Postgres returns `HH:MM:SS`; the editor works in `HH:MM`.
+            occurredTime: expense.occurredTime?.slice(0, 5) ?? "",
+            splitMode: expense.splitMode,
             selectedParticipantIds,
             selectedGroupIds,
             shares: editorShares,

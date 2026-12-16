@@ -15,11 +15,11 @@ import {
   readSignupToken,
   safeNextPath,
   SIGNUP_TOKEN_PURPOSES,
-  withNext,
   destroySession,
   findUserByEmail,
   normalizeEmail,
 } from "./auth";
+import { withNext } from "./sign-in-path";
 import {
   isValidDisplayName,
   isValidEmail,
@@ -27,6 +27,8 @@ import {
   normalizeUsername,
 } from "./account-rules";
 import { isUniqueViolation } from "./account";
+import { isPresetSlug } from "./avatar-presets";
+import { presetValue } from "./avatars";
 import { claimInvite } from "./invite-claim";
 import { startGoogleRequest } from "./google-oauth";
 import { insertIdentity } from "./oauth";
@@ -76,9 +78,9 @@ export async function startGoogleSignInAction(formData: FormData): Promise<void>
 
 /**
  * Complete signup after a magic link or a first Google sign-in, for an email
- * without an account. Consumes the token atomically, creates the user,
- * connects the Google account or honors the invite the token carries, and
- * signs them in.
+ * without an account. Consumes the token atomically, creates the user with the
+ * picture they chose (or the generated one), connects the Google account or
+ * honors the invite the token carries, and signs them in.
  */
 export async function completeSignUpAction(formData: FormData): Promise<void> {
   // The token rides in an httpOnly cookie, not the URL (S10). The verify step or
@@ -86,6 +88,7 @@ export async function completeSignUpAction(formData: FormData): Promise<void> {
   const token = (await readSignupToken()) ?? "";
   const username = normalizeUsername(String(formData.get("username") ?? ""));
   const displayName = String(formData.get("displayName") ?? "").trim();
+  const picture = String(formData.get("avatar") ?? "");
   const next = safeNextPath(String(formData.get("next") ?? ""));
 
   // Validation redirects keep the token in its cookie, so the person can retry
@@ -98,6 +101,11 @@ export async function completeSignUpAction(formData: FormData): Promise<void> {
   if (!isValidDisplayName(displayName)) {
     redirect(retryUrl("name"));
   }
+  // "" is the generated picture; anything else must be a preset in the set.
+  if (picture !== "" && !isPresetSlug(picture)) {
+    redirect(retryUrl("picture"));
+  }
+  const avatar = picture === "" ? null : presetValue(picture);
 
   // Check username availability before consuming the token so the person can
   // retry with a different name without requesting a new link.
@@ -120,7 +128,7 @@ export async function completeSignUpAction(formData: FormData): Promise<void> {
     try {
       [user] = await db
         .insert(users)
-        .values({ email: consumed.email, username, displayName })
+        .values({ email: consumed.email, username, displayName, avatar })
         .returning();
     } catch (err) {
       const taken =
@@ -128,15 +136,10 @@ export async function completeSignUpAction(formData: FormData): Promise<void> {
         isUniqueViolation(err, "users_username_unique");
       if (!taken) throw err;
       // Someone registered this email or username mid-flight.
-      const existing = await findUserByEmail(consumed.email);
-      if (existing) {
-        user = existing;
-      } else {
-        // Rare username race after token consumption; request a new link.
-        redirect("/signin?error=expired");
-      }
+      user = await findUserByEmail(consumed.email);
     }
   }
+  // Rare username race after token consumption; request a new link.
   if (!user) redirect("/signin?error=expired");
 
   if (consumed.googleSubject != null) {

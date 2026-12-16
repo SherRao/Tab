@@ -9,11 +9,14 @@ const queries = vi.hoisted(() => ({
   getPendingClaims: vi.fn(),
   getClaimStatusesForUser: vi.fn(),
   eventHasMoney: vi.fn(),
-  getEventNameByToken: vi.fn(),
+  getEventPreviewByToken: vi.fn(),
 }));
 const auth = vi.hoisted(() => ({ getSessionUser: vi.fn(), requireSession: vi.fn() }));
 
+const invites = vi.hoisted(() => ({ linkInvitesByEmail: vi.fn(async () => 0) }));
+
 vi.mock("@/lib/queries", () => queries);
+vi.mock("@/lib/invite-claim", () => invites);
 vi.mock("@/lib/auth", () => auth);
 vi.mock("@/lib/actions", () => ({ addParticipantAction: vi.fn() }));
 vi.mock("@/lib/auth-actions", () => ({}));
@@ -76,8 +79,12 @@ beforeEach(() => {
         tipCents: 0,
         totalCents: 1001,
         splitMode: "itemized",
+        occurredOn: "2026-07-04",
+        occurredTime: "19:42:00",
       },
-      items: [{ item: { id: 7, name: "Soup", amountCents: 1001 }, participantIds: [1, 2] }],
+      items: [
+        { item: { id: 7, name: "Soup", amountCents: 1001 }, participantIds: [1, 2], groupIds: [] },
+      ],
       shares: [itemShare(1), itemShare(2)],
     },
   ]);
@@ -114,6 +121,7 @@ describe("event page", () => {
     );
     expect(receiptList.receipts).toMatchObject([
       {
+        expense: { occurredOn: "2026-07-04", occurredTime: "19:42:00" },
         items: [{ participantNames: ["Ana A", "Bo"] }],
         shares: [
           { participantId: 1, lineItemId: 7, weightType: "equal", weightValue: 1 },
@@ -145,6 +153,51 @@ describe("event page", () => {
       totalPaidCents: 0,
       netCents: -500,
     });
+  });
+});
+
+describe("who is offered changes", () => {
+  const open = () =>
+    EventPage({ params: Promise.resolve({ token: "t" }), searchParams: Promise.resolve({}) });
+
+  it("offers them to people on the tab only", async () => {
+    queries.getPendingClaims.mockResolvedValue([]);
+    queries.getClaimStatusesForUser.mockResolvedValue(new Map());
+    const offered = async () => {
+      const tree = await open();
+      return ["EventHeader", "ReceiptList", "BalanceList", "GroupManager"].map(
+        (name) => propsOf(tree, name).canEdit,
+      );
+    };
+
+    expect(await offered()).toEqual([false, false, false, false]);
+
+    auth.getSessionUser.mockResolvedValue({ id: 99, displayName: "Stranger" });
+    expect(await offered()).toEqual([false, false, false, false]);
+
+    auth.getSessionUser.mockResolvedValue({ id: 10, displayName: "Ana A" });
+    expect(await offered()).toEqual([true, true, true, true]);
+  });
+
+  it("links a signed-in invitee before deciding what to offer them", async () => {
+    auth.getSessionUser.mockResolvedValue({ id: 99, displayName: "Cy" });
+    queries.getClaimStatusesForUser.mockResolvedValue(new Map());
+    const before = await queries.getEventByToken("t");
+    const after = {
+      ...before,
+      participants: [...before.participants, { ...person(3, "cy", "Cy"), userId: 99 }],
+    };
+    queries.getEventByToken.mockResolvedValueOnce(before).mockResolvedValueOnce(after);
+    invites.linkInvitesByEmail.mockResolvedValueOnce(1);
+
+    expect(propsOf(await open(), "EventHeader").canEdit).toBe(true);
+    expect(invites.linkInvitesByEmail).toHaveBeenLastCalledWith(99, 1);
+  });
+
+  it("tells someone with a pending claim that they're waiting", async () => {
+    auth.getSessionUser.mockResolvedValue({ id: 99, displayName: "Stranger" });
+    queries.getClaimStatusesForUser.mockResolvedValue(new Map([[2, "pending"]]));
+    expect(propsOf(await open(), "EventHeader").claimPending).toBe(true);
   });
 });
 

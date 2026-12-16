@@ -56,12 +56,17 @@ The system SHALL NOT store receipt photos or write photos or their contents to l
 
 ### Requirement: Scan access
 
-The system SHALL accept a scan only from a signed-in user with the link token of an existing tab, the same access that adding an expense needs. It SHALL reject a file that is not a JPEG image within the size limit, whatever type the client claims.
+The system SHALL accept a scan only from a signed-in user who may add expenses to the tab: its owner, or an account linked to one of its participants. It SHALL reject a file that is not a JPEG image within the size limit, whatever type the client claims.
 
 #### Scenario: Signed out
 
 - **WHEN** a scan is submitted without a session
 - **THEN** it is refused and nothing is sent to the reading service
+
+#### Scenario: Not on the tab
+
+- **WHEN** a signed-in user who has the tab's link, but neither owns the tab nor is linked to a participant, submits a scan
+- **THEN** it is refused, nothing is sent to the reading service, and no scan is counted
 
 #### Scenario: Unknown tab
 
@@ -200,10 +205,20 @@ The system SHALL pre-fill the expense editor with the parsed draft as an editabl
 - **WHEN** parsing completes successfully
 - **THEN** the expense editor opens with the description, line items, tax, tip, and total pre-filled, and the user can modify or delete any value before saving
 
-#### Scenario: Payer still chosen by user
+#### Scenario: Scanned items start shared
 
-- **WHEN** a scanned draft is loaded into the editor
-- **THEN** the payer field starts empty (or as previously selected) and must be chosen by the user
+- **WHEN** a scanned draft opens in the editor
+- **THEN** every item is assigned to everyone on the tab, equally, for the user to narrow down
+
+#### Scenario: Payer defaults to the viewer
+
+- **WHEN** a scanned draft is loaded into the editor and the signed-in viewer is a participant on the tab
+- **THEN** the payer field starts as that participant, and the user can change it
+
+#### Scenario: Payer left for the user when the viewer is not a participant
+
+- **WHEN** a scanned draft is loaded into the editor and the viewer is not a participant on the tab
+- **THEN** the payer field starts empty and must be chosen by the user
 
 #### Scenario: Long text
 

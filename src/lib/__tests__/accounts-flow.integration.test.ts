@@ -1,5 +1,6 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { hasDb } from "./test-db";
+import { toLedgerExpenses } from "@/lib/ledger-input";
 import { eq } from "drizzle-orm";
 
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
@@ -206,29 +207,7 @@ describe.skipIf(!hasDb)("accounts and participants flow", () => {
     // Balance carried over unchanged through the linkage.
     const expenseRows = await queries.getExpenses(event.id);
     const ledger = await import("@/lib/ledger");
-    const nets = ledger.computeNetBalances(
-      after!.participants,
-      expenseRows.map(({ expense, items, shares }) => ({
-        payerId: expense.payerId,
-        taxCents: expense.taxCents,
-        tipCents: expense.tipCents,
-        totalCents: expense.totalCents,
-        splitMode: expense.splitMode as "itemized" | "even",
-        lineItems: items.map((i) => ({
-          id: i.item.id,
-          name: i.item.name,
-          amountCents: i.item.amountCents,
-          participantIds: i.participantIds,
-        })),
-        shares: shares.map((s) => ({
-          participantId: s.participantId ?? undefined,
-          groupId: s.groupId ?? undefined,
-          lineItemId: s.lineItemId ?? undefined,
-          weightType: s.weightType,
-          weightValue: s.weightValue,
-        })),
-      })),
-    );
+    const nets = ledger.computeNetBalances(after!.participants, toLedgerExpenses(expenseRows));
     expect(nets.get(dana.id)).toBe(1500);
     expect([...nets.values()].reduce((a, b) => a + b, 0)).toBe(0);
   });

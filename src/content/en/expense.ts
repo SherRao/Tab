@@ -49,6 +49,8 @@ export const expense = {
     paidBy: "Paid by",
     selectPayer: "Select…",
     total: "Total",
+    occurredOn: "Date (optional)",
+    occurredTime: "Time (optional)",
     splitQuestion: "How should this be split?",
     lineItems: "Line items",
     addItem: "+ Add item",
@@ -81,6 +83,8 @@ export const expense = {
     },
     errors: {
       invalidTotal: "Enter a valid total.",
+      invalidDate: "Enter a valid date, or clear it.",
+      invalidTime: "Enter a valid time, or clear it.",
       invalidLineAmount: "Enter a valid amount for line {line}.",
       invalidTax: "Enter a valid tax amount.",
       invalidTip: "Enter a valid tip amount.",
@@ -90,6 +94,8 @@ export const expense = {
       descriptionTooLong: "Shorten the description to 200 characters or fewer.",
       tooManyItems: "A receipt can have up to 200 line items.",
       itemNameTooLong: "Shorten each item name to 100 characters or fewer.",
+      itemNameRequired: "Name each line item that has someone assigned to it.",
+      itemsRequired: "Add at least one line item to split by items.",
       unitsExceedQuantity:
         "A line item assigns someone more units than its quantity. Check the units and try again.",
       splitGroupNotFound: "A group in this split was deleted. Reload the page and try again.",

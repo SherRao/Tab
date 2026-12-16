@@ -39,7 +39,9 @@ on **Node 22**.
   delete account are rendered disabled until built). Auth:
   `/signin`, `/auth/verify` (magic-link route handler),
   `/auth/oauth/google/callback` (where Google sends people back), `/auth/signup`
-  (a new account picks a username and display name). `/privacy` (public,
+  (a new account picks a username, display name, and picture on one form,
+  and the account is created with them).
+  `/privacy` (public,
   signed-out readable; what Tab stores and which companies handle it: update
   it when data, cookies, or outside services change). `api/accounts/search` backs the add-people search.
 - `src/lib/ledger.ts` — core money math: `computeNetBalances`,
@@ -54,7 +56,9 @@ on **Node 22**.
   `Intl`), and `canChangeCurrency` (a tab with expenses or payments can only
   move to a currency with the same decimals; amounts are never rewritten).
 - `src/lib/queries.ts` — read queries (the expense, group, and payment
-  loaders have batched `…ForEvents` forms keyed by event id;
+  loaders have batched `…ForEvents` forms keyed by event id; expenses come
+  back by purchase date and time, with undated ones placed by entry time, and
+  every consumer shares that order;
   `getTabSummaries` feeds the `/tabs` list); `src/lib/actions.ts` — server actions
   (event create/delete, participants, expenses, claims, groups, payments).
   `src/lib/auth-actions.ts` — sign-in request, Google sign-in start, sign-up
@@ -69,6 +73,9 @@ on **Node 22**.
   `getSessionUser` / `requireSession`. `src/proxy.ts` renews the session cookie
   on page loads (pages can't set cookies while rendering); it does no access
   checks. `src/lib/session-cookie.ts` holds the cookie's name and options.
+  `src/lib/sign-in-path.ts` (client-safe) — `signInPath`, the link to
+  `/signin` that returns to a page afterwards, and `withNext`; don't write
+  `/signin?next=` by hand.
   `src/lib/email.ts` sends via Resend.
   `src/lib/email-html.ts` — `renderEmailHtml`, the inline-styled receipt layout
   every email's HTML version uses; it escapes all the copy it is given. Each
@@ -83,7 +90,10 @@ on **Node 22**.
 - `src/lib/participants.ts` — participant states (`linked` / `invited` /
   `guest`), adding people, account search, linking an account to a
   participant. `src/lib/invite-claim.ts` — links an invited participant at
-  sign-in; a conflict is logged and shown on the event page (`?linkError=`).
+  sign-in, through the invite link or the account's email (every account
+  creation path must keep proving the email, or matching on it is unsafe); a
+  conflict is logged, and an invite link's is shown on the event page
+  (`?linkError=`).
   `src/lib/warnings.ts` — unassigned-item warnings.
   `src/lib/expense-hydrate.ts` — rebuilds editor share state from stored
   shares. `src/lib/item-shares.ts` — `buildItemShares`, the one rule turning
@@ -93,8 +103,12 @@ on **Node 22**.
   with an `execCommand` fallback; resolves false when neither copied (used by
   `ui/copy-link-button`). `src/lib/event-dates.ts` — parses and formats an event's
   optional date or range (`YYYY-MM-DD` strings, formatted in UTC).
-  `src/lib/event-metadata.ts` — `eventPageMetadata`, the `generateMetadata`
-  body for pages under `/e/[token]`: titles them by the tab's name.
+  `src/lib/event-metadata.ts` — `eventPageMetadata`, which builds
+  `generateMetadata` for pages under `/e/[token]`: titles them by the tab's
+  name and sets the link preview (never money or people's names).
+  `src/lib/expense-dates.ts` — `parseOccurred` and `formatOccurred`, the one
+  place that validates and formats a receipt's optional purchase date and time
+  (the merchant's clock, no time zone; a time needs a date).
   `src/lib/timestamps.ts` — `formatTimestampDay`, the calendar day of a stored
   timestamp (`en-US`, explicit time zone); client components pair it with
   `src/lib/use-viewer-time-zone.ts`, which yields `SERVER_TIME_ZONE` during
@@ -104,7 +118,15 @@ on **Node 22**.
   stored `users.avatar` (or no account) into a serializable `AvatarSource`
   (`initial`, `preset`, or `identicon`); `src/lib/avatar-presets.ts` — the
   ordered preset slugs; `src/lib/identicon.ts` — the generated picture, pure
-  and client-safe. Preset files live in `public/avatars/<slug>.webp` with
+  and client-safe; its `IDENTICON_PALETTE` (sixteen evenly spaced colors,
+  each with `fg`, `bg`, and `text`) is also every person's color on a tab.
+  `src/lib/picture-color.ts` — `pictureHue`, a picture's main hue read from
+  its pixels. `src/lib/avatar-preset-hues.ts` records each preset's hue; a
+  test re-reads the files with `sharp`, so update it with a new preset.
+  `src/lib/person-colors.ts` — `personColors`, each person's color on a tab
+  from their picture's hue (`avatarHue` in `avatars.ts`), with neighbors
+  held back until needed; the event page passes it down as `colorOf`.
+  Preset files live in `public/avatars/<slug>.webp` with
   credits in `public/avatars/CREDITS.md`; a test keeps files and slugs in
   step, and `content/en/account.ts` labels each slug.
 - `src/db/schema.ts` — drizzle schema, PostgreSQL via postgres.js:
@@ -123,7 +145,8 @@ on **Node 22**.
     linked to an existing participant; the owner approves or denies),
     `groups` + `participantGroup` (named sets of participants);
   - money: `expenses` (`splitMode` `itemized` or `even`, tax/tip/total in
-    cents), `line_items`, `payments`. Every split lives in
+    cents, and an optional purchase date `occurredOn` and time `occurredTime`,
+    separate from `createdAt`), `line_items`, `payments`. Every split lives in
     `expense_shares`: weighted shares (`equal` / `percent` / `amount`) for a
     participant or group, at total level or per line item. Item-level rows
     are the only record of who had each line item, and per-unit rows also
@@ -145,12 +168,17 @@ on **Node 22**.
   - `ui/` — shared primitives used across domains (`notice` (the one tinted
     message box: `error`, `warning`, `success`, or `neutral`), `error-note`
     (a `notice` in the error tone), `modal` (dialog over a dimmed page; closes
-    on Escape or a backdrop click), `field`,
+    on Escape or a backdrop click, and locks the page behind it from
+    scrolling; `width="lg"` for pickers with a grid), `field`,
     `section-heading`, `section-card` (paper surface for a dashboard section),
     `setting-row` (label, hint, and control row for settings pages, plus the
     `PLANNED` disabled look; pass `note={common.comingLater}` on a row that
-    isn't built yet), `avatar` (a person's picture at `sm`/`md`/`lg`,
-    decorative unless given a `label`),
+    isn't built yet, or use its `SettingNote` tag outside a row), `avatar` (a person's picture at `sm`/`md`/`lg`, or `grid` in
+    pickers; decorative unless given a `label`), `person-chip` (a name on that
+    person's color for the tab), `picture-picker` (the chosen picture and a
+    searchable dialog of every preset, plus the planned upload control; its
+    copy is `account.picture`),
+    `back-link` (the link above a page's heading, back to its tab),
     `empty-state`, `money-input` (takes the tab's `currency`),
     `currency-select` (the one currency picker),
     `chip-toggle-group` (also exports `CHIP_ACTION`, the dashed chip for
@@ -179,18 +207,20 @@ on **Node 22**.
     component; exports `EditorItem`/`EditorParticipant`) plus
     `split-mode-selector`, `split-mode-label` (shared "By items" / "As a total
     · Equal" label), `line-item-row`, `new-expense-flow` (wraps the editor
-    with the scan step), `scan-receipt`, `draft-initial` (a scanned draft as
-    the editor's starting form), `total-shares-panel` (weighted
+    with the scan step), `receipt-date-fields` (optional purchase date and
+    time), `scan-receipt`, `draft-initial` (a scanned draft as the editor's
+    starting form), `total-shares-panel` (weighted
     total-level shares), `group-pill-row` and `group-create-modal` (pick or
     create groups while splitting).
   - `people/` — account-search hook, `search-chooser`, and the two add-people
     controls (create-event input, event-page control).
   - `account/` — the account page's cards: `profile-form` (name, username,
-    picture grid), `sign-in-card`, `preferences-card`, `data-card`, and
+    picture), `sign-in-card`, `preferences-card`, `data-card`, and
     `saved-notice` (the page's success banner).
   - `tabs/` — `tab-list` (the `/tabs` rows: name, date, total, and the
     viewer's balance).
-  - `auth/` — `sign-in-form`, `sign-up-form`, `google-mark`. `marketing/` — landing blocks.
+  - `auth/` — `sign-in-form`, `sign-up-form` (username, display name, and the
+    `PicturePicker`), `google-mark`. `marketing/` — landing blocks.
     `layout/` — `app-frame` (renders the header, a page's `<main>` at its
     `width`, and the footer; every `(app)` page wraps its content in it),
     `site-header` (the one header on every page, landing and sign-in
@@ -271,10 +301,12 @@ on **Node 22**.
   one:
   - **Viewing** an event needs only the share token; anonymous viewers can
     see `/e/[token]`.
-  - **Writes** (creating an event, people, expenses, groups, claim requests)
-    need a signed-in session (`requireSession()`) plus the token. Any
-    signed-in user with the link can write; they don't have to be a
-    participant. `/create` redirects signed-out viewers to `/signin`.
+  - **Writes** (people, expenses, groups) need a session
+    (`requireSession()`), the token, and `canEditEvent`
+    (`src/lib/event-access.ts`): the owner, or an account linked to a
+    participant. A pending claim doesn't count. Creating an event and asking
+    to claim a guest need only a session (plus the token for a claim).
+    `/create` redirects signed-out viewers to `/signin`.
   - **Restricted writes:** deleting an event, changing its settings
     (`updateEventSettingsAction`: name, date, currency, simplified payments),
     and
@@ -282,11 +314,12 @@ on **Node 22**.
     records (`createPaymentAction`, `updatePaymentAction`,
     `deletePaymentAction`) go through
     `src/lib/payments-access.ts`: the payer (the user linked to the "from"
-    participant) can always record and edit their own. The owner can also
-    record a payment the owner received, or one from a participant with no
-    linked account (guest or invited), and can edit only the payments they
-    recorded while those still fit one of those cases. A client-supplied
-    "from" is always checked against these rules, never trusted. Don't widen
+    participant) can always record and edit their own. The recipient (the user
+    linked to the "to" participant) can also record a payment they received,
+    and the owner can record one from a participant with no linked account
+    (guest or invited). A recorder can edit only the payments they recorded
+    while those still fit one of those cases. A client-supplied "from" is
+    always checked against these rules, never trusted. Don't widen
     payment access, or copy it to other endpoints, without a similar reason.
   - **Account writes** (`updateProfileAction`, `updateDefaultCurrencyAction`,
     `connectGoogleAction`, `disconnectGoogleAction`,

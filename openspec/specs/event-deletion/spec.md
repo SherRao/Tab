@@ -2,44 +2,58 @@
 
 ## Purpose
 
-Allows the event (tab) creator to permanently delete their event, cascading to all dependent data and invalidating the share link.
+Lets a tab's owner permanently delete it, along with everything on it, which also ends its share link.
 
 ## Requirements
 
-### Requirement: Creator can delete an event
+### Requirement: Owner can delete an event
 
-The system SHALL allow the event owner to permanently delete an event via a confirmation action on the event's settings page. All associated data (participants, expenses, line items, share shares) are removed from the database.
+The event's owner SHALL be able to permanently delete it from the danger zone of its settings page, after confirming in a dialog that names the tab. Deleting SHALL remove the event and everything on it: participants, claims, groups, expenses with their line items and shares, and payments. It SHALL NOT be undoable.
 
-#### Scenario: Owner deletes event from event page
+#### Scenario: Owner deletes a tab
 
-- **WHEN** the event owner clicks the "Delete tab" button in the danger zone of their event's settings page
-- **AND** confirms the deletion in the confirmation dialog
-- **THEN** the event is permanently deleted from the database and all cascading dependent data (participants, expenses with line items and shares) are also removed
-- **AND** the share link `/e/<token>` becomes invalid, showing "event deleted" state
-- **AND** the user is redirected to their tabs list with a success toast
+- **WHEN** the owner chooses "Delete tab" on the settings page and confirms
+- **THEN** the event and everything on it are removed and the owner lands on `/tabs`, which no longer lists it
+
+#### Scenario: Tab with recorded payments
+
+- **WHEN** the owner deletes a tab that has expenses and recorded payments
+- **THEN** its payments are removed with the rest of it
+
+#### Scenario: Owner backs out
+
+- **WHEN** the owner chooses "Delete tab" and cancels the dialog
+- **THEN** nothing is deleted
+
+#### Scenario: Deletion fails
+
+- **WHEN** the deletion can't be completed
+- **THEN** nothing is removed and the settings page says the tab could not be deleted
 
 #### Scenario: Event page has no delete control
 
 - **WHEN** anyone, including the owner, views the event page
 - **THEN** no "Delete tab" control is shown there
 
-### Requirement: Non-owner cannot delete event
+### Requirement: Non-owner cannot delete an event
 
-The system SHALL prevent non-owners from deleting an event.
+The system SHALL reject a deletion from anyone but the event's owner, leaving the event unchanged, even when the request is sent directly rather than through the page.
 
-#### Scenario: Non-owner attempts to delete event
+#### Scenario: Non-owner attempts to delete
 
-- **WHEN** a non-owner user attempts to delete an event
-- **THEN** the delete action is rejected and the user is redirected back to the event page
-- **AND** an error message is displayed: "Only the event owner can delete this tab"
+- **WHEN** a signed-in user who is not the owner submits a deletion
+- **THEN** the event is unchanged and they land on the event page with an error saying only the owner can delete it
 
-### Requirement: Share link is invalidated after deletion
+#### Scenario: Signed-out request
 
-The system SHALL invalidate the share token immediately upon event deletion.
+- **WHEN** a request to delete an event arrives with no session
+- **THEN** nothing is deleted and the visitor is sent to sign in
+
+### Requirement: Share link stops working after deletion
+
+A deleted event's share link SHALL stop working immediately and SHALL show the same not-found page as a link that never existed, so a link never reveals whether a tab once existed.
 
 #### Scenario: Share link after deletion
 
-- **WHEN** an event is deleted
-- **THEN** any existing share link `/e/<token>` no longer provides access to the event
-- **AND** visitors to the share link see: "This event has been deleted"
-- **AND** the owner sees a notification that the share link has been invalidated
+- **WHEN** anyone opens the share link of a deleted event
+- **THEN** they see the not-found page, with nothing saying the event was deleted

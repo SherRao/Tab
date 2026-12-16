@@ -31,6 +31,7 @@ vi.mock("@/lib/auth", async (importOriginal) => ({
 
 let scanReceiptAction: typeof import("@/lib/actions").scanReceiptAction;
 let ownerId: number;
+let outsiderId: number;
 const tokens: Record<string, string> = {};
 
 beforeAll(async () => {
@@ -44,6 +45,11 @@ beforeAll(async () => {
     .values({ email: "scan-action@test.dev", username: "scanaction", displayName: "Scanner" })
     .returning();
   ownerId = owner.id;
+  const [outsider] = await db
+    .insert(users)
+    .values({ email: "scan-outsider@test.dev", username: "scanoutsider", displayName: "Outsider" })
+    .returning();
+  outsiderId = outsider.id;
   for (const currency of ["CAD", "JPY"] as const) {
     const name = `Scan ${currency}`;
     const { event } = await createEventRecord(name, ["Ana"], ownerId, undefined, currency);
@@ -110,6 +116,12 @@ describe.skipIf(!hasDb)("scanReceiptAction", () => {
   it("refuses a signed-out person before anything is sent", async () => {
     userId = null;
     await expect(scanReceiptAction(tokens.CAD, photoForm())).rejects.toThrow("NEXT_REDIRECT");
+    expectNothingSent();
+  });
+
+  it("refuses someone who isn't on the tab before anything is sent", async () => {
+    userId = outsiderId;
+    expect(await scanReceiptAction(tokens.CAD, photoForm())).toMatchObject({ code: "not_on_tab" });
     expectNothingSent();
   });
 

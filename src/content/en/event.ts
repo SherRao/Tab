@@ -1,3 +1,5 @@
+import { common } from "./common";
+
 /** Event dashboard (`/e/[token]`), section by section. */
 export const event = {
   header: {
@@ -6,6 +8,10 @@ export const event = {
     share: "Share",
     readOnly: "You're viewing read-only.",
     signInToEdit: "Sign in to edit →",
+    /** Signed in, but not the owner and not linked to anyone on the tab. */
+    notOnTab:
+      "Only people on this tab can make changes. If that's you, claim your name under Balances or ask someone on the tab to add you.",
+    claimPending: "You can make changes once the tab's owner approves your claim.",
     /** Accessible name for the date line under the tab name. */
     dates: "When it took place",
     receiptCount: { one: "{count} receipt on file", other: "{count} receipts on file" },
@@ -92,14 +98,21 @@ export const event = {
     addFirst: "Add the first one →",
     untitled: "Untitled",
     meta: "Paid by {name} · {mode}",
+    metaDated: "Paid by {name} · {mode} · {when}",
     /** "As a total" receipts note whether the split is equal or custom. */
     weighted: "{mode} · {weighting}",
     weightings: {
       custom: "Custom",
       equal: "Equal",
     },
+    /** Names the people an "as a total" receipt is split between. */
+    sharedWith: "Split between",
     tax: "Tax {amount}",
     tip: "Tip {amount}",
+    /** The part of the total no line item, tax, or tip accounts for; the people who bear it follow. */
+    unlisted: "Unlisted {amount}",
+    /** The lines, tax, and tip come to more than the total; the difference comes back to those people. */
+    unlistedDiscount: "Unlisted discount {amount}",
     deleteConfirm: "Delete this receipt? This cannot be undone.",
   },
 
@@ -195,6 +208,7 @@ export const event = {
       "You already asked to claim someone on this tab. Wait for the owner to decide first",
     onlyOwnerCanDecideClaims: "Only the event owner can decide claims",
     inviteEmailFailed: "Couldn't send the invite email. Share the tab link with them instead",
+    notOnTab: common.errors.notOnTab,
     deleteOnlyOwner: "Only the event owner can delete this event",
     settingsOnlyOwner: "Only the event owner can change this setting",
   },

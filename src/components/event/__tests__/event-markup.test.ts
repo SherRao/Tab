@@ -8,18 +8,21 @@ import { ClaimRequests } from "../claim-requests";
 import { EventHeader } from "../event-header";
 import { GroupManager } from "../group-manager";
 import { PaymentsPanel } from "../payments-panel";
+import { ReceiptList } from "../receipt-list";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
 
 const count = (html: string, part: string) => html.split(part).length - 1;
 
 describe("EventHeader", () => {
-  const render = (isOwner: boolean, startsOn: string | null) =>
+  const render = (isOwner: boolean, startsOn: string | null, canEdit = true) =>
     renderToStaticMarkup(
       createElement(EventHeader, {
         token: "tok",
         eventName: "Cabin",
         viewerSignedIn: true,
+        canEdit,
+        claimPending: false,
         isOwner,
         receiptCount: 0,
         grandTotalCents: 0,
@@ -35,6 +38,178 @@ describe("EventHeader", () => {
     expect(render(false, null)).not.toContain("/e/tok/settings");
     expect(render(false, null)).not.toContain("aria-label");
   });
+
+  it("offers a new receipt only to viewers who can edit", () => {
+    expect(render(false, null)).toContain('href="/e/tok/expenses/new"');
+    const readOnly = render(false, null, false);
+    expect(readOnly).not.toContain("/e/tok/expenses/new");
+    expect(readOnly).toContain("Only people on this tab can make changes.");
+  });
+});
+
+describe("ReceiptList", () => {
+  const html = renderToStaticMarkup(
+    createElement(ReceiptList, {
+      token: "tok",
+      receipts: [
+        {
+          expense: {
+            id: 1,
+            description: "Dinner",
+            payerId: 1,
+            taxCents: 0,
+            tipCents: 0,
+            totalCents: 2000,
+            splitMode: "itemized",
+            occurredOn: null,
+            occurredTime: null,
+          },
+          items: [
+            {
+              id: 10,
+              name: "Tacos",
+              amountCents: 2000,
+              participantIds: [1, 2],
+              participantNames: ["Ana", "Bo"],
+            },
+          ],
+          unlistedParticipantIds: [],
+          shares: [],
+          sharedWithIds: [],
+        },
+      ],
+      nameOf: new Map([[1, "Ana"]]),
+      colorOf: new Map([
+        [1, 3],
+        [2, 9],
+      ]),
+      canEdit: false,
+      currency: "CAD",
+    }),
+  );
+
+  it("names each person on a line in their color, read as a list", () => {
+    expect(html).toMatch(
+      />Ana<\/span><\/span><span><span class="sr-only">, <\/span><span[^>]*>Bo</,
+    );
+    expect(count(html, "background:")).toBe(2);
+  });
+
+  it("shows the people an as-a-total receipt is split between", () => {
+    const split = renderToStaticMarkup(
+      createElement(ReceiptList, {
+        token: "tok",
+        receipts: [
+          {
+            expense: {
+              id: 2,
+              description: "Cab",
+              payerId: 1,
+              taxCents: 0,
+              tipCents: 0,
+              totalCents: 900,
+              splitMode: "even",
+              occurredOn: null,
+              occurredTime: null,
+            },
+            items: [],
+            shares: [{ participantId: 2, weightType: "equal", weightValue: 1 }],
+            unlistedParticipantIds: [],
+            sharedWithIds: [1, 2],
+          },
+        ],
+        nameOf: new Map([
+          [1, "Ana"],
+          [2, "Bo"],
+        ]),
+        colorOf: new Map([
+          [1, 3],
+          [2, 9],
+        ]),
+        canEdit: false,
+        currency: "CAD",
+      }),
+    );
+    expect(split).toContain('aria-label="Split between"');
+    expect(split).toContain(">Ana</span>");
+    expect(split).toContain(">Bo</span>");
+  });
+
+  describe("unlisted amount", () => {
+    const renderWith = (
+      totalCents: number,
+      taxCents: number,
+      itemCents: number,
+      unlistedParticipantIds: number[],
+    ) =>
+      renderToStaticMarkup(
+        createElement(ReceiptList, {
+          token: "tok",
+          receipts: [
+            {
+              expense: {
+                id: 2,
+                description: "Market",
+                payerId: 1,
+                taxCents,
+                tipCents: 0,
+                totalCents,
+                splitMode: "itemized",
+                occurredOn: null,
+                occurredTime: null,
+              },
+              items: [
+                {
+                  id: 20,
+                  name: "Bread",
+                  amountCents: itemCents,
+                  participantIds: [1],
+                  participantNames: ["Ana"],
+                },
+              ],
+              unlistedParticipantIds,
+              shares: [],
+              sharedWithIds: [],
+            },
+          ],
+          nameOf: new Map([
+            [1, "Ana"],
+            [2, "Bo"],
+          ]),
+          colorOf: new Map([
+            [1, 3],
+            [2, 9],
+          ]),
+          canEdit: false,
+          currency: "CAD",
+        }),
+      );
+
+    it("names the people who bear a total above the lines, tax, and tip", () => {
+      // Lines 2000 + tax 200 = 2200 against a 2400 total: 200 is unlisted, borne by Bo.
+      const html = renderWith(2400, 200, 2000, [2]);
+      expect(html).toContain("Unlisted CA$2.00");
+      expect(html).toMatch(
+        /Unlisted CA\$2\.00<\/span><span class="inline-flex[^>]*><span[^>]*>Bo</,
+      );
+      expect(html).not.toContain("Unlisted discount");
+      expect(html).not.toContain("in proportion");
+    });
+
+    it("labels a total below the lines as a discount", () => {
+      // Lines 2000 against a 1800 total: 200 comes back to Ana.
+      const html = renderWith(1800, 0, 2000, [1]);
+      expect(html).toContain("Unlisted discount CA$2.00");
+      expect(html).toMatch(
+        /Unlisted discount CA\$2\.00<\/span><span class="inline-flex[^>]*><span[^>]*>Ana</,
+      );
+    });
+
+    it("shows nothing extra when the lines, tax, and tip add up to the total", () => {
+      const html = renderWith(2200, 200, 2000, []);
+      expect(html).not.toContain("Unlisted");
+    });
+  });
 });
 
 describe("BalanceBreakdown", () => {
@@ -42,7 +217,6 @@ describe("BalanceBreakdown", () => {
     renderToStaticMarkup(
       createElement(BalanceBreakdown, {
         participantId: 7,
-        netCents,
         currency: "CAD",
         breakdown: {
           items: [],
@@ -58,9 +232,9 @@ describe("BalanceBreakdown", () => {
       }),
     );
 
-  it("is a collapsed button only when there is a balance", () => {
+  it("is a collapsed button for settled rows too, so their breakdown opens", () => {
     expect(render(5)).toContain('aria-expanded="false" aria-controls="breakdown-7"');
-    expect(render(0)).not.toContain("<button");
+    expect(render(0)).toContain('aria-expanded="false" aria-controls="breakdown-7"');
   });
 });
 
@@ -73,15 +247,21 @@ describe("BalanceList claims", () => {
     email: null,
     invitedAt: null,
   });
-  const render = (claims: [number, ClaimStatus][], viewerParticipantId: number | null = null) =>
+  const render = (
+    claims: [number, ClaimStatus][],
+    viewerParticipantId: number | null = null,
+    { signedIn = true, claimOnLoad }: { signedIn?: boolean; claimOnLoad?: string } = {},
+  ) =>
     renderToStaticMarkup(
       createElement(BalanceList, {
         token: "tok",
         people: [guest(1, "Dana"), guest(2, "Milo")],
         nets: new Map(),
         viewerClaims: new Map(claims),
-        signedIn: true,
+        signedIn,
+        canEdit: false,
         viewerParticipantId,
+        claimOnLoad,
         addAction: () => {},
         breakdowns: new Map(),
         avatarOf: new Map(),
@@ -103,6 +283,23 @@ describe("BalanceList claims", () => {
     const joined = render([[1, "denied"]], 5);
     expect(joined).not.toContain("as me<");
     expect(joined).not.toContain("turned down your claim");
+  });
+
+  it("sends a signed-out viewer to sign in and back to the guest they chose", () => {
+    const html = render([], null, { signedIn: false, claimOnLoad: "1" });
+    expect(count(html, "as me<")).toBe(2);
+    expect(html).toContain('href="/signin?next=%2Fe%2Ftok%3Fclaim%3D1"');
+    expect(html).toContain('href="/signin?next=%2Fe%2Ftok%3Fclaim%3D2"');
+    expect(html).not.toContain("<form");
+  });
+
+  it("opens the chosen guest's confirmation only if the viewer can still claim them", () => {
+    const dialog = "Are you sure you&#x27;re Dana?";
+    expect(render([], null, { claimOnLoad: "1" })).toContain(dialog);
+    expect(render([], null, { claimOnLoad: "9" })).not.toContain("Are you sure");
+    expect(render([], 5, { claimOnLoad: "1" })).not.toContain("Are you sure");
+    expect(render([[1, "denied"]], null, { claimOnLoad: "1" })).not.toContain("Are you sure");
+    expect(render([[2, "pending"]], null, { claimOnLoad: "1" })).not.toContain("Are you sure");
   });
 });
 

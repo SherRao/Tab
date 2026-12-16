@@ -5,7 +5,7 @@ agent leaves them unchecked and says so in the PR.
 
 ## 1. Azure setup and accuracy check
 
-- [ ] 1.1 **(human)** Create an Azure Document Intelligence resource on the free (F0) tier. Touches no files. Verify: the resource page shows an endpoint, a key, and pricing tier F0.
+- [x] 1.1 **(human)** Create an Azure Document Intelligence resource on the free (F0) tier. Touches no files. Verify: the resource page shows an endpoint, a key, and pricing tier F0. Done on 2026-12-16 in Canada Central; two made-up receipts (CAD and JPY) read correctly through `readReceipt` and were deleted afterwards. That checks the connection, not the accuracy in 1.2.
 - [ ] 1.2 **(human)** Run 10 to 20 real receipts through the `prebuilt-receipt` model in Document Intelligence Studio, including Japanese ones and at least one with a tip. Touches no files; don't commit the receipts. Verify: the PR or issue #215 records how many had every item price and the total right. If fewer than 8 in 10 did, stop and revisit the provider with `/opsx:update`.
 
 ## 2. Draft mapping
@@ -25,7 +25,7 @@ agent leaves them unchecked and says so in the PR.
 ## 5. Server action
 
 - [x] 5.1 Add the five `scan_*` codes to `src/lib/action-errors.ts` with copy in `src/content/en/expense.ts`, and let an `ActionError` carry values for its message (design D7). Verify: `src/lib/__tests__/action-errors.test.ts` passes with the new codes and shows the daily limit in force.
-- [x] 5.2 Add `scanReceiptAction` to `src/lib/actions.ts` in the order shown in design D1, and set `experimental.serverActions.bodySizeLimit` to `"2mb"` in `next.config.ts`, after checking the option's name in the installed Next.js docs. Verify: `src/lib/__tests__/scan-receipt-action.integration.test.ts`, with the Azure client and the scan limits stubbed (4.2 tests the limits for real, and the monthly count is shared by every test file), shows that signed-out, unknown-tab, and invalid-file requests never reach Azure, that an outage releases the scan, and that the currency comes from the tab.
+- [x] 5.2 Add `scanReceiptAction` to `src/lib/actions.ts` in the order shown in design D1, and set `experimental.serverActions.bodySizeLimit` to `"2mb"` in `next.config.ts`, after checking the option's name in the installed Next.js docs. Verify: `src/lib/__tests__/scan-receipt-action.integration.test.ts`, with the Azure client and the scan limits stubbed (4.2 tests the limits for real, and the monthly count is shared by every test file), shows that signed-out, unknown-tab, not-on-the-tab, and invalid-file requests never reach Azure, that an outage releases the scan, and that the currency comes from the tab.
 
 ## 6. Scan screen
 
@@ -47,10 +47,10 @@ agent leaves them unchecked and says so in the PR.
 
 ## 9. Final checks
 
-- [ ] 9.1 **(human)** Scan real receipts on a phone against the F0 resource, then set the two variables in Vercel's Production environment. Touches no files. Verify: a scan fills in the editor, and the resource's metrics show the analyze and delete calls.
+- [ ] 9.1 **(human)** Scan real receipts on a phone against the F0 resource. The two variables are already set in Vercel's Production environment. Touches no files. Verify: a scan fills in the editor, and the resource's metrics show the analyze and delete calls.
 - [x] 9.2 Run `pnpm lint:ox`, `pnpm lint:format`, `pnpm test` with `POSTGRES_URL` set so the integration tests run, and `pnpm build`. Touches no files. Verify: all four pass, and the PR's Testing Notes say the integration tests ran.
 
 ## Workflow follow-up
 
 - Archive with `/opsx:archive` after the PR merges.
-- Open an issue for storing the receipt date on an expense.
+- Propose filling the receipt date and time from a scan, which changes the `expenses` spec (issue #215).

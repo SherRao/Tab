@@ -12,8 +12,9 @@ import {
   userIdentities,
   users,
   type ClaimStatus,
+  type WeightType,
 } from "@/db/schema";
-import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { addParticipant, toAddParticipantInput, type CreateParticipantEntry } from "./participants";
 import type { EventDates } from "./event-dates";
 import { summarizeTab, type TabSummary } from "./tab-summary";
@@ -31,13 +32,27 @@ export interface EventDetail {
   participants: ParticipantView[];
 }
 
-/** Just the event's name, for page titles; null when the token matches nothing. */
-export async function getEventNameByToken(token: string): Promise<string | null> {
+export type EventPreview = EventDates & {
+  name: string;
+  currency: string;
+  participantCount: number;
+};
+
+/** What page titles and link previews show; null when the token matches nothing. */
+export async function getEventPreviewByToken(token: string): Promise<EventPreview | null> {
   const [row] = await db
-    .select({ name: events.name })
+    .select({
+      name: events.name,
+      startsOn: events.startsOn,
+      endsOn: events.endsOn,
+      currency: events.currency,
+      participantCount: count(participants.id),
+    })
     .from(events)
-    .where(eq(events.shareToken, token));
-  return row?.name ?? null;
+    .leftJoin(participants, eq(participants.eventId, events.id))
+    .where(eq(events.shareToken, token))
+    .groupBy(events.id);
+  return row ?? null;
 }
 
 /** The email of the user's connected Google account when last seen, or null. */
@@ -106,32 +121,15 @@ export async function getGroupsForEvents(eventIds: number[]): Promise<Map<number
       ),
     )
     .orderBy(asc(participantGroup.groupId), asc(participantGroup.participantId));
-  const membersByGroup = new Map<number, number[]>();
-  for (const m of memberRows) {
-    const list = membersByGroup.get(m.groupId) ?? [];
-    list.push(m.participantId);
-    membersByGroup.set(m.groupId, list);
-  }
+  const membersByGroup = Map.groupBy(memberRows, (m) => m.groupId);
   for (const g of groupRows) {
     byEvent.get(g.eventId)?.push({
       id: g.id,
       name: g.name,
-      memberIds: membersByGroup.get(g.id) ?? [],
+      memberIds: (membersByGroup.get(g.id) ?? []).map((m) => m.participantId),
     });
   }
   return byEvent;
-}
-
-/**
- * Build the live group-member lookup the ledger uses to resolve `groupId`
- * shares at compute time.
- */
-export async function getGroupMemberLookup(
-  eventId: number,
-): Promise<(groupId: number) => number[]> {
-  const groupsForEvent = await getGroupsForEvent(eventId);
-  const byId = new Map(groupsForEvent.map((g) => [g.id, g.memberIds]));
-  return (groupId: number) => byId.get(groupId) ?? [];
 }
 
 export interface ClaimView {
@@ -211,6 +209,8 @@ export interface ExpenseWithItems {
   items: {
     item: typeof lineItems.$inferSelect;
     participantIds: number[];
+    /** Groups the line is assigned to (their members resolve live). */
+    groupIds: number[];
     participantQuantities: Record<number, number>;
   }[];
   shares: {
@@ -219,7 +219,7 @@ export interface ExpenseWithItems {
     participantId: number | null;
     groupId: number | null;
     lineItemId: number | null;
-    weightType: "equal" | "percent" | "amount";
+    weightType: WeightType;
     weightValue: number;
     createdAt: Date;
   }[];
@@ -239,7 +239,11 @@ export async function getExpensesForEvents(
     .select()
     .from(expenses)
     .where(inArray(expenses.eventId, eventIds))
-    .orderBy(asc(expenses.id));
+    // By when the purchase happened; an undated receipt uses its entry time (UTC).
+    .orderBy(
+      sql`coalesce(${expenses.occurredOn} + coalesce(${expenses.occurredTime}, time '00:00'), ${expenses.createdAt})`,
+      asc(expenses.id),
+    );
   if (rows.length === 0) return byEvent;
   const expenseIds = rows.map((r) => r.id);
   const itemRows = await db
@@ -255,18 +259,8 @@ export async function getExpensesForEvents(
     .where(inArray(expenseShares.expenseId, expenseIds))
     .orderBy(asc(expenseShares.id));
 
-  const itemsByExpense = new Map<number, (typeof itemRows)[number][]>();
-  for (const item of itemRows) {
-    const list = itemsByExpense.get(item.expenseId) ?? [];
-    list.push(item);
-    itemsByExpense.set(item.expenseId, list);
-  }
-  const sharesByExpense = new Map<number, (typeof expenseShareRows)[number][]>();
-  for (const share of expenseShareRows) {
-    const list = sharesByExpense.get(share.expenseId) ?? [];
-    list.push(share);
-    sharesByExpense.set(share.expenseId, list);
-  }
+  const itemsByExpense = Map.groupBy(itemRows, (item) => item.expenseId);
+  const sharesByExpense = Map.groupBy(expenseShareRows, (share) => share.expenseId);
 
   for (const expense of rows) {
     const shareRows = sharesByExpense.get(expense.id) ?? [];
@@ -283,6 +277,9 @@ export async function getExpensesForEvents(
         return {
           item,
           participantIds: itemShares.map((s) => s.participantId as number),
+          groupIds: shareRows
+            .filter((s) => s.lineItemId === item.id && s.groupId != null)
+            .map((s) => s.groupId as number),
           participantQuantities: pq,
         };
       }),
@@ -292,7 +289,7 @@ export async function getExpensesForEvents(
         participantId: s.participantId,
         groupId: s.groupId,
         lineItemId: s.lineItemId,
-        weightType: s.weightType as "equal" | "percent" | "amount",
+        weightType: s.weightType,
         weightValue: s.weightValue,
         createdAt: s.createdAt,
       })),
@@ -370,8 +367,7 @@ export async function getTabSummaries(
     getGroupsForEvents(eventIds),
     getPaymentsForEvents(eventIds),
   ]);
-  const peopleByEvent = new Map<number, typeof participantRows>(eventIds.map((id) => [id, []]));
-  for (const p of participantRows) peopleByEvent.get(p.eventId)?.push(p);
+  const peopleByEvent = Map.groupBy(participantRows, (p) => p.eventId);
 
   return new Map(
     eventIds.map((id) => [

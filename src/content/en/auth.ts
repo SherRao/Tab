@@ -1,4 +1,4 @@
-/** Sign-in (`/signin`) and sign-up (`/auth/signup`) pages and forms. */
+/** Sign-in (`/signin`) and sign-up (`/auth/signup`, which also picks the picture). */
 export const auth = {
   signIn: {
     page: {
@@ -45,6 +45,9 @@ export const auth = {
       usernamePlaceholder: "lowercase, no spaces",
       displayNameLabel: "Display name",
       displayNamePlaceholder: "How friends see you",
+      pictureLabel: "Picture",
+      pictureHint:
+        "Shown next to your name in every tab. You can change it later from your account.",
       submit: "Create account →",
       pending: "Creating…",
     },
@@ -53,6 +56,7 @@ export const auth = {
       username:
         "That username is taken or not allowed. Use 2 to 24 letters, numbers, or underscores.",
       name: "Please enter a display name.",
+      picture: "That picture isn't one of the choices. Pick another.",
     },
   },
 };

@@ -1,5 +1,6 @@
 import { createEventAction } from "@/lib/actions";
 import { getSessionUser } from "@/lib/auth";
+import { signInPath } from "@/lib/sign-in-path";
 import { CreateTabForm } from "@/components/create-tab-form";
 import AppFrame from "@/components/layout/app-frame";
 import { delayStyle } from "@/lib/motion";
@@ -16,7 +17,7 @@ export default async function CreatePage({
   searchParams: Promise<{ error?: string }>;
 }) {
   const [{ error }, viewer] = await Promise.all([searchParams, getSessionUser()]);
-  if (!viewer) redirect("/signin?next=%2Fcreate");
+  if (!viewer) redirect(signInPath("/create"));
 
   return (
     <AppFrame className="relative pb-20" showNewTab={false}>

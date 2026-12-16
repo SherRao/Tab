@@ -29,8 +29,9 @@ month, which is enough for Tab today.
 
 ## Non-goals
 
-- Reading or storing the receipt's date. Expenses have no date field, so that
-  is a separate change with its own migration.
+- Filling in the receipt's date and time. An expense can now hold both, but the
+  `expenses` spec says they start blank on a scanned draft. Azure does return
+  them, so this is a small follow-up that changes that spec.
 - Discount lines. Azure returns no discount field and Tab rejects negative
   amounts; the existing mismatch warning covers these receipts.
 - Currency conversion, or warning that a receipt is in another currency.

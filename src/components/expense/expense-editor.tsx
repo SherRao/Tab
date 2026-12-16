@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { unstable_rethrow, useRouter } from "next/navigation";
 import {
   createGroupAction,
@@ -10,9 +10,10 @@ import {
   updateExpenseAction,
 } from "@/lib/actions";
 import { actionErrorMessage } from "@/lib/action-errors";
+import { parseOccurred } from "@/lib/expense-dates";
 import { formatCents, toCents, toFixedMoney } from "@/lib/format";
 import { buildItemShares, type ItemSplitInput } from "@/lib/item-shares";
-import type { SplitMode } from "@/lib/ledger";
+import type { SplitMode } from "@/db/schema";
 import { checkTotalShares } from "@/lib/share-rules";
 import { ChipToggleGroup } from "@/components/ui/chip-toggle-group";
 import { ErrorNote } from "@/components/ui/error-note";
@@ -20,7 +21,8 @@ import { Field } from "@/components/ui/field";
 import { MoneyInput } from "@/components/ui/money-input";
 import { Notice } from "@/components/ui/notice";
 import { groupSplitShares, sharesForSelection } from "./share-state";
-import { LineItemRow, type EditorItem } from "./line-item-row";
+import { LineItemRow, emptyItem, isAssigned, type EditorItem } from "./line-item-row";
+import { ReceiptDateFields } from "./receipt-date-fields";
 import { SplitModeSelector } from "./split-mode-selector";
 import { TotalSharesPanel, type ShareConfig } from "./total-shares-panel";
 import { GroupPillRow, type EditorGroup } from "./group-pill-row";
@@ -36,9 +38,7 @@ export interface EditorParticipant {
   name: string;
 }
 
-export type { EditorItem };
-
-export type { EditorGroup };
+export type { EditorGroup, EditorItem };
 
 export interface ExpenseEditorProps {
   token: string;
@@ -55,17 +55,16 @@ export interface ExpenseEditorProps {
     tax: string;
     tip: string;
     total: string;
-    splitMode: "itemized" | "even";
+    /** Purchase date (`YYYY-MM-DD`) and time (`HH:MM`); blank or omitted when unset. */
+    occurredOn?: string;
+    occurredTime?: string;
+    splitMode: SplitMode;
     selectedParticipantIds: number[];
     /** Groups selected for an "As a total" split; each splits equally by live members. */
     selectedGroupIds?: number[];
     /** Stored whole-expense weights; omit to default everyone to an equal share. */
     shares?: ShareConfig[];
   };
-}
-
-function emptyItem(): EditorItem {
-  return { name: "", amount: "", participantIds: [], quantity: "", participantQuantities: {} };
 }
 
 export default function ExpenseEditor({
@@ -83,7 +82,13 @@ export default function ExpenseEditor({
   const [items, setItems] = useState<EditorItem[]>(initial?.items ?? [emptyItem()]);
   const [tax, setTax] = useState(initial?.tax ?? "");
   const [tip, setTip] = useState(initial?.tip ?? "");
-  const [total, setTotal] = useState(initial?.total ?? "");
+  // What the user typed, or the total the expense opened with. While it is null
+  // the Total field follows the line items.
+  const [enteredTotal, setEnteredTotal] = useState<string | null>(initial?.total || null);
+  const [occurredOn, setOccurredOn] = useState(initial?.occurredOn ?? "");
+  const [occurredTime, setOccurredTime] = useState(initial?.occurredTime ?? "");
+  const dateRef = useRef<HTMLInputElement>(null);
+  const timeRef = useRef<HTMLInputElement>(null);
   const [splitMode, setSplitMode] = useState<SplitMode>(initial?.splitMode ?? "itemized");
   const [selectedParticipantIds, setSelectedParticipantIds] = useState<number[]>(
     initial?.selectedParticipantIds ?? participants.map((p) => p.id),
@@ -92,8 +97,7 @@ export default function ExpenseEditor({
     // Custom weights must survive a round-trip through the edit page; falling
     // back to "equal" here silently destroys a saved percent/amount split.
     if (initial?.shares?.length) return initial.shares;
-    const ids = initial?.selectedParticipantIds ?? participants.map((p) => p.id);
-    return sharesForSelection([], ids);
+    return sharesForSelection([], selectedParticipantIds);
   });
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -130,15 +134,18 @@ export default function ExpenseEditor({
       else itemsSum += c;
     }
     const expected = itemsSum + toCents(tax, currency) + toCents(tip, currency);
+    const autoTotal = expected > 0 ? toFixedMoney(expected, currency) : "";
+    const total = enteredTotal ?? autoTotal;
     // NaN when the tax, tip, or total is unreadable. Saving is blocked then, so
     // there is no mismatch to warn about.
     const difference = toCents(total, currency) - expected;
     const discrepancy = unreadableLine || Number.isNaN(difference) ? 0 : difference;
     const unassigned = items.filter(
-      (it) => it.participantIds.length === 0 && toCents(it.amount, currency) > 0,
+      (it) => !isAssigned(it) && toCents(it.amount, currency) > 0,
     ).length;
-    return { itemsSum, expected, discrepancy, unassigned };
-  }, [items, tax, tip, total]);
+    return { itemsSum, expected, total, discrepancy, unassigned };
+  }, [items, tax, tip, enteredTotal, currency]);
+  const { total } = computed;
 
   // Custom "as a total" shares the server would reject. Same rules as the
   // save actions (`checkTotalShares`), so Save is blocked here with a reason
@@ -174,7 +181,7 @@ export default function ExpenseEditor({
       case "percent_mixed_with_equal":
         return copy.shareIssues.percentMixedWithEqual;
     }
-  }, [splitMode, usingGroups, shares, total]);
+  }, [splitMode, usingGroups, shares, total, currency]);
 
   function updateItem(idx: number, patch: Partial<EditorItem>) {
     setItems((prev) => prev.map((it, i) => (i === idx ? { ...it, ...patch } : it)));
@@ -190,8 +197,17 @@ export default function ExpenseEditor({
     });
   }
 
+  function toggleItemGroup(idx: number, gid: number) {
+    const item = items[idx];
+    updateItem(idx, {
+      groupIds: item.groupIds.includes(gid)
+        ? item.groupIds.filter((x) => x !== gid)
+        : [...item.groupIds, gid],
+    });
+  }
+
   function assignAllToItem(idx: number) {
-    updateItem(idx, { participantIds: participants.map((p) => p.id) });
+    updateItem(idx, { participantIds: participants.map((p) => p.id), groupIds: [] });
   }
 
   /**
@@ -222,9 +238,15 @@ export default function ExpenseEditor({
     setSaving(true);
     setSaveError(null);
     try {
-      const totalCents = toCents(total, currency);
-      if (Number.isNaN(totalCents) || totalCents <= 0) {
-        setSaveError(copy.errors.invalidTotal);
+      // A partly typed date or time reads as blank; only `badInput` tells them apart.
+      // A cleared date drops its time even if the field never blurred.
+      const occurred = parseOccurred(occurredOn, occurredOn ? occurredTime : "");
+      if (dateRef.current?.validity.badInput || (!occurred.ok && occurred.field === "date")) {
+        setSaveError(copy.errors.invalidDate);
+        return;
+      }
+      if (timeRef.current?.validity.badInput || !occurred.ok) {
+        setSaveError(copy.errors.invalidTime);
         return;
       }
       const badLine = items.findIndex((it) => Number.isNaN(toCents(it.amount, currency)));
@@ -242,17 +264,34 @@ export default function ExpenseEditor({
         setSaveError(copy.errors.invalidTip);
         return;
       }
+      // Checked after the amounts it can be summed from, so their errors come first.
+      const totalCents = toCents(total, currency);
+      if (Number.isNaN(totalCents) || totalCents <= 0) {
+        setSaveError(copy.errors.invalidTotal);
+        return;
+      }
+      // Itemized splits need at least one line, and every line someone is
+      // assigned to needs a name. Checked on the raw lines, since blank ones are dropped below.
+      if (splitMode === "itemized") {
+        if (items.some((it) => isAssigned(it) && !it.name.trim())) {
+          setSaveError(copy.errors.itemNameRequired);
+          return;
+        }
+        if (items.every((it) => !it.name.trim() && !it.amount.trim())) {
+          setSaveError(copy.errors.itemsRequired);
+          return;
+        }
+      }
       const filteredItems = items
         .filter((it) => it.name.trim() || it.amount.trim())
         .map((it) => ({
           name: it.name.trim() || copy.defaultItemName,
           amountCents: toCents(it.amount, currency),
           participantIds: it.participantIds,
+          groupIds: it.groupIds,
           quantity: parseInt(it.quantity) || 0,
           participantQuantities: it.participantQuantities,
         }));
-
-      const payloadShares = buildShares(filteredItems);
 
       const payload = {
         payerId,
@@ -261,8 +300,10 @@ export default function ExpenseEditor({
         tipCents,
         totalCents,
         splitMode,
+        occurredOn: occurred.occurredOn,
+        occurredTime: occurred.occurredTime,
         items: filteredItems,
-        shares: payloadShares,
+        shares: buildShares(filteredItems),
       };
       const result = expenseId
         ? await updateExpenseAction(token, expenseId, payload)
@@ -367,12 +408,27 @@ export default function ExpenseEditor({
           <Field label={copy.total}>
             <MoneyInput
               value={total}
-              onChange={setTotal}
+              onChange={setEnteredTotal}
+              // A field left empty goes back to following the line items.
+              onBlur={() => {
+                if (enteredTotal?.trim() === "") setEnteredTotal(null);
+              }}
               currency={currency}
               className="font-semibold"
             />
           </Field>
         </div>
+
+        <ReceiptDateFields
+          date={occurredOn}
+          time={occurredTime}
+          onChange={(next) => {
+            setOccurredOn(next.date);
+            setOccurredTime(next.time);
+          }}
+          dateRef={dateRef}
+          timeRef={timeRef}
+        />
 
         <SplitModeSelector value={splitMode} onChange={setSplitMode} />
 
@@ -385,8 +441,10 @@ export default function ExpenseEditor({
                   key={idx}
                   item={item}
                   participants={participants}
+                  groups={groups}
                   onPatch={(patch) => updateItem(idx, patch)}
                   onToggleAssignee={(pid) => toggleAssignee(idx, pid)}
+                  onToggleGroup={(gid) => toggleItemGroup(idx, gid)}
                   onAssignAll={() => assignAllToItem(idx)}
                   onRemove={() => setItems((prev) => prev.filter((_, i) => i !== idx))}
                   removable={items.length > 1}

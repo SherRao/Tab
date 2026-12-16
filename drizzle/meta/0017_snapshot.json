@@ -1,5 +1,5 @@
 {
-  "id": "be3075da-133b-4ee1-a10c-47bb7643a43a",
+  "id": "2be3f5f6-8da9-497d-a775-001aa2c232ad",
   "prevId": "a9e45cb2-0970-4302-b2dc-94ddb024d3ad",
   "version": "7",
   "dialect": "postgresql",
@@ -443,6 +443,18 @@
           "notNull": true,
           "default": "'itemized'"
         },
+        "occurred_on": {
+          "name": "occurred_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "occurred_time": {
+          "name": "occurred_time",
+          "type": "time(0)",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp",
@@ -498,7 +510,12 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "expenses_occurred_check": {
+          "name": "expenses_occurred_check",
+          "value": "\"expenses\".\"occurred_time\" IS NULL OR \"expenses\".\"occurred_on\" IS NOT NULL"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.groups": {
@@ -1031,67 +1048,6 @@
           "tableTo": "users",
           "columnsFrom": [
             "recorded_by_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.receipt_scans": {
-      "name": "receipt_scans",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "serial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "receipt_scans_created_at_idx": {
-          "name": "receipt_scans_created_at_idx",
-          "columns": [
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "receipt_scans_user_id_users_id_fk": {
-          "name": "receipt_scans_user_id_users_id_fk",
-          "tableFrom": "receipt_scans",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
           ],
           "columnsTo": [
             "id"

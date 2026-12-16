@@ -20,6 +20,7 @@ function item(amount: string, extra: Partial<EditorItem> = {}): EditorItem {
     name: "Dish",
     amount,
     participantIds: [],
+    groupIds: [],
     quantity: "",
     participantQuantities: {},
     ...extra,
@@ -81,6 +82,38 @@ describe("itemized summary", () => {
   it("uses whole units for a currency without decimals", () => {
     const html = render({ items: [item("333")], tax: "1", total: "335" }, { currency: "JPY" });
     expect(html).toContain("Items (333) + tax + tip = 334, but the total you entered is 335 (+1).");
+  });
+});
+
+describe("total field", () => {
+  const totalField = (html: string) =>
+    />Total<\/label>.*?<input [^>]*value="([^"]*)"/.exec(html)?.[1];
+
+  it("fills an empty total with the lines, tax, and tip", () => {
+    const html = render({ items: [item("10.10"), item("0.20")], tax: "1.05", tip: "2" });
+    expect(totalField(html)).toBe("13.35");
+    expect(html).not.toContain("You can still save");
+  });
+
+  it("fills whole units on a currency without decimals", () => {
+    const html = render({ items: [item("1,250")], tax: "125" }, { currency: "JPY" });
+    expect(totalField(html)).toBe("1375");
+  });
+
+  it("leaves a total that already has a value", () => {
+    expect(totalField(render({ items: [item("5")], total: "20" }))).toBe("20");
+  });
+
+  it("counts tax and tip before any line has an amount", () => {
+    expect(totalField(render({ items: [item("")], tax: "1", tip: "2" }))).toBe("3.00");
+  });
+
+  it("stays empty when there is nothing to add up", () => {
+    expect(totalField(render({ items: [item("")] }))).toBe("");
+  });
+
+  it("stays empty while tax or tip is unreadable", () => {
+    expect(totalField(render({ items: [item("5")], tax: "abc" }))).toBe("");
   });
 });
 

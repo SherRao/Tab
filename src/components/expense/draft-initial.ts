@@ -1,32 +1,36 @@
 import { toFixedMoney } from "@/lib/format";
 import type { ReceiptDraft } from "@/lib/receipt-draft";
 import type { ExpenseEditorProps } from "./expense-editor";
+import { emptyItem } from "./line-item-row";
 
-/** The editor's starting form for a scanned receipt. The payer is left for a person to choose. */
+type EditorInitial = NonNullable<ExpenseEditorProps["initial"]>;
+
+/**
+ * The editor's starting form for a scanned receipt, laid over the `blank` one,
+ * which keeps its default payer and an empty date.
+ */
 export function editorInitialFromDraft(
   draft: ReceiptDraft,
-  participantIds: number[],
+  blank: EditorInitial,
   currency: string,
-): NonNullable<ExpenseEditorProps["initial"]> {
+): EditorInitial {
   const money = (cents: number) => (cents ? toFixedMoney(cents, currency) : "");
   return {
+    ...blank,
     description: draft.merchant,
-    payerId: undefined,
     items:
       draft.items.length > 0
         ? draft.items.map((item) => ({
+            ...emptyItem(),
             name: item.name,
             amount: money(item.amountCents),
             // Everyone shares each line at first; people narrow them down from there.
-            participantIds,
+            participantIds: blank.selectedParticipantIds,
             quantity: item.quantity ? String(item.quantity) : "",
-            participantQuantities: {},
           }))
-        : [{ name: "", amount: "", participantIds: [], quantity: "", participantQuantities: {} }],
+        : blank.items,
     tax: money(draft.taxCents),
     tip: money(draft.tipCents),
     total: money(draft.totalCents),
-    splitMode: "itemized",
-    selectedParticipantIds: participantIds,
   };
 }

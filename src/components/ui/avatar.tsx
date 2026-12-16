@@ -5,6 +5,7 @@ import { IDENTICON_PALETTE, IDENTICON_SIZE, type Identicon } from "@/lib/identic
 const SIZES = {
   sm: { px: 24, box: "size-6 rounded", text: "text-[0.6875rem]" },
   md: { px: 32, box: "size-8 rounded-md", text: "text-xs" },
+  grid: { px: 48, box: "size-12 rounded-lg", text: "text-lg" },
   lg: { px: 80, box: "size-20 rounded-lg", text: "text-3xl" },
 } as const;
 
@@ -55,10 +56,12 @@ export function Avatar({
   const base = `inline-flex shrink-0 items-center justify-center overflow-hidden ${box}`;
 
   if (source.kind === "initial") {
+    const tone = source.color == null ? undefined : IDENTICON_PALETTE[source.color];
     return (
       <span
         {...a11y}
-        className={`${base} label-mono bg-stone-200 tracking-normal text-stone-600 ${text} ${className}`}
+        className={`${base} label-mono tracking-normal ${tone ? "" : "bg-stone-200 text-stone-600"} ${text} ${className}`}
+        style={tone && { background: tone.bg, color: tone.text }}
       >
         {source.letter}
       </span>

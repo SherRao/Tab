@@ -5,7 +5,9 @@ import { redirect } from "next/navigation";
 import { and, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { authTokens, sessions, users, type AuthTokenPurpose } from "@/db/schema";
+import { linkInvitesByEmail } from "./invite-claim";
 import { SESSION_COOKIE, SESSION_TTL_MS, sessionCookieOptions } from "./session-cookie";
+import { signInPath } from "./sign-in-path";
 
 /**
  * Holds the login token during signup completion. Scoped to the signup path so
@@ -54,12 +56,6 @@ export function safeNextPath(next: string | null | undefined): string | null {
   if (next.startsWith("//") || next.startsWith("/\\")) return null;
   if (/\s/.test(next)) return null;
   return next;
-}
-
-/** Add the return path, if any, to a URL as its `next`. */
-export function withNext(url: string, next: string | null): string {
-  if (!next) return url;
-  return `${url}${url.includes("?") ? "&" : "?"}next=${encodeURIComponent(next)}`;
 }
 
 export function appBaseUrl(): string {
@@ -214,6 +210,8 @@ export async function createSession(userId: number): Promise<void> {
   });
   const cookieStore = await cookies();
   cookieStore.set(SESSION_COOKIE, token, sessionCookieOptions());
+  // Every way of signing in ends here. Linking must never stop someone signing in.
+  await linkInvitesByEmail(userId).catch((e) => console.error("[auth] linking invites failed", e));
 }
 
 export interface SessionUser {
@@ -228,9 +226,8 @@ export interface SessionUser {
 }
 
 export const getSessionUser = cache(async function getSessionUser(): Promise<SessionUser | null> {
-  const cookieStore = await cookies();
-  const token = cookieStore.get(SESSION_COOKIE)?.value;
-  if (!token) return null;
+  const tokenHash = await currentSessionTokenHash();
+  if (!tokenHash) return null;
 
   const [row] = await db
     .select({
@@ -245,26 +242,20 @@ export const getSessionUser = cache(async function getSessionUser(): Promise<Ses
     })
     .from(sessions)
     .innerJoin(users, eq(sessions.userId, users.id))
-    .where(and(eq(sessions.tokenHash, hashToken(token)), gt(sessions.expiresAt, new Date())));
+    .where(and(eq(sessions.tokenHash, tokenHash), gt(sessions.expiresAt, new Date())));
   if (!row) return null;
 
-  const remaining = row.expiresAt.getTime() - Date.now();
+  const { sessionId, expiresAt, ...user } = row;
+  const remaining = expiresAt.getTime() - Date.now();
   // `src/proxy.ts` renews the browser's cookie.
   if (remaining < SESSION_TTL_MS - SESSION_RENEW_INTERVAL_MS) {
     await db
       .update(sessions)
       .set({ expiresAt: new Date(Date.now() + SESSION_TTL_MS) })
-      .where(eq(sessions.id, row.sessionId));
+      .where(eq(sessions.id, sessionId));
   }
 
-  return {
-    id: row.id,
-    email: row.email,
-    username: row.username,
-    displayName: row.displayName,
-    avatar: row.avatar,
-    currency: row.currency,
-  };
+  return user;
 });
 
 /** Hash of this request's session token, or null when there's no session cookie. */
@@ -277,17 +268,17 @@ export async function currentSessionTokenHash(): Promise<string | null> {
 export async function requireSession(nextPath?: string): Promise<SessionUser> {
   const user = await getSessionUser();
   if (!user) {
-    redirect(nextPath ? `/signin?next=${encodeURIComponent(nextPath)}` : "/signin");
+    redirect(signInPath(nextPath));
   }
   return user;
 }
 
 export async function destroySession(): Promise<void> {
-  const cookieStore = await cookies();
-  const token = cookieStore.get(SESSION_COOKIE)?.value;
-  if (token) {
-    await db.delete(sessions).where(eq(sessions.tokenHash, hashToken(token)));
+  const tokenHash = await currentSessionTokenHash();
+  if (tokenHash) {
+    await db.delete(sessions).where(eq(sessions.tokenHash, tokenHash));
   }
+  const cookieStore = await cookies();
   cookieStore.delete(SESSION_COOKIE);
 }
 

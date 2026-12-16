@@ -1,5 +1,129 @@
 # Changelog
 
+## [0.13.1](https://github.com/SherRao/Tab/compare/v0.13.0...v0.13.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **event:** write groups and claim approvals in one transaction ([#354](https://github.com/SherRao/Tab/issues/354)) ([5d4fce3](https://github.com/SherRao/Tab/commit/5d4fce3e6c55a20c1111536ca1ee2e28b1209b2d))
+* **expenses:** keep the default payer after re-scanning a receipt ([#352](https://github.com/SherRao/Tab/issues/352)) ([0cff987](https://github.com/SherRao/Tab/commit/0cff987d0ca4dac97c7826ab817e6effc9129b6a))
+* **expenses:** validate the split mode when updating an expense ([#353](https://github.com/SherRao/Tab/issues/353)) ([81300e4](https://github.com/SherRao/Tab/commit/81300e47624720d44ef3281700b164be7b734890))
+* **layout:** keep the footer at the bottom of short pages ([#367](https://github.com/SherRao/Tab/issues/367)) ([e27ed10](https://github.com/SherRao/Tab/commit/e27ed10365870c13930ace7ac36c75775c7f764c))
+* **payments:** reset the payment form when a different transfer opens ([#351](https://github.com/SherRao/Tab/issues/351)) ([39a355c](https://github.com/SherRao/Tab/commit/39a355c90684d4fa8a964b399673ef9afeefc25d))
+
+
+### Code Refactoring
+
+* simplify shared logic across the codebase ([#350](https://github.com/SherRao/Tab/issues/350)) ([e1463ce](https://github.com/SherRao/Tab/commit/e1463ce0892cc3232e9aa2efefd70bfcf16db5b5))
+
+## [0.13.0](https://github.com/SherRao/Tab/compare/v0.12.0...v0.13.0) (2026-12-15)
+
+
+### Features
+
+* **auth:** choose a picture on the signup form ([#349](https://github.com/SherRao/Tab/issues/349)) ([bb9210b](https://github.com/SherRao/Tab/commit/bb9210bd64dd8bb7ccd619b482184f3c10b2b7f3))
+* **payments:** let the person owed record a payment someone else made ([#361](https://github.com/SherRao/Tab/issues/361)) ([2ce8166](https://github.com/SherRao/Tab/commit/2ce8166adce3ed54a798c3b81c73056333424737))
+* **receipts:** name who bears the unlisted part of a receipt ([#358](https://github.com/SherRao/Tab/issues/358)) ([c192108](https://github.com/SherRao/Tab/commit/c1921089f8981fb1124a598a31bd3e40663dac26))
+
+
+### Bug Fixes
+
+* **event:** show who a total receipt is split between ([#356](https://github.com/SherRao/Tab/issues/356)) ([116db39](https://github.com/SherRao/Tab/commit/116db39f92305ac8fe6066e70f7add52446ae443))
+* **expenses:** let a line item be assigned to a group ([#362](https://github.com/SherRao/Tab/issues/362)) ([72f1e55](https://github.com/SherRao/Tab/commit/72f1e55ca36dc5c99c72611b76108fe862a359c1))
+* **expenses:** require a line item name and at least one line for itemized splits ([#355](https://github.com/SherRao/Tab/issues/355)) ([ca77299](https://github.com/SherRao/Tab/commit/ca772998977c35a906b4e1a75e779eb1b3928a1f))
+* **payments:** open the payment editor as a modal ([#364](https://github.com/SherRao/Tab/issues/364)) ([f7bb7f4](https://github.com/SherRao/Tab/commit/f7bb7f4caa724a1e2ed1829721fb53a0f30c7515))
+* **receipts:** confirm receipt deletes in an in-app dialog ([#365](https://github.com/SherRao/Tab/issues/365)) ([a05af4b](https://github.com/SherRao/Tab/commit/a05af4b2128a2b8169fa987fbd4c47e6ba4bf74d))
+
+
+### Documentation
+
+* **openspec:** note that the welcome step shipped in [#346](https://github.com/SherRao/Tab/issues/346) ([#357](https://github.com/SherRao/Tab/issues/357)) ([ac6a0b1](https://github.com/SherRao/Tab/commit/ac6a0b1bded4ed99fd33bc96f045d7e46c34c2bc))
+
+
+### Miscellaneous Chores
+
+* **deps:** bump resend from 6.43.2 to 6.44.0 ([#347](https://github.com/SherRao/Tab/issues/347)) ([2193313](https://github.com/SherRao/Tab/commit/219331380cf9ef90f3704449ffe774baa8a8523e))
+
+## [0.12.0](https://github.com/SherRao/Tab/compare/v0.11.1...v0.12.0) (2026-12-15)
+
+
+### Features
+
+* **auth:** offer an optional profile picture after signup ([#346](https://github.com/SherRao/Tab/issues/346)) ([8a67de0](https://github.com/SherRao/Tab/commit/8a67de0786b5ac2480e1a2152ec71b214866c410))
+
+
+### Bug Fixes
+
+* **event:** let settled balance rows open their breakdown ([#341](https://github.com/SherRao/Tab/issues/341)) ([d40aa64](https://github.com/SherRao/Tab/commit/d40aa64639284720e62965a8193c4c49c4c56d14))
+* **event:** make the balance breakdown easier to scan ([#343](https://github.com/SherRao/Tab/issues/343)) ([8294817](https://github.com/SherRao/Tab/commit/829481769790275a07b70538331b5910e6298ac0))
+
+## [0.11.1](https://github.com/SherRao/Tab/compare/v0.11.0...v0.11.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **expenses:** fill an empty total from the line items ([#337](https://github.com/SherRao/Tab/issues/337)) ([07d0092](https://github.com/SherRao/Tab/commit/07d009265bf50783a3a0bd91e0d1bbc3bde74c87))
+* **ui:** keep wheel scrolling inside the modal ([#336](https://github.com/SherRao/Tab/issues/336)) ([fdedef1](https://github.com/SherRao/Tab/commit/fdedef1824899b7bda312d3a2aeff70c9914c626))
+
+## [0.11.0](https://github.com/SherRao/Tab/compare/v0.10.0...v0.11.0) (2026-12-15)
+
+
+### Features
+
+* **account:** add 126 profile pictures and a searchable picker ([#313](https://github.com/SherRao/Tab/issues/313)) ([99a621a](https://github.com/SherRao/Tab/commit/99a621a043ff10c0bb22d5eb55217fef5de25dd9))
+* **event:** color people by their picture ([#312](https://github.com/SherRao/Tab/issues/312)) ([98d8e0e](https://github.com/SherRao/Tab/commit/98d8e0e3ac6d832263925df6ab6ee06c23e47fe1))
+* **expenses:** add an optional date and time to receipts ([#328](https://github.com/SherRao/Tab/issues/328)) ([e544ee6](https://github.com/SherRao/Tab/commit/e544ee6a7364e789d75d717801a61733935f2901))
+* **expenses:** default paid by to the viewer's participant ([#323](https://github.com/SherRao/Tab/issues/323)) ([61adeea](https://github.com/SherRao/Tab/commit/61adeea83d1cf54ff4b063501537dda023e93faf))
+
+
+### Bug Fixes
+
+* **auth:** link invited people when they sign in with that email ([#327](https://github.com/SherRao/Tab/issues/327)) ([c21b0b0](https://github.com/SherRao/Tab/commit/c21b0b0436d1f3b29213f7a6674144f6efd81e98))
+* **event:** let signed-out visitors start a claim ([#324](https://github.com/SherRao/Tab/issues/324)) ([2f549ed](https://github.com/SherRao/Tab/commit/2f549edcad583bba131e156e6ed60daef110c1b1))
+* **event:** name the tab in link previews ([#322](https://github.com/SherRao/Tab/issues/322)) ([6bd5749](https://github.com/SherRao/Tab/commit/6bd57490025c014ccfbd75cfa11d1655396728bc))
+* **event:** only let people on the tab change it ([#326](https://github.com/SherRao/Tab/issues/326)) ([c8ff0b3](https://github.com/SherRao/Tab/commit/c8ff0b37c52eada9874bcf7ad1dc6649cea2bb9e))
+* **ui:** point the torn receipt edge down ([#332](https://github.com/SherRao/Tab/issues/332)) ([3bd0e39](https://github.com/SherRao/Tab/commit/3bd0e39b94bc61949792fff05f29a9cc32eef55a))
+
+
+### Documentation
+
+* **openspec:** archive person-colors ([#331](https://github.com/SherRao/Tab/issues/331)) ([f0f9242](https://github.com/SherRao/Tab/commit/f0f9242780ac386f562ad93cf96a5d48233845cd))
+* **openspec:** archive receipt-date-time ([#329](https://github.com/SherRao/Tab/issues/329)) ([3467240](https://github.com/SherRao/Tab/commit/34672402e8adbca7b947bb1ac64f4b15a7855e31))
+
+
+### Code Refactoring
+
+* **auth:** build sign-in links with one helper ([#325](https://github.com/SherRao/Tab/issues/325)) ([e3038be](https://github.com/SherRao/Tab/commit/e3038be7c1cc177e44b936f7b41ff5ad027bca88))
+* **ui:** tidy the person color code and tests ([#330](https://github.com/SherRao/Tab/issues/330)) ([5ba9a5d](https://github.com/SherRao/Tab/commit/5ba9a5d07cf22dd13591ee0597079ffdbe2f9560))
+
+
+### Tests
+
+* **ledger:** keep the random allocation test from drawing all zeros ([#333](https://github.com/SherRao/Tab/issues/333)) ([44c5e84](https://github.com/SherRao/Tab/commit/44c5e84dcc4f59e0a03a875c1cdbb116a4274f63))
+
+## [0.10.0](https://github.com/SherRao/Tab/compare/v0.9.0...v0.10.0) (2026-12-14)
+
+
+### Features
+
+* **email:** style sign-in and invitation emails as receipts ([#301](https://github.com/SherRao/Tab/issues/301)) ([32870ae](https://github.com/SherRao/Tab/commit/32870ae2d7b9559c7657837fbd608a0b8ea3c7f9))
+
+
+### Bug Fixes
+
+* **auth:** keep people signed in while they use Tab ([#310](https://github.com/SherRao/Tab/issues/310)) ([de27802](https://github.com/SherRao/Tab/commit/de2780218d2b5c76db3293a8b82ee2bab5eb99d3))
+* **event:** delete tabs that have recorded payments ([#308](https://github.com/SherRao/Tab/issues/308)) ([e05b865](https://github.com/SherRao/Tab/commit/e05b865d2733dde19e89ae3e0dfd4b51226534a6))
+* **event:** don't leave a half-made tab when creating one fails ([#309](https://github.com/SherRao/Tab/issues/309)) ([19b7fdf](https://github.com/SherRao/Tab/commit/19b7fdf85099a57f773457e0346bfbbed06805c4))
+* **ui:** inset the dropdown chevron from the border ([#303](https://github.com/SherRao/Tab/issues/303)) ([2fa7c30](https://github.com/SherRao/Tab/commit/2fa7c30bfe12645446a6f09695614f56dab112d9))
+
+
+### Documentation
+
+* **openspec:** archive google-sign-in and sync its specs ([#302](https://github.com/SherRao/Tab/issues/302)) ([609d5ef](https://github.com/SherRao/Tab/commit/609d5ef82ca6cca0e71c286173a6cd1359023a01))
+* **openspec:** archive tab-currency and tabs-list-balances ([#306](https://github.com/SherRao/Tab/issues/306)) ([cfe83a0](https://github.com/SherRao/Tab/commit/cfe83a0f7acd9dd4319d4f6864c44fc7cd1811cc))
+* **openspec:** check off google sign-in manual QA ([#305](https://github.com/SherRao/Tab/issues/305)) ([69bc565](https://github.com/SherRao/Tab/commit/69bc56524e3ed066fe6180f2ba1a285a66f8de40))
+* **openspec:** restore the participants spec and match specs to the app ([#307](https://github.com/SherRao/Tab/issues/307)) ([3bdddf2](https://github.com/SherRao/Tab/commit/3bdddf2dfa85eb4e6d49a062c343f721cd91425a))
+
 ## [0.9.0](https://github.com/SherRao/Tab/compare/v0.8.4...v0.9.0) (2026-12-14)
 
 

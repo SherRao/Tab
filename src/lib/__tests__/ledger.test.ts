@@ -6,6 +6,7 @@ import {
   directTransfers,
   equalSplit,
   simplifyDebts,
+  totalSplitParticipantIds,
   type LedgerExpense,
   type LedgerParticipant,
   type LedgerPayment,
@@ -24,9 +25,15 @@ describe("allocateByWeights", () => {
       const total = Math.floor(Math.random() * 100000);
       const n = 1 + Math.floor(Math.random() * 8);
       const weights = Array.from({ length: n }, () => Math.floor(Math.random() * 10000));
+      // With no weight at all there is nobody to charge; that case is tested below.
+      weights[0] += 1;
       const alloc = allocateByWeights(total, weights);
       expect(alloc.reduce((a, b) => a + b, 0)).toBe(total);
     }
+  });
+
+  it("allocates nothing when every weight is zero", () => {
+    expect(allocateByWeights(500, [0, 0])).toEqual([0, 0]);
   });
 
   it("handles negative totals symmetrically", () => {
@@ -993,5 +1000,39 @@ describe("directTransfers", () => {
     expect(direct.every((t) => Number.isInteger(t.amountCents) && t.amountCents > 0)).toBe(true);
     expect(sumOf(direct)).toEqual(nets);
     expect(sumOf(simplifyDebts(nets))).toEqual(nets);
+  });
+});
+
+describe("totalSplitParticipantIds", () => {
+  const base: LedgerExpense = {
+    payerId: 1,
+    taxCents: 0,
+    tipCents: 0,
+    totalCents: 900,
+    splitMode: "even",
+    lineItems: [],
+  };
+  const lookup = (groupId: number) => (groupId === 50 ? [2, 3] : []);
+
+  it("is everyone when a total has no total-level shares", () => {
+    expect(totalSplitParticipantIds(base, [1, 2, 3, 4], lookup)).toEqual([1, 2, 3, 4]);
+  });
+
+  it("resolves explicit people and group members in participant order", () => {
+    const expense: LedgerExpense = {
+      ...base,
+      shares: [
+        { participantId: 4, weightType: "equal", weightValue: 1 },
+        { groupId: 50, weightType: "equal", weightValue: 1 },
+        { lineItemId: 9, participantId: 1, weightType: "equal", weightValue: 1 },
+      ],
+    };
+    expect(totalSplitParticipantIds(expense, [1, 2, 3, 4], lookup)).toEqual([2, 3, 4]);
+  });
+
+  it("is empty for itemized receipts, which show their items instead", () => {
+    expect(totalSplitParticipantIds({ ...base, splitMode: "itemized" }, [1, 2], lookup)).toEqual(
+      [],
+    );
   });
 });

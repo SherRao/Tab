@@ -8,6 +8,7 @@ import ExpenseEditor, {
   type EditorParticipant,
   type ExpenseEditorProps,
 } from "./expense-editor";
+import { emptyItem } from "./line-item-row";
 import ScanReceipt from "./scan-receipt";
 import { Notice } from "@/components/ui/notice";
 import { expense } from "@/content/en/expense";
@@ -17,6 +18,8 @@ const copy = expense.flow;
 export interface NewExpenseFlowProps {
   token: string;
   participants: EditorParticipant[];
+  /** Starting "Paid by": the signed-in viewer's own participant, when they have one. */
+  defaultPayerId?: number;
   groups?: EditorGroup[];
   eventName?: string;
   /** ISO code of the tab's currency. */
@@ -28,19 +31,28 @@ export interface NewExpenseFlowProps {
 export default function NewExpenseFlow({
   token,
   participants,
+  defaultPayerId,
   groups = [],
   eventName = "",
   currency,
   scanEnabled,
 }: NewExpenseFlowProps) {
+  const blank: NonNullable<ExpenseEditorProps["initial"]> = {
+    description: "",
+    payerId: defaultPayerId,
+    items: [emptyItem()],
+    tax: "",
+    tip: "",
+    total: "",
+    splitMode: "itemized",
+    selectedParticipantIds: participants.map((p) => p.id),
+  };
   const [stage, setStage] = useState<"scan" | "editor">(scanEnabled ? "scan" : "editor");
-  /** The scanned form; undefined opens the editor on its own blank one. */
-  const [initial, setInitial] = useState<ExpenseEditorProps["initial"]>();
+  const [initial, setInitial] = useState(blank);
   const [scanNotice, setScanNotice] = useState<{ ok: boolean; text: string } | null>(null);
 
   function handleScanned(draft: ReceiptDraft) {
-    const everyone = participants.map((p) => p.id);
-    setInitial(editorInitialFromDraft(draft, everyone, currency));
+    setInitial(editorInitialFromDraft(draft, blank, currency));
     setScanNotice(
       draft.usable ? { ok: true, text: copy.scanned } : { ok: false, text: copy.unreadable },
     );
@@ -72,7 +84,7 @@ export default function NewExpenseFlow({
             type="button"
             onClick={() => {
               setScanNotice(null);
-              setInitial(undefined);
+              setInitial(blank);
               setStage("scan");
             }}
             className="shrink-0 font-medium underline-offset-4 transition-colors hover:underline"

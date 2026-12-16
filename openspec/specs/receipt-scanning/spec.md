@@ -98,10 +98,20 @@ The system SHALL pre-fill the expense editor with the parsed draft as an editabl
 - **WHEN** parsing completes successfully
 - **THEN** the expense editor opens with line items, tax, tip, and total pre-filled, and the user can modify or delete any value before saving
 
-#### Scenario: Payer still chosen by user
+#### Scenario: Scanned items start shared
 
-- **WHEN** a scanned draft is loaded into the editor
-- **THEN** the payer field starts empty (or as previously selected) and must be chosen by the user
+- **WHEN** a scanned draft opens in the editor
+- **THEN** every item is assigned to everyone on the tab, equally, for the user to narrow down
+
+#### Scenario: Payer defaults to the viewer
+
+- **WHEN** a scanned draft is loaded into the editor and the signed-in viewer is a participant on the tab
+- **THEN** the payer field starts as that participant, and the user can change it
+
+#### Scenario: Payer left for the user when the viewer is not a participant
+
+- **WHEN** a scanned draft is loaded into the editor and the viewer is not a participant on the tab
+- **THEN** the payer field starts empty and must be chosen by the user
 
 ### Requirement: Graceful failure and fallback
 
@@ -119,7 +129,7 @@ The system SHALL show a clear message and route the user to manual entry when sc
 
 ### Requirement: Scan retries
 
-The system SHALL let the user re-scan or choose a different photo after a failed or unsatisfactory scan without losing the rest of the expense flow.
+The system SHALL let the user re-scan or choose a different photo after a failed or unsatisfactory scan without leaving the new-expense page. Re-scanning SHALL start a new draft that replaces the current one, including any edits to it.
 
 #### Scenario: Retake after bad scan
 
