@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.2](https://github.com/SherRao/Tab/compare/v0.13.1...v0.13.2) (2026-12-16)
+
+
+### Miscellaneous Chores
+
+* **deps:** bump tsx from 4.23.15 to 4.23.16 ([#368](https://github.com/SherRao/Tab/issues/368)) ([f1c797b](https://github.com/SherRao/Tab/commit/f1c797bca4b1fbf3b3a2aa8e2afb4c23d5300bb7))
+
 ## [0.13.1](https://github.com/SherRao/Tab/compare/v0.13.0...v0.13.1) (2026-12-15)
 
 
