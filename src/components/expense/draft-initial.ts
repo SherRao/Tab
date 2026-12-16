@@ -7,7 +7,7 @@ type EditorInitial = NonNullable<ExpenseEditorProps["initial"]>;
 
 /**
  * The editor's starting form for a scanned receipt, laid over the `blank` one,
- * which keeps its default payer and an empty date.
+ * which keeps its default payer.
  */
 export function editorInitialFromDraft(
   draft: ReceiptDraft,
@@ -18,6 +18,8 @@ export function editorInitialFromDraft(
   return {
     ...blank,
     description: draft.merchant,
+    occurredOn: draft.occurredOn,
+    occurredTime: draft.occurredTime,
     items:
       draft.items.length > 0
         ? draft.items.map((item) => ({

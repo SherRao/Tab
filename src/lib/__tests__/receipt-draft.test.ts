@@ -18,6 +18,8 @@ describe("toReceiptDraft", () => {
   it("reads a CAD receipt in cents", () => {
     expect(toReceiptDraft(cafe.analyzeResult.documents[0].fields, "CAD")).toEqual({
       merchant: "Maple Street Cafe",
+      occurredOn: "2026-08-21",
+      occurredTime: "12:42",
       items: [
         { name: "Latte", amountCents: 900, quantity: 2 },
         { name: "Croissant", amountCents: 425, quantity: 0 },
@@ -33,6 +35,8 @@ describe("toReceiptDraft", () => {
   it("reads a JPY receipt in whole yen", () => {
     expect(toReceiptDraft(izakaya.analyzeResult.documents[0].fields, "JPY")).toEqual({
       merchant: "居酒屋 さくら",
+      occurredOn: "2026-07-04",
+      occurredTime: "19:42",
       items: [
         { name: "焼き鳥", amountCents: 1200, quantity: 2 },
         { name: "生ビール", amountCents: 550, quantity: 0 },
@@ -47,6 +51,8 @@ describe("toReceiptDraft", () => {
   it("is empty and unusable when nothing was read", () => {
     expect(toReceiptDraft({}, "CAD")).toEqual({
       merchant: "",
+      occurredOn: "",
+      occurredTime: "",
       items: [],
       taxCents: 0,
       tipCents: 0,
@@ -154,6 +160,64 @@ describe("tax", () => {
 
   it("is kept when nothing else was read", () => {
     expect(toReceiptDraft({ TotalTax: money(1.5) }, "CAD").taxCents).toBe(150);
+  });
+});
+
+describe("date and time", () => {
+  const NOW = new Date("2026-07-05T12:00:00Z");
+  /** `valueDate` is what Azure made of the `printed` date. */
+  const dayOf = (printed: string, valueDate?: string, now = NOW) =>
+    toReceiptDraft({ TransactionDate: { type: "date", content: printed, valueDate } }, "CAD", now)
+      .occurredOn;
+
+  it.each([
+    ["a full year", "04/07/2026", "2026-07-04", "2026-07-04"],
+    ["an old receipt with its full year", "2019-03-02", "2019-03-02", "2019-03-02"],
+    ["a Japanese era year", "令和8年7月4日", "2026-07-04", "2026-07-04"],
+    ["today where the merchant is ahead of UTC", "2026-07-06", "2026-07-06", "2026-07-06"],
+    ["short numbers with the year first", "26/07/04", "2026-07-04", "2026-07-04"],
+    ["short numbers Azure took the wrong way round", "25/11/25", "2025-11-25", "2025-11-25"],
+    ["short numbers with one order in the last year", "30.06.26", undefined, "2026-06-30"],
+    ["the same day and month", "07/07/25", "2007-07-25", "2025-07-07"],
+  ])("fills %s", (_name, printed, valueDate, expected) => {
+    expect(dayOf(printed, valueDate)).toBe(expected);
+  });
+
+  it.each([
+    ["short numbers with two likely orders", "04/07/26", "2004-07-26"],
+    ["a future day", "2026-07-07", "2026-07-07"],
+    ["an old day without its full year", "4 Jul 26", "2004-07-26"],
+    ["a date Azure couldn't place", "Jul 4", undefined],
+    ["an impossible day", "2026-02-30", "2026-02-30"],
+  ])("leaves %s blank", (_name, printed, valueDate) => {
+    expect(dayOf(printed, valueDate)).toBe("");
+  });
+
+  it("settles short numbers by which order is recent", () => {
+    // 25 November 2026, which Azure reads as 26 November 2025.
+    const december = new Date("2026-12-16T12:00:00Z");
+    expect(dayOf("25/11/26", "2025-11-26", december)).toBe("2026-11-25");
+  });
+
+  const day: AzureField = { type: "date", content: "2026-07-04", valueDate: "2026-07-04" };
+  const occurred = (TransactionDate?: AzureField, valueTime?: string) => {
+    const TransactionTime = { type: "time", valueTime };
+    return toReceiptDraft({ TransactionDate, TransactionTime }, "CAD", NOW);
+  };
+
+  it("drops the seconds, and keeps midnight", () => {
+    expect(occurred(day, "19:42:10").occurredTime).toBe("19:42");
+    expect(occurred(day, "00:00:00").occurredTime).toBe("00:00");
+  });
+
+  it("keeps the date when the time can't be used", () => {
+    for (const time of [undefined, "25:00:00"]) {
+      expect(occurred(day, time)).toMatchObject({ occurredOn: "2026-07-04", occurredTime: "" });
+    }
+  });
+
+  it("leaves the time blank without a date", () => {
+    expect(occurred(undefined, "19:42:00")).toMatchObject({ occurredOn: "", occurredTime: "" });
   });
 });
 

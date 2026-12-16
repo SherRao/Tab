@@ -4,6 +4,8 @@
  */
 import { MAX_DESCRIPTION_LEN, MAX_LINE_ITEMS, MAX_NAME_LEN } from "./action-errors";
 import { currencyDecimals } from "./currency";
+import { isCalendarDay } from "./event-dates";
+import { parseOccurred } from "./expense-dates";
 import { toCents } from "./format";
 
 export interface ReceiptDraftItem {
@@ -16,6 +18,10 @@ export interface ReceiptDraftItem {
 /** A field that wasn't read is an empty string or 0. */
 export interface ReceiptDraft {
   merchant: string;
+  /** `YYYY-MM-DD`. */
+  occurredOn: string;
+  /** `HH:MM`, and only with a date. */
+  occurredTime: string;
   items: ReceiptDraftItem[];
   taxCents: number;
   tipCents: number;
@@ -30,6 +36,8 @@ export interface AzureField {
   content?: string;
   valueString?: string;
   valueNumber?: number;
+  valueDate?: string;
+  valueTime?: string;
   valueCurrency?: { amount: number };
   valueArray?: AzureField[];
   valueObject?: AzureFields;
@@ -93,8 +101,51 @@ function readTax(fields: AzureFields, currency: string): number {
   return lines.reduce((sum, line) => sum + readPositive(line.valueObject?.Amount, currency), 0);
 }
 
+/** Three short numbers, such as 04/07/26, which don't say which one is the year. */
+const SHORT_DATE = /^(\d{1,2})[/.\-\s]+(\d{1,2})[/.\-\s]+(\d{1,2})$/;
+
+/**
+ * The purchase day, or blank when it isn't certain enough: a wrong date is
+ * easier to miss than a missing one. Azure reads 04/07/26 as 2004-07-26 and is
+ * sure of it, so a date without its full year is used only within the last
+ * year, and three short numbers only when a single order of them fits that.
+ */
+function readDay(field: AzureField | undefined, now: Date): string {
+  // A merchant's clock can be up to 14 hours ahead of UTC.
+  const latest = new Date(now.getTime() + 14 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const yearAgo = `${Number(latest.slice(0, 4)) - 1}${latest.slice(4)}`;
+  const isRecent = (day: string) => isCalendarDay(day) && day > yearAgo && day <= latest;
+
+  const printed = field?.content?.trim() ?? "";
+  const short = SHORT_DATE.exec(printed);
+  if (short) {
+    const [a, b, c] = short.slice(1).map((part) => part.padStart(2, "0"));
+    const orders = [`20${c}-${b}-${a}`, `20${c}-${a}-${b}`, `20${a}-${b}-${c}`];
+    const days = new Set(orders.filter(isRecent));
+    return days.size === 1 ? [...days][0] : "";
+  }
+
+  const day = field?.valueDate ?? "";
+  if (isRecent(day)) return day;
+  const fullYearPrinted = isCalendarDay(day) && printed.includes(day.slice(0, 4));
+  return fullYearPrinted && day <= latest ? day : "";
+}
+
+function readOccurred(
+  fields: AzureFields,
+  now: Date,
+): Pick<ReceiptDraft, "occurredOn" | "occurredTime"> {
+  const occurredOn = readDay(fields.TransactionDate, now);
+  const parsed = parseOccurred(occurredOn, occurredOn && fields.TransactionTime?.valueTime);
+  return { occurredOn, occurredTime: (parsed.ok && parsed.occurredTime) || "" };
+}
+
 /** `fields` is `analyzeResult.documents[0].fields`; `currency` is the tab's. */
-export function toReceiptDraft(fields: AzureFields, currency: string): ReceiptDraft {
+export function toReceiptDraft(
+  fields: AzureFields,
+  currency: string,
+  now = new Date(),
+): ReceiptDraft {
   const items = (fields.Items?.valueArray ?? [])
     .map((line) => readItem(line.valueObject ?? {}, currency))
     .filter((item) => item != null)
@@ -108,6 +159,7 @@ export function toReceiptDraft(fields: AzureFields, currency: string): ReceiptDr
 
   return {
     merchant: readText(fields.MerchantName, MAX_DESCRIPTION_LEN),
+    ...readOccurred(fields, now),
     items,
     taxCents: taxInPrices ? 0 : taxCents,
     tipCents,

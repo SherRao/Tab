@@ -124,6 +124,18 @@
             "content": "¥175",
             "confidence": 0.98
           },
+          "TransactionDate": {
+            "type": "date",
+            "valueDate": "2026-07-04",
+            "content": "2026年7月4日",
+            "confidence": 0.995
+          },
+          "TransactionTime": {
+            "type": "time",
+            "valueTime": "19:42:00",
+            "content": "19:42",
+            "confidence": 0.995
+          },
           "Total": {
             "type": "currency",
             "valueCurrency": {

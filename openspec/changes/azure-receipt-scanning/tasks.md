@@ -12,9 +12,11 @@ agent leaves them unchecked and says so in the PR.
 
 - [x] 2.1 Add `src/lib/receipt-draft.ts` with `ReceiptDraft` (now with `merchant` and item `quantity`, without `confidence`) and the pure mapping in design D4. Add made-up Azure responses under `src/lib/__fixtures__/azure-receipts/` and tests in `src/lib/__tests__/receipt-draft.test.ts`. Verify: tests assert exact minor units for CAD and JPY, unit price × quantity (3 × 333 = 999), the 1-cent remainder (999 of 1000), an amount that doesn't fit the currency, summed tax lines, tax already in the prices, negative and weighed lines, text limits, and an empty result.
 
+- [x] 2.2 Fill the purchase date and time as in design D4, in `src/lib/receipt-draft.ts` and `src/components/expense/draft-initial.ts`. Verify: `receipt-draft.test.ts` covers a full year, an era year, short numbers with one and with two likely orders, a future day, a missing year, and a time that can't be used; `receipt-editor-flow.test.ts` shows both reach the editor.
+
 ## 3. Azure client
 
-- [x] 3.1 Add `src/lib/azure-receipt.ts` with `receiptScanEnabled` and the submit, poll, and delete calls in design D6, and document both variables plus `RECEIPT_SCAN_DAILY_LIMIT` (a number or `off`) and `RECEIPT_SCAN_MONTHLY_LIMIT` in `.env.example` and the README's variable table. Verify: `src/lib/__tests__/azure-receipt.test.ts`, with `fetch` stubbed and fake timers, covers success, one 429 retried then `scan_busy`, a wait too long to retry, quota errors, a 429 while polling, the 30-second timeout, a result URL on another origin being refused, and DELETE running after success, failure, and timeout.
+- [x] 3.1 Add `src/lib/azure-receipt.ts` with `receiptScanEnabled` and the submit, poll, and delete calls in design D6, and document both variables plus `RECEIPT_SCAN_DAILY_LIMIT` (a number or `off`) and `RECEIPT_SCAN_MONTHLY_LIMIT` in `.env.example` and the README's variable table. Verify: `src/lib/__tests__/azure-receipt.test.ts`, with `fetch` stubbed and fake timers, covers success, one 429 retried then `scan_busy`, a wait too long to retry, quota errors, a 429 while polling, the 30-second timeout, a result URL on another origin being refused, and DELETE running after success, failure, and timeout, and once more after a 429.
 - [x] 3.2 Check the status values, field names, and quota error in Azure's `2024-11-30` REST reference against the client, the mapping, and the fixtures in `src/lib/__fixtures__/azure-receipts/`. Verify: the fixtures match the documented response shape, and the PR links the pages used.
 
 ## 4. Scan limits
@@ -53,4 +55,3 @@ agent leaves them unchecked and says so in the PR.
 ## Workflow follow-up
 
 - Archive with `/opsx:archive` after the PR merges.
-- Propose filling the receipt date and time from a scan, which changes the `expenses` spec (issue #215).

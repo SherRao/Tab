@@ -157,12 +157,32 @@ The system SHALL offer scanning on every tab and SHALL turn scanned amounts into
 
 ### Requirement: Scanned draft contents
 
-The system SHALL turn what was read into a draft containing the merchant, line items (name, amount, and quantity), tax amount, tip amount, and total. A field that was not read SHALL be left blank. Subtotals, payments, and change SHALL NOT be added as line items.
+The system SHALL turn what was read into a draft containing the merchant, purchase date and time, line items (name, amount, and quantity), tax amount, tip amount, and total. A field that was not read SHALL be left blank. Subtotals, payments, and change SHALL NOT be added as line items.
 
 #### Scenario: Clean receipt parses fully
 
 - **WHEN** a legible receipt with a merchant name, item lines, tax, tip, and a grand total is scanned
 - **THEN** the draft contains the merchant, the item names and amounts, tax, tip, and total from the receipt
+
+#### Scenario: Date and time
+
+- **WHEN** a receipt printed 2026-07-04 19:42 is scanned
+- **THEN** the draft's date is July 4, 2026 and its time is 19:42
+
+#### Scenario: Date that could be two days
+
+- **WHEN** a receipt printed 04/07/26 is scanned on July 5, 2026, when both July 4 and April 7 are in the last year
+- **THEN** the draft's date and time are left blank
+
+#### Scenario: Two-digit year with one likely day
+
+- **WHEN** a receipt printed 25/11/26 is scanned on December 16, 2026
+- **THEN** the draft's date is November 25, 2026, the only reading in the last year
+
+#### Scenario: Future date
+
+- **WHEN** the date is read as a day that has not started anywhere yet
+- **THEN** the draft's date and time are left blank
 
 #### Scenario: Quantity on a line
 
@@ -203,7 +223,7 @@ The system SHALL pre-fill the expense editor with the parsed draft as an editabl
 #### Scenario: Draft pre-fills the editor
 
 - **WHEN** parsing completes successfully
-- **THEN** the expense editor opens with the description, line items, tax, tip, and total pre-filled, and the user can modify or delete any value before saving
+- **THEN** the expense editor opens with the description, date, time, line items, tax, tip, and total pre-filled, and the user can modify or delete any value before saving
 
 #### Scenario: Scanned items start shared
 

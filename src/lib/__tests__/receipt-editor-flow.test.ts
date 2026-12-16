@@ -27,6 +27,8 @@ describe("scanned draft feeds the expense editor", () => {
     expect(editorInitialFromDraft(read(cafe, "CAD"), BLANK, "CAD")).toEqual({
       description: "Maple Street Cafe",
       payerId: 2,
+      occurredOn: "2026-08-21",
+      occurredTime: "12:42",
       items: [
         { name: "Latte", amount: "9.00", quantity: "2", ...line },
         { name: "Croissant", amount: "4.25", quantity: "", ...line },

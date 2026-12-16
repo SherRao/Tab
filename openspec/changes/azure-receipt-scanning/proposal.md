@@ -13,8 +13,10 @@ month, which is enough for Tab today.
 - **BREAKING (privacy promise):** scanning sends the photo to Tab's server and
   on to Microsoft Azure. On-device scanning is removed. The scan card says so
   before a photo is chosen. Manual entry stays as the way to send no photo.
-- A scan fills in the merchant as the expense description, plus line items with
-  quantities, tax, tip, and total. The person still reviews before saving.
+- A scan fills in the merchant as the expense description, the purchase date and
+  time, line items with quantities, tax, tip, and total. The person still reviews
+  before saving.
+- A date that could mean more than one day, such as `04/07/26`, is left blank.
 - Tab never stores the photo. It asks Azure to delete its copy as soon as the
   result is read.
 - Scanning is capped at 20 scans per person in any 24 hours and 500 scans a
@@ -29,9 +31,6 @@ month, which is enough for Tab today.
 
 ## Non-goals
 
-- Filling in the receipt's date and time. An expense can now hold both, but the
-  `expenses` spec says they start blank on a scanned draft. Azure does return
-  them, so this is a small follow-up that changes that spec.
 - Discount lines. Azure returns no discount field and Tab rejects negative
   amounts; the existing mismatch warning covers these receipts.
 - Currency conversion, or warning that a receipt is in another currency.
@@ -50,7 +49,9 @@ None.
 
 - `receipt-scanning`: on-device OCR is replaced by reading in the cloud, with
   requirements for disclosure, photo handling, access, limits, and
-  availability. Drafts gain the merchant and quantities.
+  availability. Drafts gain the merchant, the purchase date and time, and
+  quantities.
+- `expenses`: the date and time no longer start blank on a scanned draft.
 
 `privacy-policy` needs no requirement change. It already requires the page to
 name the outside companies and match the product; only the copy changes.

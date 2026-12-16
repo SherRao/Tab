@@ -200,6 +200,22 @@ describe("a read that fails after Azure accepted the photo", () => {
   });
 });
 
+describe("a delete that Azure is too busy for", () => {
+  it("is sent again after the wait", async () => {
+    replies.DELETE = [status(429), new Response(null, { status: 204 })];
+    expect(await read()).toEqual(cafe.analyzeResult.documents[0].fields);
+    expect(deletes()).toEqual([RESULT_URL, RESULT_URL]);
+    expect(errorLog).not.toHaveBeenCalled();
+  });
+
+  it("is left to Azure's own 24-hour deletion when the wait is long", async () => {
+    replies.DELETE = [status(429, "", { "Retry-After": "50" })];
+    expect(await read()).toEqual(cafe.analyzeResult.documents[0].fields);
+    expect(deletes()).toEqual([RESULT_URL]);
+    expect(errorLog).toHaveBeenCalledOnce();
+  });
+});
+
 describe("logging", () => {
   it.each([status(404), new TypeError("fetch failed")])(
     "keeps the result when the delete fails",

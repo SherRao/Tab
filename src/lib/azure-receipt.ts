@@ -153,8 +153,15 @@ export async function readReceipt(photo: Blob): Promise<AzureFields> {
 async function deleteResult(key: string, resultUrl: URL): Promise<void> {
   const timeout = new AbortController();
   const timer = setTimeout(() => timeout.abort(), DELETE_TIMEOUT_MS);
+  const send = () => callAzure(key, resultUrl, { method: "DELETE", signal: timeout.signal });
   try {
-    const response = await callAzure(key, resultUrl, { method: "DELETE", signal: timeout.signal });
+    let response = await send();
+    // Someone else's scan can use up the free tier's calls for this second.
+    const ms = waitMs(response);
+    if (response.status === 429 && ms < DELETE_TIMEOUT_MS) {
+      await new Promise((resolve) => setTimeout(resolve, ms));
+      response = await send();
+    }
     if (!response.ok) console.error(`[receipt-scan] delete answered ${response.status}`);
   } catch {
     console.error("[receipt-scan] delete failed");

@@ -73,7 +73,7 @@ client's file type.
 
 `src/lib/receipt-draft.ts` is pure: Azure's `documents[0].fields` and a currency
 go in, a `ReceiptDraft` comes out. `ReceiptDraft` moves here and gains
-`merchant` and a `quantity` per item. `confidence` is dropped, since nothing
+`merchant`, `occurredOn`, `occurredTime`, and a `quantity` per item. `confidence` is dropped, since nothing
 reads it.
 
 - **Amounts.** Azure sends JSON numbers (`12.34`). Each goes through
@@ -92,6 +92,19 @@ reads it.
 - **Tax already in the prices.** If there is tax, and items plus tip equal the
   total exactly, tax is left blank. This widens today's 消費税 rule to any
   tax-inclusive receipt, such as European VAT.
+- **Date.** Azure's `valueDate`, with two checks, because a wrong date is easier to
+  miss than a blank one. In live tests Azure used the receipt's country to read
+  `04/07/2026` (UK) and `07/04/2026` (US) correctly, but turned `04/07/26` into
+  2004-07-26 with 0.995 confidence. So:
+  - A day after today is left out. "Today" allows for a merchant 14 hours ahead
+    of UTC.
+  - Three short numbers (`04/07/26`) ignore `valueDate`. Each order (day, month,
+    or year first) is tried, and the date is filled only if exactly one falls in
+    the last year.
+  - Any other date printed without its full year (`令和8年7月4日`) is used only if it
+    falls in the last year.
+- **Time.** `valueTime` without its seconds, and only with a date. Azure gives no
+  value for times such as `19時42分`, so those stay blank.
 - **Text.** Whitespace is collapsed, then cut to the save limits: description
   200 characters, item name 100, 200 items. The save action's limits move beside
   `MAX_AMOUNT_CENTS` so both read the same numbers. An item with no description keeps
@@ -99,7 +112,7 @@ reads it.
 - **Usable** means at least one item or a total, as now.
 
 *Alternative: use Azure's confidence scores to blank weak fields.* There is no
-data yet to pick a threshold, and the totals check plus review already covers
+data yet to pick a threshold (the misread date above scored 0.995), and the totals check plus review already covers
 the main risk.
 
 ### D5: Scan limits
@@ -152,7 +165,8 @@ dependency.
   call volume quota", so a 403 or 429 that mentions a quota counts as one. If
   Azure words it differently, people see `scan_unavailable` instead.
 - Once Azure has accepted a photo, the DELETE always runs, including after a
-  failure or timeout. If it fails, Tab logs the status only, and Azure's 24-hour
+  failure or timeout. A 429 is retried once if its wait fits in the delete's own
+  5 seconds. If it still fails, Tab logs the status only, and Azure's 24-hour
   deletion is the backstop.
 - Photos, results, and the key are never logged.
 

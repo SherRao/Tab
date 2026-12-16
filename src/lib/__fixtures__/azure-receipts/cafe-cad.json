@@ -163,6 +163,18 @@
             "content": "4.00",
             "confidence": 0.98
           },
+          "TransactionDate": {
+            "type": "date",
+            "valueDate": "2026-08-21",
+            "content": "2026-08-21",
+            "confidence": 0.995
+          },
+          "TransactionTime": {
+            "type": "time",
+            "valueTime": "12:42:00",
+            "content": "12:42 PM",
+            "confidence": 0.995
+          },
           "Total": {
             "type": "currency",
             "valueCurrency": {
