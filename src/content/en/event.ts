@@ -180,6 +180,8 @@ export const event = {
     details: {
       heading: "Details",
       name: "Name",
+      description: "Description",
+      descriptionHint: "Shown under the name on the tab page. Leave it blank for none.",
       currency: "Currency",
       currencyLockedHint:
         "This tab has expenses or payments, so only currencies with the same number of decimals are available.",
@@ -209,6 +211,7 @@ export const event = {
     /** Keyed by the settings page's `?error=` value; other values are ignored. */
     errors: {
       name: "Give the tab a name of up to 100 characters.",
+      description: common.description.tooLong,
       dates: "That date didn't look right. Check it and try again.",
       currency: "Pick a currency from the list.",
       currency_decimals:

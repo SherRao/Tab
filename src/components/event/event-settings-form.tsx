@@ -14,6 +14,8 @@ import { PLANNED, SettingRow } from "@/components/ui/setting-row";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { CurrencySelect } from "@/components/ui/currency-select";
 import { CURRENCIES, canChangeCurrency } from "@/lib/currency";
+import { MAX_DESCRIPTION_LEN } from "@/lib/event-description";
+import { fill } from "@/content/format";
 import { common } from "@/content/en/common";
 import { event } from "@/content/en/event";
 
@@ -27,6 +29,7 @@ const copy = event.settings;
 export function EventSettingsForm({
   token,
   eventName,
+  description,
   startsOn,
   endsOn,
   simplifyDebts,
@@ -36,6 +39,7 @@ export function EventSettingsForm({
 }: {
   token: string;
   eventName: string;
+  description: string | null;
   startsOn: string | null;
   endsOn: string | null;
   simplifyDebts: boolean;
@@ -45,6 +49,9 @@ export function EventSettingsForm({
   ownerName: string;
 }) {
   const [name, setName] = useState(eventName);
+  const [tabDescription, setTabDescription] = useState(description ?? "");
+  // A line break counts as one character, as on the server (the textarea holds LF).
+  const descriptionTooLong = tabDescription.length > MAX_DESCRIPTION_LEN;
   // The server enforces this too; disabling the options only saves a round trip.
   const lockedCurrencies = new Set(
     CURRENCIES.filter((code) => !canChangeCurrency(currency, code, hasMoney)),
@@ -55,12 +62,12 @@ export function EventSettingsForm({
   // sits far below the date fields, so an error revealed on submit goes unseen.
   const datesInvalid = dateDraftError(dates) !== null;
 
-  function blockInvalidDates(e: FormEvent<HTMLFormElement>) {
-    if (datesInvalid) e.preventDefault();
+  function blockInvalidSubmit(e: FormEvent<HTMLFormElement>) {
+    if (datesInvalid || descriptionTooLong) e.preventDefault();
   }
 
   return (
-    <form action={updateEventSettingsAction} onSubmit={blockInvalidDates}>
+    <form action={updateEventSettingsAction} onSubmit={blockInvalidSubmit}>
       <input type="hidden" name="token" value={token} />
       <input type="hidden" name="startsOn" value={submitted.startsOn} />
       <input type="hidden" name="endsOn" value={submitted.endsOn} />
@@ -78,6 +85,32 @@ export function EventSettingsForm({
           onChange={(e) => setName(e.target.value)}
           className="input-ink mt-1.5"
         />
+        <div className="mt-6">
+          <label htmlFor="settings-description" className="label-mono text-stone-500">
+            {copy.details.description}
+          </label>
+          <p id="settings-description-hint" className="mt-1 text-sm text-stone-500">
+            {copy.details.descriptionHint}
+          </p>
+          <textarea
+            id="settings-description"
+            name="description"
+            rows={3}
+            value={tabDescription}
+            onChange={(e) => setTabDescription(e.target.value)}
+            aria-describedby="settings-description-hint settings-description-count"
+            className="input-ink mt-1.5"
+          />
+          <p
+            id="settings-description-count"
+            className={`mt-1 text-sm tabular-nums ${descriptionTooLong ? "text-debit" : "text-stone-500"}`}
+          >
+            {fill(common.description.count, {
+              count: tabDescription.length,
+              max: MAX_DESCRIPTION_LEN,
+            })}
+          </p>
+        </div>
         <EventDateFields
           className="mt-6"
           value={dates}
@@ -169,7 +202,7 @@ export function EventSettingsForm({
         <SubmitButton
           pendingText={common.pending.saving}
           className="btn-ink"
-          disabled={datesInvalid}
+          disabled={datesInvalid || descriptionTooLong}
         >
           {common.actions.saveChanges}
         </SubmitButton>

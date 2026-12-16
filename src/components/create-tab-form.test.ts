@@ -40,6 +40,12 @@ describe("canContinueToPeople", () => {
     }
   });
 
+  it("allows a blank description and blocks one over 500 characters", () => {
+    expect(canContinueToPeople("Cabin weekend", blank, "")).toBe(true);
+    expect(canContinueToPeople("Cabin weekend", blank, "a".repeat(500))).toBe(true);
+    expect(canContinueToPeople("Cabin weekend", blank, "a".repeat(501))).toBe(false);
+  });
+
   it("blocks a range with an end day but no start day", () => {
     const draft = { startsOn: "", endsOn: "2026-07-06", isRange: true };
     expect(canContinueToPeople("Cabin weekend", draft)).toBe(false);

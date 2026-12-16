@@ -21,11 +21,17 @@ vi.mock("next/navigation", () => ({
 const count = (html: string, part: string) => html.split(part).length - 1;
 
 describe("EventHeader", () => {
-  const render = (isOwner: boolean, startsOn: string | null, canEdit = true) =>
+  const render = (
+    isOwner: boolean,
+    startsOn: string | null,
+    canEdit = true,
+    description: string | null = null,
+  ) =>
     renderToStaticMarkup(
       createElement(EventHeader, {
         token: "tok",
         eventName: "Cabin",
+        description,
         viewerSignedIn: true,
         canEdit,
         claimPending: false,
@@ -37,6 +43,30 @@ describe("EventHeader", () => {
         endsOn: null,
       }),
     );
+
+  it("shows the description under the title with its line break, as text", () => {
+    const html = render(false, null, true, "Four nights in Lisbon\nAirbnb only");
+    expect(html).toContain('<p class="mt-3 max-w-2xl whitespace-pre-line');
+    expect(html).toContain(">Four nights in Lisbon\nAirbnb only</p>");
+  });
+
+  it("escapes markup in the description so it shows as plain text", () => {
+    const html = render(
+      false,
+      null,
+      true,
+      '<img src=x onerror="alert(1)"> & [link](https://e.test)',
+    );
+    expect(html).not.toContain("<img");
+    expect(html).toContain(
+      "&lt;img src=x onerror=&quot;alert(1)&quot;&gt; &amp; [link](https://e.test)",
+    );
+  });
+
+  it("renders no description block when it is null or blank", () => {
+    expect(render(false, null)).not.toContain("whitespace-pre-line");
+    expect(render(false, null, true, "  \n ")).not.toContain("whitespace-pre-line");
+  });
 
   it("links settings for the owner only and shows dates when set", () => {
     expect(render(true, "2026-07-04")).toContain('href="/e/tok/settings"');

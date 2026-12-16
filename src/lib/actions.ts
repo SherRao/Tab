@@ -70,6 +70,7 @@ import { toReceiptDraft, type ReceiptDraft } from "./receipt-draft";
 import { releaseScan, reserveScan } from "./scan-limits";
 import { assertValidShares } from "./share-rules";
 import { parseEventDates } from "./event-dates";
+import { parseEventDescription } from "./event-description";
 import { parseOccurred } from "./expense-dates";
 import { event as eventCopy } from "@/content/en/event";
 import { invitationEmail } from "@/content/en/email";
@@ -194,6 +195,9 @@ export async function createEventAction(formData: FormData) {
   const currency = String(formData.get("currency") ?? "");
   if (!isCurrencyCode(currency)) redirect("/create?error=currency");
 
+  const description = parseEventDescription(String(formData.get("description") ?? ""));
+  if (!description.ok) redirect("/create?error=description");
+
   let event, created;
   try {
     ({ event, participants: created } = await createEventRecord(
@@ -202,6 +206,7 @@ export async function createEventAction(formData: FormData) {
       user.id,
       { startsOn: dates.startsOn, endsOn: dates.endsOn },
       currency,
+      description.description,
     ));
   } catch (e) {
     if (e instanceof ParticipantError) redirect("/create?error=1");
@@ -561,12 +566,12 @@ export async function deleteEventAction(token: string) {
 }
 
 /**
- * Owner-only: save the tab's name, date, currency, and simplified-payments
- * setting from `/e/[token]/settings`. Reads only those fields; anything else
- * in the form (the disabled planned settings, a forged owner or token) is
- * ignored. A currency with different decimals is refused once the tab has
- * money, checked in the same statement as the write so a concurrent expense
- * can't land at the wrong scale.
+ * Owner-only: save the tab's name, description, date, currency, and
+ * simplified-payments setting from `/e/[token]/settings`. Reads only those
+ * fields; anything else in the form (the disabled planned settings, a forged
+ * owner or token) is ignored. A currency with different decimals is refused
+ * once the tab has money, checked in the same statement as the write so a
+ * concurrent expense can't land at the wrong scale.
  */
 export async function updateEventSettingsAction(formData: FormData) {
   const token = String(formData.get("token") ?? "");
@@ -590,6 +595,10 @@ export async function updateEventSettingsAction(formData: FormData) {
 
   const currency = String(formData.get("currency") ?? "");
   if (!isCurrencyCode(currency)) redirect(`${settingsPath}?error=currency`);
+
+  const description = parseEventDescription(String(formData.get("description") ?? ""));
+  if (!description.ok) redirect(`${settingsPath}?error=description`);
+
   const decimalsChange = currencyDecimals(currency) !== currencyDecimals(detail.event.currency);
 
   const saved = await db
@@ -599,6 +608,7 @@ export async function updateEventSettingsAction(formData: FormData) {
       startsOn: dates.startsOn,
       endsOn: dates.endsOn,
       currency,
+      description: description.description,
       simplifyDebts: formData.get("simplifyDebts") != null,
     })
     .where(
