@@ -1,5 +1,6 @@
 import { getEventByToken, getGroupsForEvent } from "@/lib/queries";
 import { requireSession } from "@/lib/auth";
+import { receiptScanEnabled } from "@/lib/azure-receipt";
 import { canEditEvent } from "@/lib/event-access";
 import { notFound, redirect } from "next/navigation";
 import NewExpenseFlow from "@/components/expense/new-expense-flow";
@@ -10,6 +11,9 @@ import { meta } from "@/content/en/meta";
 import { eventPageMetadata } from "@/lib/event-metadata";
 import { fill } from "@/content/format";
 import { expense as copy } from "@/content/en/expense";
+
+/** Seconds. Also covers this page's actions: a scan waits up to 30 for Azure. */
+export const maxDuration = 60;
 
 export const generateMetadata = eventPageMetadata(meta.event.newExpense, meta.event);
 
@@ -46,6 +50,7 @@ export default async function NewExpensePage({ params }: { params: Promise<{ tok
           groups={groups}
           eventName={detail.event.name}
           currency={detail.event.currency}
+          scanEnabled={receiptScanEnabled()}
         />
       </div>
     </AppFrame>

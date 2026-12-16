@@ -7,7 +7,6 @@ import { Fill } from "@/components/ui/fill";
 import { NetBar } from "@/components/event/net-bar";
 import { ClaimButton } from "@/components/event/claim-button";
 import { AddSomeoneControl } from "@/components/people/add-someone-control";
-import { SectionCard } from "@/components/ui/section-card";
 import {
   BalanceBreakdown,
   type ParticipantBreakdownView,
@@ -67,7 +66,7 @@ export function BalanceList({
   const canClaim = viewerParticipantId == null && ![...viewerClaims.values()].includes("pending");
 
   return (
-    <SectionCard heading={copy.heading}>
+    <>
       <ul className="divide-y divide-dashed divide-foreground/10">
         {people.map((p) => {
           const net = nets.get(p.id) ?? 0;
@@ -136,7 +135,7 @@ export function BalanceList({
         />
       )}
       {!signedIn && <p className="label-mono mt-3 text-stone-500">{copy.signInToAdd}</p>}
-    </SectionCard>
+    </>
   );
 }
 

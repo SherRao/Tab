@@ -1,22 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import type { ReceiptDraft } from "@/lib/receipt-parse";
-import { toFixedMoney } from "@/lib/format";
-import ExpenseEditor, {
-  type EditorGroup,
-  type EditorItem,
-  type EditorParticipant,
-  type ExpenseEditorProps,
-} from "./expense-editor";
+import type { ReceiptDraft } from "@/lib/receipt-draft";
+import { editorInitialFromDraft, type EditorInitial } from "./draft-initial";
+import ExpenseEditor, { type EditorGroup, type EditorParticipant } from "./expense-editor";
 import { emptyItem } from "./line-item-row";
 import ScanReceipt from "./scan-receipt";
 import { Notice } from "@/components/ui/notice";
 import { expense } from "@/content/en/expense";
 
 const copy = expense.flow;
-
-type Stage = "choose" | "editor";
 
 export interface NewExpenseFlowProps {
   token: string;
@@ -27,6 +20,8 @@ export interface NewExpenseFlowProps {
   eventName?: string;
   /** ISO code of the tab's currency. */
   currency: string;
+  /** Whether this deployment can read receipts; without it the flow is the editor alone. */
+  scanEnabled: boolean;
 }
 
 export default function NewExpenseFlow({
@@ -36,9 +31,9 @@ export default function NewExpenseFlow({
   groups = [],
   eventName = "",
   currency,
+  scanEnabled,
 }: NewExpenseFlowProps) {
-  const everyone = participants.map((p) => p.id);
-  const blank: NonNullable<ExpenseEditorProps["initial"]> = {
+  const blank: EditorInitial = {
     description: "",
     payerId: defaultPayerId,
     items: [emptyItem()],
@@ -46,36 +41,29 @@ export default function NewExpenseFlow({
     tip: "",
     total: "",
     splitMode: "itemized",
-    selectedParticipantIds: everyone,
+    selectedParticipantIds: participants.map((p) => p.id),
   };
-  const [initial, setInitial] = useState<ExpenseEditorProps["initial"]>(blank);
-  const [stage, setStage] = useState<Stage>("choose");
+  const [stage, setStage] = useState<"scan" | "editor">(scanEnabled ? "scan" : "editor");
+  const [initial, setInitial] = useState(blank);
   const [scanNotice, setScanNotice] = useState<{ ok: boolean; text: string } | null>(null);
 
-  function applyDraft(draft: ReceiptDraft) {
-    // Scanned items start shared by everyone, equally; people narrow them down
-    // from there rather than assigning every line from scratch.
-    const scannedItems: EditorItem[] = draft.items.map((i) => ({
-      ...emptyItem(),
-      name: i.name,
-      amount: toFixedMoney(i.amountCents, currency),
-      participantIds: everyone,
-    }));
-    setInitial({
-      ...blank,
-      items: scannedItems.length > 0 ? scannedItems : blank.items,
-      tax: draft.taxCents ? toFixedMoney(draft.taxCents, currency) : "",
-      tip: draft.tipCents ? toFixedMoney(draft.tipCents, currency) : "",
-      total: draft.totalCents ? toFixedMoney(draft.totalCents, currency) : "",
-    });
-    setScanNotice({ ok: draft.usable, text: draft.usable ? copy.scanned : copy.unreadable });
+  function handleScanned(draft: ReceiptDraft) {
+    setInitial(editorInitialFromDraft(draft, blank, currency));
+    setScanNotice(
+      draft.usable ? { ok: true, text: copy.scanned } : { ok: false, text: copy.unreadable },
+    );
     setStage("editor");
   }
 
-  if (stage === "choose") {
+  if (stage === "scan") {
     // The scan card's own "Enter manually" is the way past this step.
     return (
-      <ScanReceipt currency={currency} onDone={applyDraft} onCancel={() => setStage("editor")} />
+      <ScanReceipt
+        token={token}
+        currency={currency}
+        onScanned={handleScanned}
+        onCancel={() => setStage("editor")}
+      />
     );
   }
 
@@ -84,6 +72,7 @@ export default function NewExpenseFlow({
       {scanNotice && (
         <Notice
           tone={scanNotice.ok ? "success" : "warning"}
+          role="status"
           className="flex items-start justify-between gap-3"
         >
           <span>{scanNotice.text}</span>
@@ -92,7 +81,7 @@ export default function NewExpenseFlow({
             onClick={() => {
               setScanNotice(null);
               setInitial(blank);
-              setStage("choose");
+              setStage("scan");
             }}
             className="shrink-0 font-medium underline-offset-4 transition-colors hover:underline"
           >

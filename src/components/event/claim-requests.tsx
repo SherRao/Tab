@@ -31,7 +31,7 @@ export function ClaimRequests({
   if (claims.length === 0) return null;
 
   return (
-    <SectionCard heading={copy.heading}>
+    <SectionCard id="claims" heading={copy.heading}>
       <ul className="divide-y divide-dashed divide-foreground/10">
         {claims.map((claim) => {
           const guestName = guestNameOf(claim.participantId);

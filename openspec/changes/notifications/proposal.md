@@ -34,8 +34,8 @@ every page, tells them what happened and takes them to it.
 - The picture menu gains a notifications section: the five latest, each
   opening its tab (marking it read), plus "Mark all read" and a link to a
   new `/notifications` page with the 50 most recent.
-- `SectionCard` gets an optional `id`, so a notification can land on the
-  tab's claim requests or payments section.
+- A notification can land on the tab's claim requests (`#claims`) or its
+  Settle up tab (`?view=settle`).
 - Notifications show live data (names, tab names, the payment's current
   amount). Deleting a tab or a payment removes its notifications.
 
@@ -93,9 +93,7 @@ every page, tells them what happened and takes them to it.
 - **UI:**
   - `src/components/layout/site-header.tsx`;
   - a new `src/components/notifications/` folder;
-  - a new `src/app/(app)/notifications/page.tsx`;
-  - `ui/section-card`, `event/claim-requests`, and `event/payments-panel`
-    for the anchors.
+  - a new `src/app/(app)/notifications/page.tsx`.
 - **Copy:** a new `src/content/en/notifications.ts`, plus `common.nav` and
   `meta` entries.
 - **Cost:** one or two extra indexed queries per signed-in page render for

@@ -14,6 +14,7 @@ export const privacy = {
         "Emails of people you add by email, so Tab can invite them, and add them to that tab when they sign in with that address. They don't need an account yet. If you enter only an email, the part before the @ becomes their name on the tab.",
         "Sign-in links and sessions, which keep you signed in.",
         "If you choose Google sign-in: your Google account id and the email Google has for it.",
+        "If you scan receipts: that you made a scan and when, to count it against the scan limits. Tab doesn't keep the photo.",
       ],
     },
     {
@@ -38,13 +39,16 @@ export const privacy = {
         "Vercel hosts Tab and counts page views with Vercel Analytics.",
         "Resend delivers the emails Tab sends. It gets the recipient's address and the message, which includes the sign-in link.",
         "Google, only if you choose Google sign-in. Tab asks Google for your account id and email address and nothing else. It uses them to sign you in, and a new account uses that email as its Tab email. Tab keeps no Google access tokens. Google knows you signed in to Tab, and its own privacy policy covers that.",
-        "jsDelivr, a public content network, when you scan a receipt for the first time. See the next section.",
+        "Microsoft Azure, only if you scan a receipt. It gets the photo, and nothing about your account. See the next section.",
       ],
     },
     {
       heading: "Receipt scanning",
       paragraphs: [
-        "Scanning reads the photo on your device. The photo is never sent to Tab. Your browser does download the scanning software and English language data from jsDelivr (cdn.jsdelivr.net), which can see your IP address and browser details, as any site you visit would. Receipt details you save are stored like any other expense.",
+        "Scanning is optional. If you enter a receipt manually, no photo is sent anywhere.",
+        "When you scan one, your browser shrinks the photo and removes hidden details such as where it was taken. It sends the photo to Tab's server, which sends it on to Microsoft Azure to be read.",
+        "Tab never stores the photo. As soon as the scan ends, whether or not it worked, Tab asks Azure to delete the photo and what it read. If that request fails, Azure deletes them by itself after 24 hours.",
+        "Receipt details you save are stored like any other expense.",
       ],
     },
     {
@@ -62,6 +66,7 @@ export const privacy = {
         "Accounts and tabs stay until they are deleted. Tab doesn't delete old ones on a schedule.",
         "Sign-in links expire after 15 minutes.",
         "A session stops working after 30 days without use, or when you sign out.",
+        "The record of a scan is kept for one to two months, then removed the next time anyone scans a receipt.",
         "Deleting a tab removes its people, receipts, payments, and groups.",
       ],
     },

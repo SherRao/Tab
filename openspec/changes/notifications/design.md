@@ -243,18 +243,17 @@ These follow `account-actions.ts`. The form never carries a user id.
   4. `revalidatePath("/", "layout")`;
   5. redirect to the target:
      - `/e/{token}#claims` for a pending claim request;
-     - `/e/{token}#payments` for a payment;
+     - `/e/{token}?view=settle` for a payment;
      - otherwise `/e/{token}`.
 - `markAllNotificationsReadAction(formData)`: sets `read_at` on the session
   user's unread rows, revalidates the layout, and redirects back to a
   `returnTo` path. That path is accepted only when it starts with `/` and
   not `//`. Otherwise it goes to `/notifications`.
 
-### Anchors
+### Link targets
 
-`SectionCard` gets an optional `id` prop on its `<section>`. `ClaimRequests`
-passes `id="claims"` and `PaymentsPanel` passes `id="payments"`. Both get
-`scroll-mt-6`, so the heading isn't flush with the top.
+Both already exist: the claim requests card has `id="claims"`, and
+`?view=settle` opens the Settle up tab, which holds the payments.
 
 ### Page and copy
 
@@ -290,7 +289,7 @@ payments.**
   trade-off is deliberate: a recorded payment matters more than its
   notification.
 - **A hash in a server-action redirect might not scroll.** Mitigation: the
-  tasks verify `#claims` and `#payments` by hand. If the router drops the
+  tasks verify `#claims` by hand. If the router drops the
   fragment, fall back to opening the tab's top.
 - **No pruning.** Mitigation: the page shows the newest 50, and rows are
   small. Retention is a later change.

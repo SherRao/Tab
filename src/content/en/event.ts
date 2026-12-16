@@ -25,8 +25,8 @@ export const event = {
       "You're signed in, but your account wasn't linked: you're already in this tab as someone else.",
   },
 
-  viewerSummary: {
-    heading: "Your balance",
+  yourMove: {
+    heading: "Your move",
     notInTab: "You're not in this tab yet",
     settled: "You're all settled",
     getBack: {
@@ -36,6 +36,32 @@ export const event = {
     owe: {
       one: "You owe {amount} to {count} person",
       other: "You owe {amount} to {count} people",
+    },
+    /** The viewer both pays and is paid, so the amount is what's left overall. */
+    bothWays: {
+      owe: "Overall, you owe {amount}",
+      getBack: "Overall, you get back {amount}",
+      even: "You come out even once these are paid",
+    },
+    pay: "Pay {name}",
+    paysYou: "{name} pays you",
+    claims: {
+      one: "{count} claim request to review",
+      other: "{count} claim requests to review",
+    },
+  },
+
+  tabs: {
+    /** Accessible name for the row of tabs. */
+    label: "Tab sections",
+    /** Read by screen readers in place of the number beside a tab's name. */
+    settleCount: {
+      one: "{count} payment to make",
+      other: "{count} payments to make",
+    },
+    groupsCount: {
+      one: "{count} group",
+      other: "{count} groups",
     },
   },
 
@@ -131,7 +157,7 @@ export const event = {
     whenWithNote: "{date} · {note}",
     recordedBy: "{date} · recorded by {name}",
     recordedByWithNote: "{date} · {note} · recorded by {name}",
-    /** Simplified-payments setting, shown under the heading. */
+    /** Simplified-payments setting, shown above the suggestions. */
     mode: {
       statusOn: "Simplified payments: on",
       statusOff: "Simplified payments: off",
