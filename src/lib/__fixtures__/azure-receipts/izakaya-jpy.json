@@ -1,0 +1,155 @@
+{
+  "status": "succeeded",
+  "createdDateTime": "2026-12-14T09:00:00Z",
+  "lastUpdatedDateTime": "2026-12-14T09:00:03Z",
+  "analyzeResult": {
+    "apiVersion": "2024-11-30",
+    "modelId": "prebuilt-receipt",
+    "stringIndexType": "textElements",
+    "content": "居酒屋 さくら\n焼き鳥 2 ¥600 ¥1,200\n生ビール ¥550\n小計 ¥1,750\n消費税 ¥175\n合計 ¥1,925",
+    "pages": [
+      {
+        "pageNumber": 1,
+        "width": 1200,
+        "height": 2400,
+        "unit": "pixel",
+        "spans": [
+          {
+            "offset": 0,
+            "length": 64
+          }
+        ]
+      }
+    ],
+    "documents": [
+      {
+        "docType": "receipt.retailMeal",
+        "spans": [
+          {
+            "offset": 0,
+            "length": 64
+          }
+        ],
+        "fields": {
+          "MerchantName": {
+            "type": "string",
+            "valueString": "居酒屋 さくら",
+            "content": "居酒屋 さくら",
+            "confidence": 0.97
+          },
+          "Items": {
+            "type": "array",
+            "valueArray": [
+              {
+                "type": "object",
+                "valueObject": {
+                  "Description": {
+                    "type": "string",
+                    "valueString": "焼き鳥",
+                    "content": "焼き鳥",
+                    "confidence": 0.97
+                  },
+                  "Quantity": {
+                    "type": "number",
+                    "valueNumber": 2,
+                    "content": "2",
+                    "confidence": 0.96
+                  },
+                  "Price": {
+                    "type": "currency",
+                    "valueCurrency": {
+                      "currencySymbol": "¥",
+                      "amount": 600,
+                      "currencyCode": "JPY"
+                    },
+                    "content": "¥600",
+                    "confidence": 0.98
+                  },
+                  "TotalPrice": {
+                    "type": "currency",
+                    "valueCurrency": {
+                      "currencySymbol": "¥",
+                      "amount": 1200,
+                      "currencyCode": "JPY"
+                    },
+                    "content": "¥1,200",
+                    "confidence": 0.98
+                  }
+                },
+                "content": "焼き鳥 2 ¥600 ¥1,200",
+                "confidence": 0.95
+              },
+              {
+                "type": "object",
+                "valueObject": {
+                  "Description": {
+                    "type": "string",
+                    "valueString": "生ビール",
+                    "content": "生ビール",
+                    "confidence": 0.97
+                  },
+                  "TotalPrice": {
+                    "type": "currency",
+                    "valueCurrency": {
+                      "currencySymbol": "¥",
+                      "amount": 550,
+                      "currencyCode": "JPY"
+                    },
+                    "content": "¥550",
+                    "confidence": 0.98
+                  }
+                },
+                "content": "生ビール ¥550",
+                "confidence": 0.95
+              }
+            ]
+          },
+          "Subtotal": {
+            "type": "currency",
+            "valueCurrency": {
+              "currencySymbol": "¥",
+              "amount": 1750,
+              "currencyCode": "JPY"
+            },
+            "content": "¥1,750",
+            "confidence": 0.98
+          },
+          "TotalTax": {
+            "type": "currency",
+            "valueCurrency": {
+              "currencySymbol": "¥",
+              "amount": 175,
+              "currencyCode": "JPY"
+            },
+            "content": "¥175",
+            "confidence": 0.98
+          },
+          "TransactionDate": {
+            "type": "date",
+            "valueDate": "2026-07-04",
+            "content": "2026年7月4日",
+            "confidence": 0.995
+          },
+          "TransactionTime": {
+            "type": "time",
+            "valueTime": "19:42:00",
+            "content": "19:42",
+            "confidence": 0.995
+          },
+          "Total": {
+            "type": "currency",
+            "valueCurrency": {
+              "currencySymbol": "¥",
+              "amount": 1925,
+              "currencyCode": "JPY"
+            },
+            "content": "¥1,925",
+            "confidence": 0.98
+          }
+        },
+        "confidence": 0.99
+      }
+    ],
+    "contentFormat": "text"
+  }
+}

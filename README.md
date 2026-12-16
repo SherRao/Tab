@@ -34,7 +34,7 @@ transfers as possible.
 | | |
 | --- | --- |
 | 🧾 **Itemized to the line** | Assign each line item to the people who actually had it. Tax and tip split proportionally. |
-| 📷 **Scan, don't type** | Photograph a paper receipt and Tab reads it on your device with Tesseract.js. The image never leaves your phone. |
+| 📷 **Scan, don't type** | Photograph a paper receipt and Tab fills in the items, tax, tip, and total for you to check. Azure reads the photo, and Tab never stores it. |
 | 🔁 **Fewest payments possible** | The ledger nets every balance and suggests the minimum set of transfers to settle up. |
 | 🔗 **Share with a link** | Every tab gets a shareable link. Anyone with it can view, and people on the tab can add receipts. |
 | ✉️ **Magic-link or Google sign-in** | No passwords. Signing in links you to your participant so you can record payments. |
@@ -66,6 +66,9 @@ dev server's console, so copy the magic link from there.
 | `RESEND_API_KEY` | For email | [Resend](https://resend.com) API key for magic-link emails. |
 | `EMAIL_FROM` | Production | Sender address on a domain verified in Resend. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | For Google sign-in | Google OAuth client. The button is hidden unless both are set; see `.env.example`. |
+| `AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT`, `AZURE_DOCUMENT_INTELLIGENCE_KEY` | For receipt scanning | [Azure Document Intelligence](https://learn.microsoft.com/azure/ai-services/document-intelligence/) resource. Scanning is hidden unless both are set. |
+| `RECEIPT_SCAN_DAILY_LIMIT` | No | Scans per person in any 24 hours: a whole number, or `off`. Default 20. |
+| `RECEIPT_SCAN_MONTHLY_LIMIT` | No | Scans per calendar month across everyone. Default 500, the free tier's allowance. |
 
 </details>
 
@@ -91,7 +94,7 @@ OpenSpec.
 - **[Next.js](https://nextjs.org)** (App Router) + **React 19**
 - **[Tailwind CSS v4](https://tailwindcss.com)** with a paper-and-ink design system
 - **[Drizzle ORM](https://orm.drizzle.team)** on **PostgreSQL** (postgres.js)
-- **[Tesseract.js](https://tesseract.projectnaptha.com)** for on-device receipt OCR
+- **[Azure Document Intelligence](https://learn.microsoft.com/azure/ai-services/document-intelligence/)** for reading receipt photos
 - **[Resend](https://resend.com)** for magic-link email
 
 All money is stored and computed as integer cents, never floats.
@@ -103,7 +106,7 @@ src/
 ├── app/          # App Router pages: landing, /e/[token] dashboard, expense editor
 ├── components/   # UI, grouped by domain (event, expense, payment, people, ui, …)
 ├── db/           # Drizzle schema and migrations runner
-└── lib/          # Ledger math, queries, server actions, receipt parsing
+└── lib/          # Ledger math, queries, server actions, receipt scanning
 ```
 
 ## 📦 Releasing
