@@ -41,11 +41,28 @@ minimumReleaseAgeExclude:
   - "@oxlint/binding-win32-arm64-msvc@1.80.0"
   - "@oxlint/binding-win32-ia32-msvc@1.80.0"
   - "@oxlint/binding-win32-x64-msvc@1.80.0"
+  - "@rolldown/binding-android-arm-eabi@1.5.1"
+  - "@rolldown/binding-android-arm64@1.5.1"
+  - "@rolldown/binding-darwin-arm64@1.5.1"
+  - "@rolldown/binding-darwin-x64@1.5.1"
+  - "@rolldown/binding-freebsd-x64@1.5.1"
+  - "@rolldown/binding-linux-arm-gnueabihf@1.5.1"
+  - "@rolldown/binding-linux-arm64-gnu@1.5.1"
+  - "@rolldown/binding-linux-arm64-musl@1.5.1"
+  - "@rolldown/binding-linux-ppc64-gnu@1.5.1"
+  - "@rolldown/binding-linux-s390x-gnu@1.5.1"
+  - "@rolldown/binding-linux-x64-gnu@1.5.1"
+  - "@rolldown/binding-linux-x64-musl@1.5.1"
+  - "@rolldown/binding-openharmony-arm64@1.5.1"
+  - "@rolldown/binding-wasm32-wasi@1.5.1"
+  - "@rolldown/binding-win32-arm64-msvc@1.5.1"
+  - "@rolldown/binding-win32-x64-msvc@1.5.1"
   - "@types/node@26.3.0"
   - eslint@10.9.1
   - oxfmt@0.65.0
   - oxlint@1.80.0
   - resend@6.22.1
+  - rolldown@1.5.1
 overrides:
   "minimatch@>=7 <11.0.8": ^11.0.8
   "brace-expansion@<1.1.21": ^1.1.21
