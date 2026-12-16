@@ -78,7 +78,6 @@ export default function ScanReceipt({
       <div className="receipt-lined p-6 pb-8">
         <h2 className="text-lg font-medium">{copy.heading}</h2>
         <p className="mt-1 text-sm text-stone-500">{copy.intro}</p>
-        <p className="mt-3 text-sm text-stone-600">{copy.disclosure}</p>
 
         <input
           ref={inputRef}
