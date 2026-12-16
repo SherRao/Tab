@@ -1,0 +1,50 @@
+# Spec Delta
+
+## MODIFIED Requirements
+
+### Requirement: Viewer net-position summary
+
+When a signed-in participant views an event, the system SHALL show them a summary of their net balance and every current settle-up suggestion they are part of, whether they pay or are paid. Each suggestion SHALL name the other person and the amount. The summary SHALL say the viewer is settled only when no suggestion involves them.
+
+When all their suggestions run the same way, the summary SHALL say how many people they settle with. When they run both ways, which can happen with simplified payments off, it SHALL give the overall net balance without a number of people.
+
+#### Scenario: Viewer is owed money
+
+- **WHEN** the viewer paid a 1000-cent receipt split equally among three people, and the suggestions are Ana paying them 334 cents and Ben paying them 333
+- **THEN** the summary reads "You get back $6.67 from 2 people" and lists $3.34 from Ana and $3.33 from Ben
+
+#### Scenario: Viewer owes money
+
+- **WHEN** the suggestions are the viewer paying Ana 2410 cents and Dev 1800 cents
+- **THEN** the summary reads "You owe $42.10 to 2 people" and lists $24.10 to Ana and $18.00 to Dev
+
+#### Scenario: Suggestions run both ways
+
+- **WHEN** simplified payments is off and the suggestions are the viewer paying Ana 1000 cents and Ben paying the viewer 400 cents
+- **THEN** the summary says they owe $6.00 overall and lists both transfers
+
+#### Scenario: Net zero with transfers left
+
+- **WHEN** simplified payments is off and the suggestions are Ana paying the viewer 1000 cents and the viewer paying Ben 1000 cents
+- **THEN** the summary says they come out even once both are paid, lists both transfers, and doesn't say they are settled
+
+#### Scenario: Viewer is settled
+
+- **WHEN** no suggestion involves the viewer
+- **THEN** the summary reads "You're all settled" and lists nothing
+
+## ADDED Requirements
+
+### Requirement: Mark as paid from the summary
+
+Each listed suggestion SHALL have a "Mark as paid" control that opens the payment editor filled in with its sender, recipient, and amount, whichever tab is selected.
+
+#### Scenario: Paying someone
+
+- **WHEN** the viewer is on the Groups tab and marks their 2410-cent transfer to Ana as paid
+- **THEN** the payment editor opens from the viewer to Ana for $24.10, and after saving, the transfer is gone from the summary and Groups is still selected
+
+#### Scenario: Being paid
+
+- **WHEN** Ben's 333-cent transfer to the viewer is listed
+- **THEN** the viewer can mark it as paid, and the payment is saved from Ben to the viewer for 333 cents

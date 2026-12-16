@@ -29,7 +29,8 @@ on **Node 22**.
 ## Architecture
 
 - `src/app/` — App Router pages: `/` (landing), `(app)/create`, `(app)/tabs`,
-  `(app)/e/[token]` (event dashboard: balances, settle-up, receipts),
+  `(app)/e/[token]` (event dashboard: your move, receipts, and the
+  balances, settle-up, and groups tabs, picked by `?view=`),
   `/e/[token]/expenses/new` and `/[id]/edit` (expense editor),
   `/e/[token]/settings` (owner-only tab settings: name, date, currency,
   simplified payments, delete; settled, regenerate link, and owner are
@@ -95,6 +96,10 @@ on **Node 22**.
   conflict is logged, and an invite link's is shown on the event page
   (`?linkError=`).
   `src/lib/warnings.ts` — unassigned-item warnings.
+  `src/lib/viewer-transfers.ts` — `viewerTransfers`, the suggested transfers one
+  participant pays or is paid.
+  `src/lib/event-view.ts` — `parseEventView`, the event page tab a `?view=`
+  value names.
   `src/lib/expense-hydrate.ts` — rebuilds editor share state from stored
   shares. `src/lib/item-shares.ts` — `buildItemShares`, the one rule turning
   a line's assignees and units into item-level shares (editor and save
@@ -159,7 +164,8 @@ on **Node 22**.
     (a `notice` in the error tone), `modal` (dialog over a dimmed page; closes
     on Escape or a backdrop click, and locks the page behind it from
     scrolling; `width="lg"` for pickers with a grid), `field`,
-    `section-heading`, `section-card` (paper surface for a dashboard section),
+    `section-heading`, `section-card` (paper surface for a dashboard section;
+    an optional `id` lets a link scroll to it),
     `setting-row` (label, hint, and control row for settings pages, plus the
     `PLANNED` disabled look; pass `note={common.comingLater}` on a row that
     isn't built yet, or use its `SettingNote` tag outside a row), `avatar` (a person's picture at `sm`/`md`/`lg`, or `grid` in
@@ -178,7 +184,10 @@ on **Node 22**.
     (both footers' link to `/privacy`),
     `submit-button` and `confirm-delete-button` (pending-aware form buttons),
     `smooth-scroll` (Lenis)). If a pattern repeats, it goes here.
-  - `event/` — dashboard sections (`event-header`, `viewer-summary`,
+  - `event/` — dashboard sections (`event-header`, `your-move` (the viewer's
+    balance and the transfers they're part of), `event-tabs` (the card that
+    switches between balances, settle-up, and groups), `person-name` (a picture
+    and bold name),
     `balance-list`, `balance-breakdown`, `net-bar` (the diverging bar under
     each balance, scaled to the largest balance), `claim-button` (asks to claim
     a guest, after a confirmation dialog), `claim-requests`,
@@ -189,7 +198,8 @@ on **Node 22**.
     and `delete-tab-button`. `event-date-fields` is the one date picker for
     an event's day or range, shared by `/create` and settings.
   - `payment/` — `payment-editor` (client component driving create/edit/delete
-    against `createPaymentAction` etc.). Who may write which payment is
+    against `createPaymentAction` etc.) and `mark-as-paid-button` (opens it
+    filled in with one transfer). Who may write which payment is
     decided by `src/lib/payments-access.ts` (see the access tiers below); the
     event page computes the allowed senders and recipients on the server.
   - `expense/` — `expense-editor.tsx` (the shared new/edit expense form, client

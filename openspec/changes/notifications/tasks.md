@@ -67,7 +67,7 @@ Seed users with emails and usernames unique to the file.
   Verify: the file passes against a local database.
 - [ ] 3.2 Create `src/lib/notification-actions.ts` with `openNotificationAction` and `markAllNotificationsReadAction`, scoped to `requireSession()`'s user, as in design.md:
   - lookup by id **and** user;
-  - redirect targets with `#claims` and `#payments`;
+  - redirect targets with `#claims` and `?view=settle`;
   - `returnTo` accepted only for same-site paths.
 
   Extend the integration test:
@@ -84,38 +84,36 @@ Seed users with emails and usernames unique to the file.
   - `meta.notifications` in `src/content/en/meta.ts`.
 
   Verify: `pnpm test src/content` passes, including the client-imports test.
-- [ ] 4.2 Give `SectionCard` (`src/components/ui/section-card.tsx`) an optional `id` with `scroll-mt-6`. Pass `id="claims"` from `src/components/event/claim-requests.tsx` and `id="payments"` from `src/components/event/payments-panel.tsx`. Verify by hand in `pnpm dev`: `/e/[token]#payments` and, with a pending claim, `/e/[token]#claims` scroll to their cards.
-- [ ] 4.3 Create `src/components/notifications/`:
+- [ ] 4.2 Create `src/components/notifications/`:
   - `notification-list.tsx` (`variant` `menu` | `page`, with the empty state);
   - `notification-item.tsx`: a form posting `openNotificationAction`, the `<Fill>` line, the tab name line, the unread dot with hidden text, the "Needs your answer" label, `formatCents` amounts, and the date on the page variant;
   - `mark-all-read-button.tsx`.
 
   Verify: `pnpm build` and `pnpm lint:ox` pass.
-- [ ] 4.4 In `src/components/layout/site-header.tsx`, for a viewer only:
+- [ ] 4.3 In `src/components/layout/site-header.tsx`, for a viewer only:
   - call `getNotificationSummary`;
   - when the count is above 0, add the `aria-hidden` accent dot with a background ring on the avatar and the `fillPlural` `aria-label`;
   - widen the menu to `w-72`;
   - render `NotificationList variant="menu"` after the name/handle block, then a "See all" link and, when anything is unread, `MarkAllReadButton` with `returnTo` set to the current page.
 
-  Verify by hand in `pnpm dev` with a second account (see 4.6).
-- [ ] 4.5 Add `src/app/(app)/notifications/page.tsx`: `requireSession("/notifications")`, `getNotifications`, and `AppFrame width="max-w-xl"` with the heading, mark all read, and `NotificationList variant="page"`. Verify: signed out, `/notifications` goes to sign-in and comes back after it.
-- [ ] 4.6 Check the whole flow by hand in `pnpm dev` with two accounts (A owns a tab and B):
+  Verify by hand in `pnpm dev` with a second account (see 4.5).
+- [ ] 4.4 Add `src/app/(app)/notifications/page.tsx`: `requireSession("/notifications")`, `getNotifications`, and `AppFrame width="max-w-xl"` with the heading, mark all read, and `NotificationList variant="page"`. Verify: signed out, `/notifications` goes to sign-in and comes back after it.
+- [ ] 4.5 Check the whole flow by hand in `pnpm dev` with two accounts (A owns a tab and B):
   - A adds B by username, and B sees a dot on every page (landing, `/tabs`, a tab) and the item in the menu;
   - B requests to claim a guest in A's tab, and A's item says "Needs your answer". Opening it lands on `#claims`, and the dot stays until A decides;
   - after A approves, B gets the approval;
-  - B records a payment to A, and A's item shows the amount and opens at `#payments`;
+  - B records a payment to A, and A's item shows the amount and opens on the Settle up tab (`?view=settle`);
   - mark all read clears the dot;
   - at 390px wide the menu fits and items wrap cleanly;
   - keyboard: the summary, each item, and mark all read are reachable and labeled.
 
   Verify: all of the above behave as described. Note the results in the PR's Testing Notes.
-- [ ] 4.7 Update `AGENTS.md`:
+- [ ] 4.6 Update `AGENTS.md`:
   - the `notifications` table under the schema;
   - `src/lib/notifications.ts` and `notification-actions.ts`;
   - the `components/notifications/` folder;
   - the `/notifications` route;
   - the header entry (dot and menu section);
-  - the `SectionCard` `id`;
   - notification reads and writes scoped to the session user, under the access tiers.
 
   Verify: each entry names files and props that exist.

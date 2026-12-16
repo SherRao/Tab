@@ -1,0 +1,143 @@
+import type { ReactNode } from "react";
+import Link from "next/link";
+import { formatCents } from "@/lib/format";
+import type { AvatarSource } from "@/lib/avatars";
+import type { Transfer } from "@/lib/ledger";
+import { viewerTransfers } from "@/lib/viewer-transfers";
+import { fillPlural, plural } from "@/content/format";
+import { Fill } from "@/components/ui/fill";
+import { PersonName } from "@/components/event/person-name";
+import { MarkAsPaidButton } from "@/components/payment/mark-as-paid-button";
+import type { PaymentEditorSetup } from "@/components/payment/payment-editor";
+import { event } from "@/content/en/event";
+
+const copy = event.yourMove;
+
+/** The viewer's balance, and every suggested transfer they pay or are paid. */
+export function YourMove({
+  viewer,
+  viewerParticipantId,
+  nets,
+  transfers,
+  pendingClaimCount,
+  nameOf,
+  avatarOf,
+  editor,
+}: {
+  viewer: { id: number } | null;
+  viewerParticipantId: number | null;
+  nets: Map<number, number>;
+  transfers: Transfer[];
+  /** Claims waiting for the viewer to decide; zero unless they own the tab. */
+  pendingClaimCount: number;
+  nameOf: Map<number, string>;
+  avatarOf: Map<number, AvatarSource>;
+  editor: PaymentEditorSetup;
+}) {
+  if (!viewer) return null;
+
+  const { outgoing, incoming } =
+    viewerParticipantId == null
+      ? { outgoing: [], incoming: [] }
+      : viewerTransfers(transfers, viewerParticipantId);
+  const net = viewerParticipantId == null ? 0 : (nets.get(viewerParticipantId) ?? 0);
+
+  return (
+    <div className="paper-card p-4 sm:p-5">
+      <h2 className="label-mono text-stone-500">{copy.heading}</h2>
+      <p className="mt-2 text-base text-foreground">
+        {viewerParticipantId == null ? (
+          copy.notInTab
+        ) : (
+          <Fill
+            template={sentence(net, outgoing.length, incoming.length)}
+            values={{
+              count: outgoing.length || incoming.length,
+              amount: (
+                <span
+                  className={`font-mono font-semibold tabular-nums ${
+                    net > 0 ? "text-accent-strong" : "text-debit"
+                  }`}
+                >
+                  {formatCents(Math.abs(net), editor.currency)}
+                </span>
+              ),
+            }}
+          />
+        )}
+      </p>
+
+      {outgoing.length + incoming.length > 0 && (
+        <ul className="mt-4 divide-y divide-dashed divide-foreground/10 border-t border-dashed border-foreground/15">
+          {outgoing.map((t) => (
+            <TransferRow
+              key={`to-${t.toId}`}
+              transfer={t}
+              template={copy.pay}
+              name={<PersonName name={nameOf.get(t.toId)} avatar={avatarOf.get(t.toId)} />}
+              editor={editor}
+            />
+          ))}
+          {incoming.map((t) => (
+            <TransferRow
+              key={`from-${t.fromId}`}
+              transfer={t}
+              template={copy.paysYou}
+              name={<PersonName name={nameOf.get(t.fromId)} avatar={avatarOf.get(t.fromId)} />}
+              editor={editor}
+            />
+          ))}
+        </ul>
+      )}
+
+      {pendingClaimCount > 0 && (
+        <Link
+          href="#claims"
+          className="label-mono mt-3 block text-accent-strong underline-offset-4 transition-colors hover:underline"
+        >
+          {fillPlural(pendingClaimCount, copy.claims)}
+        </Link>
+      )}
+    </div>
+  );
+}
+
+/** With transfers both ways, the net isn't owed to a number of people. */
+function sentence(net: number, outgoing: number, incoming: number): string {
+  if (outgoing > 0 && incoming > 0) {
+    if (net === 0) return copy.bothWays.even;
+    return net > 0 ? copy.bothWays.getBack : copy.bothWays.owe;
+  }
+  if (outgoing > 0) return plural(outgoing, copy.owe);
+  if (incoming > 0) return plural(incoming, copy.getBack);
+  return copy.settled;
+}
+
+function TransferRow({
+  transfer,
+  template,
+  name,
+  editor,
+}: {
+  transfer: Transfer;
+  template: string;
+  name: ReactNode;
+  editor: PaymentEditorSetup;
+}) {
+  return (
+    <li className="py-3 last:pb-0">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm">
+          <Fill template={template} values={{ name }} />
+        </span>
+        {/* Together, so a long name pushes both to the next line. */}
+        <span className="ml-auto flex shrink-0 items-center gap-3">
+          <span className="font-mono text-sm font-semibold tabular-nums">
+            {formatCents(transfer.amountCents, editor.currency)}
+          </span>
+          <MarkAsPaidButton transfer={transfer} {...editor} />
+        </span>
+      </div>
+    </li>
+  );
+}

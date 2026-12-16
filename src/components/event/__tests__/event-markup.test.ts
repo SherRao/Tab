@@ -6,11 +6,17 @@ import { BalanceBreakdown } from "../balance-breakdown";
 import { BalanceList } from "../balance-list";
 import { ClaimRequests } from "../claim-requests";
 import { EventHeader } from "../event-header";
+import { EventTabs } from "../event-tabs";
 import { GroupManager } from "../group-manager";
 import { PaymentsPanel } from "../payments-panel";
 import { ReceiptList } from "../receipt-list";
+import { YourMove } from "../your-move";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
+let search = "";
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: () => {} }),
+  useSearchParams: () => new URLSearchParams(search),
+}));
 
 const count = (html: string, part: string) => html.split(part).length - 1;
 
@@ -321,6 +327,7 @@ describe("ClaimRequests", () => {
       }),
     );
     const [approve, deny] = html.match(/<form.*?<\/form>/g) ?? [];
+    expect(html).toContain('<section id="claims"');
     expect(count(html, "<form")).toBe(2);
     for (const form of [approve, deny]) {
       expect(form).toContain('name="token" value="tok"');
@@ -391,5 +398,170 @@ describe("PaymentsPanel", () => {
     expect(count(html, ">Mark as paid<")).toBe(1);
     expect(count(html, ">Edit<")).toBe(1);
     expect(html).toContain("CA$12.34");
+  });
+});
+
+describe("YourMove", () => {
+  // The viewer is 1; a transfer is [from, to, cents].
+  const render = (
+    net: number,
+    transfers: [number, number, number][],
+    {
+      viewer = { id: 9 } as { id: number } | null,
+      viewerParticipantId = 1 as number | null,
+      pendingClaimCount = 0,
+    } = {},
+  ) =>
+    renderToStaticMarkup(
+      createElement(YourMove, {
+        viewer,
+        viewerParticipantId,
+        nets: new Map([[1, net]]),
+        transfers: transfers.map(([fromId, toId, amountCents]) => ({ fromId, toId, amountCents })),
+        pendingClaimCount,
+        nameOf: new Map([
+          [1, "Me"],
+          [2, "Ana"],
+          [3, "Ben"],
+          [4, "Dev"],
+        ]),
+        avatarOf: new Map(),
+        editor: {
+          token: "tok",
+          participants: [],
+          recordableSenderIds: [1],
+          recipientsBySender: {},
+          defaultSenderId: 1,
+          claimHref: "/signin",
+          currency: "CAD",
+        },
+      }),
+    );
+  /** Each block's and button's text, in order, without markup. */
+  const text = (html: string) =>
+    html
+      .replace(/<button/g, "|<button")
+      .replace(/<\/(h2|p|div|li|a)>/g, "|")
+      .replace(/<[^>]*>/g, "")
+      .split("|")
+      .filter(Boolean);
+
+  it("lists who pays the viewer, to the cent", () => {
+    const html = render(667, [
+      [2, 1, 334],
+      [3, 1, 333],
+      [3, 4, 50],
+    ]);
+    expect(text(html)).toEqual([
+      "Your move",
+      "You get back CA$6.67 from 2 people",
+      "Ana pays youCA$3.34",
+      "Mark as paid",
+      "Ben pays youCA$3.33",
+      "Mark as paid",
+    ]);
+  });
+
+  it("lists who the viewer pays", () => {
+    const html = render(-4210, [
+      [1, 2, 2410],
+      [1, 4, 1800],
+    ]);
+    expect(text(html)).toEqual([
+      "Your move",
+      "You owe CA$42.10 to 2 people",
+      "Pay AnaCA$24.10",
+      "Mark as paid",
+      "Pay DevCA$18.00",
+      "Mark as paid",
+    ]);
+  });
+
+  it("gives the overall balance when transfers run both ways, outgoing first", () => {
+    const html = render(-600, [
+      [3, 1, 400],
+      [1, 2, 1000],
+    ]);
+    expect(text(html)).toEqual([
+      "Your move",
+      "Overall, you owe CA$6.00",
+      "Pay AnaCA$10.00",
+      "Mark as paid",
+      "Ben pays youCA$4.00",
+      "Mark as paid",
+    ]);
+    const ahead = render(600, [
+      [3, 1, 1000],
+      [1, 2, 400],
+    ]);
+    expect(ahead).toContain("Overall, you get back ");
+  });
+
+  it("doesn't say settled at a net of zero while transfers are left", () => {
+    const html = render(0, [
+      [2, 1, 1000],
+      [1, 3, 1000],
+    ]);
+    expect(text(html)[1]).toBe("You come out even once these are paid");
+    expect(count(html, ">Mark as paid<")).toBe(2);
+    expect(html).not.toContain("settled");
+  });
+
+  it("says settled, and lists nothing, when no transfer involves the viewer", () => {
+    expect(text(render(0, [[2, 3, 500]]))).toEqual(["Your move", "You&#x27;re all settled"]);
+  });
+
+  it("links to pending claims, including for an owner who isn't on the tab", () => {
+    const one = render(0, [], { viewerParticipantId: null, pendingClaimCount: 1 });
+    expect(one).toContain("You&#x27;re not in this tab yet");
+    expect(one).toContain('href="#claims"');
+    expect(one).toContain(">1 claim request to review<");
+    expect(render(0, [], { pendingClaimCount: 2 })).toContain(">2 claim requests to review<");
+    expect(render(0, [])).not.toContain("#claims");
+  });
+
+  it("shows a viewer who isn't on the tab no transfers, and an anonymous one nothing", () => {
+    const outside = render(0, [[2, 3, 500]], { viewerParticipantId: null });
+    expect(text(outside)).toEqual(["Your move", "You&#x27;re not in this tab yet"]);
+    expect(render(0, [[2, 3, 500]], { viewer: null, viewerParticipantId: null })).toBe("");
+  });
+});
+
+describe("EventTabs", () => {
+  const render = (query: string, settleCount = 3, groupsCount = 0) => {
+    search = query;
+    return renderToStaticMarkup(
+      createElement(EventTabs, {
+        settleCount,
+        groupsCount,
+        balances: "balances body",
+        settle: "settle body",
+        groups: "groups body",
+      }),
+    );
+  };
+
+  it("shows only the section the URL names, and Balances by default", () => {
+    for (const [query, view] of [
+      ["", "balances"],
+      ["view=other", "balances"],
+      ["view=settle", "settle"],
+      ["view=groups", "groups"],
+    ]) {
+      const html = render(query);
+      expect(html.match(/\w+ body/g)).toEqual([`${view} body`]);
+      expect(html.match(/<a[^>]*aria-current="page"[^>]*>/g)).toEqual([
+        expect.stringContaining(`href="?view=${view}"`),
+      ]);
+    }
+  });
+
+  it("shows counts above zero", () => {
+    const html = render("", 3, 0);
+    expect(html).toContain(">3</span>");
+    expect(html).toContain("3 payments to make");
+    expect(html).not.toContain(">0<");
+    expect(html).not.toContain("0 groups");
+    expect(render("", 0, 1)).toContain("1 group<");
   });
 });

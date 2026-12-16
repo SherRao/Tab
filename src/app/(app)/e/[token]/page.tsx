@@ -31,6 +31,7 @@ import { canEditEvent } from "@/lib/event-access";
 import { linkInvitesByEmail } from "@/lib/invite-claim";
 import { notFound } from "next/navigation";
 import { EventHeader } from "@/components/event/event-header";
+import { EventTabs } from "@/components/event/event-tabs";
 import { BalanceList, type BalancePerson } from "@/components/event/balance-list";
 import type { ParticipantBreakdownView } from "@/components/event/balance-breakdown";
 import { ClaimRequests, type ClaimRequestRow } from "@/components/event/claim-requests";
@@ -39,10 +40,9 @@ import { SettleModeStatus } from "@/components/event/settle-mode-status";
 import { ReceiptList, type ReceiptCardData } from "@/components/event/receipt-list";
 import { GroupManager } from "@/components/event/group-manager";
 import { UnassignedWarnings } from "@/components/event/unassigned-warnings";
-import { ViewerSummary } from "@/components/event/viewer-summary";
+import { YourMove } from "@/components/event/your-move";
 import { ErrorNote } from "@/components/ui/error-note";
 import { Notice } from "@/components/ui/notice";
-import { SectionCard } from "@/components/ui/section-card";
 import AppFrame from "@/components/layout/app-frame";
 import { resolveEventError, resolveLinkNotice } from "@/lib/event-errors";
 import { groupMemberLookupFor, toLedgerExpenses } from "@/lib/ledger-input";
@@ -156,6 +156,19 @@ export default async function EventPage({
   for (const id of recordableSenderIds) {
     recipientsBySender[id] = allowedRecipients(paymentCtx!, id);
   }
+  // Shared by every control on the page that opens the payment editor.
+  const paymentEditor = {
+    token,
+    participants: ledgerParticipants.map((p) => ({ id: p.id, displayName: p.name })),
+    recordableSenderIds,
+    recipientsBySender,
+    defaultSenderId:
+      viewerParticipantId != null && recordableSenderIds.includes(viewerParticipantId)
+        ? viewerParticipantId
+        : null,
+    claimHref: signInPath(`/e/${token}`),
+    currency: event.currency,
+  };
   const userIdOf = new Map(people.map((p) => [p.id, p.userId]));
   const paymentHistory = paymentRows.map((row) => ({
     id: row.id,
@@ -283,8 +296,21 @@ export default async function EventPage({
 
       <UnassignedWarnings warnings={warnings} />
 
-      <div className="mt-8 lg:grid lg:grid-cols-[1fr_minmax(340px,420px)] lg:gap-10">
-        <div>
+      <div className="mt-8 lg:grid lg:grid-cols-[1fr_minmax(340px,420px)] lg:grid-rows-[auto_1fr] lg:gap-x-10">
+        <div className="mb-10 empty:hidden lg:col-start-2 lg:mb-0">
+          <YourMove
+            viewer={viewer ? { id: viewer.id } : null}
+            viewerParticipantId={viewerParticipantId}
+            nets={nets}
+            transfers={transfers}
+            pendingClaimCount={claimRows.length}
+            nameOf={nameOf}
+            avatarOf={avatarOf}
+            editor={paymentEditor}
+          />
+        </div>
+
+        <div className="lg:col-start-1 lg:row-span-2 lg:row-start-1">
           <ReceiptList
             token={token}
             receipts={receipts}
@@ -295,30 +321,7 @@ export default async function EventPage({
           />
         </div>
 
-        <aside className="mt-10 lg:mt-0">
-          <ViewerSummary
-            viewer={viewer ? { id: viewer.id } : null}
-            viewerParticipantId={viewerParticipantId}
-            nets={nets}
-            transfers={transfers}
-            currency={event.currency}
-          />
-
-          <BalanceList
-            token={token}
-            people={balancePeople}
-            nets={nets}
-            viewerClaims={viewerClaims}
-            signedIn={viewer != null}
-            canEdit={canEdit}
-            viewerParticipantId={viewerParticipantId}
-            claimOnLoad={claim}
-            addAction={addParticipantAction}
-            breakdowns={breakdowns}
-            avatarOf={avatarOf}
-            currency={event.currency}
-          />
-
+        <aside className="mt-10 lg:col-start-2 lg:row-start-2 lg:mt-0">
           <ClaimRequests
             token={token}
             claims={claimRows}
@@ -326,35 +329,48 @@ export default async function EventPage({
             avatarOf={avatarOf}
           />
 
-          <PaymentsPanel
-            token={token}
-            transfers={transfers}
-            history={paymentHistory}
-            participants={ledgerParticipants.map((p) => ({ id: p.id, displayName: p.name }))}
-            nameOf={nameOf}
-            avatarOf={avatarOf}
-            recordableSenderIds={recordableSenderIds}
-            recipientsBySender={recipientsBySender}
-            defaultSenderId={
-              viewerParticipantId != null && recordableSenderIds.includes(viewerParticipantId)
-                ? viewerParticipantId
-                : null
+          <EventTabs
+            settleCount={transfers.length}
+            groupsCount={eventGroups.length}
+            balances={
+              <BalanceList
+                token={token}
+                people={balancePeople}
+                nets={nets}
+                viewerClaims={viewerClaims}
+                signedIn={viewer != null}
+                canEdit={canEdit}
+                viewerParticipantId={viewerParticipantId}
+                claimOnLoad={claim}
+                addAction={addParticipantAction}
+                breakdowns={breakdowns}
+                avatarOf={avatarOf}
+                currency={event.currency}
+              />
             }
-            claimHref={signInPath(`/e/${token}`)}
-            modeControl={<SettleModeStatus simplifyDebts={event.simplifyDebts} />}
-            currency={event.currency}
+            settle={
+              <PaymentsPanel
+                {...paymentEditor}
+                transfers={transfers}
+                history={paymentHistory}
+                nameOf={nameOf}
+                avatarOf={avatarOf}
+                modeControl={<SettleModeStatus simplifyDebts={event.simplifyDebts} />}
+              />
+            }
+            groups={
+              <>
+                <p className="mb-4 text-sm leading-relaxed text-stone-500">{copy.groups.intro}</p>
+                <GroupManager
+                  token={token}
+                  eventName={event.name}
+                  participants={ledgerParticipants}
+                  groups={eventGroups}
+                  canEdit={canEdit}
+                />
+              </>
+            }
           />
-
-          <SectionCard heading={copy.groups.heading}>
-            <p className="mb-4 text-sm leading-relaxed text-stone-500">{copy.groups.intro}</p>
-            <GroupManager
-              token={token}
-              eventName={event.name}
-              participants={ledgerParticipants}
-              groups={eventGroups}
-              canEdit={canEdit}
-            />
-          </SectionCard>
         </aside>
       </div>
     </AppFrame>

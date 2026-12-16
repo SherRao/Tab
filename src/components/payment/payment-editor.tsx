@@ -44,6 +44,9 @@ interface PaymentEditorProps {
   currency: string;
 }
 
+/** What every control that opens the editor passes it, besides its open state. */
+export type PaymentEditorSetup = Omit<PaymentEditorProps, "state" | "onClose">;
+
 /**
  * Identifies what the form was opened for, so opening a different payment or
  * transfer resets it. It reads only the opening values, so re-renders and
