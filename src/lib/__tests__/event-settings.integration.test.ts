@@ -333,7 +333,7 @@ describe.skipIf(!hasDb)("tab description", () => {
     const token = event.shareToken;
     const text = `${"a".repeat(249)}\n${"b".repeat(250)}`;
 
-    await expect(save(token, { description: text.replace("\n", "\r\n") })).rejects.toThrow(
+    await expect(save(token, { description: text.replace(/\n/g, "\r\n") })).rejects.toThrow(
       `NEXT_REDIRECT:/e/${token}`,
     );
     expect((await eventFor(token)).description).toBe(text);

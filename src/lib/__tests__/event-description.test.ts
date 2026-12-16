@@ -31,7 +31,7 @@ describe("parseEventDescription", () => {
     // 499 characters plus one line break: 500 once the break is one character.
     const text = `${"a".repeat(249)}\n${"b".repeat(250)}`;
     expect(text.length).toBe(500);
-    expect(parseEventDescription(text.replace("\n", "\r\n"))).toEqual({
+    expect(parseEventDescription(text.replace(/\n/g, "\r\n"))).toEqual({
       ok: true,
       description: text,
     });
