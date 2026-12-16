@@ -3,7 +3,7 @@ import type { ComparisonRow, Feature, SampleReceipt, Step } from "../types";
 /** Landing page (`/`), section by section in render order. */
 export const landing = {
   hero: {
-    eyebrow: "Receipts in, balances out",
+    eyebrow: "Itemized receipts, settled up",
     headline: {
       line1: "Split the bill.",
       line2: "Keep the receipts",
@@ -71,7 +71,7 @@ export const landing = {
   },
 
   ledgerDemo: {
-    eyebrow: "Watch it work",
+    eyebrow: "A worked example",
     headline: {
       people: { one: "{count} person.", other: "{count} people." },
       payments: { one: "{count} payment.", other: "{count} payments." },
@@ -101,9 +101,9 @@ export const landing = {
   },
 
   comparison: {
-    eyebrow: "Versus the usual suspects",
+    eyebrow: "How it compares",
     heading: "Most apps split the bill. Tab splits the receipt.",
-    body: "Other apps start from a total and divide it. Tab starts from the lines on the receipt, which is where the arguments start.",
+    body: "Other apps start from a total and divide it. Tab starts from the lines on the receipt, which is where most arguments begin.",
     swipeHint: "Swipe to compare →",
     capabilityHeading: "Capability",
     columns: ["Tab", "Splitwise", "Venmo groups", "A spreadsheet"],
