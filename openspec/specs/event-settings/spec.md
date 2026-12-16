@@ -145,6 +145,20 @@ The settings page SHALL show controls for mark as settled and regenerate share l
 - **WHEN** a save request includes values for settled, share link, or owner
 - **THEN** those values are ignored: the event's token and owner are unchanged, and only name, date, currency, and simplified payments are saved
 
+### Requirement: Owner edits the tab description
+
+The settings page SHALL include a description field, saved together with the name, date, currency, and simplified-payments setting. A description longer than 500 characters SHALL be refused, and the settings SHALL NOT change. A blank description SHALL clear it. Only the owner can change it.
+
+#### Scenario: Owner sets a description
+
+- **WHEN** the owner enters "Four nights in Lisbon" and saves
+- **THEN** the event page shows that description, and reopening settings shows it in the field
+
+#### Scenario: Too long
+
+- **WHEN** the owner submits a description of 501 characters
+- **THEN** the owner returns to the settings page with an error and the stored description is unchanged
+
 ### Requirement: Owner transfers the tab from settings
 
 The settings page SHALL show an "Owner" control that lists the event's current owner and the participants eligible to receive the tab (those linked to a signed-in account, excluding the current owner). Choosing a participant and confirming SHALL transfer ownership as described in `events`, and the page SHALL then show the new owner. The control SHALL be enabled only to the owner. The transfer SHALL be a separate action from saving the settings form, so saving the form SHALL NOT change the owner.
