@@ -22,6 +22,7 @@ const MESSAGE_KEY = {
   not_on_tab: "notOnTab",
   only_owner: "deleteOnlyOwner",
   only_owner_can_change_settings: "settingsOnlyOwner",
+  owner_transfer_needs_account: "ownerTransferNeedsAccount",
 } as const satisfies Record<string, keyof typeof event.errors>;
 
 export type EventErrorCode = keyof typeof MESSAGE_KEY;
