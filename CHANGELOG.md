@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.1](https://github.com/SherRao/Tab/compare/v0.14.0...v0.14.1) (2026-12-16)
+
+
+### Miscellaneous Chores
+
+* **deps:** bump vite from 8.3.5 to 8.4.4 ([#370](https://github.com/SherRao/Tab/issues/370)) ([eb1366a](https://github.com/SherRao/Tab/commit/eb1366a42db6ebe8c518fbac1130df657de7dc9a))
+
 ## [0.14.0](https://github.com/SherRao/Tab/compare/v0.13.2...v0.14.0) (2026-12-16)
 
 
