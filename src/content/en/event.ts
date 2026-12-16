@@ -26,7 +26,7 @@ export const event = {
   },
 
   yourMove: {
-    heading: "Your move",
+    heading: "Your summary",
     notInTab: "You're not in this tab yet",
     settled: "You're all settled",
     getBack: {

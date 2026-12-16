@@ -451,7 +451,7 @@ describe("YourMove", () => {
       [3, 4, 50],
     ]);
     expect(text(html)).toEqual([
-      "Your move",
+      "Your summary",
       "You get back CA$6.67 from 2 people",
       "Ana pays youCA$3.34",
       "Mark as paid",
@@ -466,7 +466,7 @@ describe("YourMove", () => {
       [1, 4, 1800],
     ]);
     expect(text(html)).toEqual([
-      "Your move",
+      "Your summary",
       "You owe CA$42.10 to 2 people",
       "Pay AnaCA$24.10",
       "Mark as paid",
@@ -481,7 +481,7 @@ describe("YourMove", () => {
       [1, 2, 1000],
     ]);
     expect(text(html)).toEqual([
-      "Your move",
+      "Your summary",
       "Overall, you owe CA$6.00",
       "Pay AnaCA$10.00",
       "Mark as paid",
@@ -506,7 +506,7 @@ describe("YourMove", () => {
   });
 
   it("says settled, and lists nothing, when no transfer involves the viewer", () => {
-    expect(text(render(0, [[2, 3, 500]]))).toEqual(["Your move", "You&#x27;re all settled"]);
+    expect(text(render(0, [[2, 3, 500]]))).toEqual(["Your summary", "You&#x27;re all settled"]);
   });
 
   it("links to pending claims, including for an owner who isn't on the tab", () => {
@@ -520,7 +520,7 @@ describe("YourMove", () => {
 
   it("shows a viewer who isn't on the tab no transfers, and an anonymous one nothing", () => {
     const outside = render(0, [[2, 3, 500]], { viewerParticipantId: null });
-    expect(text(outside)).toEqual(["Your move", "You&#x27;re not in this tab yet"]);
+    expect(text(outside)).toEqual(["Your summary", "You&#x27;re not in this tab yet"]);
     expect(render(0, [[2, 3, 500]], { viewer: null, viewerParticipantId: null })).toBe("");
   });
 });
