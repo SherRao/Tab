@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.15.0](https://github.com/SherRao/Tab/compare/v0.14.1...v0.15.0) (2026-12-16)
+
+
+### Features
+
+* **event:** add an optional tab description ([#374](https://github.com/SherRao/Tab/issues/374)) ([9471779](https://github.com/SherRao/Tab/commit/947177979be1bf5e9e8d0bfc130c4a5133432de0))
+* **event:** let the owner hand a tab to another participant ([#376](https://github.com/SherRao/Tab/issues/376)) ([7c2d27f](https://github.com/SherRao/Tab/commit/7c2d27f9fc9cdbe1ec43d166bcf774cfcc39c856))
+
+
+### Bug Fixes
+
+* **content:** reword the balance heading and landing copy ([#379](https://github.com/SherRao/Tab/issues/379)) ([a86298b](https://github.com/SherRao/Tab/commit/a86298b23717aa46bcd8e2cec25e0e2b76897254))
+* **receipts:** remove azure scan disclosure from scanner ([#380](https://github.com/SherRao/Tab/issues/380)) ([ae44da3](https://github.com/SherRao/Tab/commit/ae44da3c8dd41dbb09898fe21874404eb021e2ee))
+
+
+### Documentation
+
+* **openspec:** archive tab-description change ([#375](https://github.com/SherRao/Tab/issues/375)) ([56850dd](https://github.com/SherRao/Tab/commit/56850ddf1d75d8345e2843666b88037f255d8637))
+* **openspec:** archive transfer-tab-ownership ([#377](https://github.com/SherRao/Tab/issues/377)) ([9b6d1e4](https://github.com/SherRao/Tab/commit/9b6d1e4a8eb5fd7f64279ae233cebb87e0f0fd58))
+
 ## [0.14.1](https://github.com/SherRao/Tab/compare/v0.14.0...v0.14.1) (2026-12-16)
 
 
