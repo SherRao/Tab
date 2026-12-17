@@ -22,7 +22,7 @@ that covers server actions, redirects with a hash, and `after()` (AGENTS.md).
 
 ## 2. Preferences and recipients
 
-- [ ] 2.1 Create `src/lib/notification-prefs.ts`:
+- [x] 2.1 Create `src/lib/notification-prefs.ts`:
   - `categoryOf(type)` (the type-to-category table in design.md);
   - `DEFAULT_PREFERENCES` (both channels on for every category);
   - `resolvePreferences(rows)`, filling in defaults for missing categories.
@@ -34,7 +34,7 @@ that covers server actions, redirects with a hash, and `after()` (AGENTS.md).
   - a partial set keeps saved values and defaults the rest.
 
   Verify: `pnpm test src/lib/__tests__/notification-prefs.test.ts` passes.
-- [ ] 2.2 Create `src/lib/notifications.ts`:
+- [x] 2.2 Create `src/lib/notifications.ts`:
   - `paymentRecipients({ fromUserId, toUserId, actorUserId })`;
   - `notify(drafts)`: drops self-notifications and duplicates, reads the recipients' preferences once, inserts rows where `inApp` is on, sends `notificationEmail` through `sendEmail` where `email` is on; each step catches and logs its own failure without logging addresses or message text;
   - `markClaimNotificationsRead(claimId)`.
@@ -47,19 +47,19 @@ that covers server actions, redirects with a hash, and `after()` (AGENTS.md).
   - no duplicates.
 
   Verify: `pnpm test src/lib/__tests__/notifications.test.ts` passes.
-- [ ] 2.3 Add `getPreferencesFor(userIds)` and `getNotificationPreferences(userId)` to `src/lib/queries.ts`, and `updateNotificationPreferences(userId, prefs)` to `src/lib/account.ts` (upserts all four categories in one transaction; ignores unknown categories). Verify: covered by the integration tests in 2.8 and 5.2.
+- [x] 2.3 Add `getPreferencesFor(userIds)` and `getNotificationPreferences(userId)` to `src/lib/queries.ts`, and `updateNotificationPreferences(userId, prefs)` to `src/lib/account.ts` (upserts all four categories in one transaction; ignores unknown categories). Verify: covered by the integration tests in 3.5 and 5.2.
 
 ## 3. Writing notifications
 
-- [ ] 3.1 Hook `added_to_tab` into `createEventAction` (created rows with a `userId` other than the creator) and `addParticipantAction` (notify when the new row has a `userId`; invited rows keep only the invitation email) in `src/lib/actions.ts`. Verify: integration tests in 3.5.
-- [ ] 3.2 In `src/lib/actions.ts`:
+- [x] 3.1 Hook `added_to_tab` into `createEventAction` (created rows with a `userId` other than the creator) and `addParticipantAction` (notify when the new row has a `userId`; invited rows keep only the invitation email) in `src/lib/actions.ts`. Verify: integration tests in 3.5.
+- [x] 3.2 In `src/lib/actions.ts`:
   - `requestClaimAction`: have the transaction also return the new claim's id, set only when it inserted a row (not the harmless repeat), and notify the owner (`getEventOwnerId`) with `claim_requested` only when it is set and the tab has an owner;
   - `decideClaimAction`: after the approve transaction or the deny update, notify the requester with `claim_approved` or `claim_denied`, then `markClaimNotificationsRead(claim.id)`; nothing runs when the approve path redirects on a `ParticipantError`.
 
   Verify: integration tests in 3.5.
-- [ ] 3.3 In `createPayment` (`src/lib/actions.ts`, behind `createPaymentAction`): `.returning({ id })` on the insert, and send `payment_recorded` to `paymentRecipients(...)` using the from and to participants' `userId` from `ctx.participants`. Leave `updatePaymentAction`, `deletePaymentAction`, and `transferOwnershipAction` unchanged. Verify: integration tests in 3.5.
-- [ ] 3.4 Add `getNotificationContext(draft)` to `src/lib/queries.ts`, sharing `toNotificationView` with the list queries in 4.1, for the email's names, tab, currency, and payment data. Verify: covered by 3.5.
-- [ ] 3.5 Add `src/lib/__tests__/notifications.integration.test.ts`, calling the lib functions and queries the actions use, with `sendEmail` mocked. Cover:
+- [x] 3.3 In `createPayment` (`src/lib/actions.ts`, behind `createPaymentAction`): `.returning({ id })` on the insert, and send `payment_recorded` to `paymentRecipients(...)` using the from and to participants' `userId` from `ctx.participants`. Leave `updatePaymentAction`, `deletePaymentAction`, and `transferOwnershipAction` unchanged. Verify: integration tests in 3.5.
+- [x] 3.4 Add `getNotificationContext(draft)` to `src/lib/queries.ts`, sharing `toNotificationView` with the list queries in 4.1, for the email's names, tab, currency, and payment data. Verify: covered by 3.5.
+- [x] 3.5 Add `src/lib/__tests__/notifications.integration.test.ts`, calling the lib functions and queries the actions use, with `sendEmail` mocked. Cover:
   - adding an account by username notifies it, and adding a guest or an email invite does not;
   - creating a tab with an account entry notifies that account and not the creator;
   - a claim request notifies the owner once, and a duplicate pending request adds nothing;
@@ -73,7 +73,7 @@ that covers server actions, redirects with a hash, and `after()` (AGENTS.md).
 
 ## 4. Reading and opening notifications
 
-- [ ] 4.1 Add `getNotificationSummary(userId)` (attention count plus the 5 latest) and `getNotifications(userId, limit = 50)` to `src/lib/queries.ts`, returning `NotificationView` as in design.md:
+- [x] 4.1 Add `getNotificationSummary(userId)` (attention count plus the 5 latest) and `getNotifications(userId, limit = 50)` to `src/lib/queries.ts`, returning `NotificationView` as in design.md:
   - tab (with `currency`), actor, guest, and payment joins;
   - `read`, `waiting`, and the payment's `direction` and `actorIsCounterpart`;
   - `waiting` requires a pending claim and that the recipient still owns the tab;
@@ -90,7 +90,7 @@ that covers server actions, redirects with a hash, and `after()` (AGENTS.md).
   - a renamed tab shows its new name.
 
   Verify: the file passes against a local database.
-- [ ] 4.2 Create `src/lib/notification-actions.ts` with `openNotificationAction` and `markAllNotificationsReadAction`, scoped to `requireSession()`'s user, as in design.md:
+- [x] 4.2 Create `src/lib/notification-actions.ts` with `openNotificationAction` and `markAllNotificationsReadAction`, scoped to `requireSession()`'s user, as in design.md:
   - lookup by id **and** user;
   - redirect targets with `#claims` and `?view=settle`;
   - `returnTo` accepted only for same-site paths (not `//` or `/\`).
@@ -114,7 +114,7 @@ that covers server actions, redirects with a hash, and `after()` (AGENTS.md).
 
 ## 6. Email
 
-- [ ] 6.1 Add `notificationEmail(view, { eventUrl, settingsUrl })` and its copy to `src/content/en/email.ts`: a subject, a body line (same wording as the in-app line, including the payment's recorded-by line), and an HTML version through `renderEmailHtml` with the button to the tab and notes for the fallback URL and the settings link. Add `src/content/__tests__/notification-email.test.ts`:
+- [x] 6.1 Add `notificationEmail(view, { eventUrl, settingsUrl })` and its copy to `src/content/en/email.ts`: a subject, a body line (same wording as the in-app line, including the payment's recorded-by line), and an HTML version through `renderEmailHtml` with the button to the tab and notes for the fallback URL and the settings link. Add `src/content/__tests__/notification-email.test.ts`:
   - each of the five types gives a subject and text with the actor and tab name;
   - the payment email shows `CA$20.50` for 2050 cents, and a JPY payment of 2050 shows whole yen with no decimals;
   - the claim request link ends in `#claims` and the payment link in `?view=settle`;

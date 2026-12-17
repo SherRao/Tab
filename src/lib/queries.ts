@@ -5,6 +5,8 @@ import {
   expenseShares,
   groups,
   lineItems,
+  notificationPreferences,
+  notifications,
   participantClaims,
   participantGroup,
   participants,
@@ -12,13 +14,16 @@ import {
   userIdentities,
   users,
   type ClaimStatus,
+  type NotificationType,
   type WeightType,
 } from "@/db/schema";
-import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { addParticipant, toAddParticipantInput, type CreateParticipantEntry } from "./participants";
 import type { EventDates } from "./event-dates";
 import { summarizeTab, type TabSummary } from "./tab-summary";
 import { DEFAULT_CURRENCY, type CurrencyCode } from "./currency";
+import { resolvePreferences, type NotificationPrefs } from "./notification-prefs";
 
 export type ParticipantView = typeof participants.$inferSelect & {
   /** Account display name when linked; null otherwise. */
@@ -417,4 +422,265 @@ export async function createEventRecord(
     }
     return { event, participants: created };
   });
+}
+
+/** Each user's notification settings, with the defaults filled in, in one query. */
+export async function getPreferencesFor(
+  userIds: number[],
+): Promise<Map<number, NotificationPrefs>> {
+  const ids = [...new Set(userIds)];
+  if (ids.length === 0) return new Map();
+  const rows = await db
+    .select()
+    .from(notificationPreferences)
+    .where(inArray(notificationPreferences.userId, ids));
+  const byUser = Map.groupBy(rows, (r) => r.userId);
+  return new Map(ids.map((id) => [id, resolvePreferences(byUser.get(id) ?? [])]));
+}
+
+/** The user's notification settings for the account page. */
+export async function getNotificationPreferences(userId: number): Promise<NotificationPrefs> {
+  return (await getPreferencesFor([userId])).get(userId) ?? resolvePreferences([]);
+}
+
+/** Something that happened to `recipientUserId`, before it's stored or emailed. */
+export interface NotificationDraft {
+  type: NotificationType;
+  recipientUserId: number;
+  /** Who did it; null when nobody signed in did. */
+  actorUserId: number | null;
+  eventId: number;
+  claimId?: number;
+  paymentId?: number;
+}
+
+/**
+ * A notification as the bell, the page, and the email show it. Names, the
+ * tab's name, and the amount are read live, so they're always current.
+ */
+export interface NotificationView {
+  id: number;
+  type: NotificationType;
+  createdAt: Date;
+  read: boolean;
+  /** A claim request still pending on a tab the recipient still owns. */
+  waiting: boolean;
+  tab: { name: string; shareToken: string; currency: string };
+  /** The acting account's display name; null once that account is gone. */
+  actorName: string | null;
+  /** Claim types: the person on the tab that was asked for. */
+  guestName?: string;
+  payment?: {
+    amountCents: number;
+    fromName: string;
+    toName: string;
+    direction: "to_you" | "from_you";
+    /** The account that recorded it is the other person in the payment. */
+    actorIsCounterpart: boolean;
+  };
+}
+
+/** What an email about a draft needs: the view without its stored state, plus where to send it. */
+export type NotificationContext = Omit<NotificationView, "id" | "read" | "waiting"> & {
+  recipientEmail: string;
+};
+
+/** The joined columns both the list and the email context are built from. */
+interface NotificationRow {
+  type: NotificationType;
+  createdAt: Date;
+  tabName: string;
+  shareToken: string;
+  currency: string;
+  actorUserId: number | null;
+  actorName: string | null;
+  guestName: string | null;
+  amountCents: number | null;
+  fromName: string | null;
+  toName: string | null;
+  fromUserId: number | null;
+  toUserId: number | null;
+}
+
+function toNotificationView(
+  row: NotificationRow,
+  recipientUserId: number,
+): Omit<NotificationView, "id" | "read" | "waiting"> {
+  const view: Omit<NotificationView, "id" | "read" | "waiting"> = {
+    type: row.type,
+    createdAt: row.createdAt,
+    tab: { name: row.tabName, shareToken: row.shareToken, currency: row.currency },
+    actorName: row.actorName,
+  };
+  if (row.guestName != null) view.guestName = row.guestName;
+  if (row.amountCents != null && row.fromName != null && row.toName != null) {
+    const direction = row.fromUserId === recipientUserId ? "from_you" : "to_you";
+    const counterpart = direction === "to_you" ? row.fromUserId : row.toUserId;
+    view.payment = {
+      amountCents: row.amountCents,
+      fromName: row.fromName,
+      toName: row.toName,
+      direction,
+      actorIsCounterpart: row.actorUserId != null && row.actorUserId === counterpart,
+    };
+  }
+  return view;
+}
+
+const actorUser = alias(users, "actor_user");
+const claimedPerson = alias(participants, "claimed_person");
+const fromPerson = alias(participants, "from_person");
+const toPerson = alias(participants, "to_person");
+const fromUser = alias(users, "from_user");
+const toUser = alias(users, "to_user");
+
+/** Pending on a tab its recipient still owns: waits on them even once read. */
+const waitingSql = and(
+  eq(notifications.type, "claim_requested"),
+  eq(participantClaims.status, "pending"),
+  eq(events.ownerId, notifications.userId),
+);
+
+async function listNotifications(userId: number, limit: number): Promise<NotificationView[]> {
+  const rows = await db
+    .select({
+      id: notifications.id,
+      type: notifications.type,
+      createdAt: notifications.createdAt,
+      readAt: notifications.readAt,
+      waiting: sql<boolean>`coalesce(${waitingSql}, false)`,
+      tabName: events.name,
+      shareToken: events.shareToken,
+      currency: events.currency,
+      actorUserId: notifications.actorUserId,
+      actorName: actorUser.displayName,
+      guestName: claimedPerson.name,
+      amountCents: payments.amountCents,
+      fromName: sql<string | null>`coalesce(${fromUser.displayName}, ${fromPerson.name})`,
+      toName: sql<string | null>`coalesce(${toUser.displayName}, ${toPerson.name})`,
+      fromUserId: fromPerson.userId,
+      toUserId: toPerson.userId,
+    })
+    .from(notifications)
+    .innerJoin(events, eq(notifications.eventId, events.id))
+    .leftJoin(actorUser, eq(notifications.actorUserId, actorUser.id))
+    .leftJoin(participantClaims, eq(notifications.claimId, participantClaims.id))
+    .leftJoin(claimedPerson, eq(participantClaims.participantId, claimedPerson.id))
+    .leftJoin(payments, eq(notifications.paymentId, payments.id))
+    .leftJoin(fromPerson, eq(payments.fromParticipantId, fromPerson.id))
+    .leftJoin(fromUser, eq(fromPerson.userId, fromUser.id))
+    .leftJoin(toPerson, eq(payments.toParticipantId, toPerson.id))
+    .leftJoin(toUser, eq(toPerson.userId, toUser.id))
+    .where(eq(notifications.userId, userId))
+    .orderBy(desc(notifications.createdAt), desc(notifications.id))
+    .limit(limit);
+  return rows.map((row) => ({
+    id: row.id,
+    read: row.readAt != null,
+    waiting: row.waiting,
+    ...toNotificationView(row, userId),
+  }));
+}
+
+export interface NotificationSummary {
+  /** Unread notifications plus claim requests still waiting on the user. */
+  attentionCount: number;
+  unreadCount: number;
+  /** The five newest, newest first. */
+  latest: NotificationView[];
+}
+
+/** What the header's bell shows. */
+export async function getNotificationSummary(userId: number): Promise<NotificationSummary> {
+  const [[counts], latest] = await Promise.all([
+    db
+      .select({
+        attention:
+          sql<number>`count(*) filter (where ${or(isNull(notifications.readAt), waitingSql)})`.mapWith(
+            Number,
+          ),
+        unread: sql<number>`count(*) filter (where ${isNull(notifications.readAt)})`.mapWith(
+          Number,
+        ),
+      })
+      .from(notifications)
+      .innerJoin(events, eq(notifications.eventId, events.id))
+      .leftJoin(participantClaims, eq(notifications.claimId, participantClaims.id))
+      .where(eq(notifications.userId, userId)),
+    listNotifications(userId, 5),
+  ]);
+  return { attentionCount: counts.attention, unreadCount: counts.unread, latest };
+}
+
+/** The user's most recent notifications, newest first, for `/notifications`. */
+export async function getNotifications(userId: number, limit = 50): Promise<NotificationView[]> {
+  return listNotifications(userId, limit);
+}
+
+/**
+ * The names, tab, and amount for a draft that may never be stored (email
+ * only), built the same way as the list so both say the same thing. Null when
+ * the recipient or the tab is gone.
+ */
+export async function getNotificationContext(
+  draft: NotificationDraft,
+): Promise<NotificationContext | null> {
+  const [[recipient], [tab], [actor], [claim], [payment]] = await Promise.all([
+    db.select({ email: users.email }).from(users).where(eq(users.id, draft.recipientUserId)),
+    db
+      .select({ name: events.name, shareToken: events.shareToken, currency: events.currency })
+      .from(events)
+      .where(eq(events.id, draft.eventId)),
+    draft.actorUserId == null
+      ? Promise.resolve([])
+      : db
+          .select({ displayName: users.displayName })
+          .from(users)
+          .where(eq(users.id, draft.actorUserId)),
+    draft.claimId == null
+      ? Promise.resolve([])
+      : db
+          .select({ guestName: participants.name })
+          .from(participantClaims)
+          .innerJoin(participants, eq(participantClaims.participantId, participants.id))
+          .where(eq(participantClaims.id, draft.claimId)),
+    draft.paymentId == null
+      ? Promise.resolve([])
+      : db
+          .select({
+            amountCents: payments.amountCents,
+            fromName: sql<string>`coalesce(${fromUser.displayName}, ${fromPerson.name})`,
+            toName: sql<string>`coalesce(${toUser.displayName}, ${toPerson.name})`,
+            fromUserId: fromPerson.userId,
+            toUserId: toPerson.userId,
+          })
+          .from(payments)
+          .innerJoin(fromPerson, eq(payments.fromParticipantId, fromPerson.id))
+          .leftJoin(fromUser, eq(fromPerson.userId, fromUser.id))
+          .innerJoin(toPerson, eq(payments.toParticipantId, toPerson.id))
+          .leftJoin(toUser, eq(toPerson.userId, toUser.id))
+          .where(eq(payments.id, draft.paymentId)),
+  ]);
+  if (!recipient || !tab) return null;
+  return {
+    recipientEmail: recipient.email,
+    ...toNotificationView(
+      {
+        type: draft.type,
+        createdAt: new Date(),
+        tabName: tab.name,
+        shareToken: tab.shareToken,
+        currency: tab.currency,
+        actorUserId: draft.actorUserId,
+        actorName: actor?.displayName ?? null,
+        guestName: claim?.guestName ?? null,
+        amountCents: payment?.amountCents ?? null,
+        fromName: payment?.fromName ?? null,
+        toName: payment?.toName ?? null,
+        fromUserId: payment?.fromUserId ?? null,
+        toUserId: payment?.toUserId ?? null,
+      },
+      draft.recipientUserId,
+    ),
+  };
 }

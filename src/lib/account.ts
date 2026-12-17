@@ -1,10 +1,17 @@
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { sessions, userIdentities, users } from "@/db/schema";
+import {
+  NOTIFICATION_CATEGORIES,
+  notificationPreferences,
+  sessions,
+  userIdentities,
+  users,
+} from "@/db/schema";
 import { isValidDisplayName, isValidUsername, normalizeUsername } from "@/lib/account-rules";
 import { isPresetSlug } from "@/lib/avatar-presets";
 import { presetValue } from "@/lib/avatars";
 import { isCurrencyCode } from "@/lib/currency";
+import type { ChannelPrefs } from "@/lib/notification-prefs";
 
 /** Error codes the account page maps to copy (`/account?error=<code>`). */
 export type ProfileError =
@@ -85,4 +92,31 @@ export async function signOutOtherSessions(
   await db
     .delete(sessions)
     .where(and(eq(sessions.userId, userId), ne(sessions.tokenHash, currentTokenHash)));
+}
+
+/**
+ * Save the user's notification settings: for each known category present in
+ * `prefs`, whether to tell them in the app and by email. Anything else in
+ * `prefs` is ignored, so a tampered form can't write other keys.
+ */
+export async function updateNotificationPreferences(
+  userId: number,
+  prefs: Partial<Record<string, ChannelPrefs>>,
+): Promise<void> {
+  const rows = NOTIFICATION_CATEGORIES.flatMap((category) => {
+    const chosen = Object.hasOwn(prefs, category) ? prefs[category] : undefined;
+    return chosen
+      ? [{ userId, category, inApp: chosen.inApp === true, email: chosen.email === true }]
+      : [];
+  });
+  if (rows.length === 0) return;
+  await db.transaction(async (tx) => {
+    await tx
+      .insert(notificationPreferences)
+      .values(rows)
+      .onConflictDoUpdate({
+        target: [notificationPreferences.userId, notificationPreferences.category],
+        set: { inApp: sql`excluded.in_app`, email: sql`excluded.email` },
+      });
+  });
 }

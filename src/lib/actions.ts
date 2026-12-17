@@ -73,6 +73,7 @@ import { assertValidShares } from "./share-rules";
 import { parseEventDates } from "./event-dates";
 import { parseEventDescription } from "./event-description";
 import { parseOccurred } from "./expense-dates";
+import { markClaimNotificationsRead, notify, paymentRecipients } from "./notifications";
 import { event as eventCopy } from "@/content/en/event";
 import { invitationEmail } from "@/content/en/email";
 
@@ -228,6 +229,21 @@ export async function createEventAction(formData: FormData) {
   for (const person of created) {
     if (!(await sendInvitation(person, event))) inviteFailed = true;
   }
+  // Accounts picked from search are on the tab now; `notify` skips the creator.
+  await notify(
+    created.flatMap((person) =>
+      person.userId == null
+        ? []
+        : [
+            {
+              type: "added_to_tab" as const,
+              recipientUserId: person.userId,
+              actorUserId: user.id,
+              eventId: event.id,
+            },
+          ],
+    ),
+  );
 
   revalidatePath("/");
   revalidatePath("/tabs");
@@ -288,6 +304,17 @@ export async function addParticipantAction(formData: FormData) {
 
     const row = await addParticipantRow(detail.event.id, input);
     inviteFailed = !(await sendInvitation(row, detail.event));
+    // An invited email only gets the invitation; an account gets a notification.
+    if (row.userId != null) {
+      await notify([
+        {
+          type: "added_to_tab",
+          recipientUserId: row.userId,
+          actorUserId: user.id,
+          eventId: detail.event.id,
+        },
+      ]);
+    }
   } catch (e) {
     if (!(e instanceof ParticipantError)) throw e;
     redirect(eventErrorPath(token, "add", e.code));
@@ -686,7 +713,7 @@ export async function requestClaimAction(formData: FormData) {
     redirect(eventErrorPath(token, "claim", "already_participate"));
   }
 
-  const pendingParticipantId = await db.transaction(async (tx) => {
+  const pending = await db.transaction(async (tx) => {
     // Serialize this user's requests so two tabs can't each claim someone.
     await tx.select({ id: users.id }).from(users).where(eq(users.id, user.id)).for("no key update");
     const [pending] = await tx
@@ -702,13 +729,30 @@ export async function requestClaimAction(formData: FormData) {
           eq(participantClaims.status, "pending"),
         ),
       );
-    if (pending) return pending.participantId;
-    await tx.insert(participantClaims).values({ participantId, requesterUserId: user.id });
-    return participantId;
+    if (pending) return { participantId: pending.participantId, claimId: null };
+    const [claim] = await tx
+      .insert(participantClaims)
+      .values({ participantId, requesterUserId: user.id })
+      .returning({ id: participantClaims.id });
+    return { participantId, claimId: claim.id };
   });
   // Asking again for the same person is a harmless repeat.
-  if (pendingParticipantId !== participantId) {
+  if (pending.participantId !== participantId) {
     redirect(eventErrorPath(token, "claim", "claim_pending"));
+  }
+  if (pending.claimId != null) {
+    const ownerId = await getEventOwnerId(detail.event.id);
+    if (ownerId != null) {
+      await notify([
+        {
+          type: "claim_requested",
+          recipientUserId: ownerId,
+          actorUserId: user.id,
+          eventId: detail.event.id,
+          claimId: pending.claimId,
+        },
+      ]);
+    }
   }
   revalidatePath(`/e/${token}`);
 }
@@ -763,6 +807,18 @@ export async function decideClaimAction(formData: FormData) {
       .update(participantClaims)
       .set({ status: "denied", decidedAt: new Date() })
       .where(eq(participantClaims.id, claimId));
+  }
+  if (decision === "approve" || decision === "deny") {
+    await notify([
+      {
+        type: decision === "approve" ? "claim_approved" : "claim_denied",
+        recipientUserId: claim.requesterUserId,
+        actorUserId: user.id,
+        eventId: detail.event.id,
+        claimId: claim.id,
+      },
+    ]);
+    await markClaimNotificationsRead(claim.id);
   }
   revalidatePath(`/e/${token}`);
 }
@@ -946,14 +1002,32 @@ async function createPayment(token: string, input: PaymentInput) {
   assertPositiveCents(input.amountCents, "Amount");
   const note = normalizePaymentNote(input.note);
 
-  await db.insert(payments).values({
-    eventId: detail.event.id,
-    fromParticipantId: fromId,
-    toParticipantId: input.toParticipantId,
-    amountCents: input.amountCents,
-    note,
-    recordedByUserId: user.id,
-  });
+  const [payment] = await db
+    .insert(payments)
+    .values({
+      eventId: detail.event.id,
+      fromParticipantId: fromId,
+      toParticipantId: input.toParticipantId,
+      amountCents: input.amountCents,
+      note,
+      recordedByUserId: user.id,
+    })
+    .returning({ id: payments.id });
+
+  const userIdOf = (id: number) => ctx.participants.find((p) => p.id === id)?.userId ?? null;
+  await notify(
+    paymentRecipients({
+      fromUserId: userIdOf(fromId),
+      toUserId: userIdOf(input.toParticipantId),
+      actorUserId: user.id,
+    }).map((recipientUserId) => ({
+      type: "payment_recorded" as const,
+      recipientUserId,
+      actorUserId: user.id,
+      eventId: detail.event.id,
+      paymentId: payment.id,
+    })),
+  );
 
   revalidatePath(`/e/${token}`);
 }
