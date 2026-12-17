@@ -35,9 +35,12 @@ on **Node 22**.
   `/e/[token]/settings` (owner-only tab settings: name, date, currency,
   simplified payments, delete; settled, regenerate link, and owner are
   rendered disabled until built), `(app)/account` (signed-in user's own
-  account: display name, username, picture, default currency, connecting and
-  disconnecting Google, sign out other sessions; upload, email change, payment handles, notifications, export, and
-  delete account are rendered disabled until built). Auth:
+  account: display name, username, picture, default currency, notification
+  settings, connecting and disconnecting Google, sign out other sessions;
+  upload, email change, payment handles, export, and delete account are
+  rendered disabled until built), `(app)/notifications` (the signed-in
+  user's 50 newest notifications; the header's bell shows the 5 newest).
+  Auth:
   `/signin`, `/auth/verify` (magic-link route handler),
   `/auth/oauth/google/callback` (where Google sends people back), `/auth/signup`
   (a new account picks a username, display name, and picture on one form,
@@ -65,8 +68,9 @@ on **Node 22**.
   `src/lib/auth-actions.ts` — sign-in request, Google sign-in start, sign-up
   completion, sign-out.
   `src/lib/account.ts` — `updateProfile`, `updateDefaultCurrency`,
-  `disconnectGoogle`, `signOutOtherSessions`;
-  `src/lib/account-actions.ts` — their server actions (errors travel as
+  `updateNotificationPreferences`, `disconnectGoogle`, `signOutOtherSessions`;
+  `src/lib/account-actions.ts` — their server actions, including
+  `updateNotificationPreferencesAction` (errors travel as
   `/account?error=<code>`). `src/lib/account-rules.ts` — the username and
   display-name rules shared by signup and the account page.
 - `src/lib/auth.ts` — magic-link tokens (hashed, 15-minute TTL, rate-limited
@@ -78,9 +82,24 @@ on **Node 22**.
   `/signin` that returns to a page afterwards, and `withNext`; don't write
   `/signin?next=` by hand.
   `src/lib/email.ts` sends via Resend.
+- Notifications: `src/lib/notifications.ts` — `notify(drafts)`, which the
+  actions in `actions.ts` call after their write succeeds (an account added
+  to a tab, a claim requested or decided, a payment recorded). It writes a
+  `notifications` row and sends `notificationEmail` as the recipient's
+  settings allow, never to the actor, and logs a failure without failing the
+  action. Also `paymentRecipients`, `notificationPath` (where opening one
+  lands), `markClaimNotificationsRead`, `openNotification`, and
+  `markAllNotificationsRead`. `src/lib/notification-prefs.ts` — the
+  type-to-category map (`categoryOf`) and `resolvePreferences` (a missing
+  row means both channels on). `src/lib/notification-actions.ts` —
+  `openNotificationAction` and `markAllNotificationsReadAction`. The reads
+  (`getNotificationSummary`, `getNotifications`, `getNotificationContext`)
+  are in `queries.ts` and build a `NotificationView` from live joins, so
+  names, tab names, and amounts are never stored.
   `src/lib/email-html.ts` — `renderEmailHtml`, the inline-styled receipt layout
   every email's HTML version uses; it escapes all the copy it is given. Each
-  email in `content/en/email.ts` returns both `text` and `html`.
+  email in `content/en/email.ts` (`signInEmail`, `invitationEmail`,
+  `notificationEmail`) returns both `text` and `html`.
 - `src/lib/google-oauth.ts` — Google's side of "Continue with Google":
   `googleEnabled` (both `GOOGLE_CLIENT_*` variables set), the `tab_oauth`
   cookie (state, PKCE verifier, intent), and ID token checks. It's the only
@@ -145,6 +164,11 @@ on **Node 22**.
     provider's account id, never by email; at most one per user and provider),
     `receipt_scans` (who scanned a receipt and when, only to enforce the scan
     limits; nothing about the receipt);
+  - notifications: `notifications` (one row per in-app notification: its
+    recipient, `type`, tab, actor, and the claim or payment it's about, by
+    reference, so it goes with its tab, claim, or payment; `read_at`), and
+    `notification_preferences` (per user and category, `in_app` and `email`
+    booleans; no row means both on);
   - events: `events` (has an `ownerId`, optional `startsOn` / `endsOn`
     calendar dates, an optional plain-text `description` (500-character cap),
     a `simplifyDebts` setting, default on, and a
@@ -230,8 +254,14 @@ on **Node 22**.
   - `people/` — account-search hook, `search-chooser`, and the two add-people
     controls (create-event input, event-page control).
   - `account/` — the account page's cards: `profile-form` (name, username,
-    picture), `sign-in-card`, `preferences-card`, `data-card`, and
+    picture), `sign-in-card`, `preferences-card`, `notifications-card` (the
+    in-app and email boxes per category, `#notifications`), `data-card`, and
     `saved-notice` (the page's success banner).
+  - `notifications/` — `notification-bell` (the header's bell: a badge
+    counting unread notifications and claims waiting on the viewer, and a
+    panel with the 5 newest), `notification-list` (`variant` `menu` or
+    `page`), `notification-item` (a form posting `openNotificationAction`),
+    and `mark-all-read-button`.
   - `tabs/` — `tab-list` (the `/tabs` rows: name, date, total, and the
     viewer's balance).
   - `auth/` — `sign-in-form`, `sign-up-form` (username, display name, and the
@@ -241,8 +271,10 @@ on **Node 22**.
     `site-header` (the one header on every page, landing and sign-in
     included, always at `CHROME_WIDTH` so it never shifts: the app mark and
     wordmark (linking to `/tabs` when signed in), a "How it works" link back to
-    the landing page (in the picture menu on phones), a "New tab" button, and the
-    signed-in picture menu headed by the account's name), `site-footer` (live release tag via `src/lib/release.ts`,
+    the landing page (in the picture menu on phones), a "New tab" button, the
+    signed-in `NotificationBell`, and the signed-in picture menu headed by the
+    account's name; the bell and the picture menu share
+    `name="header-menu"`, so only one is open at a time), `site-footer` (live release tag via `src/lib/release.ts`,
     read from `package.json`).
   - `create-tab-form.tsx` sits at the root for historical reasons (the
     `/create` form, with a colocated test). Don't add more root-level files;
@@ -254,7 +286,7 @@ on **Node 22**.
   `src/lib/motion.ts` — `delayStyle` for rise-in animations.
 - `src/content/` — all user-visible copy. `en/` holds one module per page
   (`landing`, `auth`, `create`, `tabs`, `event`, `expense`, `payment`,
-  `people`, `account`, `privacy`) plus shared `common`, and server-only `email` and `meta`
+  `people`, `account`, `notifications`, `privacy`) plus shared `common`, and server-only `email` and `meta`
   (page titles: the root layout's `meta.titleTemplate` turns a page's
   `title` into "<title> | Tab"; give every new page one). Inside a
   module, copy is nested by section in render order (`event.balances.claim`,
@@ -338,10 +370,15 @@ on **Node 22**.
     always checked against these rules, never trusted. Don't widen
     payment access, or copy it to other endpoints, without a similar reason.
   - **Account writes** (`updateProfileAction`, `updateDefaultCurrencyAction`,
-    `connectGoogleAction`, `disconnectGoogleAction`,
-    `signOutOtherSessionsAction`)
+    `updateNotificationPreferencesAction`, `connectGoogleAction`,
+    `disconnectGoogleAction`, `signOutOtherSessionsAction`)
     act only on the signed-in user's own row from `requireSession()`; they
     never take a user id from the form.
+  - **Notifications** are read, opened, and marked read only for the
+    session user (`openNotificationAction` and
+    `markAllNotificationsReadAction` filter on `requireSession()`'s id, and
+    an id that isn't theirs changes nothing). What a notification shows is
+    limited to what its recipient can already see on the tab.
 
 ## Adding code
 
