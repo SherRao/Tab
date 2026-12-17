@@ -16,20 +16,30 @@ commit links. People need one short headline and a few plain sentences about
 what changed for them, and nothing at all for a release that only bumped
 dependencies or reworded docs.
 
+Writing those sentences by hand for every feature release is the step most
+likely to be skipped. A model can make the first draft from the changelog it
+already has, and the release PR is where a person reads that draft and merges
+it, so nothing reaches users that a person has not approved.
+
 ## What Changes
 
-- **Plain-language release notes, written by a person.** A new content module,
-  `src/content/en/releases.ts`, maps a version to a headline and up to five
-  short sentences ("You can add a short description to a tab."). The
-  maintainer adds the entry for the version the open release PR names, in a
-  small `docs(content)` PR to `main`, before merging the release PR. A version
-  with no entry, or with `null`, is not announced, so chore-, docs-, and
-  refactor-only releases never notify. A content test keeps entries short and
-  free of PR numbers, commit prefixes, links, and code.
-- **A reminder on the release PR.** When release-please opens or updates its
-  release PR and the changelog has Features or Bug Fixes but `releases.ts` on
-  `main` has no entry for that version, the release workflow leaves one
-  comment on the PR saying so. It never blocks the release.
+- **Plain-language release notes, drafted by a workflow and reviewed in the
+  release PR.** A new content module, `src/content/en/releases.ts`, maps a
+  version to a headline and up to five short sentences ("You can add a short
+  description to a tab."). On every push to `main`, after release-please, a
+  `draft-notes` job in `release.yml` finds the open release PR, reads its
+  changelog's Features and Bug Fixes, asks Claude for a headline and sentences
+  under a fixed system prompt, checks the result with the same rules the
+  content test uses, and commits the entry to the release PR's branch. The
+  maintainer reviews that entry in the PR's diff and merges the PR, which is
+  the only way it reaches `main`. A `docs(content)` change merged to `main`
+  first also works, and the job then leaves that entry alone. A version with
+  no entry, or with `null`, is not announced, so chore-, docs-, and
+  refactor-only releases never notify.
+- **Drafting failures fail closed.** If the draft fails validation twice, or
+  the model request fails, the job leaves no entry and posts one comment on
+  the release PR saying the release will not be announced unless an entry is
+  added. The release itself is not blocked.
 - **Announcing a deployed release.** After the release workflow merges a tag
   into `live`, a new reusable workflow, `announce-release.yml`, calls
   `POST /api/releases/announce` on production with a shared secret and the
@@ -57,16 +67,24 @@ dependencies or reworded docs.
   opening it marks it read and goes to that release on `/whats-new`, a public
   page listing announced releases, newest first, with their date, headline,
   and sentences.
-- **Privacy page and `AGENTS.md`** are updated in the same change.
+- **Privacy page and `AGENTS.md`** are updated in the same change for the
+  notification and release-email disclosures. The drafting job adds no privacy
+  disclosure, because it sends only public changelog text to the model and no
+  user data (see design.md, Decision 2).
 
 ## Non-goals
 
-- **No machine-written notes.** No LLM, no mapping from commit messages. A
-  person writes every word that goes to every user, and it is reviewed in a PR
-  like any other copy.
+- **No unreviewed machine-written text.** A model writes a draft only into the
+  release PR's branch. The draft never reaches `main`, users, or email without
+  a merge by a person. No model runs in the app, on a user's request, or in
+  the announcement path.
+- **No model input beyond the changelog.** The drafting job sends no user data,
+  database content, or secrets to the model, and it treats commit titles and
+  PR titles as untrusted text.
 - **No change to how releases are cut.** release-please, its config, the
   changelog, the `live` merge, and Vercel's `live`-only deploys stay as they
-  are. The GitHub release and `CHANGELOG.md` keep the developer text.
+  are. The GitHub release and `CHANGELOG.md` keep the developer text. The
+  release PR gains one commit when a draft exists.
 - **No announcements from previews or local builds** to real users. Only the
   production deployment, with the production secret, announces.
 - **No back-fill.** Releases before this change are not announced, and people
@@ -86,10 +104,11 @@ dependencies or reworded docs.
 
 ### New Capabilities
 
-- `release-notes`: who writes a release's plain-language notes and where they
-  live, which releases are announced, the authenticated announcement endpoint
-  and its idempotency, the workflow that calls it, the release reminder, and
-  the public `/whats-new` page.
+- `release-notes`: how a release's plain-language notes are drafted from its
+  changelog, reviewed in the release PR, validated, and published by merge;
+  which releases are announced; the authenticated announcement endpoint and its
+  idempotency; the workflows that call it and draft the notes; the public
+  `/whats-new` page.
 
 ### Modified Capabilities
 
@@ -111,9 +130,15 @@ dependencies or reworded docs.
 - **New code:**
   - `src/lib/release-announcements.ts`: `announceRelease(version)`, the
     one-time fan-out, and the email batches;
+  - `src/lib/release-note-rules.ts`: `validateReleaseNote` and the semver key
+    parser, shared by the content test and the drafting job (pure, no copy);
+  - `src/lib/release-note-draft.ts`: the changelog section parser and the
+    `releases.ts` entry writer (pure);
   - `src/app/api/releases/announce/route.ts`: the authenticated route;
   - `src/app/(app)/whats-new/page.tsx` and
     `src/components/releases/` (the release list);
+  - `scripts/release-notes/draft.ts` (the drafting job's script, run with
+    `tsx`) and `scripts/release-notes/system-prompt.md` (the fixed prompt);
   - `src/content/en/releases.ts` (the notes) and copy in
     `src/content/en/notifications.ts`, `email.ts`, `account.ts`, `meta.ts`,
     and `privacy.ts`.
@@ -122,11 +147,25 @@ dependencies or reworded docs.
   `notifications.ts` (`openNotification`, `notificationPath`),
   `notification-item.tsx` (no tab line), `email-html.ts` (an optional escaped
   list), and the notifications card.
-- **CI and secrets:** `.github/workflows/release.yml` gains an `announce` job
-  and the reminder step; new `.github/workflows/announce-release.yml`. New
-  secret `RELEASE_ANNOUNCE_SECRET` in GitHub Actions and in Vercel's
-  **Production** environment only; new repository variable `PRODUCTION_URL`.
-- **Cost:** per announced release, one `INSERT … SELECT` of one row per
-  account, and one Resend batch call per 100 opted-in accounts. Nothing on
-  page loads beyond the existing bell query.
+- **Dependencies:** one devDependency, `@anthropic-ai/sdk`, used only by
+  `scripts/release-notes/` (CI tooling, never imported from `src/`). Reason:
+  the SDK is the supported client and handles structured output and retries;
+  it adds no runtime dependency to the app.
+- **CI and secrets:**
+  - `.github/workflows/release.yml` gains a `draft-notes` job (after
+    release-please, on push to `main` and manual dispatch) and an `announce`
+    job; new `.github/workflows/announce-release.yml`.
+  - New secret `ANTHROPIC_API_KEY` in GitHub Actions only, read only by
+    `draft-notes`. Never in Vercel, never `NEXT_PUBLIC_`, never in `.env.example`.
+  - New secret `RELEASE_ANNOUNCE_SECRET` in GitHub Actions and in Vercel's
+    **Production** environment only; new repository variable `PRODUCTION_URL`.
+  - The drafting job pushes with the default `GITHUB_TOKEN` (no PAT or App
+    token). It runs its own gates (content test and format check) before it
+    pushes. See design.md, Decision 2, for what this implies for CI.
+- **Cost:** per release PR update that changes the changelog input, one model
+  call of roughly two thousand input tokens and a few hundred output tokens
+  (Claude Sonnet 5.5 at $2 / $10 per million tokens, so cents per call).
+  Unchanged input makes no call. Per announced release, one `INSERT … SELECT`
+  of one row per account, and one Resend batch call per 100 opted-in accounts.
+  Nothing on page loads beyond the existing bell query.
 - `AGENTS.md`, the specs named above.

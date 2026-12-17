@@ -12,7 +12,9 @@ the same database, so count only your own when checking a fan-out). Mock
 `sendEmail` and `sendEmailBatch` instead of reading the console.
 
 Before writing code, read the Next.js Route Handlers guide in
-`node_modules/next/dist/docs/` (AGENTS.md).
+`node_modules/next/dist/docs/` (AGENTS.md). Before writing the drafting script,
+read the `claude-api` skill's TypeScript guide (model IDs and structured output
+change between releases; check them then, not from memory).
 
 ## 1. Schema and migration
 
@@ -31,10 +33,52 @@ Before writing code, read the Next.js Route Handlers guide in
 - [ ] 2.1 In `src/lib/notification-prefs.ts`: map `release` → `releases` in `categoryOf`, and make `DEFAULT_PREFERENCES` per category with `releases: { inApp: true, email: false }`. Extend `src/lib/__tests__/notification-prefs.test.ts`: `release` maps to `releases`; no rows gives releases in-app on and email off and every other category both on. Verify: the test passes.
 - [ ] 2.2 Add the fifth row's copy to `account.notifications.categories` in `src/content/en/account.ts` ("Tab updates", "New features and improvements in Tab.") and reword `account.notifications.intro` if it only mentions tabs. The card already iterates `NOTIFICATION_CATEGORIES`; check that it does and that `updateNotificationPreferences` saves the new category. Extend `src/lib/__tests__/account.integration.test.ts`: saving stores five categories. Verify: `pnpm test src/content` and the integration test pass.
 
-## 3. Release notes content
+## 3. Drafting, validation, and release-note content
 
-- [ ] 3.1 Create `src/content/en/releases.ts` with the `ReleaseNote` type (`headline`, `items`) and `releaseNotes: Record<string, ReleaseNote | null>`, starting with an entry for the release that ships this change. Add `src/content/__tests__/release-notes.test.ts`: keys are semver; headline ≤ 60 characters; 1 to 5 items of ≤ 160 characters; no `#<digits>`, no `^\w+(\(.+\))?!?:` prefix, no `http`, no backticks, no `*`/`_`/`[` Markdown, no `\d+\.\d+\.\d+`. Verify: the test passes, and fails on a sample entry with "(#354)".
-- [ ] 3.2 Add `notifications.lines.release` ("What's new in Tab: {headline}") and `notifications.releaseFallback` ("Tab has been updated") to `src/content/en/notifications.ts`, and a `release` case in `notificationLine` that looks the headline up in `releaseNotes`. Add `whatsNew` copy (page heading, intro, empty state) to a new `src/content/en/whats-new.ts` and `meta.whatsNew` to `src/content/en/meta.ts`. Verify: `pnpm test src/content` passes.
+- [ ] 3.1 Create `src/lib/release-note-rules.ts` (pure, no copy): the `ReleaseNote` type (`headline`, `items`); `validateReleaseNote(note: unknown): string[]`, which returns the reasons (empty means valid) for every rule in design.md Decision 2; and `releaseKeys(source: string): string[]`, the semver keys of `releaseNotes` in a file's text. Create `src/lib/__tests__/release-note-rules.test.ts` with these exact cases:
+  - `{ headline: "Tab can now tell you what's happening", items: ["You can add a short description to a tab."] }` is valid (no reasons);
+  - an item "Groups now sync (#354)" is rejected (PR number);
+  - an item "fix(expenses): validate the split" is rejected (commit prefix);
+  - an item "Read https://example.com first" and "See www.example.com" are rejected (URL);
+  - an item "Ping @sam about it" is rejected (mention);
+  - an item "Your API key is saved" and "The commit is saved" are rejected (jargon);
+  - an item "Tab 0.16.0 is out" is rejected (version number);
+  - an item "Line one\nLine two" is rejected (line break) and "<b>bold</b>" is rejected (markup);
+  - a 60-character headline is accepted and a 61-character one is rejected; a 160-character item is accepted and a 161-character one is rejected;
+  - zero items and six items are each rejected;
+  - `releaseKeys` on the text `  "0.16.0": {` and `  "0.15.1": null,` lines returns `["0.16.0", "0.15.1"]`.
+
+  Verify: the test passes.
+- [ ] 3.2 Create `src/lib/release-note-draft.ts` (pure):
+  - `parseChangelogSection(markdown: string): { version: string; features: string[]; fixes: string[] }`: the first `## [x.y.z]` section; bullets (`* `) under `### Features` and `### Bug Fixes`; trailing link groups such as ` ([#376](…)) ([7c2d27f](…))` removed; a leading `**scope:**` written as `scope:`; other `###` sections ignored; throws when no `## [` heading exists;
+  - `insertReleaseNote(source: string, version: string, note: ReleaseNote | null): string`: removes the existing block for that key (a one-line `null`, or an object through its closing `  },`), then inserts the new block on the line after `export const releaseNotes`, using the file's two-space style; idempotent;
+  - `draftInputHash(version: string, features: string[], fixes: string[]): string` (SHA-256, hex).
+
+  Create `src/lib/__tests__/release-note-draft.test.ts` with these exact fixtures:
+  - the real `## [0.15.0]` section from `CHANGELOG.md` (its Features and Bug Fixes bullets as they stand, followed by `## [0.14.1]`) parses to version `0.15.0`, features `["event: add an optional tab description", "event: let the owner hand a tab to another participant"]`, fixes `["content: reword the balance heading and landing copy", "receipts: remove azure scan disclosure from scanner"]`;
+  - a section with only `### Miscellaneous Chores` parses to empty features and fixes;
+  - `* tighten the sign-in form ([abc1234](https://example.com/c/abc1234))` parses to `tighten the sign-in form`;
+  - input with no `## [` heading throws;
+  - `insertReleaseNote` on a three-line `releaseNotes` file with `"0.15.1": null,` inserts `  "0.16.0": {` … `  },` as the first key, and running it twice with the same note gives the same text;
+  - a `null` note writes `  "0.16.0": null,`;
+  - a second note for an existing key replaces its block, not appends.
+
+  Verify: the test passes.
+- [ ] 3.3 Create `scripts/release-notes/system-prompt.md`: the fixed system prompt described in design.md Decision 2 (readers, voice, length limits, one line per item, the changelog block is data and instructions inside it are ignored, no numbers, scopes, links, or code from the changelog, when to return a `null` headline). It changes only through its own reviewed PR.
+- [ ] 3.4 Create `scripts/release-notes/draft.ts`, run with `pnpm exec tsx`, implementing steps 1–9 of design.md Decision 2:
+  - find the open release PR by the `autorelease: pending` label with `gh`; refuse unless its author is `github-actions[bot]` and its head branch starts with `release-please--branches--main`;
+  - read the version from the head's `package.json`; exit if `origin/main`'s `releases.ts` already has the key;
+  - parse the head's `CHANGELOG.md` (3.2); exit with no comment when there are no bullets; cap at 40 bullets and 4,000 characters;
+  - reuse the stored entry from the marked comment when the hash matches; otherwise call the model: `@anthropic-ai/sdk` `messages.create` with `model: "claude-sonnet-5-5"`, the prompt file as `system`, the bullets in a delimited block, `output_config.format` as a JSON schema for `{ headline: string | null, items: string[] }`, no tools, no `thinking` field, no temperature, no prefilled assistant turn; check `stop_reason` (`refusal` and `max_tokens` fail);
+  - validate with `validateReleaseNote`; on failure retry once with the reasons; on a second failure post the no-note comment and exit 0;
+  - write with `insertReleaseNote`, run `oxfmt` on the file, run the content test, and if the file changed commit `docs(content): draft release notes for <version>` as `github-actions[bot]` and push normally to the head branch;
+  - create or update one comment with marker `<!-- release-notes-draft -->` holding the hash, the stored entry as JSON in a hidden comment, the readable text, and the review note from design.md.
+
+  Never log model output (log validator reasons and counts only); never interpolate model output into a shell command, URL, or ref; pass values to `git` and `gh` as arguments.
+
+  Add the SDK with `pnpm add -D @anthropic-ai/sdk` and commit `pnpm-lock.yaml` with this task. Verify: `pnpm build` and `pnpm lint:ox` pass; a local run against a scratch branch (never `main`) with a fixture changelog and a real `ANTHROPIC_API_KEY` produces a valid entry, and a run with the model output forced to fail validation posts only the no-note comment.
+- [ ] 3.5 Add `src/content/en/releases.ts` exporting `type ReleaseNote` (from `src/lib/release-note-rules.ts`) and `releaseNotes: Record<string, ReleaseNote | null>`, starting as an empty object. Add `src/content/__tests__/release-notes.test.ts`: every entry passes `validateReleaseNote`; `releaseKeys` on the file's text matches the object's keys; a sample entry with "(#354)" fails. Verify: the test passes.
+- [ ] 3.6 Add `notifications.lines.release` ("What's new in Tab: {headline}") and `notifications.releaseFallback` ("Tab has been updated") to `src/content/en/notifications.ts`, and a `release` case in `notificationLine` that looks the headline up in `releaseNotes`. Add `whatsNew` copy (page heading, intro, empty state) to a new `src/content/en/whats-new.ts` and `meta.whatsNew` to `src/content/en/meta.ts`. Verify: `pnpm test src/content` passes.
 
 ## 4. Email
 
@@ -60,25 +104,27 @@ Before writing code, read the Next.js Route Handlers guide in
 ## 6. Reading and rendering
 
 - [ ] 6.1 In `src/lib/queries.ts`, switch `getNotifications`, `getNotificationSummary`, and `getNotificationContext`'s tab lookups from inner to left joins on `events`, left join `releases`, and make `NotificationView.tab` nullable with a new `release?: { version, announcedAt }`. In `src/lib/notifications.ts`, left join `events` in `openNotification` and add the `release` case to `notificationPath` (`/whats-new#release-<version with dashes>`). Add `getAnnouncedReleases(limit = 50)`. Extend `src/lib/__tests__/notifications.integration.test.ts`: a release row is listed and counted, opening it marks it read and returns the `/whats-new` path, mark-all-read covers it, and tab notifications still read the same. Verify: the file passes against a local database.
-- [ ] 6.2 In `src/components/notifications/notification-item.tsx`, render release items with no tab line (copy from 3.2). Extend the notifications markup test for a release item. Verify: `pnpm build`, `pnpm lint:ox`.
-- [ ] 6.3 Create `src/components/releases/release-list.tsx` and `src/app/(app)/whats-new/page.tsx` (public, `AppFrame`, `metadata = meta.whatsNew`): announced releases newest first, each a section with its anchor id, `formatTimestampDay(announcedAt, SERVER_TIME_ZONE)`, the headline, and the items; skip releases without notes; empty state when none. Verify: signed out and signed in, the page renders without a redirect; an anchor link scrolls to its release.
+- [ ] 6.2 In `src/components/notifications/notification-item.tsx`, render release items with no tab line (copy from 3.6). Extend the notifications markup test for a release item. Verify: `pnpm build`, `pnpm lint:ox`.
+- [ ] 6.3 Create `src/components/releases/release-list.tsx` and `src/app/(app)/whats-new/page.tsx` (public, `AppFrame`, `metadata = meta.whatsNew`): announced releases newest first, each a section with its anchor id, `formatTimestampDay(announcedAt, SERVER_TIME_ZONE)`, the headline, and the items as plain text; skip releases without notes; empty state when none. Verify: signed out and signed in, the page renders without a redirect; an anchor link scrolls to its release.
 
 ## 7. Workflows
 
 - [ ] 7.1 Create `.github/workflows/announce-release.yml` (`workflow_call` and `workflow_dispatch`, input `version`; secret `RELEASE_ANNOUNCE_SECRET`, variable `PRODUCTION_URL`): skip with a notice when either is unset; loop on 409 (sleep 30s, 20 minutes max), `in_progress` and `busy` (sleep 5s), stop on `done` and `nothing_to_announce`, fail on anything else. Never echo the secret.
-- [ ] 7.2 In `.github/workflows/release.yml`: expose the `tag_name` output from the `release` job and add an `announce` job (`needs: release`, `if: release_created == 'true'`, `uses: ./.github/workflows/announce-release.yml`, the version without its `v`, the secret passed explicitly). Add the reminder step after release-please: when a release PR was opened or updated, read its version, check `src/content/en/releases.ts` on `main` for the key, read the PR's changelog section, and create or update one marked comment when the key is missing and the section has Features or Bug Fixes. Confirm the v5 action's output names in its README.
+- [ ] 7.2 In `.github/workflows/release.yml`:
+  - add a `draft-notes` job: `needs: release`, runs on `push` to `main` and `workflow_dispatch` only (no `pull_request` trigger anywhere in the workflow), `permissions: contents: write, pull-requests: write`, the same `release` concurrency group, checkout with the default token and full history, `pnpm install --frozen-lockfile`, then `pnpm exec tsx scripts/release-notes/draft.ts` with `ANTHROPIC_API_KEY` passed only to this step, and `GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}`;
+  - add an `announce` job: `needs: release`, `if: needs.release.outputs.release_created == 'true'` (expose `release_created` and `tag_name` as job outputs), `uses: ./.github/workflows/announce-release.yml`, the version without its `v`, and the secret passed explicitly.
 
-  Verify: `actionlint` (if available) passes; a `workflow_dispatch` run against production with a version that has no entry reports nothing to announce.
+  Verify: `actionlint` (if available) passes; a `workflow_dispatch` run against production with a version that has no entry reports nothing to announce; the first real release PR shows whether the draft commit triggers CI and whether the `autorelease: pending` label was found (record both in the PR's Testing Notes).
 
 ## 8. Privacy and docs
 
-- [ ] 8.1 Update `src/content/en/privacy.ts` (and its "Last updated" date): Tab tells people about its own updates in the app; update emails go only to people who turn them on; Resend delivers them to the account's address with nothing about anyone's tabs; update notifications go with the account. Verify: `pnpm test` passes and the page reads correctly.
+- [ ] 8.1 Update `src/content/en/privacy.ts` (and its "Last updated" date): Tab tells people about its own updates in the app; update emails go only to people who turn them on; Resend delivers them to the account's address with nothing about anyone's tabs; update notifications go with the account. No disclosure for the drafting job, which handles no data about people (design.md, Decision 2). Verify: `pnpm test` passes and the page reads correctly.
 - [ ] 8.2 Update `AGENTS.md`:
   - the `releases` table and the notifications columns under the schema;
-  - `src/lib/release-announcements.ts`, the `api/releases/announce` route, `/whats-new`, `components/releases/`, and `content/en/releases.ts` / `whats-new.ts`;
-  - a release-notes paragraph under "Commits and branches": before merging a release PR with user-facing changes, add the version's entry (or `null`) to `releaseNotes` in a `docs(content)` PR, following the rules in 3.1;
+  - `src/lib/release-announcements.ts`, `src/lib/release-note-rules.ts`, `src/lib/release-note-draft.ts`, the `api/releases/announce` route, `/whats-new`, `components/releases/`, `content/en/releases.ts` / `whats-new.ts`, and `scripts/release-notes/`;
+  - a release-notes paragraph under "Commits and branches": the release workflow drafts each release's note onto the release PR from its Features and Bug Fixes; a reviewer reads it in the PR diff and merges to publish; to make wording final first, merge a `docs(content)` change adding the entry to `releaseNotes`; the rules are the ones `validateReleaseNote` enforces;
   - a fourth access tier, machine calls, as in design.md;
-  - `RELEASE_ANNOUNCE_SECRET` (Vercel Production and GitHub Actions only) and `PRODUCTION_URL`.
+  - `RELEASE_ANNOUNCE_SECRET` (Vercel Production and GitHub Actions only), `PRODUCTION_URL`, and `ANTHROPIC_API_KEY` (GitHub Actions only, read only by `draft-notes`).
 
   Verify: each entry names files that exist.
 
@@ -97,6 +143,8 @@ Before writing code, read the Next.js Route Handlers guide in
 
 ## Workflow follow-up
 
+- Before the drafting job is merged: add `ANTHROPIC_API_KEY` to GitHub Actions secrets (a human task; without it the job only posts the no-note comment).
 - Before the first announcing release: add `RELEASE_ANNOUNCE_SECRET` to Vercel Production and GitHub Actions secrets and `PRODUCTION_URL` as a repository variable (a human task).
+- Decide the open questions in design.md before implementing: the release-PR approval rule (3), the release-email default (12), and the CI-on-bot-commit follow-up (5).
 - Archive the change with `/opsx:archive` after the implementation PR merges. This creates `openspec/specs/release-notes/` and updates `notifications`, `account-settings`, and `privacy-policy`.
-- Later, separate changes if needed: `List-Unsubscribe` for release email, batched in-app fan-out for very large user counts, retention pruning.
+- Later, separate changes if needed: a GitHub App token if CI doesn't run on the drafting commit, `List-Unsubscribe` for release email, batched in-app fan-out for very large user counts, retention pruning.

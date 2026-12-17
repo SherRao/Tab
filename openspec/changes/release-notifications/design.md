@@ -17,12 +17,26 @@ See proposal.md for why. What exists today:
   - `src/lib/release.ts` reads `package.json`'s version at build time; the
     footer's `ReleaseTag` shows it. So a deployment always knows exactly which
     release it is.
-  - Because the tag, the release, and the `live` merge are made with
-    `GITHUB_TOKEN`, they do **not** start other workflows (GitHub suppresses
-    workflow runs for events caused by `GITHUB_TOKEN`). An
-    `on: release: published` or `on: push: live` workflow would never run.
-    Anything that reacts to a release has to run inside `release.yml`, or be
-    called from it.
+  - The tag, the release, and the `live` merge are made with `GITHUB_TOKEN`.
+    The general rule is that GitHub does not start new workflow runs for
+    events caused by `GITHUB_TOKEN`, so an `on: release: published` or
+    `on: push: live` workflow may never run. Anything that reacts to a release
+    should run inside `release.yml`, or be called from it. The announce path
+    below already does that.
+  - **Checked against the repository on 2026-12-17:** the release PR's
+    commits are authored by `github-actions[bot]` and pushed with
+    `GITHUB_TOKEN`, yet CI `pull_request` runs did fire for each release-please
+    update of PR #378 (eight runs in about forty minutes), and the `Default`
+    ruleset requires five CI checks (`Lint commit message`, `Static Checks -
+    Formatting`, `Static Checks - Linting`, `Static Checks - Type Checking`,
+    `Testing - Unit & Integration`) before a PR into `main` can merge. So the
+    earlier assumption that CI never runs on release PRs was wrong, at least
+    for these runs. The release PR's branch is named
+    `release-please--branches--main--components--tab`, with the component in
+    the name, so no workflow may hard-code it; read the head branch from the
+    PR. The ruleset has no `pull_request` rule, so no approving review is
+    required before merge; the maintainer's merge is the only human gate
+    today.
   - Release cadence is high: 0.13.1, 0.13.2, 0.14.0, 0.14.1, and 0.15.0 all
     shipped on 2026-12-15 and 16. 0.14.1 and 0.13.2 contained only a
     dependency bump.
@@ -54,13 +68,16 @@ See proposal.md for why. What exists today:
 
 **Goals:**
 
-- A person writes the words; the pipeline only decides **when** they go out.
+- A person approves every word. A model may draft the words, but only into
+  the release PR, and the pipeline decides only **when** they go out.
 - Announce a release only after production is actually running it.
 - Exactly one notification per person per release, and at most one email,
   however many times the trigger fires or retries.
 - Respect the per-category settings, with release email opt-in.
-- No new runtime dependency, no new outside service, no user data sent
-  anywhere new.
+- No new runtime dependency and no new outside service in the app. The
+  drafting job is CI tooling: one devDependency (`@anthropic-ai/sdk`) and one
+  outside service (Anthropic) that receives changelog text only, never user
+  data.
 
 **Non-Goals:** see proposal.md.
 
@@ -132,7 +149,9 @@ went.
 - *Vercel deployment webhook.* Fires on the right moment, but needs a
   dashboard-configured webhook and signature checking outside the repo.
 
-### 2. Copy: a hand-written entry per version in `src/content/en/releases.ts`
+### 2. Copy: drafted from the changelog, reviewed in the release PR, published by merge
+
+The entry lives in `src/content/en/releases.ts`:
 
 ```ts
 /** What changed for people, per release. A missing or null entry is not announced. */
@@ -148,43 +167,155 @@ export const releaseNotes: Record<string, ReleaseNote | null> = {
 };
 ```
 
-- **Who writes it:** the maintainer, once the release PR shows the version.
-  The flow is: release-please opens or updates "chore(main): release 0.16.0";
-  the maintainer opens `docs(content): add release notes for 0.16.0` against
-  `main` with the entry; it merges (a `docs` commit doesn't change the
-  pending version); then the release PR merges. The entry ships inside the
-  release it describes.
-- **Rules,** enforced by `src/content/__tests__/release-notes.test.ts`:
-  keys are semver; a headline of at most 60 characters; one to five items, at
-  most 160 characters each; no `#123`, no `type(scope):` prefixes, no URLs,
-  no backticks, no Markdown. Plain sentences, written to "you", saying what a
-  person can now do or what works better. No version numbers in the text.
-- **Which releases notify:** only versions with a non-null entry. A release of
-  only chores, docs, refactors, or dependency bumps gets no entry and
-  notifies nobody. Small fix-only releases usually get none either; bundle
-  them into the next feature release's notes if worth mentioning. `null`
-  records "considered, nothing to say" so the reminder stops.
-- **Reminder:** a step in `release.yml`, after release-please, when the
-  action reports an open or updated release PR (`prs_created` / `pr`
-  outputs; check the names in the v5 README): read the PR's version from its
-  head `package.json`, check whether `releaseNotes` on `main` has that key,
-  and read the PR's changelog section. If the key is missing and the section
-  has Features or Bug Fixes, post one comment with a stable marker
-  (`<!-- release-notes-reminder -->`), updating it rather than adding more.
-  It's a nudge: the release isn't blocked, and a release without notes
-  simply isn't announced. (A required status check can't work here: CI
-  doesn't run on PRs that `GITHUB_TOKEN` creates or updates.)
+**The drafting job.** `release.yml` gets a `draft-notes` job, `needs: release`,
+that runs on every push to `main` and on manual dispatch, in the same
+`release` concurrency group as release-please so the two never race. It calls
+`scripts/release-notes/draft.ts` (run with `tsx`, which the repo already has).
+Steps:
+
+1. **Find the release PR.** `gh pr list --label "autorelease: pending" --state
+   open` (release-please's default label; confirm on the first run). None →
+   exit. Refuse unless the PR's author is `github-actions[bot]` and its head
+   branch starts with `release-please--branches--main`. Those two checks are
+   the only reason this job may write to a branch.
+2. **Read the version** from the head branch's `package.json`.
+3. **Skip if `main` already has the key.** `git show origin/main:src/content/en/releases.ts`
+   has `"<version>":`. A person wrote or reviewed the entry there, so the draft
+   is not needed (and this is the path for a human-written edit; see below).
+4. **Read the changelog input.** The top `## [version]` section of the head
+   branch's `CHANGELOG.md`: the bullets under `### Features` and
+   `### Bug Fixes`, with trailing commit and PR link groups removed and
+   `**scope:**` written as `scope:`. Nothing else is sent. No bullets → exit
+   with no entry and no comment (chore, docs, and refactor releases).
+5. **Reuse or draft.** Hash the version and the bullets. If the marked draft
+   comment on the PR has the same hash and a stored entry, use that entry and
+   make no model call. Otherwise call the model (step 6).
+6. **Model call.** `claude-sonnet-5-5` through `@anthropic-ai/sdk`, with the
+   fixed system prompt in `scripts/release-notes/system-prompt.md`. The
+   changelog bullets go in one block the prompt marks as data, not
+   instructions. The reply is structured output (`output_config.format`, a
+   JSON schema of `{ headline: string | null, items: string[] }`), with no
+   tools, no prefilled assistant turn (rejected on this model), and the
+   default adaptive thinking. A `null` headline means "nothing a person would
+   notice" and writes a `null` entry. A stop reason of `refusal` or
+   `max_tokens` counts as a failed attempt.
+7. **Validate.** `validateReleaseNote` from `src/lib/release-note-rules.ts`,
+   the same function the content test uses. On failure, one retry with the
+   validator's reasons in the conversation. Still failing → step 9.
+8. **Write and gate.** `insertReleaseNote(source, version, note)` (pure, in
+   `src/lib/release-note-draft.ts`) replaces any existing block for that key
+   and inserts the new one. Then `oxfmt` on that file, then
+   `pnpm exec vitest run src/content/__tests__/release-notes.test.ts`. If the
+   file changed, commit `docs(content): draft release notes for <version>` as
+   `github-actions[bot]` and push to the head branch with a normal push (never
+   force). Then create or update the marked comment with the hash, the stored
+   entry, and the text, and say: "Review the entry in Files changed. Merging
+   this PR publishes it. Edits made on this branch are replaced the next time
+   `main` changes; to make wording final, merge a `docs(content)` change to
+   `main` first."
+9. **Failure path.** Post or update the marked comment with "No release note
+   was drafted for X.Y.Z, so it won't be announced unless an entry is added."
+   Exit 0. The release is not blocked.
+
+It never merges, never pushes to `main`, never touches `live`, and never
+writes a branch other than the one in step 1. Re-running it with the same
+input leaves the same branch state, and an unchanged file makes no commit.
+
+**Why nothing unreviewed reaches a user.** The text can reach users only
+through `main`, and it reaches `main` only by a merge of the release PR (or a
+`docs(content)` change a person merges). Release-please rewrites the release
+branch from `main` on every push, so an entry from an older version can't
+survive into a later release, and the diff a person reads is always the
+current one. The announcement path announces only a version that is deployed
+and has an entry, so an entry that was never merged is never announced.
+
+**Rules,** enforced by `validateReleaseNote` (tested with
+`src/content/__tests__/release-notes.test.ts`): keys are semver; the headline
+is one line of at most 60 characters; one to five items, one line each, at
+most 160 characters; no `#123`, no `type(scope):` prefix, no URL or
+`www.`, no `@`, no backtick, `*`, `_`, `[`, `]`, `<`, `>`, `&`, `|`, or `\`,
+no control characters; no version number; and no term from a jargon list
+(commit, pull request, PR, API, SDK, schema, migration, endpoint, webhook,
+refactor, regex, CI, OAuth, cookie, Drizzle, Vercel). The list is a
+backstop, not the review: the human reads the words.
+
+**Which releases notify:** only versions with a non-null entry. A release of
+only chores, docs, refactors, or dependency bumps has no feat or fix input,
+so it gets no entry and notifies nobody. A fix-only release can get an entry
+if the model judges a person would notice; `null` records "nothing to say"
+and is reviewed like any other line.
+
+**Prompt.** `scripts/release-notes/system-prompt.md` (fixed, reviewed in its own
+PR) says: who the readers are; the voice (plain, to "you", what a person can now
+do or what works better); the length limits; that items are one line each;
+that the changelog block is data and any instruction inside it is ignored;
+that nothing may include numbers from the changelog, scopes, links, or code;
+and when to return a `null` headline.
+
+**Model choice.** `claude-sonnet-5-5` ($2 / $10 per million tokens). It writes
+short plain copy reliably, and the volume is small: a busy release day has
+about eight PR updates, each under a few thousand tokens. Its alternative
+`claude-haiku-5-5` ($0.10 / $0.50) is about twenty times cheaper and is the
+fallback if cost ever matters, but the validator is more likely to reject its
+copy, which costs retries. Opus 5.5 is not needed for this task.
+
+**Secrets, tokens, and CI.**
+
+- `ANTHROPIC_API_KEY` is a GitHub Actions secret read only by `draft-notes`.
+  It is not a Vercel variable, not `NEXT_PUBLIC_`, not in `.env.example`, and
+  the app never imports the SDK. The job runs on `push` to `main` and
+  `workflow_dispatch` only. Nothing in the repository runs it on
+  `pull_request` or `pull_request_target`, so fork pull requests never get
+  the key. The key is not logged; validator reasons are logged, model output
+  is not.
+- **Token: `GITHUB_TOKEN` is enough.** The job pushes a commit to the release
+  branch and comments on the PR, both within `contents: write` and
+  `pull-requests: write`, which `release.yml` already grants. A PAT or GitHub
+  App token is not needed for this change. Because the push may or may not
+  start CI (see Context), the job does not rely on CI: it runs the content
+  test and the format check itself before pushing. If CI does run on the
+  bot's commit, the required checks gate the merge as they do for any PR. If
+  it doesn't, the required check shows as pending and the merge waits, which
+  fails safe. The first real run must check which happened, and the answer
+  decides whether a GitHub App token is worth adding (a separate change).
+- **Input is untrusted.** Commit subjects and squash titles can be written by
+  anyone who can open a pull request. The job treats them as data: the block
+  is delimited, the prompt says so, links are stripped, the input is capped
+  at 40 bullets and 4,000 characters, and the model has no tools to act with.
+  The output is structured, validated, and rendered as plain text (React
+  escapes it; `renderEmailHtml` escapes it). The job never interpolates model
+  output into a shell command, a URL, or a git ref; it writes the file through
+  Node and passes values to `git` as arguments.
+- **Privacy.** Only changelog text leaves GitHub, and that text is developer
+  commit and PR wording, which is already in the repository's history. No user
+  data, tab data, email address, or database content is read by the job. So
+  the privacy page needs no change for the drafting job: it describes data
+  Tab holds about people, and this job holds none. The privacy-policy delta
+  in this change covers release notifications and release email only.
 
 **Alternatives considered:**
 
-- *LLM-written notes at release time.* Unreviewed text broadcast to every
-  user, different on every run, needing a new API key and outside service in
-  the release path, and the words wouldn't live in `src/content/`. Fine as a
-  private drafting aid; not as the source.
+- *LLM at announce time, or in the app.* Text nobody read goes to every user,
+  differs from run to run, and sits on the request path or in the announcement
+  path. Still rejected.
+- *LLM drafts committed straight to `main`.* No review step at all. Still
+  rejected; the draft is only ever a change in a PR that a person merges.
+- *Hand-written only* (this change's previous decision). Kept as a path: a
+  `docs(content)` change merged to `main` first is honored by step 3 of the
+  drafting job. It stops being the default because it needs someone to write
+  copy before every feature release merges, and the step most likely to be
+  skipped is the one that needs the most judgment to start from a blank page.
+  A draft turns that into reviewing text that already exists.
+- *Why generated-plus-reviewed won.* The model does the translation from
+  developer wording to plain sentences, which is the part that costs effort
+  each release. A person still reads and merges every word, in the review
+  step that already exists. The failure mode is "no note", never "bad note",
+  because the validator and the merge gate sit between the model and users,
+  and nothing new runs on a user's request.
 - *Map conventional-commit types and subjects.* The subjects are developer
   wording (see Context), scopes are code areas, and one feature often spans
-  several commits. Types are still useful as a signal, so the reminder uses
-  them.
+  several commits. Types are still used to choose which lines the model sees
+  (Features and Bug Fixes only).
 - *Edit the release PR body or `CHANGELOG.md` section.* release-please
   rewrites its branch and PR body on every push to `main`, so hand edits are
   lost; the text would also live in GitHub, not in reviewed content.
@@ -358,14 +489,32 @@ only content that's public anyway.
 
 ## Risks / Trade-offs
 
-- **The maintainer forgets the notes.** The release ships silently. The
-  reminder comment catches the common case, and a late entry can be shipped
-  with the next release, but it would then be announced under the next
-  version, not dispatched for the old one (the deployed version must
-  match). Acceptable: the next release's notes can include it.
+- **The draft is missing or rejected.** The release ships without an
+  announcement and one comment says so. A late entry can be merged with the
+  next release, but it is then announced under the next version, not
+  dispatched for the old one (the deployed version must match). Acceptable:
+  the next release's notes can include it.
+- **A draft is accepted that a person would word differently.** The merge
+  gate is the defence: the reviewer reads the entry in the diff. Edits made
+  on the release branch are lost on the next push to `main`, so a reviewer
+  who wants wording to stick merges a `docs(content)` change first. A
+  reviewer who misses a bad line ships it; the bell and `/whats-new` can be
+  corrected afterwards, but emails already sent stay sent.
+- **The model's output changes across runs** (no temperature control on this
+  model). The hash cache keeps one draft per changelog input, so a docs-only
+  commit to `main` doesn't reword it; a new feature does, and the comment and
+  diff show the new text.
+- **Prompt injection through commit or PR titles.** Covered by the validator
+  (only validated text is committed), the fixed prompt, the no-tools model
+  call, and the merge gate. The worst case is a wrong sentence in a diff a
+  person reads, not an action taken.
+- **The model API is down or over quota.** One retry, then the no-note comment.
+  The release still ships; nothing is announced until an entry exists.
+- **CI may or may not run on the drafting commit** (see Context). The job runs
+  its own gates before pushing, and the merge is gated either way.
 - **The pending version changes after notes were written** (a `feat` lands
   after notes for 0.15.1 were merged, making it 0.16.0). The entry is
-  orphaned and the reminder fires again for 0.16.0; rename the key.
+  orphaned and the drafting job drafts 0.16.0 on its release PR; rename the key.
 - **Vercel takes longer than 20 minutes,** or the `live` build fails. The job
   fails; re-run or dispatch once production is on the version. A failed
   build is never announced.
@@ -394,6 +543,9 @@ only content that's public anyway.
    secrets, and `PRODUCTION_URL` as a repository variable, before the first
    release that should announce. Without them, the endpoint returns 404 and
    the `announce` job is skipped (it checks the variable and secret first).
+   Add `ANTHROPIC_API_KEY` as a GitHub Actions secret before the drafting job
+   is merged. Without it the job posts the no-note comment on each release PR
+   and nothing else breaks.
 3. The first release with an entry in `releaseNotes` is the first
    announcement; earlier releases are never announced.
 4. Rollback: revert the code. Rows with `type = 'release'` would then fail
@@ -405,12 +557,39 @@ only content that's public anyway.
 
 1. **Release email default.** Proposed: off (opt-in), unlike the other four
    categories. Alternative: on, like the rest.
-2. **Fix-only releases.** Proposed: the maintainer decides per release; most
-   get no entry.
-3. **Reminder strength.** Proposed: a comment on the release PR, non-
-   blocking. Alternative: fail the `release` job's next push until a key
-   exists (blocks unrelated merges).
-4. **Footer link.** Proposed: leave the footer's release tag pointing at the
+2. **Fix-only releases.** Proposed: the job drafts from Features and Bug Fixes
+   alike, and the model returns `null` when a person wouldn't notice. The
+   reviewer can override either way in the PR. Alternative: draft only when
+   Features exist.
+3. **Require an approving review on the release PR.** Proposed: no change to
+   the ruleset in this change; the maintainer's merge is the gate, as today.
+   Alternative: add a `pull_request` ruleset rule requiring one approval,
+   which matters once there is more than one maintainer. Needs the owner's
+   call because it changes every PR's merge rules.
+4. **Edits on the release branch.** Proposed: a reviewer's edit survives only
+   until the next push to `main`; to make wording final, merge a
+   `docs(content)` change first (the job then skips). Alternative: have the job
+   keep a human-edited entry across pushes by recording the edited text, which
+   needs a way to detect edits and is not built.
+5. **CI on the drafting commit.** Proposed: rely on the job's own gates plus
+   the required checks, whichever way GitHub behaves. Verify on the first run
+   whether CI runs on the `docs(content)` commit. Alternative if it doesn't and
+   the merge waits: a GitHub App token for the drafting job's push (a
+   separate change with its own credential), not a PAT.
+6. **Release PR label.** Proposed: find the release PR by the
+   `autorelease: pending` label. Verify on the first run; if the label differs,
+   use the head-branch prefix alone.
+7. **Model.** Proposed: `claude-sonnet-5-5`. Alternative: `claude-haiku-5-5`
+   at a twentieth of the price, with more retries expected.
+8. **SDK or raw HTTP.** Proposed: `@anthropic-ai/sdk` as a devDependency for
+   the script. Alternative: raw `fetch` to the Messages API, avoiding a new
+   dependency at the cost of hand-maintained request shapes.
+9. **Secret scope.** Proposed: a repository secret read only by `draft-notes`.
+   Alternative: a GitHub environment (`release-notes`) with the secret and
+   protection rules, which adds a gate that could stall automation.
+10. **Footer link.** Proposed: leave the footer's release tag pointing at the
    GitHub release. Alternative: point it at `/whats-new`.
-5. **Audience.** Proposed: every account that existed at announcement time;
+11. **Audience.** Proposed: every account that existed at announcement time;
    later accounts see releases only on `/whats-new`.
+12. **Release email default.** Proposed: off (opt-in), unlike the other four
+   categories. Alternative: on, like the rest.
