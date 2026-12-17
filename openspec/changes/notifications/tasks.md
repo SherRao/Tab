@@ -11,7 +11,7 @@ that covers server actions, redirects with a hash, and `after()` (AGENTS.md).
 
 ## 1. Tables and migration
 
-- [ ] 1.1 Add to `src/db/schema.ts`, as in design.md:
+- [x] 1.1 Add to `src/db/schema.ts`, as in design.md:
   - `NOTIFICATION_TYPES` and the `notifications` table (columns, foreign keys and cascades, the type/reference check, indexes on `(user_id, created_at)` and `claim_id`);
   - `NOTIFICATION_CATEGORIES` and the `notification_preferences` table (primary key `(user_id, category)`, `in_app` and `email` booleans, cascade on user);
   - relations.

@@ -141,6 +141,13 @@
       "when": 1797450893679,
       "tag": "0019_short_impossible_man",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797541564998,
+      "tag": "0020_vengeful_stone_men",
+      "breakpoints": true
     }
   ]
 }
