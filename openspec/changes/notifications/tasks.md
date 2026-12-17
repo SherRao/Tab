@@ -170,7 +170,7 @@ that covers server actions, redirects with a hash, and `after()` (AGENTS.md).
 
 ## 9. Checks
 
-- [ ] 9.1 Run `pnpm lint:ox && pnpm lint:format && pnpm test && pnpm build`, plus the full suite with `POSTGRES_URL=postgresql://tab:tab@localhost:5432/tab pnpm test`. Verify: all pass, and the integration run is recorded in the PR's Testing Notes.
+- [x] 9.1 Run `pnpm lint:ox && pnpm lint:format && pnpm test && pnpm build`, plus the full suite with `POSTGRES_URL=postgresql://tab:tab@localhost:5432/tab pnpm test`. Verify: all pass, and the integration run is recorded in the PR's Testing Notes.
 
 ## Workflow follow-up
 
