@@ -135,7 +135,7 @@ that covers server actions, redirects with a hash, and `after()` (AGENTS.md).
   Verify: `pnpm build` and `pnpm lint:ox` pass.
 - [x] 7.3 In `src/components/layout/site-header.tsx`, for a viewer only: render `NotificationBell` between "New tab" and the picture menu, and add `name="header-menu"` to the picture menu's `<details>`. The picture menu's contents stay as they are. Add a markup test (like `src/components/event/__tests__/event-markup.test.ts`) that the bell renders with and without a count and that the accessible name changes. Verify by hand in `pnpm dev` with a second account (see 7.5).
 - [x] 7.4 Add `src/app/(app)/notifications/page.tsx`: `requireSession("/notifications")`, `getNotifications`, `export const metadata = meta.notifications`, and `AppFrame width="max-w-xl"` with the heading, mark all read, `NotificationList variant="page"`, and a link to `/account#notifications`. Verify: signed out, `/notifications` goes to sign-in and comes back after it.
-- [ ] 7.5 Check the whole flow by hand in `pnpm dev` with two accounts (A owns a tab and B), reading emails from the dev server console:
+- [x] 7.5 Check the whole flow by hand in `pnpm dev` with two accounts (A owns a tab and B), reading emails from the dev server console:
   - A adds B by username, and B's bell shows a badge on every page (landing, `/tabs`, a tab) and the item in the panel, and B gets an email;
   - B requests to claim a guest in A's tab, and A's item says "Needs your answer". Opening it lands on `#claims`, and the badge stays until A decides;
   - after A approves, B gets the approval in the bell and by email;
@@ -150,14 +150,14 @@ that covers server actions, redirects with a hash, and `after()` (AGENTS.md).
 
 ## 8. Privacy and docs
 
-- [ ] 8.1 Update `src/content/en/privacy.ts` (and its "Last updated" date):
+- [x] 8.1 Update `src/content/en/privacy.ts` (and its "Last updated" date):
   - "What Tab keeps": notifications (which tab, who, and when) and notification settings;
   - "Companies involved": Resend also delivers notification emails, with the tab's name, the other person's display name, and a payment's amount;
   - "How long": notifications go with their tab;
   - "What you can do": choose in-app and email notifications on the account page.
 
   Check `src/app/(app)/privacy` tests, if any, still pass. Verify: `pnpm test` passes and the page reads correctly in `pnpm dev`.
-- [ ] 8.2 Update `AGENTS.md`:
+- [x] 8.2 Update `AGENTS.md`:
   - the `account` route sentence: notification settings are built, and only upload, email change, payment handles, export, and delete account stay disabled;
   - the `notifications` and `notification_preferences` tables under the schema;
   - `src/lib/notifications.ts`, `notification-prefs.ts`, and `notification-actions.ts`, and `updateNotificationPreferences` / `updateNotificationPreferencesAction` in the `account.ts` / `account-actions.ts` entries;
