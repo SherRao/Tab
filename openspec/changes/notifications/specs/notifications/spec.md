@@ -2,11 +2,99 @@
 
 ## Purpose
 
-Tells a signed-in person, inside the app, when something in a tab happened
-to them or is waiting on them: they were added, a claim needs their answer
-or was answered, or a payment involving them was recorded.
+Tells a signed-in person, in the app and by email, when something in a tab
+happened to them or is waiting on them: they were added, a claim needs their
+answer or was answered, or a payment involving them was recorded. Each person
+chooses, per kind of event, whether to hear about it in the app, by email,
+both, or neither.
 
 ## ADDED Requirements
+
+### Requirement: Preferences choose the channels per category
+
+Each user SHALL have, for each of four categories (being added to a tab, claim requests, claim answers, payments), an "in the app" setting and a "by email" setting, each on by default. A notified event SHALL create an in-app notification only when the recipient's in-app setting for its category is on, and SHALL send an email only when the email setting is on. The two settings SHALL NOT affect each other. Changing a setting SHALL NOT change notifications that already exist, and SHALL apply to events from then on.
+
+#### Scenario: Defaults
+
+- **GIVEN** Sam has never saved notification settings
+- **WHEN** Maya adds Sam to a tab by username
+- **THEN** Sam gets an in-app notification and an email
+
+#### Scenario: Email off, in-app on
+
+- **GIVEN** Sam turned off email for payments and left in-app on
+- **WHEN** Maya records a payment to Sam
+- **THEN** Sam gets the in-app notification and no email
+
+#### Scenario: Both off
+
+- **GIVEN** Sam turned off both channels for claim answers
+- **WHEN** Maya approves Sam's claim
+- **THEN** Sam gets no notification and no email, and is still linked to the person
+
+#### Scenario: Claim answers cover approved and denied
+
+- **GIVEN** Sam turned off email for claim answers
+- **WHEN** Maya denies one of Sam's claims
+- **THEN** Sam gets no email for it
+
+### Requirement: Notification emails
+
+A notified event SHALL send one email to the recipient's account email address, from the same address and through the same delivery as Tab's other emails, in plain text and HTML. It SHALL name the actor and the tab, say what happened with the same wording as the in-app notification, show the payment's amount for a payment, link to the tab (to its claim requests for a pending claim request, to its Settle up tab for a payment), and link to the notification settings. It SHALL NOT show anyone's email address. A failed send SHALL NOT fail the action that caused it. Nobody SHALL be emailed about their own action. People added to a tab by email invitation or as a guest SHALL NOT get a notification email, and the invitation email is unchanged.
+
+#### Scenario: Payment email
+
+- **GIVEN** Sam has email on for payments
+- **WHEN** Maya records a 2050-cent payment from Jo (a guest) to Sam in "Tofino weekend", CAD
+- **THEN** Sam gets an email saying Jo paid them CA$20.50, recorded by Maya, with a link to the tab's Settle up tab and a link to the notification settings
+
+#### Scenario: Claim request email
+
+- **WHEN** Sam asks to claim "Sam" in Maya's "Tofino weekend"
+- **THEN** Maya's email says Sam asked to join "Tofino weekend" as "Sam" and links to the tab's claim requests
+
+#### Scenario: User-typed text is escaped
+
+- **GIVEN** a tab is named `<b>Trip</b>` and Maya's display name contains `&`
+- **WHEN** an email about the tab is built
+- **THEN** the HTML version shows both as plain text
+
+#### Scenario: Delivery fails
+
+- **GIVEN** the email provider rejects the send
+- **WHEN** Maya records a payment to Sam
+- **THEN** the payment is saved and Sam still gets the in-app notification
+
+#### Scenario: Own action
+
+- **WHEN** Maya records a payment she received
+- **THEN** Maya gets no email
+
+### Requirement: Notification settings on the account page
+
+The account page SHALL show a notifications card with, for each of the four categories, a labeled "In the app" and a labeled "By email" checkbox reflecting the saved setting (on when nothing is saved), and one Save button. Saving SHALL store all of them for the signed-in user only, show a saved message, and never take a user id from the form. Each checkbox SHALL have an accessible name that includes its category. The card SHALL be reachable by the link `/account#notifications`. A signed-out visitor to the account page SHALL be sent to sign in as before.
+
+#### Scenario: Save settings
+
+- **WHEN** Sam turns off "By email" for payments and saves
+- **THEN** the page shows a saved message, the card shows that box cleared, and the other boxes are unchanged
+
+#### Scenario: Unchecked is off
+
+- **GIVEN** every box is on
+- **WHEN** Sam clears "In the app" for claim requests and saves
+- **THEN** only that setting is saved as off, and the other seven stay on
+
+#### Scenario: Another user's settings
+
+- **WHEN** a form post carries a user id or an unknown category
+- **THEN** only the signed-in user's own known categories are written
+
+#### Scenario: Bell reflects the change
+
+- **GIVEN** Sam has an unread payment notification and the bell shows 1
+- **WHEN** Sam turns off in-app payments and saves
+- **THEN** the unread notification stays and still counts, and later payments add none
 
 ### Requirement: Being added to a tab notifies the account
 
@@ -47,13 +135,19 @@ When a signed-in user asks to claim a guest in a tab, the tab's owner SHALL get 
 
 ### Requirement: Claim request notifications wait until decided
 
-A claim request notification SHALL count as waiting on the owner while the claim is pending, whether or not it has been read. When the claim is approved or denied, from any page or device, its notification SHALL stop waiting and SHALL be marked read.
+A claim request notification SHALL count as waiting on the owner while the claim is pending and its recipient still owns the tab, whether or not it has been read. When the claim is approved or denied, from any page or device, its notification SHALL stop waiting and SHALL be marked read.
 
 #### Scenario: Read but not answered
 
 - **GIVEN** Maya has opened the notification for Sam's pending claim but hasn't decided it
 - **WHEN** Maya loads any page with the header
 - **THEN** the notification still counts toward Maya's header indicator and shows as waiting on Maya
+
+#### Scenario: Tab handed to someone else
+
+- **GIVEN** Maya has a read notification for Sam's pending claim, and then hands "Tofino weekend" to Priya
+- **WHEN** Maya loads any page with the header
+- **THEN** the notification no longer waits on Maya or counts toward her bell
 
 #### Scenario: Answered on the tab's page
 
@@ -77,27 +171,27 @@ When the owner approves or denies a claim, the requester SHALL get a notificatio
 
 ### Requirement: A payment recorded by someone else notifies the people in it
 
-When a payment is recorded, each account linked to its sender or recipient SHALL get a notification, except the account that recorded it. Guests and invited participants with no linked account SHALL get none. The notification SHALL show the payment's current amount in cents, formatted for display, and the other person's name. It SHALL say who recorded it when that wasn't the other person.
+When a payment is recorded, each account linked to its sender or recipient SHALL get a notification, except the account that recorded it. Guests and invited participants with no linked account SHALL get none. The notification SHALL show the payment's current amount in the tab's currency, formatted for display, and the other person's name. It SHALL say who recorded it when that wasn't the other person.
 
 #### Scenario: Payer records a payment
 
 - **GIVEN** Sam and Maya both have linked accounts in "Tofino weekend"
 - **WHEN** Sam records paying Maya 2050 cents
-- **THEN** Maya gets a notification that Sam paid them $20.50
+- **THEN** Maya gets a notification that Sam paid them CA$20.50
 - **AND** Sam gets no notification
 
 #### Scenario: Owner records a guest's payment
 
 - **GIVEN** Maya owns the tab, "Jo" is a guest, and Sam is linked
 - **WHEN** Maya records Jo paying Sam 1000 cents
-- **THEN** Sam gets a notification that Jo paid them $10.00, recorded by Maya
+- **THEN** Sam gets a notification that Jo paid them CA$10.00, recorded by Maya
 - **AND** nobody is notified for Jo
 
 #### Scenario: Payment edited after the notification
 
 - **GIVEN** Maya has a notification for Sam's 2050-cent payment
 - **WHEN** Sam edits the payment to 2000 cents
-- **THEN** the notification shows $20.00, and no new notification is created
+- **THEN** the notification shows CA$20.00, and no new notification is created
 
 #### Scenario: Payment deleted
 
@@ -140,41 +234,58 @@ Deleting a tab SHALL remove every notification about it. Notifications SHALL sho
 - **WHEN** Maya renames the tab to "Tofino 2026"
 - **THEN** the notification names "Tofino 2026"
 
-### Requirement: Header flags notifications that need attention
+### Requirement: Header bell flags notifications that need attention
 
-For a signed-in user with any unread notification or any claim request waiting on them, the site header SHALL show a dot on their picture on every page that has the header. The picture menu's accessible name SHALL include that count. With none, the header SHALL look and read as it does without notifications. Signed-out visitors SHALL see no indicator.
+For a signed-in user, the site header SHALL show a bell button beside the picture menu on every page that has the header. When the user has any unread notification or any claim request waiting on them, the bell SHALL show a badge with that count (shown as "9+" above nine), and the button's accessible name SHALL include the count. With none, the bell SHALL show no badge and its accessible name SHALL be the plain notifications name. Signed-out visitors SHALL see no bell. The picture menu SHALL be unchanged.
 
 #### Scenario: Unread and waiting
 
 - **GIVEN** Maya has 2 unread notifications and 1 read claim request that's still pending
 - **WHEN** Maya views any page with the header
-- **THEN** Maya's picture shows a dot, and the picture menu's accessible name says Maya has 3 notifications
+- **THEN** the bell shows a badge of 3, and its accessible name says Maya has 3 notifications that need attention
 
 #### Scenario: Nothing new
 
 - **GIVEN** all of Maya's notifications are read and no claim waits on Maya
 - **WHEN** Maya views any page with the header
-- **THEN** Maya's picture shows no dot, and the picture menu's accessible name is the plain account menu name
+- **THEN** the bell shows no badge, and its accessible name is the plain notifications name
 
-### Requirement: Picture menu shows the latest notifications
+#### Scenario: Signed out
 
-The picture menu SHALL show a notifications section with the 5 most recent notifications, newest first. Unread and waiting items SHALL be marked visibly and with text, not by color alone. The section SHALL offer "Mark all read" when anything is unread, and a link to the notifications page. With no notifications, it SHALL say there are none.
+- **WHEN** a signed-out visitor views any page with the header
+- **THEN** no bell is shown
+
+#### Scenario: One header panel at a time
+
+- **GIVEN** the bell's panel is open
+- **WHEN** the user opens the picture menu
+- **THEN** the bell's panel closes
+
+### Requirement: Bell panel shows the latest notifications
+
+Activating the bell SHALL open a panel with the 5 most recent notifications, newest first. Unread and waiting items SHALL be marked visibly and with text, not by color alone. The panel SHALL offer "Mark all read" when anything is unread, and a link to the notifications page. With no notifications, it SHALL say there are none. The panel SHALL fit inside the viewport at a 390px width and work with the keyboard alone.
 
 #### Scenario: More than five
 
 - **GIVEN** Maya has 7 notifications
-- **WHEN** Maya opens the picture menu
+- **WHEN** Maya opens the bell
 - **THEN** it lists the 5 newest and links to the notifications page
 
 #### Scenario: None yet
 
 - **GIVEN** a new account with no notifications
-- **WHEN** they open the picture menu
-- **THEN** the notifications section says there are none and offers no "Mark all read"
+- **WHEN** they open the bell
+- **THEN** the panel says there are none and offers no "Mark all read"
+
+#### Scenario: Turned off in the app
+
+- **GIVEN** Maya turned off in-app payment notifications and Sam records a payment to her
+- **WHEN** Maya opens the bell
+- **THEN** that payment isn't listed and doesn't count toward the badge
 
 ### Requirement: Notifications page lists recent notifications
 
-A signed-in user SHALL be able to open `/notifications` to see their 50 most recent notifications, newest first, with the date of each and the same unread and waiting marks as the menu, plus "Mark all read". A signed-out visitor SHALL be sent to sign in and returned to `/notifications` afterward.
+A signed-in user SHALL be able to open `/notifications` to see their 50 most recent notifications, newest first, with the date of each and the same unread and waiting marks as the bell panel, plus "Mark all read" and a link to the notification settings. A signed-out visitor SHALL be sent to sign in and returned to `/notifications` afterward.
 
 #### Scenario: Signed-out visitor
 
@@ -195,7 +306,7 @@ Opening a notification SHALL mark it read and take the recipient to its tab:
 - a payment opens the tab's payments section;
 - anything else opens the tab's page.
 
-Viewing the menu or the notifications page SHALL NOT by itself mark anything read.
+Viewing the bell panel or the notifications page SHALL NOT by itself mark anything read.
 
 #### Scenario: Opening a pending claim request
 
@@ -209,7 +320,7 @@ Viewing the menu or the notifications page SHALL NOT by itself mark anything rea
 
 #### Scenario: Just looking
 
-- **WHEN** Maya opens the picture menu and the notifications page without opening any notification
+- **WHEN** Maya opens the bell and the notifications page without opening any notification
 - **THEN** Maya's unread notifications stay unread
 
 ### Requirement: Mark all read
@@ -220,4 +331,4 @@ Viewing the menu or the notifications page SHALL NOT by itself mark anything rea
 
 - **GIVEN** Maya has 2 unread payment notifications and 1 unread pending claim request
 - **WHEN** Maya chooses "Mark all read"
-- **THEN** all 3 are read, and Maya's header still shows a dot with a count of 1 for the waiting claim
+- **THEN** all 3 are read, and Maya's bell still shows a badge of 1 for the waiting claim
