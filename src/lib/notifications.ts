@@ -7,8 +7,6 @@ import { categoryOf } from "./notification-prefs";
 import { getNotificationContext, getPreferencesFor, type NotificationDraft } from "./queries";
 import { notificationEmail } from "@/content/en/email";
 
-export type { NotificationDraft } from "./queries";
-
 /**
  * Who hears about a recorded payment: the accounts linked to its sender and
  * recipient, never the account that recorded it, each once.

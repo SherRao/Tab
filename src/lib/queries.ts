@@ -541,7 +541,12 @@ const waitingSql = and(
   eq(events.ownerId, notifications.userId),
 );
 
-async function listNotifications(userId: number, limit: number): Promise<NotificationView[]> {
+/** Payment parties by display name when linked, else the name on the tab. */
+const fromNameSql = sql<string | null>`coalesce(${fromUser.displayName}, ${fromPerson.name})`;
+const toNameSql = sql<string | null>`coalesce(${toUser.displayName}, ${toPerson.name})`;
+
+/** The user's most recent notifications, newest first, for `/notifications`. */
+export async function getNotifications(userId: number, limit = 50): Promise<NotificationView[]> {
   const rows = await db
     .select({
       id: notifications.id,
@@ -556,8 +561,8 @@ async function listNotifications(userId: number, limit: number): Promise<Notific
       actorName: actorUser.displayName,
       guestName: claimedPerson.name,
       amountCents: payments.amountCents,
-      fromName: sql<string | null>`coalesce(${fromUser.displayName}, ${fromPerson.name})`,
-      toName: sql<string | null>`coalesce(${toUser.displayName}, ${toPerson.name})`,
+      fromName: fromNameSql,
+      toName: toNameSql,
       fromUserId: fromPerson.userId,
       toUserId: toPerson.userId,
     })
@@ -607,14 +612,9 @@ export async function getNotificationSummary(userId: number): Promise<Notificati
       .innerJoin(events, eq(notifications.eventId, events.id))
       .leftJoin(participantClaims, eq(notifications.claimId, participantClaims.id))
       .where(eq(notifications.userId, userId)),
-    listNotifications(userId, 5),
+    getNotifications(userId, 5),
   ]);
   return { attentionCount: counts.attention, unreadCount: counts.unread, latest };
-}
-
-/** The user's most recent notifications, newest first, for `/notifications`. */
-export async function getNotifications(userId: number, limit = 50): Promise<NotificationView[]> {
-  return listNotifications(userId, limit);
 }
 
 /**
@@ -649,8 +649,8 @@ export async function getNotificationContext(
       : db
           .select({
             amountCents: payments.amountCents,
-            fromName: sql<string>`coalesce(${fromUser.displayName}, ${fromPerson.name})`,
-            toName: sql<string>`coalesce(${toUser.displayName}, ${toPerson.name})`,
+            fromName: fromNameSql,
+            toName: toNameSql,
             fromUserId: fromPerson.userId,
             toUserId: toPerson.userId,
           })

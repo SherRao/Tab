@@ -32,7 +32,7 @@ export const DEFAULT_PREFERENCES: Readonly<NotificationPrefs> = Object.freeze(
   ) as NotificationPrefs,
 );
 
-export function isNotificationCategory(value: string): value is NotificationCategory {
+function isNotificationCategory(value: string): value is NotificationCategory {
   return (NOTIFICATION_CATEGORIES as readonly string[]).includes(value);
 }
 

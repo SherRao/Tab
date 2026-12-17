@@ -105,18 +105,14 @@ export async function updateNotificationPreferences(
 ): Promise<void> {
   const rows = NOTIFICATION_CATEGORIES.flatMap((category) => {
     const chosen = Object.hasOwn(prefs, category) ? prefs[category] : undefined;
-    return chosen
-      ? [{ userId, category, inApp: chosen.inApp === true, email: chosen.email === true }]
-      : [];
+    return chosen ? [{ userId, category, inApp: chosen.inApp, email: chosen.email }] : [];
   });
   if (rows.length === 0) return;
-  await db.transaction(async (tx) => {
-    await tx
-      .insert(notificationPreferences)
-      .values(rows)
-      .onConflictDoUpdate({
-        target: [notificationPreferences.userId, notificationPreferences.category],
-        set: { inApp: sql`excluded.in_app`, email: sql`excluded.email` },
-      });
-  });
+  await db
+    .insert(notificationPreferences)
+    .values(rows)
+    .onConflictDoUpdate({
+      target: [notificationPreferences.userId, notificationPreferences.category],
+      set: { inApp: sql`excluded.in_app`, email: sql`excluded.email` },
+    });
 }
