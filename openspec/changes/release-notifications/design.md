@@ -74,10 +74,10 @@ See proposal.md for why. What exists today:
 - Exactly one notification per person per release, and at most one email,
   however many times the trigger fires or retries.
 - Respect the per-category settings, with release email opt-in.
-- No new runtime dependency and no new outside service in the app. The
-  drafting job is CI tooling: one devDependency (`@anthropic-ai/sdk`) and one
-  outside service (Anthropic) that receives changelog text only, never user
-  data.
+- No new runtime or dev dependency and no new outside service in the app. The
+  drafting job is CI: it runs `anthropics/claude-code-action`, which sends
+  changelog text to Anthropic under the maintainer's Claude subscription, and
+  never user data.
 
 **Non-Goals:** see proposal.md.
 
@@ -169,9 +169,10 @@ export const releaseNotes: Record<string, ReleaseNote | null> = {
 
 **The drafting job.** `release.yml` gets a `draft-notes` job, `needs: release`,
 that runs on every push to `main` and on manual dispatch, in the same
-`release` concurrency group as release-please so the two never race. It calls
-`scripts/release-notes/draft.ts` (run with `tsx`, which the repo already has).
-Steps:
+`release` concurrency group as release-please so the two never race. Its only
+model step is `anthropics/claude-code-action`. Everything else is plain
+workflow steps and one small script, `scripts/release-notes/apply.ts` (run with
+`tsx`), which calls no model. Steps:
 
 1. **Find the release PR.** `gh pr list --label "autorelease: pending" --state
    open` (release-please's default label; confirm on the first run). None →
@@ -182,44 +183,81 @@ Steps:
 3. **Skip if `main` already has the key.** `git show origin/main:src/content/en/releases.ts`
    has `"<version>":`. A person wrote or reviewed the entry there, so the draft
    is not needed (and this is the path for a human-written edit; see below).
-4. **Read the changelog input.** The top `## [version]` section of the head
-   branch's `CHANGELOG.md`: the bullets under `### Features` and
+4. **Read the changelog input** (`apply.ts input`, which uses the pure parser
+   in `src/lib/release-note-draft.ts`). The top `## [version]` section of the
+   head branch's `CHANGELOG.md`: the bullets under `### Features` and
    `### Bug Fixes`, with trailing commit and PR link groups removed and
-   `**scope:**` written as `scope:`. Nothing else is sent. No bullets → exit
-   with no entry and no comment (chore, docs, and refactor releases).
-5. **Reuse or draft.** Hash the version and the bullets. If the marked draft
-   comment on the PR has the same hash and a stored entry, use that entry and
-   make no model call. Otherwise call the model (step 6).
-6. **Model call.** `claude-sonnet-5-5` through `@anthropic-ai/sdk`, with the
-   fixed system prompt in `scripts/release-notes/system-prompt.md`. The
-   changelog bullets go in one block the prompt marks as data, not
-   instructions. The reply is structured output (`output_config.format`, a
-   JSON schema of `{ headline: string | null, items: string[] }`), with no
-   tools, no prefilled assistant turn (rejected on this model), and the
-   default adaptive thinking. A `null` headline means "nothing a person would
-   notice" and writes a `null` entry. A stop reason of `refusal` or
-   `max_tokens` counts as a failed attempt.
-7. **Validate.** `validateReleaseNote` from `src/lib/release-note-rules.ts`,
-   the same function the content test uses. On failure, one retry with the
-   validator's reasons in the conversation. Still failing → step 9.
-8. **Write and gate.** `insertReleaseNote(source, version, note)` (pure, in
-   `src/lib/release-note-draft.ts`) replaces any existing block for that key
-   and inserts the new one. Then `oxfmt` on that file, then
-   `pnpm exec vitest run src/content/__tests__/release-notes.test.ts`. If the
-   file changed, commit `docs(content): draft release notes for <version>` as
-   `github-actions[bot]` and push to the head branch with a normal push (never
-   force). Then create or update the marked comment with the hash, the stored
-   entry, and the text, and say: "Review the entry in Files changed. Merging
-   this PR publishes it. Edits made on this branch are replaced the next time
-   `main` changes; to make wording final, merge a `docs(content)` change to
-   `main` first."
-9. **Failure path.** Post or update the marked comment with "No release note
-   was drafted for X.Y.Z, so it won't be announced unless an entry is added."
-   Exit 0. The release is not blocked.
+   `**scope:**` written as `scope:`. Capped at 40 bullets and 4,000 characters.
+   Nothing else is sent. No bullets → exit with no entry and no comment
+   (chore, docs, and refactor releases). The script emits the bullets and
+   their hash as step outputs.
+5. **Reuse or draft.** If the marked draft comment on the PR has the same hash
+   and a stored entry, use that entry and run no action; step 9 writes it.
+   Otherwise run step 6.
+6. **Draft (action run 1).** `anthropics/claude-code-action`, configured as in
+   the action contract below. The bullets go in the prompt between markers
+   that the fixed instructions call data, not instructions.
+7. **Check.** `apply.ts check` parses the action's `structured_output` and runs
+   `validateReleaseNote` from `src/lib/release-note-rules.ts`, the same function
+   the content test uses. A missing output (the run failed, or the subscription
+   was throttled) or a failed check goes to step 8. A valid output goes to
+   step 9.
+8. **Retry (action run 2, only after a failed check).** The same action and
+   bullets, with the validator's reason phrases appended to the prompt. The
+   reasons are fixed phrases from the validator, never model text. Its output
+   goes through step 7 again. Still failing → step 10.
+9. **Write and gate.** `apply.ts write` runs `insertReleaseNote(source, version,
+   note)` (pure, in `src/lib/release-note-draft.ts`), which replaces any
+   existing block for that key and inserts the new one. Then `oxfmt` on that
+   file, then `pnpm exec vitest run src/content/__tests__/release-notes.test.ts`.
+   If the file changed, commit `docs(content): draft release notes for <version>`
+   as `github-actions[bot]` and push to the head branch with a normal push
+   (never force). Then `apply.ts comment` creates or updates the marked comment
+   with the hash, the stored entry, and the text, and says: "Review the entry
+   in Files changed. Merging this PR publishes it. Edits made on this branch are
+   replaced the next time `main` changes; to make wording final, merge a
+   `docs(content)` change to `main` first."
+10. **Failure path.** Post or update the marked comment with "No release note
+    was drafted for X.Y.Z, so it won't be announced unless an entry is added."
+    Exit 0. The release is not blocked.
 
 It never merges, never pushes to `main`, never touches `live`, and never
 writes a branch other than the one in step 1. Re-running it with the same
 input leaves the same branch state, and an unchanged file makes no commit.
+
+**The action contract.** Names were checked against the action's README,
+`action.yml`, and its usage and configuration docs (`anthropics/claude-code-action`,
+read on 2026-12-17). Where a name is not in those docs, it is marked "to confirm"
+and checked on the first run.
+
+| Purpose | Name or setting | Where it is documented |
+| --- | --- | --- |
+| The run's instructions | `prompt` input (bullets between markers) | usage docs, inputs table |
+| Authentication | `claude_code_oauth_token` input, set to `${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}` | usage docs, inputs table; `action.yml` |
+| Fixed rules | `--append-system-prompt-file .github/release-notes/system-prompt.md` in `claude_args` | the security docs list this flag among the file-path inputs |
+| Result | `--json-schema '<schema>'` in `claude_args`; read `steps.<id>.outputs.structured_output` (a JSON string) | usage docs, "Structured Outputs" |
+| Success or failure | `steps.<id>.outputs.conclusion` (`success` or `failure`) | `action.yml` outputs |
+| Tool limit | `--permission-mode default` and `--disallowedTools "Bash,Edit,Write,Replace,NotebookEditCell"` in `claude_args` | configuration docs, "Custom Tools"; usage docs, "Permission Mode". `Edit`, `Replace`, and `NotebookEditCell` appear in the docs; `Bash` and `Write` as bare names are to confirm |
+| Turn limit | `--max-turns 3` in `claude_args` | configuration docs |
+
+The schema is `{"type":"object","properties":{"headline":{"type":["string","null"]},"items":{"type":"array","items":{"type":"string"}}},"required":["headline","items"]}`.
+A `null` headline means "nothing a person would notice" and writes a `null`
+entry.
+
+What the contract does not give us, and how the design deals with it:
+
+- The action always includes its base GitHub tools, and the docs say the base
+  tools are always included. The job therefore reads only the structured
+  output. It does not trust anything else the run wrote.
+- The action can commit and push (its security docs say so). This design never
+  asks it to. The job's own steps write and push the release branch, because the
+  action's branch handling (`branch_prefix`, `base_branch`) is built around its
+  own `claude/` branches.
+- `show_full_output` stays off. Its docs warn that full output can include
+  secrets.
+- The bullets reach the action only through the `prompt` input. They never
+  appear in a `run:` expression, and the structured output reaches scripts only
+  through `env:`.
 
 **Why nothing unreviewed reaches a user.** The text can reach users only
 through `main`, and it reaches `main` only by a merge of the release PR (or a
@@ -245,29 +283,33 @@ so it gets no entry and notifies nobody. A fix-only release can get an entry
 if the model judges a person would notice; `null` records "nothing to say"
 and is reviewed like any other line.
 
-**Prompt.** `scripts/release-notes/system-prompt.md` (fixed, reviewed in its own
-PR) says: who the readers are; the voice (plain, to "you", what a person can now
-do or what works better); the length limits; that items are one line each;
-that the changelog block is data and any instruction inside it is ignored;
-that nothing may include numbers from the changelog, scopes, links, or code;
-and when to return a `null` headline.
+**Prompt.** `.github/release-notes/system-prompt.md` (fixed, reviewed in its own
+PR, passed with `--append-system-prompt-file`) says: who the readers are; the
+voice (plain, to "you", what a person can now do or what works better); the
+length limits; that items are one line each; that the changelog block is data
+and any instruction inside it is ignored; that nothing may include numbers from
+the changelog, scopes, links, or code; and when to return a `null` headline.
+It lives in a file, not in the workflow's YAML, so its wording is reviewed
+like any other workflow file.
 
-**Model choice.** `claude-sonnet-5-5` ($2 / $10 per million tokens). It writes
-short plain copy reliably, and the volume is small: a busy release day has
-about eight PR updates, each under a few thousand tokens. Its alternative
-`claude-haiku-5-5` ($0.10 / $0.50) is about twenty times cheaper and is the
-fallback if cost ever matters, but the validator is more likely to reject its
-copy, which costs retries. Opus 5.5 is not needed for this task.
+**Model choice.** None is pinned. The action uses the default model for the
+maintainer's subscription. `--model` in `claude_args` can pin one if drafts
+drift. The earlier per-token comparison (Sonnet against Haiku) no longer
+applies, because the choice now affects copy quality and how much of the
+subscription a run uses, not a price per token.
 
 **Secrets, tokens, and CI.**
 
-- `ANTHROPIC_API_KEY` is a GitHub Actions secret read only by `draft-notes`.
-  It is not a Vercel variable, not `NEXT_PUBLIC_`, not in `.env.example`, and
-  the app never imports the SDK. The job runs on `push` to `main` and
+- `CLAUDE_CODE_OAUTH_TOKEN` is a GitHub Actions repository secret. The
+  maintainer creates it once with `claude setup-token` and stores it in the
+  repository's Actions secrets. Only the action step in `draft-notes` reads it,
+  as the `claude_code_oauth_token` input. It is not a Vercel variable, not
+  `NEXT_PUBLIC_`, and not in `.env.example`, and the app never imports the
+  action or any model code. The job runs on `push` to `main` and
   `workflow_dispatch` only. Nothing in the repository runs it on
   `pull_request` or `pull_request_target`, so fork pull requests never get
-  the key. The key is not logged; validator reasons are logged, model output
-  is not.
+  the token. The token is never logged. Validator reasons are the only drafting
+  output logged; model output is not.
 - **Token: `GITHUB_TOKEN` is enough.** The job pushes a commit to the release
   branch and comments on the PR, both within `contents: write` and
   `pull-requests: write`, which `release.yml` already grants. A PAT or GitHub
@@ -280,12 +322,13 @@ copy, which costs retries. Opus 5.5 is not needed for this task.
   decides whether a GitHub App token is worth adding (a separate change).
 - **Input is untrusted.** Commit subjects and squash titles can be written by
   anyone who can open a pull request. The job treats them as data: the block
-  is delimited, the prompt says so, links are stripped, the input is capped
-  at 40 bullets and 4,000 characters, and the model has no tools to act with.
-  The output is structured, validated, and rendered as plain text (React
-  escapes it; `renderEmailHtml` escapes it). The job never interpolates model
-  output into a shell command, a URL, or a git ref; it writes the file through
-  Node and passes values to `git` as arguments.
+  is delimited, the instructions say so, links are stripped, the input is capped
+  at 40 bullets and 4,000 characters, and the action run has its file-editing
+  and shell tools denied (the contract above). The output is structured,
+  validated, and rendered as plain text (React escapes it; `renderEmailHtml`
+  escapes it). The job never puts model output into a shell command, a URL, or
+  a git ref; it writes the file through Node and passes values to `git` as
+  arguments.
 - **Privacy.** Only changelog text leaves GitHub, and that text is developer
   commit and PR wording, which is already in the repository's history. No user
   data, tab data, email address, or database content is read by the job. So
@@ -295,6 +338,16 @@ copy, which costs retries. Opus 5.5 is not needed for this task.
 
 **Alternatives considered:**
 
+- *Direct Messages API with `ANTHROPIC_API_KEY`* (the earlier design: a
+  `scripts/release-notes/` script calling `@anthropic-ai/sdk` with structured
+  output and a no-tools prompt). Rejected for this design. It bills per token,
+  and the maintainer wants the drafting paid from their Claude subscription.
+  The script, the SDK devDependency, and the API-key secret all go with it.
+- *A hand-rolled Claude CLI call in a workflow step, with the same token.* It
+  would also use the subscription, but the action already installs the CLI,
+  passes the token, and returns structured output, so the job would
+  reimplement those. Rejected for now; revisit if the action's inputs stop
+  fitting.
 - *LLM at announce time, or in the app.* Text nobody read goes to every user,
   differs from run to run, and sits on the request path or in the announcement
   path. Still rejected.
@@ -489,6 +542,15 @@ only content that's public anyway.
 
 ## Risks / Trade-offs
 
+- **Subscription terms and shared CI.** Subscription usage is governed by
+  Anthropic's consumer and usage terms and by rate limits. A shared project's
+  CI may fall outside what a personal subscription token is for. This is the
+  first open question. Default: the maintainer confirms the terms before the
+  first run, and before the secret is added.
+- **Rate limits on a busy day.** The job now counts against the subscription's
+  limits, so a busy release day can be throttled. A throttled or failed run
+  fails soft: the job takes the no-note path (one comment, no entry, exit 0),
+  and re-running `draft-notes` later tries again.
 - **The draft is missing or rejected.** The release ships without an
   announcement and one comment says so. A late entry can be merged with the
   next release, but it is then announced under the next version, not
@@ -500,16 +562,17 @@ only content that's public anyway.
   who wants wording to stick merges a `docs(content)` change first. A
   reviewer who misses a bad line ships it; the bell and `/whats-new` can be
   corrected afterwards, but emails already sent stay sent.
-- **The model's output changes across runs** (no temperature control on this
-  model). The hash cache keeps one draft per changelog input, so a docs-only
+- **The model's output changes across runs** (the action exposes no
+  temperature setting). The hash cache keeps one draft per changelog input, so a docs-only
   commit to `main` doesn't reword it; a new feature does, and the comment and
   diff show the new text.
 - **Prompt injection through commit or PR titles.** Covered by the validator
-  (only validated text is committed), the fixed prompt, the no-tools model
-  call, and the merge gate. The worst case is a wrong sentence in a diff a
+  (only validated text is committed), the fixed instructions, the denied
+  tools, and the merge gate. The worst case is a wrong sentence in a diff a
   person reads, not an action taken.
-- **The model API is down or over quota.** One retry, then the no-note comment.
-  The release still ships; nothing is announced until an entry exists.
+- **The action run fails, or the subscription is out of usage.** One retry,
+  then the no-note comment. The release still ships; nothing is announced until
+  an entry exists.
 - **CI may or may not run on the drafting commit** (see Context). The job runs
   its own gates before pushing, and the merge is gated either way.
 - **The pending version changes after notes were written** (a `feat` lands
@@ -543,8 +606,10 @@ only content that's public anyway.
    secrets, and `PRODUCTION_URL` as a repository variable, before the first
    release that should announce. Without them, the endpoint returns 404 and
    the `announce` job is skipped (it checks the variable and secret first).
-   Add `ANTHROPIC_API_KEY` as a GitHub Actions secret before the drafting job
-   is merged. Without it the job posts the no-note comment on each release PR
+   After the maintainer confirms the subscription terms (open question 1), run
+   `claude setup-token` and store the result as the `CLAUDE_CODE_OAUTH_TOKEN`
+   GitHub Actions secret before the drafting job is merged. Without it the
+   action step fails, the job posts the no-note comment on each release PR,
    and nothing else breaks.
 3. The first release with an entry in `releaseNotes` is the first
    announcement; earlier releases are never announced.
@@ -555,41 +620,48 @@ only content that's public anyway.
 
 ## Open Questions
 
-1. **Release email default.** Proposed: off (opt-in), unlike the other four
+1. **Subscription terms and shared CI (first, blocks the first run).** Anthropic's
+   consumer and usage terms and rate limits govern subscription usage, and a
+   shared project's CI may fall outside what a personal subscription token is
+   for. Proposed: the maintainer confirms the terms before the first run and
+   before `CLAUDE_CODE_OAUTH_TOKEN` is added. Alternatives: keep API billing with
+   `anthropic_api_key` (rejected here by request); or stop automatic drafting
+   and write entries by hand.
+2. **Release email default.** Proposed: off (opt-in), unlike the other four
    categories. Alternative: on, like the rest.
-2. **Fix-only releases.** Proposed: the job drafts from Features and Bug Fixes
+3. **Fix-only releases.** Proposed: the job drafts from Features and Bug Fixes
    alike, and the model returns `null` when a person wouldn't notice. The
    reviewer can override either way in the PR. Alternative: draft only when
    Features exist.
-3. **Require an approving review on the release PR.** Proposed: no change to
+4. **Require an approving review on the release PR.** Proposed: no change to
    the ruleset in this change; the maintainer's merge is the gate, as today.
    Alternative: add a `pull_request` ruleset rule requiring one approval,
    which matters once there is more than one maintainer. Needs the owner's
    call because it changes every PR's merge rules.
-4. **Edits on the release branch.** Proposed: a reviewer's edit survives only
+5. **Edits on the release branch.** Proposed: a reviewer's edit survives only
    until the next push to `main`; to make wording final, merge a
    `docs(content)` change first (the job then skips). Alternative: have the job
    keep a human-edited entry across pushes by recording the edited text, which
    needs a way to detect edits and is not built.
-5. **CI on the drafting commit.** Proposed: rely on the job's own gates plus
+6. **CI on the drafting commit.** Proposed: rely on the job's own gates plus
    the required checks, whichever way GitHub behaves. Verify on the first run
    whether CI runs on the `docs(content)` commit. Alternative if it doesn't and
    the merge waits: a GitHub App token for the drafting job's push (a
    separate change with its own credential), not a PAT.
-6. **Release PR label.** Proposed: find the release PR by the
+7. **Release PR label.** Proposed: find the release PR by the
    `autorelease: pending` label. Verify on the first run; if the label differs,
    use the head-branch prefix alone.
-7. **Model.** Proposed: `claude-sonnet-5-5`. Alternative: `claude-haiku-5-5`
-   at a twentieth of the price, with more retries expected.
-8. **SDK or raw HTTP.** Proposed: `@anthropic-ai/sdk` as a devDependency for
-   the script. Alternative: raw `fetch` to the Messages API, avoiding a new
-   dependency at the cost of hand-maintained request shapes.
-9. **Secret scope.** Proposed: a repository secret read only by `draft-notes`.
-   Alternative: a GitHub environment (`release-notes`) with the secret and
-   protection rules, which adds a gate that could stall automation.
-10. **Footer link.** Proposed: leave the footer's release tag pointing at the
+8. **Model.** Proposed: no model pinned, so the action uses the subscription's
+   default. Alternative: pin one with `--model` in `claude_args` if drafts drift.
+9. **Tool-denial names.** Proposed: the names in the action contract. `Bash` and
+   `Write` as bare `--disallowedTools` names are not in the action's docs. Verify
+   on the first run that the action accepts them and that the run cannot edit
+   files or run commands. Alternative if it doesn't: the names the action reports
+   in its log. Do not fall back to a wider allowlist.
+10. **Secret scope.** Proposed: a repository secret read only by the action step
+   in `draft-notes`. Alternative: a GitHub environment (`release-notes`) with the
+   secret and protection rules, which adds a gate that could stall automation.
+11. **Footer link.** Proposed: leave the footer's release tag pointing at the
    GitHub release. Alternative: point it at `/whats-new`.
-11. **Audience.** Proposed: every account that existed at announcement time;
+12. **Audience.** Proposed: every account that existed at announcement time;
    later accounts see releases only on `/whats-new`.
-12. **Release email default.** Proposed: off (opt-in), unlike the other four
-   categories. Alternative: on, like the rest.

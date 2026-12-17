@@ -28,8 +28,9 @@ it, so nothing reaches users that a person has not approved.
   version to a headline and up to five short sentences ("You can add a short
   description to a tab."). On every push to `main`, after release-please, a
   `draft-notes` job in `release.yml` finds the open release PR, reads its
-  changelog's Features and Bug Fixes, asks Claude for a headline and sentences
-  under a fixed system prompt, checks the result with the same rules the
+  changelog's Features and Bug Fixes, runs `anthropics/claude-code-action` with
+  a fixed prompt to get a headline and sentences (billed to the maintainer's
+  Claude subscription, not per token), checks the result with the same rules the
   content test uses, and commits the entry to the release PR's branch. The
   maintainer reviews that entry in the PR's diff and merges the PR, which is
   the only way it reaches `main`. A `docs(content)` change merged to `main`
@@ -37,9 +38,10 @@ it, so nothing reaches users that a person has not approved.
   no entry, or with `null`, is not announced, so chore-, docs-, and
   refactor-only releases never notify.
 - **Drafting failures fail closed.** If the draft fails validation twice, or
-  the model request fails, the job leaves no entry and posts one comment on
-  the release PR saying the release will not be announced unless an entry is
-  added. The release itself is not blocked.
+  the action run fails or is throttled by the subscription's rate limits, the
+  job leaves no entry and posts one comment on the release PR saying the
+  release will not be announced unless an entry is added. The release itself
+  is not blocked, and the job exits 0.
 - **Announcing a deployed release.** After the release workflow merges a tag
   into `live`, a new reusable workflow, `announce-release.yml`, calls
   `POST /api/releases/announce` on production with a shared secret and the
@@ -69,8 +71,8 @@ it, so nothing reaches users that a person has not approved.
   and sentences.
 - **Privacy page and `AGENTS.md`** are updated in the same change for the
   notification and release-email disclosures. The drafting job adds no privacy
-  disclosure, because it sends only public changelog text to the model and no
-  user data (see design.md, Decision 2).
+  disclosure, because it sends only public changelog text, through the action,
+  to the model, and no user data (see design.md, Decision 2).
 
 ## Non-goals
 
@@ -137,8 +139,10 @@ it, so nothing reaches users that a person has not approved.
   - `src/app/api/releases/announce/route.ts`: the authenticated route;
   - `src/app/(app)/whats-new/page.tsx` and
     `src/components/releases/` (the release list);
-  - `scripts/release-notes/draft.ts` (the drafting job's script, run with
-    `tsx`) and `scripts/release-notes/system-prompt.md` (the fixed prompt);
+  - `scripts/release-notes/apply.ts` (the drafting job's deterministic steps,
+    run with `tsx`: read the changelog input, check and write the entry,
+    comment; it calls no model) and `.github/release-notes/system-prompt.md`
+    (the fixed instructions, passed to the action);
   - `src/content/en/releases.ts` (the notes) and copy in
     `src/content/en/notifications.ts`, `email.ts`, `account.ts`, `meta.ts`,
     and `privacy.ts`.
@@ -147,25 +151,27 @@ it, so nothing reaches users that a person has not approved.
   `notifications.ts` (`openNotification`, `notificationPath`),
   `notification-item.tsx` (no tab line), `email-html.ts` (an optional escaped
   list), and the notifications card.
-- **Dependencies:** one devDependency, `@anthropic-ai/sdk`, used only by
-  `scripts/release-notes/` (CI tooling, never imported from `src/`). Reason:
-  the SDK is the supported client and handles structured output and retries;
-  it adds no runtime dependency to the app.
+- **Dependencies:** none added. The drafting job uses the
+  `anthropics/claude-code-action` GitHub Action, referenced from the workflow,
+  not installed as a package. No model SDK is added.
 - **CI and secrets:**
   - `.github/workflows/release.yml` gains a `draft-notes` job (after
     release-please, on push to `main` and manual dispatch) and an `announce`
     job; new `.github/workflows/announce-release.yml`.
-  - New secret `ANTHROPIC_API_KEY` in GitHub Actions only, read only by
-    `draft-notes`. Never in Vercel, never `NEXT_PUBLIC_`, never in `.env.example`.
+  - New secret `CLAUDE_CODE_OAUTH_TOKEN` in GitHub Actions only, created once
+    by the maintainer with `claude setup-token` and read only by the action
+    step in `draft-notes`. Never in Vercel, never `NEXT_PUBLIC_`, never in
+    `.env.example`.
   - New secret `RELEASE_ANNOUNCE_SECRET` in GitHub Actions and in Vercel's
     **Production** environment only; new repository variable `PRODUCTION_URL`.
   - The drafting job pushes with the default `GITHUB_TOKEN` (no PAT or App
     token). It runs its own gates (content test and format check) before it
     pushes. See design.md, Decision 2, for what this implies for CI.
-- **Cost:** per release PR update that changes the changelog input, one model
-  call of roughly two thousand input tokens and a few hundred output tokens
-  (Claude Sonnet 5.5 at $2 / $10 per million tokens, so cents per call).
-  Unchanged input makes no call. Per announced release, one `INSERT … SELECT`
+- **Cost:** no per-token charge. Each action run counts against the
+  maintainer's Claude subscription usage and rate limits, so a busy release day
+  can use a noticeable share of them. Unchanged input makes no run. Whether
+  this use fits the subscription terms is the first open question in
+  design.md. Per announced release, one `INSERT … SELECT`
   of one row per account, and one Resend batch call per 100 opted-in accounts.
   Nothing on page loads beyond the existing bell query.
 - `AGENTS.md`, the specs named above.

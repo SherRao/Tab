@@ -67,7 +67,7 @@ The drafting job SHALL send to the model only the Features and Bug Fixes lines o
 
 #### Scenario: Two failed attempts
 
-- **WHEN** the second attempt fails validation or the request fails
+- **WHEN** the second attempt fails validation, or the action run fails or is throttled
 - **THEN** the job posts one comment saying no note was drafted and the release will not be announced unless an entry is added, and leaves no entry
 
 #### Scenario: Logging and data
@@ -81,9 +81,9 @@ The drafting job SHALL send to the model only the Features and Bug Fixes lines o
 - **WHEN** that line reaches the changelog and the model returns text containing a URL
 - **THEN** validation rejects it, the job retries once, and if the retry is also rejected the release gets no entry and one comment
 
-#### Scenario: Model refuses or times out
+#### Scenario: Model refuses, fails, or is throttled
 
-- **WHEN** the model returns a refusal or the request fails after the SDK's own retries
+- **WHEN** the action run returns a refusal, fails, or is throttled by the subscription's usage limits
 - **THEN** the job posts the no-note comment and exits without failing the release
 
 ### Requirement: The draft is one reviewable change that the drafting job keeps current
@@ -115,12 +115,12 @@ The drafting job SHALL run on every push to `main` (after release-please) and on
 
 ### Requirement: Drafting credentials stay in the release workflow
 
-The model API key SHALL exist only as a GitHub Actions secret read by the drafting job in the release workflow. It SHALL NOT be in Vercel, in any `NEXT_PUBLIC_` variable, in `.env.example`, or in the application's code or dependencies. The drafting job SHALL NOT run on `pull_request`, `pull_request_target`, or any event from a fork.
+The Claude Code OAuth token (`CLAUDE_CODE_OAUTH_TOKEN`) SHALL exist only as a GitHub Actions secret, read only by the action step of the drafting job in the release workflow. It SHALL NOT be in Vercel, in any `NEXT_PUBLIC_` variable, in `.env.example`, in any other workflow, or in the application's code or dependencies. The drafting job SHALL NOT run on `pull_request`, `pull_request_target`, or any event from a fork.
 
 #### Scenario: Fork pull request
 
 - **WHEN** someone opens a pull request from a fork
-- **THEN** no workflow in the repository that reads the model key runs for it
+- **THEN** no workflow in the repository that reads the token runs for it
 
 ### Requirement: A release is announced only after production runs it
 

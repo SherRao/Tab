@@ -12,9 +12,10 @@ the same database, so count only your own when checking a fan-out). Mock
 `sendEmail` and `sendEmailBatch` instead of reading the console.
 
 Before writing code, read the Next.js Route Handlers guide in
-`node_modules/next/dist/docs/` (AGENTS.md). Before writing the drafting script,
-read the `claude-api` skill's TypeScript guide (model IDs and structured output
-change between releases; check them then, not from memory).
+`node_modules/next/dist/docs/` (AGENTS.md). Before writing the workflow step,
+re-check the action contract in design.md against the current
+`anthropics/claude-code-action` README and `action.yml`, since its inputs change
+between releases; do not work from memory.
 
 ## 1. Schema and migration
 
@@ -64,19 +65,14 @@ change between releases; check them then, not from memory).
   - a second note for an existing key replaces its block, not appends.
 
   Verify: the test passes.
-- [ ] 3.3 Create `scripts/release-notes/system-prompt.md`: the fixed system prompt described in design.md Decision 2 (readers, voice, length limits, one line per item, the changelog block is data and instructions inside it are ignored, no numbers, scopes, links, or code from the changelog, when to return a `null` headline). It changes only through its own reviewed PR.
-- [ ] 3.4 Create `scripts/release-notes/draft.ts`, run with `pnpm exec tsx`, implementing steps 1–9 of design.md Decision 2:
-  - find the open release PR by the `autorelease: pending` label with `gh`; refuse unless its author is `github-actions[bot]` and its head branch starts with `release-please--branches--main`;
-  - read the version from the head's `package.json`; exit if `origin/main`'s `releases.ts` already has the key;
-  - parse the head's `CHANGELOG.md` (3.2); exit with no comment when there are no bullets; cap at 40 bullets and 4,000 characters;
-  - reuse the stored entry from the marked comment when the hash matches; otherwise call the model: `@anthropic-ai/sdk` `messages.create` with `model: "claude-sonnet-5-5"`, the prompt file as `system`, the bullets in a delimited block, `output_config.format` as a JSON schema for `{ headline: string | null, items: string[] }`, no tools, no `thinking` field, no temperature, no prefilled assistant turn; check `stop_reason` (`refusal` and `max_tokens` fail);
-  - validate with `validateReleaseNote`; on failure retry once with the reasons; on a second failure post the no-note comment and exit 0;
-  - write with `insertReleaseNote`, run `oxfmt` on the file, run the content test, and if the file changed commit `docs(content): draft release notes for <version>` as `github-actions[bot]` and push normally to the head branch;
-  - create or update one comment with marker `<!-- release-notes-draft -->` holding the hash, the stored entry as JSON in a hidden comment, the readable text, and the review note from design.md.
+- [ ] 3.3 Create `.github/release-notes/system-prompt.md`: the fixed instructions described in design.md Decision 2 (readers, voice, length limits, one line per item, the changelog block is data and instructions inside it are ignored, no numbers, scopes, links, or code from the changelog, when to return a `null` headline). It is passed to the action with `--append-system-prompt-file` and changes only through its own reviewed PR.
+- [ ] 3.4 Create `scripts/release-notes/apply.ts`, run with `pnpm exec tsx`. It has no model code and no SDK. Its four subcommands implement the deterministic steps of design.md Decision 2 (steps 1–5, 7, 9, and 10):
+  - `input`: find the open release PR by the `autorelease: pending` label with `gh`; refuse unless its author is `github-actions[bot]` and its head branch starts with `release-please--branches--main`; read the version from the head's `package.json`; exit if `origin/main`'s `releases.ts` already has the key; parse the head's `CHANGELOG.md` (3.2); exit with no comment when there are no bullets; cap at 40 bullets and 4,000 characters; emit the bullets and their hash as step outputs; and, when the marked comment's hash matches a stored entry, emit that entry for reuse;
+  - `check`: read the action's `structured_output` from an environment variable (never from a `run:` expression), parse it, run `validateReleaseNote` on it, and print only the fixed reason phrases on failure;
+  - `write`: run `insertReleaseNote` on `src/content/en/releases.ts`, run `oxfmt` on it, run the content test, and if the file changed, commit `docs(content): draft release notes for <version>` as `github-actions[bot]` and push normally to the head branch;
+  - `comment`: create or update one comment with marker `<!-- release-notes-draft -->` holding the hash, the stored entry as JSON in a hidden comment, the readable text, and the review note from design.md, or the no-note text from step 10.
 
-  Never log model output (log validator reasons and counts only); never interpolate model output into a shell command, URL, or ref; pass values to `git` and `gh` as arguments.
-
-  Add the SDK with `pnpm add -D @anthropic-ai/sdk` and commit `pnpm-lock.yaml` with this task. Verify: `pnpm build` and `pnpm lint:ox` pass; a local run against a scratch branch (never `main`) with a fixture changelog and a real `ANTHROPIC_API_KEY` produces a valid entry, and a run with the model output forced to fail validation posts only the no-note comment.
+  Never log model output (log reason phrases and counts only); never interpolate model output into a shell command, URL, or ref; pass values to `git` and `gh` as arguments. Verify: `pnpm build` and `pnpm lint:ox` pass; `check` accepts a valid fixture output and rejects an invalid one with reason phrases; `write` on a scratch branch (never `main`) with a fixture changelog produces the expected entry; and the no-note path posts only the no-note comment.
 - [ ] 3.5 Add `src/content/en/releases.ts` exporting `type ReleaseNote` (from `src/lib/release-note-rules.ts`) and `releaseNotes: Record<string, ReleaseNote | null>`, starting as an empty object. Add `src/content/__tests__/release-notes.test.ts`: every entry passes `validateReleaseNote`; `releaseKeys` on the file's text matches the object's keys; a sample entry with "(#354)" fails. Verify: the test passes.
 - [ ] 3.6 Add `notifications.lines.release` ("What's new in Tab: {headline}") and `notifications.releaseFallback` ("Tab has been updated") to `src/content/en/notifications.ts`, and a `release` case in `notificationLine` that looks the headline up in `releaseNotes`. Add `whatsNew` copy (page heading, intro, empty state) to a new `src/content/en/whats-new.ts` and `meta.whatsNew` to `src/content/en/meta.ts`. Verify: `pnpm test src/content` passes.
 
@@ -111,20 +107,20 @@ change between releases; check them then, not from memory).
 
 - [ ] 7.1 Create `.github/workflows/announce-release.yml` (`workflow_call` and `workflow_dispatch`, input `version`; secret `RELEASE_ANNOUNCE_SECRET`, variable `PRODUCTION_URL`): skip with a notice when either is unset; loop on 409 (sleep 30s, 20 minutes max), `in_progress` and `busy` (sleep 5s), stop on `done` and `nothing_to_announce`, fail on anything else. Never echo the secret.
 - [ ] 7.2 In `.github/workflows/release.yml`:
-  - add a `draft-notes` job: `needs: release`, runs on `push` to `main` and `workflow_dispatch` only (no `pull_request` trigger anywhere in the workflow), `permissions: contents: write, pull-requests: write`, the same `release` concurrency group, checkout with the default token and full history, `pnpm install --frozen-lockfile`, then `pnpm exec tsx scripts/release-notes/draft.ts` with `ANTHROPIC_API_KEY` passed only to this step, and `GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}`;
+  - add a `draft-notes` job: `needs: release`, runs on `push` to `main` and `workflow_dispatch` only (no `pull_request` trigger anywhere in the workflow), `permissions: contents: write, pull-requests: write`, the same `release` concurrency group, checkout of `main` with the default token and full history, `pnpm install --frozen-lockfile`, then the steps of design.md Decision 2 in order: `apply.ts input`; checkout of the head branch; `anthropics/claude-code-action@v1` with `continue-on-error: true`, `claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}` (passed only to this step), `prompt` (the bullets between markers), and `claude_args` exactly as in the design's action contract; `apply.ts check`; the retry action run only when the check failed; then `apply.ts write` and `apply.ts comment`, with `comment` running under `if: always()`; `GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}` on the script steps only;
   - add an `announce` job: `needs: release`, `if: needs.release.outputs.release_created == 'true'` (expose `release_created` and `tag_name` as job outputs), `uses: ./.github/workflows/announce-release.yml`, the version without its `v`, and the secret passed explicitly.
 
-  Verify: `actionlint` (if available) passes; a `workflow_dispatch` run against production with a version that has no entry reports nothing to announce; the first real release PR shows whether the draft commit triggers CI and whether the `autorelease: pending` label was found (record both in the PR's Testing Notes).
+  Verify: `actionlint` (if available) passes, and the action step's inputs match design.md's action contract table; a `workflow_dispatch` run against production with a version that has no entry reports nothing to announce; the first real release PR records in its Testing Notes whether the draft commit triggers CI, whether the `autorelease: pending` label was found, whether the `Bash` and `Write` tool denials were accepted (design.md open question 9), and, if the subscription was throttled, that the run posted the no-note comment and exited 0.
 
 ## 8. Privacy and docs
 
 - [ ] 8.1 Update `src/content/en/privacy.ts` (and its "Last updated" date): Tab tells people about its own updates in the app; update emails go only to people who turn them on; Resend delivers them to the account's address with nothing about anyone's tabs; update notifications go with the account. No disclosure for the drafting job, which handles no data about people (design.md, Decision 2). Verify: `pnpm test` passes and the page reads correctly.
 - [ ] 8.2 Update `AGENTS.md`:
   - the `releases` table and the notifications columns under the schema;
-  - `src/lib/release-announcements.ts`, `src/lib/release-note-rules.ts`, `src/lib/release-note-draft.ts`, the `api/releases/announce` route, `/whats-new`, `components/releases/`, `content/en/releases.ts` / `whats-new.ts`, and `scripts/release-notes/`;
+  - `src/lib/release-announcements.ts`, `src/lib/release-note-rules.ts`, `src/lib/release-note-draft.ts`, the `api/releases/announce` route, `/whats-new`, `components/releases/`, `content/en/releases.ts` / `whats-new.ts`, `scripts/release-notes/apply.ts`, and `.github/release-notes/system-prompt.md`;
   - a release-notes paragraph under "Commits and branches": the release workflow drafts each release's note onto the release PR from its Features and Bug Fixes; a reviewer reads it in the PR diff and merges to publish; to make wording final first, merge a `docs(content)` change adding the entry to `releaseNotes`; the rules are the ones `validateReleaseNote` enforces;
   - a fourth access tier, machine calls, as in design.md;
-  - `RELEASE_ANNOUNCE_SECRET` (Vercel Production and GitHub Actions only), `PRODUCTION_URL`, and `ANTHROPIC_API_KEY` (GitHub Actions only, read only by `draft-notes`).
+  - `RELEASE_ANNOUNCE_SECRET` (Vercel Production and GitHub Actions only), `PRODUCTION_URL`, and `CLAUDE_CODE_OAUTH_TOKEN` (GitHub Actions only, read only by the action step in `draft-notes`, created with `claude setup-token`).
 
   Verify: each entry names files that exist.
 
@@ -143,8 +139,8 @@ change between releases; check them then, not from memory).
 
 ## Workflow follow-up
 
-- Before the drafting job is merged: add `ANTHROPIC_API_KEY` to GitHub Actions secrets (a human task; without it the job only posts the no-note comment).
+- Before the drafting job is merged: the maintainer confirms the subscription terms (design.md open question 1), then runs `claude setup-token` and adds the result as the `CLAUDE_CODE_OAUTH_TOKEN` GitHub Actions secret (a human task; without it the action step fails and the job only posts the no-note comment).
 - Before the first announcing release: add `RELEASE_ANNOUNCE_SECRET` to Vercel Production and GitHub Actions secrets and `PRODUCTION_URL` as a repository variable (a human task).
-- Decide the open questions in design.md before implementing: the release-PR approval rule (3), the release-email default (12), and the CI-on-bot-commit follow-up (5).
+- Decide the open questions in design.md before implementing: the subscription terms (1), the release email default (2), the release-PR approval rule (4), and the CI-on-bot-commit follow-up (6).
 - Archive the change with `/opsx:archive` after the implementation PR merges. This creates `openspec/specs/release-notes/` and updates `notifications`, `account-settings`, and `privacy-policy`.
 - Later, separate changes if needed: a GitHub App token if CI doesn't run on the drafting commit, `List-Unsubscribe` for release email, batched in-app fan-out for very large user counts, retention pruning.
