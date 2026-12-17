@@ -84,7 +84,7 @@ The account page SHALL offer to sign out of every other session. Doing so SHALL 
 
 ### Requirement: Planned account settings are shown disabled
 
-The account page SHALL show controls for uploading a picture, changing email, payment handles, email notifications, exporting data, and deleting the account. Each SHALL be disabled, SHALL be marked as coming later, and SHALL never be submitted or change anything.
+The account page SHALL show controls for uploading a picture, changing email, payment handles, exporting data, and deleting the account. Each SHALL be disabled, SHALL be marked as coming later, and SHALL never be submitted or change anything.
 
 #### Scenario: Planned controls
 
@@ -95,6 +95,11 @@ The account page SHALL show controls for uploading a picture, changing email, pa
 
 - **WHEN** a user opens the account page
 - **THEN** the delete-account control is disabled, and no request from the page can delete the account
+
+#### Scenario: Email notifications are no longer planned
+
+- **WHEN** a user opens the account page
+- **THEN** there is no disabled "Email notifications" control in the preferences card, and the working notification settings are in their own card
 
 ### Requirement: Sign-in card shows the sign-in methods
 
@@ -161,3 +166,12 @@ The account page's preferences SHALL include a working default-currency picker s
 
 - **WHEN** a request to save a default currency arrives with no session
 - **THEN** nothing changes and the visitor is sent to sign in
+
+### Requirement: Notifications card holds the notification settings
+
+The account page SHALL show a notifications card, with the anchor `#notifications`, where the user chooses per category whether to be told in the app and by email. Its behavior is specified by the `notifications` capability ("Notification settings on the account page"). Its copy SHALL promise only the events that notify (being added to a tab, claim requests and answers, and payments), not receipts.
+
+#### Scenario: Card is shown
+
+- **WHEN** a user opens the account page
+- **THEN** a notifications card lists the four categories, each with an "In the app" and a "By email" checkbox, and a Save button
