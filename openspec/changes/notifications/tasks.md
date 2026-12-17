@@ -125,16 +125,16 @@ that covers server actions, redirects with a hash, and `after()` (AGENTS.md).
 
 ## 7. UI
 
-- [ ] 7.1 Add the in-app copy: `src/content/en/notifications.ts` (bell labels with `{ one, other }` for the count, panel and page headings, empty state, see all, mark all read, unread, needs your answer, actor fallback, recorded-by, settings link, and one line template per type and payment direction), `meta.notifications` in `src/content/en/meta.ts`, and any `common.nav` entry shared with the header. Verify: `pnpm test src/content` passes.
-- [ ] 7.2 Create `src/components/notifications/`:
+- [x] 7.1 Add the in-app copy: `src/content/en/notifications.ts` (bell labels with `{ one, other }` for the count, panel and page headings, empty state, see all, mark all read, unread, needs your answer, actor fallback, recorded-by, settings link, and one line template per type and payment direction), `meta.notifications` in `src/content/en/meta.ts`, and any `common.nav` entry shared with the header. Verify: `pnpm test src/content` passes.
+- [x] 7.2 Create `src/components/notifications/`:
   - `notification-list.tsx` (`variant` `menu` | `page`, with the empty state);
   - `notification-item.tsx`: a form posting `openNotificationAction`, the `<Fill>` line, the tab name line, the unread dot with hidden text, the "Needs your answer" label, `formatCents(amount, tab.currency)`, and on the page variant the day from `formatTimestampDay(createdAt, SERVER_TIME_ZONE)`;
   - `mark-all-read-button.tsx`;
   - `notification-bell.tsx`: the `<details name="header-menu">` with the bell SVG, the count badge (capped at "9+", `aria-hidden`), the `aria-label` with the count, and the panel (heading, list, "See all", "Mark all read" when anything is unread).
 
   Verify: `pnpm build` and `pnpm lint:ox` pass.
-- [ ] 7.3 In `src/components/layout/site-header.tsx`, for a viewer only: render `NotificationBell` between "New tab" and the picture menu, and add `name="header-menu"` to the picture menu's `<details>`. The picture menu's contents stay as they are. Add a markup test (like `src/components/event/__tests__/event-markup.test.ts`) that the bell renders with and without a count and that the accessible name changes. Verify by hand in `pnpm dev` with a second account (see 7.5).
-- [ ] 7.4 Add `src/app/(app)/notifications/page.tsx`: `requireSession("/notifications")`, `getNotifications`, `export const metadata = meta.notifications`, and `AppFrame width="max-w-xl"` with the heading, mark all read, `NotificationList variant="page"`, and a link to `/account#notifications`. Verify: signed out, `/notifications` goes to sign-in and comes back after it.
+- [x] 7.3 In `src/components/layout/site-header.tsx`, for a viewer only: render `NotificationBell` between "New tab" and the picture menu, and add `name="header-menu"` to the picture menu's `<details>`. The picture menu's contents stay as they are. Add a markup test (like `src/components/event/__tests__/event-markup.test.ts`) that the bell renders with and without a count and that the accessible name changes. Verify by hand in `pnpm dev` with a second account (see 7.5).
+- [x] 7.4 Add `src/app/(app)/notifications/page.tsx`: `requireSession("/notifications")`, `getNotifications`, `export const metadata = meta.notifications`, and `AppFrame width="max-w-xl"` with the heading, mark all read, `NotificationList variant="page"`, and a link to `/account#notifications`. Verify: signed out, `/notifications` goes to sign-in and comes back after it.
 - [ ] 7.5 Check the whole flow by hand in `pnpm dev` with two accounts (A owns a tab and B), reading emails from the dev server console:
   - A adds B by username, and B's bell shows a badge on every page (landing, `/tabs`, a tab) and the item in the panel, and B gets an email;
   - B requests to claim a guest in A's tab, and A's item says "Needs your answer". Opening it lands on `#claims`, and the badge stays until A decides;
