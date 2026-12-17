@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { requireSession } from "@/lib/auth";
 import { googleEnabled } from "@/lib/google-oauth";
-import { getGoogleEmail } from "@/lib/queries";
+import { getGoogleEmail, getNotificationPreferences } from "@/lib/queries";
 import AppFrame from "@/components/layout/app-frame";
 import { ProfileForm } from "@/components/account/profile-form";
 import { SignInCard } from "@/components/account/sign-in-card";
 import { PreferencesCard } from "@/components/account/preferences-card";
+import { NotificationsCard } from "@/components/account/notifications-card";
 import { DataCard } from "@/components/account/data-card";
 import { SavedNotice } from "@/components/account/saved-notice";
 import { ErrorNote } from "@/components/ui/error-note";
@@ -27,7 +28,11 @@ export default async function AccountPage({
   const errorMessage = errorTemplate && fill(errorTemplate, ACCOUNT_LIMITS);
   const savedMessage = errorMessage ? undefined : ownValue(copy.saved, saved);
 
-  const google = googleEnabled() ? { email: await getGoogleEmail(user.id) } : null;
+  const [googleEmail, notificationPrefs] = await Promise.all([
+    googleEnabled() ? getGoogleEmail(user.id) : null,
+    getNotificationPreferences(user.id),
+  ]);
+  const google = googleEnabled() ? { email: googleEmail } : null;
 
   return (
     <AppFrame width="max-w-xl" className="pb-16">
@@ -54,6 +59,11 @@ export default async function AccountPage({
         // Remount after a save so the select shows the stored value.
         key={user.currency}
         currency={user.currency}
+      />
+      <NotificationsCard
+        // Remount after a save so the boxes show the stored values.
+        key={JSON.stringify(notificationPrefs)}
+        prefs={notificationPrefs}
       />
       <DataCard />
     </AppFrame>

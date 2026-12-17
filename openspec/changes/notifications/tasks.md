@@ -103,14 +103,14 @@ that covers server actions, redirects with a hash, and `after()` (AGENTS.md).
 
 ## 5. Settings
 
-- [ ] 5.1 Add the settings copy to `src/content/en/account.ts`: an `account.notifications` section (heading, intro, a label and hint per category, the "In the app" and "By email" column labels, and the per-checkbox accessible-name template), `account.saved.notifications`, and remove `account.preferences.notifications` and `notificationsHint`. Verify: `pnpm test src/content` passes.
-- [ ] 5.2 Add `updateNotificationPreferencesAction` to `src/lib/account-actions.ts` (`requireSession("/account")`, reads `inApp.<category>` and `email.<category>` for the known categories only, treats an absent box as off, `revalidatePath("/", "layout")`, redirects to `/account?saved=notifications`). Extend `src/lib/__tests__/account.integration.test.ts` for `updateNotificationPreferences`:
+- [x] 5.1 Add the settings copy to `src/content/en/account.ts`: an `account.notifications` section (heading, intro, a label and hint per category, the "In the app" and "By email" column labels, and the per-checkbox accessible-name template), `account.saved.notifications`, and remove `account.preferences.notifications` and `notificationsHint`. Verify: `pnpm test src/content` passes.
+- [x] 5.2 Add `updateNotificationPreferencesAction` to `src/lib/account-actions.ts` (`requireSession("/account")`, reads `inApp.<category>` and `email.<category>` for the known categories only, treats an absent box as off, `revalidatePath("/", "layout")`, redirects to `/account?saved=notifications`). Extend `src/lib/__tests__/account.integration.test.ts` for `updateNotificationPreferences`:
   - saving stores all four categories for that user and no other;
   - saving again overwrites;
   - an unknown category is ignored.
 
   Verify: the file passes against a local database.
-- [ ] 5.3 Create `src/components/account/notifications-card.tsx` (`SectionCard id="notifications"`, one form, a row per category with two checkboxes, one Save `SubmitButton`) and render it in `src/app/(app)/account/page.tsx` after the preferences card, passing the saved preferences and a `key` that remounts it after a save. Remove the disabled "Email notifications" row from `src/components/account/preferences-card.tsx`. Verify: `pnpm build` and `pnpm lint:ox` pass; the card saves and shows the saved banner (checked by hand in 7.1).
+- [x] 5.3 Create `src/components/account/notifications-card.tsx` (`SectionCard id="notifications"`, one form, a row per category with two checkboxes, one Save `SubmitButton`) and render it in `src/app/(app)/account/page.tsx` after the preferences card, passing the saved preferences and a `key` that remounts it after a save. Remove the disabled "Email notifications" row from `src/components/account/preferences-card.tsx`. Verify: `pnpm build` and `pnpm lint:ox` pass; the card saves and shows the saved banner (checked by hand in 7.5).
 
 ## 6. Email
 

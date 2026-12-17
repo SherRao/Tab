@@ -1,3 +1,4 @@
+import type { NotificationCategory } from "@/db/schema";
 import type { AvatarPreset } from "@/lib/avatar-presets";
 
 /** The signed-in user's account page (`/account`), in render order. */
@@ -10,6 +11,7 @@ export const account = {
     profile: "Saved. Your tabs show your new details.",
     sessions: "Signed out of your other sessions.",
     currency: "Saved. New tabs start in this currency.",
+    notifications: "Saved. Tab tells you about your tabs the way you chose.",
     google_connected: "Google is connected. You can sign in with it from now on.",
     google_disconnected: "Google is disconnected. You can still sign in with a link to your email.",
   },
@@ -236,8 +238,35 @@ export const account = {
     paymentHandlesPlaceholder: "@your-handle",
     currency: "Default currency",
     currencyHint: "Used for new tabs you start.",
-    notifications: "Email notifications",
-    notificationsHint: "Hear about new receipts and payments in your tabs.",
+  },
+
+  notifications: {
+    heading: "Notifications",
+    intro: "Choose how Tab tells you when something in a tab involves you.",
+    /** Column labels above the two checkboxes in each row. */
+    inApp: "In the app",
+    email: "By email",
+    /** Accessible names of each row's checkboxes, e.g. "Payments, in the app". */
+    inAppLabel: "{category}, in the app",
+    emailLabel: "{category}, by email",
+    categories: {
+      added: {
+        label: "Added to a tab",
+        hint: "Someone adds you to a tab.",
+      },
+      claim_requests: {
+        label: "Claim requests",
+        hint: "Someone asks to join a tab you own as one of its people.",
+      },
+      claim_answers: {
+        label: "Claim answers",
+        hint: "A tab's owner approves or declines your request to join.",
+      },
+      payments: {
+        label: "Payments",
+        hint: "Someone else records a payment to or from you.",
+      },
+    } satisfies Record<NotificationCategory, { label: string; hint: string }>,
   },
 
   data: {
