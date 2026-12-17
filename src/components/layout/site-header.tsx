@@ -5,6 +5,7 @@ import { getSessionUser } from "@/lib/auth";
 import { signOutAction } from "@/lib/auth-actions";
 import { resolveAvatar } from "@/lib/avatars";
 import { Avatar } from "@/components/ui/avatar";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { fill } from "@/content/format";
 import { common } from "@/content/en/common";
@@ -41,7 +42,8 @@ export default async function SiteHeader({
         <Image src="/icon.svg" alt="" width={24} height={24} unoptimized />
         {common.brand.wordmark}
       </Link>
-      <nav className="flex h-8 items-center gap-4">
+      {/* Relative so the bell's panel can anchor to the header's edge on phones. */}
+      <nav className="relative flex h-8 items-center gap-4">
         {/* Below sm there's no room beside New tab; the account menu carries it there. */}
         {viewer && showHowItWorks && (
           <Link
@@ -56,9 +58,11 @@ export default async function SiteHeader({
             {common.nav.newTab}
           </Link>
         )}
+        {viewer && <NotificationBell userId={viewer.id} />}
         {viewer ? (
-          // <details> opens and closes with mouse and keyboard without client JS.
-          <details className="group relative">
+          // <details> opens and closes with mouse and keyboard without client JS;
+          // sharing the bell's name means only one of the two is open at a time.
+          <details name="header-menu" className="group relative">
             <summary
               aria-label={common.nav.accountMenu}
               // The negative margin lets the hover surface wrap the picture

@@ -276,3 +276,92 @@ describe.skipIf(!hasDb)("signOutOtherSessions", () => {
     expect(theirs).toEqual([{ tokenHash: hash("theirs") }]);
   });
 });
+
+describe.skipIf(!hasDb)("updateNotificationPreferences", () => {
+  async function savedRows(userId: number) {
+    return dbModule.db
+      .select({
+        category: schema.notificationPreferences.category,
+        inApp: schema.notificationPreferences.inApp,
+        email: schema.notificationPreferences.email,
+      })
+      .from(schema.notificationPreferences)
+      .where(eq(schema.notificationPreferences.userId, userId))
+      .orderBy(schema.notificationPreferences.category);
+  }
+
+  it("stores all four categories for that user only, and saving again overwrites", async () => {
+    const me = await seedUser("prefs");
+    const someone = await seedUser("prefs-bystander");
+    await account.updateNotificationPreferences(me.id, {
+      added: { inApp: true, email: true },
+      claim_requests: { inApp: false, email: true },
+      claim_answers: { inApp: true, email: false },
+      payments: { inApp: false, email: false },
+    });
+    expect(await savedRows(me.id)).toEqual([
+      { category: "added", inApp: true, email: true },
+      { category: "claim_answers", inApp: true, email: false },
+      { category: "claim_requests", inApp: false, email: true },
+      { category: "payments", inApp: false, email: false },
+    ]);
+    expect(await savedRows(someone.id)).toEqual([]);
+    expect(await queries.getNotificationPreferences(someone.id)).toEqual({
+      added: { inApp: true, email: true },
+      claim_requests: { inApp: true, email: true },
+      claim_answers: { inApp: true, email: true },
+      payments: { inApp: true, email: true },
+    });
+
+    await account.updateNotificationPreferences(me.id, {
+      added: { inApp: false, email: false },
+      claim_requests: { inApp: true, email: true },
+      claim_answers: { inApp: true, email: true },
+      payments: { inApp: true, email: false },
+    });
+    expect(await queries.getNotificationPreferences(me.id)).toEqual({
+      added: { inApp: false, email: false },
+      claim_requests: { inApp: true, email: true },
+      claim_answers: { inApp: true, email: true },
+      payments: { inApp: true, email: false },
+    });
+  });
+
+  it("ignores an unknown category", async () => {
+    const me = await seedUser("prefs-unknown");
+    await account.updateNotificationPreferences(me.id, {
+      receipts: { inApp: false, email: false },
+      payments: { inApp: true, email: false },
+    });
+    expect(await savedRows(me.id)).toEqual([{ category: "payments", inApp: true, email: false }]);
+  });
+
+  it("saves the form for the signed-in user, with an unchecked box as off", async () => {
+    const me = await seedUser("prefs-form");
+    sessionUserId = me.id;
+    const form = new FormData();
+    for (const name of [
+      "inApp.added",
+      "email.added",
+      "inApp.claim_requests",
+      "email.claim_requests",
+      "inApp.claim_answers",
+      "email.claim_answers",
+      "inApp.payments",
+      "inApp.receipts",
+    ]) {
+      form.set(name, "on");
+    }
+    form.set("userId", "1");
+    await expect(accountActions.updateNotificationPreferencesAction(form)).rejects.toThrow(
+      "NEXT_REDIRECT:/account?saved=notifications",
+    );
+    expect(await queries.getNotificationPreferences(me.id)).toEqual({
+      added: { inApp: true, email: true },
+      claim_requests: { inApp: true, email: true },
+      claim_answers: { inApp: true, email: true },
+      payments: { inApp: true, email: false },
+    });
+    expect((await savedRows(me.id)).map((r) => r.category)).not.toContain("receipts");
+  });
+});

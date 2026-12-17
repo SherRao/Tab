@@ -3,8 +3,10 @@
  * a "use client" module (enforced by src/content/__tests__/client-imports.test.ts).
  */
 import { renderEmailHtml } from "@/lib/email-html";
+import type { NotificationContext } from "@/lib/queries";
 import { fill } from "../format";
 import { common } from "./common";
+import { notificationLine, type LineKey } from "./notifications";
 
 export interface EmailContent {
   subject: string;
@@ -84,6 +86,55 @@ export function invitationEmail({
       notes: [
         { text: buttonFallback, url: verifyUrl },
         { text: invitation.fallback, url: eventUrl },
+      ],
+    }),
+  };
+}
+
+const notification = {
+  /** One subject per notification sentence in `notifications.lines`. */
+  subjects: {
+    added_to_tab: '{actor} added you to "{eventName}"',
+    claim_requested: '{actor} asked to join "{eventName}" as "{guest}"',
+    claim_approved: 'You\'re in "{eventName}" as "{guest}"',
+    claim_denied: 'Your request to join "{eventName}" was declined',
+    paidYou: '{from} paid you {amount} in "{eventName}"',
+    youPaid: 'You paid {to} {amount} in "{eventName}"',
+  } satisfies Record<LineKey, string>,
+  /** Ends a notification's sentence (or its recorded-by line) in the email. */
+  sentence: "{text}.",
+  /** Names the tab after the notification's own sentence. */
+  tab: 'In "{eventName}" on Tab.',
+  button: "Open the tab",
+  settings: "Change which emails you get:",
+};
+
+/**
+ * An email about something that happened in a tab, with the same sentence
+ * the bell shows. `eventUrl` already points at the right part of the tab.
+ */
+export function notificationEmail(
+  view: Omit<NotificationContext, "recipientEmail" | "createdAt">,
+  { eventUrl, settingsUrl }: { eventUrl: string; settingsUrl: string },
+): EmailContent {
+  const { key, line, recordedBy } = notificationLine(view);
+  const eventName = view.tab.name;
+  const subject = fill(notification.subjects[key], { ...line.values, eventName });
+  const sentences = [line, ...(recordedBy ? [recordedBy] : [])].map((part) =>
+    fill(notification.sentence, { text: fill(part.template, part.values) }),
+  );
+  sentences.push(fill(notification.tab, { eventName }));
+  return {
+    subject,
+    text: [...sentences, "", eventUrl, "", notification.settings, settingsUrl].join("\n"),
+    html: renderEmailHtml({
+      wordmark: common.brand.wordmark,
+      heading: subject,
+      body: sentences.join(" "),
+      button: { label: notification.button, url: eventUrl },
+      notes: [
+        { text: buttonFallback, url: eventUrl },
+        { text: notification.settings, url: settingsUrl },
       ],
     }),
   };

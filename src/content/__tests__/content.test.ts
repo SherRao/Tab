@@ -9,6 +9,7 @@ import { event } from "@/content/en/event";
 import { expense } from "@/content/en/expense";
 import { landing } from "@/content/en/landing";
 import { meta } from "@/content/en/meta";
+import { notifications } from "@/content/en/notifications";
 import { payment } from "@/content/en/payment";
 import { people } from "@/content/en/people";
 import { privacy } from "@/content/en/privacy";
@@ -54,6 +55,7 @@ const content = {
   payment,
   people,
   account,
+  notifications,
   privacy,
 };
 const strings = leaves(content).filter(
