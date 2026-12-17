@@ -66,7 +66,7 @@ export function NotificationItem({
               )}
             </span>
             {waiting && (
-              <span className="mt-1.5 inline-block rounded-sm border border-accent/40 px-1.5 text-xs text-accent-strong">
+              <span className="mt-1 block text-xs font-medium text-accent-strong">
                 {copy.needsAnswer}
               </span>
             )}

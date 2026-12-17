@@ -48,11 +48,11 @@ export async function NotificationBell({ userId }: { userId: number }) {
         )}
       </summary>
       <div className="paper-card absolute right-0 z-30 mt-2 w-80 max-w-[calc(100vw-3rem)] overflow-hidden">
-        <h2 className="border-b border-dashed border-foreground/15 px-4 pt-3 pb-2.5 text-sm font-medium">
+        <h2 className="border-b border-dashed border-foreground/15 px-4 py-3 text-sm font-medium">
           {copy.panel.heading}
         </h2>
         <NotificationList notifications={latest} variant="menu" />
-        <div className="flex items-center justify-between gap-4 border-t border-dashed border-foreground/15 px-4 py-2.5">
+        <div className="flex items-center justify-between gap-4 border-t border-dashed border-foreground/15 px-4 py-3">
           <Link href="/notifications" className={PANEL_LINK}>
             {copy.panel.seeAll}
           </Link>
