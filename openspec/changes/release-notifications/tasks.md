@@ -78,9 +78,9 @@ between releases; do not work from memory.
 
 ## 4. Email
 
-- [ ] 4.1 Add an optional `list?: string[]` to `renderEmailHtml`'s layout in `src/lib/email-html.ts`, rendered as an escaped `<ul>` after the body. Extend its test: list items with `<b>` and `&` are escaped; no list renders as before.
-- [ ] 4.2 Add `sendEmailBatch(messages, { idempotencyKey })` to `src/lib/email.ts` over `resend.batch.send` (at most 100), printing each message to the console like `sendEmail` when `RESEND_API_KEY` is unset, and returning false and logging only the count and key on failure.
-- [ ] 4.3 Add `releaseEmail(note, { whatsNewUrl, settingsUrl })` to `src/content/en/email.ts` as in design.md. Add `src/content/__tests__/release-email.test.ts`: subject has the headline; text lists every item and both URLs; HTML escapes the copy; no version number appears. Verify: `pnpm test src/content` passes, including the client-imports test.
+- [x] 4.1 Add an optional `list?: string[]` to `renderEmailHtml`'s layout in `src/lib/email-html.ts`, rendered as an escaped `<ul>` after the body. Extend its test: list items with `<b>` and `&` are escaped; no list renders as before.
+- [x] 4.2 Add `sendEmailBatch(messages, { idempotencyKey })` to `src/lib/email.ts` over `resend.batch.send` (at most 100), printing each message to the console like `sendEmail` when `RESEND_API_KEY` is unset, and returning false and logging only the count and key on failure.
+- [x] 4.3 Add `releaseEmail(note, { whatsNewUrl, settingsUrl })` to `src/content/en/email.ts` as in design.md. Add `src/content/__tests__/release-email.test.ts`: subject has the headline; text lists every item and both URLs; HTML escapes the copy; no version number appears. Verify: `pnpm test src/content` passes, including the client-imports test.
 
 ## 5. Announcing
 
