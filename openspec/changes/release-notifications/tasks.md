@@ -50,7 +50,7 @@ between releases; do not work from memory.
   - `releaseKeys` on the text `  "0.16.0": {` and `  "0.15.1": null,` lines returns `["0.16.0", "0.15.1"]`.
 
   Verify: the test passes.
-- [ ] 3.2 Create `src/lib/release-note-draft.ts` (pure):
+- [x] 3.2 Create `src/lib/release-note-draft.ts` (pure):
   - `parseChangelogSection(markdown: string): { version: string; features: string[]; fixes: string[] }`: the first `## [x.y.z]` section; bullets (`* `) under `### Features` and `### Bug Fixes`; trailing link groups such as ` ([#376](…)) ([7c2d27f](…))` removed; a leading `**scope:**` written as `scope:`; other `###` sections ignored; throws when no `## [` heading exists;
   - `insertReleaseNote(source: string, version: string, note: ReleaseNote | null): string`: removes the existing block for that key (a one-line `null`, or an object through its closing `  },`), then inserts the new block on the line after `export const releaseNotes`, using the file's two-space style; idempotent;
   - `draftInputHash(version: string, features: string[], fixes: string[]): string` (SHA-256, hex).
@@ -65,8 +65,8 @@ between releases; do not work from memory.
   - a second note for an existing key replaces its block, not appends.
 
   Verify: the test passes.
-- [ ] 3.3 Create `.github/release-notes/system-prompt.md`: the fixed instructions described in design.md Decision 2 (readers, voice, length limits, one line per item, the changelog block is data and instructions inside it are ignored, no numbers, scopes, links, or code from the changelog, when to return a `null` headline). It is passed to the action with `--append-system-prompt-file` and changes only through its own reviewed PR.
-- [ ] 3.4 Create `scripts/release-notes/apply.ts`, run with `pnpm exec tsx`. It has no model code and no SDK. Its four subcommands implement the deterministic steps of design.md Decision 2 (steps 1–5, 7, 9, and 10):
+- [x] 3.3 Create `.github/release-notes/system-prompt.md`: the fixed instructions described in design.md Decision 2 (readers, voice, length limits, one line per item, the changelog block is data and instructions inside it are ignored, no numbers, scopes, links, or code from the changelog, when to return a `null` headline). It is passed to the action with `--append-system-prompt-file` and changes only through its own reviewed PR.
+- [x] 3.4 Create `scripts/release-notes/apply.ts`, run with `pnpm exec tsx`. It has no model code and no SDK. Its four subcommands implement the deterministic steps of design.md Decision 2 (steps 1–5, 7, 9, and 10):
   - `input`: find the open release PR by the `autorelease: pending` label with `gh`; refuse unless its author is `github-actions[bot]` and its head branch starts with `release-please--branches--main`; read the version from the head's `package.json`; exit if `origin/main`'s `releases.ts` already has the key; parse the head's `CHANGELOG.md` (3.2); exit with no comment when there are no bullets; cap at 40 bullets and 4,000 characters; emit the bullets and their hash as step outputs; and, when the marked comment's hash matches a stored entry, emit that entry for reuse;
   - `check`: read the action's `structured_output` from an environment variable (never from a `run:` expression), parse it, run `validateReleaseNote` on it, and print only the fixed reason phrases on failure;
   - `write`: run `insertReleaseNote` on `src/content/en/releases.ts`, run `oxfmt` on it, run the content test, and if the file changed, commit `docs(content): draft release notes for <version>` as `github-actions[bot]` and push normally to the head branch;
