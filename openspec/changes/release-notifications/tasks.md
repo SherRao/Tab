@@ -128,7 +128,7 @@ between releases; do not work from memory.
 
 ## 9. Checks
 
-- [ ] 9.1 Run `pnpm lint:ox && pnpm lint:format && pnpm test && pnpm build`, plus the full suite with `POSTGRES_URL=postgresql://tab:tab@localhost:5432/tab pnpm test`. Verify: all pass, and the integration run is recorded in the PR's Testing Notes.
+- [x] 9.1 Run `pnpm lint:ox && pnpm lint:format && pnpm test && pnpm build`, plus the full suite with `POSTGRES_URL=postgresql://tab:tab@localhost:5432/tab pnpm test`. Verify: all pass, and the integration run is recorded in the PR's Testing Notes.
 - [ ] 9.2 Check by hand in `pnpm dev` with two accounts (A with defaults, B opted in to Tab updates by email) and a local `RELEASE_ANNOUNCE_SECRET`:
   - `curl` the endpoint with the current version: both get a bell item, only B's email prints to the console, and it lists the sentences and links to `/whats-new` and the settings;
   - `curl` again: nothing new;
@@ -138,6 +138,16 @@ between releases; do not work from memory.
   - at 390px the bell item, `/whats-new`, and the card fit.
 
   Verify: all of the above behave as described. Note the results in the PR's Testing Notes.
+
+  Status: checked by `curl` and rendered HTML against `next dev` with a local secret (two
+  accounts plus one existing; A defaults, B opted in): the announcement notified all three and
+  emailed only B, listing both sentences and linking to `/whats-new#release-0-15-0` and
+  `/account#notifications`; a second call added nothing; a wrong token, a wrong version, and no
+  secret gave 401, 409, and 404; the bell and `/notifications` showed the release line with no tab
+  line; `/whats-new` rendered signed out and signed in with the release's anchor; the account card
+  showed the Tab updates row with "By email" cleared. Opening the item is covered by the
+  integration test, not by hand. Still to do by a person: clicking the item in a browser and the
+  390px layout of the bell item, `/whats-new`, and the card.
 
 ## Workflow follow-up
 
