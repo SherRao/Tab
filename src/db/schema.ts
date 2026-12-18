@@ -331,6 +331,100 @@ export const payments = pgTable(
   (t) => [index("payments_event_idx").on(t.eventId)],
 );
 
+export const NOTIFICATION_TYPES = [
+  "added_to_tab",
+  "claim_requested",
+  "claim_approved",
+  "claim_denied",
+  "payment_recorded",
+  "release",
+] as const;
+export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
+
+/**
+ * A Tab release that was announced, once per version. No copy is stored: the
+ * headline and sentences are read from `releaseNotes` by version.
+ */
+export const releases = pgTable("releases", {
+  id: serial("id").primaryKey(),
+  version: text("version").notNull().unique(),
+  /** When the in-app fan-out ran; accounts created later are not notified. */
+  announcedAt: timestamp("announced_at").notNull(),
+  /** Highest user id already handled for release email. */
+  emailCursor: integer("email_cursor").notNull().default(0),
+  /** Null while release emails remain to be sent. */
+  emailsDoneAt: timestamp("emails_done_at"),
+});
+
+/**
+ * One in-app notification for one recipient. It stores references, never
+ * rendered text: names, the tab's name, and the amount are read live.
+ */
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: serial("id").primaryKey(),
+    /** The recipient. */
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    type: text("type", { enum: NOTIFICATION_TYPES }).notNull(),
+    /** The tab it's about; null only for a release. */
+    eventId: integer("event_id").references(() => events.id, { onDelete: "cascade" }),
+    /** Who did it; null once that account is gone. */
+    actorUserId: integer("actor_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    claimId: integer("claim_id").references(() => participantClaims.id, {
+      onDelete: "cascade",
+    }),
+    paymentId: integer("payment_id").references(() => payments.id, {
+      onDelete: "cascade",
+    }),
+    releaseId: integer("release_id").references(() => releases.id, {
+      onDelete: "cascade",
+    }),
+    readAt: timestamp("read_at"),
+    createdAt: timestamp("created_at")
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [
+    index("notifications_user_created_idx").on(t.userId, t.createdAt),
+    index("notifications_claim_idx").on(t.claimId),
+    check(
+      "notifications_reference_check",
+      sql`(${t.type} NOT IN ('claim_requested', 'claim_approved', 'claim_denied') OR ${t.claimId} IS NOT NULL) AND (${t.type} <> 'payment_recorded' OR ${t.paymentId} IS NOT NULL) AND ((${t.type} = 'release') = (${t.releaseId} IS NOT NULL)) AND (${t.type} = 'release' OR ${t.eventId} IS NOT NULL)`,
+    ),
+    uniqueIndex("notifications_user_release_unique")
+      .on(t.userId, t.releaseId)
+      .where(sql`${t.releaseId} IS NOT NULL`),
+  ],
+);
+
+export const NOTIFICATION_CATEGORIES = [
+  "added",
+  "claim_requests",
+  "claim_answers",
+  "payments",
+  "releases",
+] as const;
+export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
+
+/** A user's channel choices for one category; a missing row means the category's defaults. */
+export const notificationPreferences = pgTable(
+  "notification_preferences",
+  {
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    category: text("category", { enum: NOTIFICATION_CATEGORIES }).notNull(),
+    inApp: boolean("in_app").notNull(),
+    email: boolean("email").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.category] })],
+);
+
 export const eventsRelations = relations(events, ({ many, one }) => ({
   participants: many(participants),
   expenses: many(expenses),
@@ -420,6 +514,40 @@ export const expenseSharesRelations = relations(expenseShares, ({ one }) => ({
   lineItem: one(lineItems, {
     fields: [expenseShares.lineItemId],
     references: [lineItems.id],
+  }),
+}));
+
+export const notificationsRelations = relations(notifications, ({ one }) => ({
+  user: one(users, {
+    fields: [notifications.userId],
+    references: [users.id],
+  }),
+  event: one(events, {
+    fields: [notifications.eventId],
+    references: [events.id],
+  }),
+  claim: one(participantClaims, {
+    fields: [notifications.claimId],
+    references: [participantClaims.id],
+  }),
+  payment: one(payments, {
+    fields: [notifications.paymentId],
+    references: [payments.id],
+  }),
+  release: one(releases, {
+    fields: [notifications.releaseId],
+    references: [releases.id],
+  }),
+}));
+
+export const releasesRelations = relations(releases, ({ many }) => ({
+  notifications: many(notifications),
+}));
+
+export const notificationPreferencesRelations = relations(notificationPreferences, ({ one }) => ({
+  user: one(users, {
+    fields: [notificationPreferences.userId],
+    references: [users.id],
   }),
 }));
 

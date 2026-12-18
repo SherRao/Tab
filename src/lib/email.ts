@@ -46,3 +46,49 @@ export async function sendEmail(message: EmailMessage): Promise<boolean> {
     return false;
   }
 }
+
+/** Resend's limit on one batch call. */
+export const EMAIL_BATCH_MAX = 100;
+
+/**
+ * Sends up to 100 emails in one call. The idempotency key makes a retried
+ * batch a no-op on Resend's side (within its 24-hour window). Returns false
+ * if the batch was rejected; the log names only the count and the key, never
+ * an address.
+ */
+export async function sendEmailBatch(
+  messages: EmailMessage[],
+  { idempotencyKey }: { idempotencyKey: string },
+): Promise<boolean> {
+  if (messages.length > EMAIL_BATCH_MAX) {
+    throw new Error(`A batch holds at most ${EMAIL_BATCH_MAX} emails.`);
+  }
+  if (!resend) {
+    for (const message of messages) {
+      console.log(`[email:dev] to=${message.to} subject=${message.subject}\n${message.text}`);
+    }
+    return true;
+  }
+  try {
+    const { error } = await resend.batch.send(
+      messages.map((message) => ({
+        from: FROM,
+        to: message.to,
+        subject: message.subject,
+        text: message.text,
+        html: message.html,
+      })),
+      { idempotencyKey },
+    );
+    if (error) {
+      console.error(
+        `[email] Resend batch failed (count=${messages.length} key=${idempotencyKey}): ${error.name}`,
+      );
+      return false;
+    }
+    return true;
+  } catch {
+    console.error(`[email] Resend batch threw (count=${messages.length} key=${idempotencyKey})`);
+    return false;
+  }
+}

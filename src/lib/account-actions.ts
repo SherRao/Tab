@@ -8,8 +8,10 @@ import {
   disconnectGoogle,
   signOutOtherSessions,
   updateDefaultCurrency,
+  updateNotificationPreferences,
   updateProfile,
 } from "./account";
+import { NOTIFICATION_CATEGORIES } from "@/db/schema";
 import { startGoogleRequest } from "./google-oauth";
 
 const ACCOUNT_PATH = "/account";
@@ -42,6 +44,31 @@ export async function updateDefaultCurrencyAction(formData: FormData): Promise<v
   if (!saved) redirect(`${ACCOUNT_PATH}?error=currency_invalid`);
   revalidatePath("/create");
   redirect(`${ACCOUNT_PATH}?saved=currency`);
+}
+
+/**
+ * Save the signed-in user's notification settings from the account page's
+ * notifications card. Reads `inApp.<category>` and `email.<category>` for the
+ * known categories only; an unchecked box is absent from the form, so absent
+ * is off. Acts only on the session's own account.
+ */
+export async function updateNotificationPreferencesAction(formData: FormData): Promise<void> {
+  const user = await requireSession(ACCOUNT_PATH);
+  await updateNotificationPreferences(
+    user.id,
+    Object.fromEntries(
+      NOTIFICATION_CATEGORIES.map((category) => [
+        category,
+        {
+          inApp: formData.get(`inApp.${category}`) != null,
+          email: formData.get(`email.${category}`) != null,
+        },
+      ]),
+    ),
+  );
+  // The bell in the header can change.
+  revalidatePath("/", "layout");
+  redirect(`${ACCOUNT_PATH}?saved=notifications`);
 }
 
 /** Send the signed-in user to Google to connect it. Only they can finish it. */

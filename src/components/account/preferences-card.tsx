@@ -9,8 +9,8 @@ import { account } from "@/content/en/account";
 const copy = account.preferences;
 
 /**
- * Preferences. The default currency saves on its own form; the other rows are
- * planned, disabled, with no `name` and no form.
+ * Preferences. The default currency saves on its own form; payment handles
+ * are planned, disabled, with no `name` and no form.
  */
 export function PreferencesCard({ currency }: { currency: string }) {
   return (
@@ -36,19 +36,6 @@ export function PreferencesCard({ currency }: { currency: string }) {
               {common.actions.save}
             </SubmitButton>
           </form>
-        </SettingRow>
-        <SettingRow
-          label={copy.notifications}
-          hint={copy.notificationsHint}
-          note={common.comingLater}
-          htmlFor="account-notifications"
-        >
-          <input
-            id="account-notifications"
-            type="checkbox"
-            disabled
-            className={`size-4 accent-accent ${PLANNED}`}
-          />
         </SettingRow>
       </div>
     </SectionCard>

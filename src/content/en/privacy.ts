@@ -2,7 +2,7 @@ import type { PrivacySection } from "../types";
 
 export const privacy = {
   heading: "Privacy",
-  updated: "Last updated December 16, 2026",
+  updated: "Last updated December 18, 2026",
   intro:
     "Tab is a shared expense tracker. Here is what it keeps, who can see it, and what you can do about it.",
   sections: [
@@ -13,6 +13,7 @@ export const privacy = {
         "Your tabs: the name, the description, optional dates, currency, the people on it, receipts with their items, tax, tip, and optional date and time, payments and their notes, groups, and requests to be linked to a person.",
         "Emails of people you add by email, so Tab can invite them, and add them to that tab when they sign in with that address. They don't need an account yet. If you enter only an email, the part before the @ becomes their name on the tab.",
         "Sign-in links and sessions, which keep you signed in.",
+        "Notifications: which tab each is about, who did what, when, and whether you've read it. Notifications about Tab's own updates say only which update. Also your notification settings.",
         "If you choose Google sign-in: your Google account id and the email Google has for it.",
         "If you scan receipts: that you made a scan and when, to count it against the scan limits. Tab doesn't keep the photo.",
       ],
@@ -20,7 +21,7 @@ export const privacy = {
     {
       heading: "Why",
       paragraphs: [
-        "To sign you in, work out who owes whom, and send sign-in links and invitations.",
+        "To sign you in, work out who owes whom, and send sign-in links, invitations, and notifications, including news about Tab's own updates.",
         "Tab doesn't sell your data, and it doesn't show ads.",
       ],
     },
@@ -38,6 +39,8 @@ export const privacy = {
       items: [
         "Vercel hosts Tab and counts page views with Vercel Analytics.",
         "Resend delivers the emails Tab sends. It gets the recipient's address and the message, which includes the sign-in link.",
+        "Resend also delivers notification emails, which Tab sends to your account's email address when someone adds you to a tab, asks to join or answers a request to join, or records a payment with you, unless you turn them off. They include the tab's name, the other person's display name, and for a payment its amount.",
+        "Resend also delivers update emails about new features and improvements in Tab, only to people who turn them on in their notification settings. They go to your account's email address and carry nothing about anyone's tabs.",
         "Google, only if you choose Google sign-in. Tab asks Google for your account id and email address and nothing else. It uses them to sign you in, and a new account uses that email as its Tab email. Tab keeps no Google access tokens. Google knows you signed in to Tab, and its own privacy policy covers that.",
         "Microsoft Azure, only if you scan a receipt. It gets the photo, and nothing about your account. See the next section.",
       ],
@@ -67,13 +70,15 @@ export const privacy = {
         "Sign-in links expire after 15 minutes.",
         "A session stops working after 30 days without use, or when you sign out.",
         "The record of a scan is kept for one to two months, then removed the next time anyone scans a receipt.",
-        "Deleting a tab removes its people, receipts, payments, and groups.",
+        "Deleting a tab removes its people, receipts, payments, groups, and notifications. Deleting a payment removes its notifications.",
+        "Notifications about Tab's updates are removed with your account.",
       ],
     },
     {
       heading: "What you can do",
       items: [
         "Change your name, username, picture, and default currency on your account page, and sign out your other sessions there.",
+        "Choose there whether Tab tells you about each kind of activity, and about Tab's updates, in the app, by email, both, or neither. Update emails are off until you turn them on.",
         "Disconnect Google there, if you use it. Tab then removes the stored Google account id and email, and your Tab account and its email stay.",
         "If you own a tab, delete it in its settings.",
         "Deleting your account and downloading your data aren't available yet.",
