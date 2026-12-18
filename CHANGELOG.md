@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.16.1](https://github.com/SherRao/Tab/compare/v0.16.0...v0.16.1) (2026-12-18)
+
+
+### Documentation
+
+* **content:** add the release note for the notifications release ([#394](https://github.com/SherRao/Tab/issues/394)) ([d87aee4](https://github.com/SherRao/Tab/commit/d87aee4d04e887de0da14c4c8c7c9fe557df8e98))
+
+
+### Continuous Integration
+
+* **release:** draft release notes from a workflow the action supports ([#391](https://github.com/SherRao/Tab/issues/391)) ([cb6b672](https://github.com/SherRao/Tab/commit/cb6b672b18f2f254dbbcb2aec6c55fb79400695a))
+* **release:** draft release notes on request and gate the release PR ([#393](https://github.com/SherRao/Tab/issues/393)) ([57d37ae](https://github.com/SherRao/Tab/commit/57d37aea331a8348bcd38b2ea3573b140adc2093))
+
 ## [0.16.0](https://github.com/SherRao/Tab/compare/v0.15.0...v0.16.0) (2026-12-18)
 
 
