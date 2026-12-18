@@ -1,5 +1,6 @@
 import type { NotificationView } from "@/lib/queries";
 import { formatCents } from "@/lib/format";
+import { releaseNotes } from "./releases";
 
 /**
  * Notifications: the header's bell and its panel, and `/notifications`, in
@@ -40,7 +41,7 @@ export const notifications = {
   /** Stands in for an account that has since been deleted. */
   actorFallback: "Someone",
 
-  /** One sentence per notification; the tab's name is shown with it. */
+  /** One sentence per notification; the tab's name is shown with it (a release has none). */
   lines: {
     added_to_tab: "{actor} added you to this tab",
     claim_requested: "{actor} asked to join as {guest}",
@@ -48,7 +49,10 @@ export const notifications = {
     claim_denied: "{actor} declined your request to join as {guest}",
     paidYou: "{from} paid you {amount}",
     youPaid: "You paid {to} {amount}",
+    release: "What's new in Tab: {headline}",
   },
+  /** A release whose notes have since been removed. */
+  releaseFallback: "Tab has been updated",
   /** Under a payment when someone other than the other person recorded it. */
   recordedBy: "Recorded by {actor}",
 };
@@ -69,11 +73,22 @@ export interface FilledLine {
  * page, and the email so each event has one wording.
  */
 export function notificationLine(
-  view: Pick<NotificationView, "type" | "actorName" | "guestName" | "payment" | "tab">,
+  view: Pick<NotificationView, "type" | "actorName" | "guestName" | "payment" | "tab" | "release">,
 ): { key: LineKey; line: FilledLine; recordedBy: FilledLine | null } {
   const actor = view.actorName ?? notifications.actorFallback;
   const { lines } = notifications;
-  if (view.type === "payment_recorded" && view.payment) {
+  if (view.type === "release") {
+    // Read live, so a corrected headline reaches notifications already sent.
+    const note = view.release ? releaseNotes[view.release.version] : null;
+    return {
+      key: "release",
+      line: note
+        ? { template: lines.release, values: { headline: note.headline } }
+        : { template: notifications.releaseFallback, values: {} },
+      recordedBy: null,
+    };
+  }
+  if (view.type === "payment_recorded" && view.payment && view.tab) {
     const p = view.payment;
     const amount = formatCents(p.amountCents, view.tab.currency);
     const key = p.direction === "to_you" ? "paidYou" : "youPaid";

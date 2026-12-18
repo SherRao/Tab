@@ -1,0 +1,95 @@
+name: Announce release
+
+# Tells people about a release once production runs it. release.yml calls this after merging the
+# release into "live"; it can also be run by hand for a version. Re-running is always safe: the
+# endpoint announces each version once and resumes unfinished email where it stopped.
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: The released version, without its "v" (for example 0.16.0)
+        required: true
+        type: string
+    secrets:
+      RELEASE_ANNOUNCE_SECRET:
+        required: false
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The released version, without its "v" (for example 0.16.0)
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: announce-${{ inputs.version }}
+  cancel-in-progress: false
+
+jobs:
+  announce:
+    name: Announce
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Announce the release on production
+        env:
+          SECRET: ${{ secrets.RELEASE_ANNOUNCE_SECRET }}
+          PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SECRET" ] || [ -z "$PRODUCTION_URL" ]; then
+            echo "::notice::RELEASE_ANNOUNCE_SECRET or PRODUCTION_URL is not set; skipping the announcement."
+            exit 0
+          fi
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Not a release version."
+            exit 1
+          fi
+
+          # The secret goes to curl in a header file, never on its command line or in the log.
+          headers="$RUNNER_TEMP/announce-headers"
+          ( umask 077; printf 'Authorization: Bearer %s\nContent-Type: application/json\n' "$SECRET" > "$headers" )
+          response="$RUNNER_TEMP/announce-response.json"
+          url="${PRODUCTION_URL%/}/api/releases/announce"
+          body=$(jq -cn --arg version "$VERSION" '{version: $version}')
+          deadline=$(( $(date +%s) + 20 * 60 ))
+
+          while true; do
+            code=$(curl -sS -o "$response" -w '%{http_code}' -X POST "$url" -H "@$headers" --data "$body" || echo 000)
+            if [ "$code" = 409 ]; then
+              deployed=$(jq -r '.deployed // "an unknown version"' "$response")
+              if [ "$(date +%s)" -ge "$deadline" ]; then
+                echo "::error::Production still runs $deployed after 20 minutes; nothing was announced for $VERSION."
+                exit 1
+              fi
+              echo "Production runs $deployed, not $VERSION yet; waiting 30 seconds."
+              sleep 30
+              continue
+            fi
+            if [ "$code" != 200 ]; then
+              echo "::error::The announcement endpoint answered $code."
+              exit 1
+            fi
+            status=$(jq -r '.status' "$response")
+            case "$status" in
+              done)
+                echo "Announced $VERSION: $(jq -c '{notified, emailed}' "$response")"
+                exit 0
+                ;;
+              nothing_to_announce)
+                echo "$VERSION has no release note; nothing to announce."
+                exit 0
+                ;;
+              in_progress | busy)
+                echo "Still sending ($status): $(jq -c 'del(.status)' "$response")"
+                sleep 5
+                ;;
+              *)
+                echo "::error::Unexpected status from the announcement endpoint."
+                exit 1
+                ;;
+            esac
+          done

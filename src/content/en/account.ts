@@ -242,7 +242,8 @@ export const account = {
 
   notifications: {
     heading: "Notifications",
-    intro: "Choose how Tab tells you when something in a tab involves you.",
+    intro:
+      "Choose how Tab tells you when something in a tab involves you, and when Tab itself changes.",
     /** Column labels above the two checkboxes in each row. */
     inApp: "In the app",
     email: "By email",
@@ -265,6 +266,10 @@ export const account = {
       payments: {
         label: "Payments",
         hint: "Someone else records a payment to or from you.",
+      },
+      releases: {
+        label: "Tab updates",
+        hint: "New features and improvements in Tab.",
       },
     } satisfies Record<NotificationCategory, { label: string; hint: string }>,
   },

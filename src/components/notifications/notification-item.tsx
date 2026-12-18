@@ -57,14 +57,19 @@ export function NotificationItem({
                 <Fill template={recordedBy.template} values={styled(recordedBy.values)} />
               </span>
             )}
-            <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-stone-500">
-              <span className="min-w-0 truncate">{notification.tab.name}</span>
-              {variant === "page" && (
-                <time dateTime={notification.createdAt.toISOString()}>
-                  {formatTimestampDay(notification.createdAt, SERVER_TIME_ZONE)}
-                </time>
-              )}
-            </span>
+            {/* A release is about Tab itself, so it has no tab line. */}
+            {(notification.tab || variant === "page") && (
+              <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-stone-500">
+                {notification.tab && (
+                  <span className="min-w-0 truncate">{notification.tab.name}</span>
+                )}
+                {variant === "page" && (
+                  <time dateTime={notification.createdAt.toISOString()}>
+                    {formatTimestampDay(notification.createdAt, SERVER_TIME_ZONE)}
+                  </time>
+                )}
+              </span>
+            )}
             {waiting && (
               <span className="mt-1 block text-xs font-medium text-accent-strong">
                 {copy.needsAnswer}

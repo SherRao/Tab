@@ -328,7 +328,11 @@ subscription a run uses, not a price per token.
   validated, and rendered as plain text (React escapes it; `renderEmailHtml`
   escapes it). The job never puts model output into a shell command, a URL, or
   a git ref; it writes the file through Node and passes values to `git` as
-  arguments.
+  arguments. The data markers are stripped from each bullet, so a title can't
+  close the block. The checkouts don't persist the token in `.git/config`;
+  `git` authenticates through `gh auth setup-git`, which reads `GH_TOKEN` from
+  the script steps' environment only, so the action run can't read the job's
+  token from the working tree.
 - **Privacy.** Only changelog text leaves GitHub, and that text is developer
   commit and PR wording, which is already in the repository's history. No user
   data, tab data, email address, or database content is read by the job. So
@@ -665,3 +669,8 @@ only content that's public anyway.
    GitHub release. Alternative: point it at `/whats-new`.
 12. **Audience.** Proposed: every account that existed at announcement time;
    later accounts see releases only on `/whats-new`.
+13. **The action's own GitHub token.** The contract passes no `github_token`,
+   and the job grants no `id-token: write`. To confirm on the first run whether
+   the action needs either in prompt-only use. If it does, the run fails, the
+   job posts the no-note comment, and the fix is a separate, reviewed change
+   (prefer the narrowest token the action accepts).

@@ -4,6 +4,7 @@
  */
 import { renderEmailHtml } from "@/lib/email-html";
 import type { NotificationContext } from "@/lib/queries";
+import type { ReleaseNote } from "@/lib/release-note-rules";
 import { fill } from "../format";
 import { common } from "./common";
 import { notificationLine, type LineKey } from "./notifications";
@@ -100,7 +101,7 @@ const notification = {
     claim_denied: 'Your request to join "{eventName}" was declined',
     paidYou: '{from} paid you {amount} in "{eventName}"',
     youPaid: 'You paid {to} {amount} in "{eventName}"',
-  } satisfies Record<LineKey, string>,
+  } satisfies Record<Exclude<LineKey, "release">, string>,
   /** Ends a notification's sentence (or its recorded-by line) in the email. */
   sentence: "{text}.",
   /** Names the tab after the notification's own sentence. */
@@ -118,6 +119,7 @@ export function notificationEmail(
   { eventUrl, settingsUrl }: { eventUrl: string; settingsUrl: string },
 ): EmailContent {
   const { key, line, recordedBy } = notificationLine(view);
+  if (key === "release") throw new Error("A release is emailed with releaseEmail.");
   const eventName = view.tab.name;
   const subject = fill(notification.subjects[key], { ...line.values, eventName });
   const sentences = [line, ...(recordedBy ? [recordedBy] : [])].map((part) =>
@@ -135,6 +137,49 @@ export function notificationEmail(
       notes: [
         { text: buttonFallback, url: eventUrl },
         { text: notification.settings, url: settingsUrl },
+      ],
+    }),
+  };
+}
+
+const release = {
+  subject: "What's new in Tab: {headline}",
+  body: "Here's what changed in Tab.",
+  item: "- {item}",
+  button: "See what's new",
+  settings: "Change which emails you get:",
+};
+
+/**
+ * An email about a Tab release, the same for every recipient: the headline,
+ * the sentences as a list, and links to the release on What's new and to the
+ * notification settings. It names no person, tab, amount, or version.
+ */
+export function releaseEmail(
+  note: ReleaseNote,
+  { whatsNewUrl, settingsUrl }: { whatsNewUrl: string; settingsUrl: string },
+): EmailContent {
+  return {
+    subject: fill(release.subject, { headline: note.headline }),
+    text: [
+      note.headline,
+      "",
+      ...note.items.map((item) => fill(release.item, { item })),
+      "",
+      whatsNewUrl,
+      "",
+      release.settings,
+      settingsUrl,
+    ].join("\n"),
+    html: renderEmailHtml({
+      wordmark: common.brand.wordmark,
+      heading: note.headline,
+      body: release.body,
+      list: note.items,
+      button: { label: release.button, url: whatsNewUrl },
+      notes: [
+        { text: buttonFallback, url: whatsNewUrl },
+        { text: release.settings, url: settingsUrl },
       ],
     }),
   };

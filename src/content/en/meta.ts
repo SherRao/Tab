@@ -17,6 +17,10 @@ export const meta = {
   tabs: { title: "My tabs" },
   account: { title: "Account" },
   notifications: { title: "Notifications" },
+  whatsNew: {
+    title: "What's new",
+    description: "What changed in Tab, newest first.",
+  },
   privacy: { title: "Privacy" },
   /** Pages under `/e/[token]`, titled by the tab's name. */
   event: {

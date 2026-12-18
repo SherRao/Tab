@@ -14,7 +14,7 @@ const GRID = "grid grid-cols-[minmax(0,1fr)_4.5rem_4.5rem] items-center gap-x-2"
 
 /**
  * Notification settings: for each category, whether Tab tells the user in
- * the app and by email. One form saves all eight boxes; an unchecked box is
+ * the app and by email. One form saves every box; an unchecked box is
  * absent from the form and saved as off.
  */
 export function NotificationsCard({ prefs }: { prefs: NotificationPrefs }) {

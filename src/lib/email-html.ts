@@ -17,6 +17,8 @@ interface EmailLayout {
   heading: string;
   /** Also the hidden first line that inboxes show as the preview. */
   body: string;
+  /** Optional bullet list after the body, each item escaped like the rest. */
+  list?: string[];
   button: { label: string; url: string };
   /** Small print under the button; each link is shown as its own URL. */
   notes: EmailLink[];
@@ -50,6 +52,14 @@ function noteHtml(note: EmailLink): string {
   return `<p style="${style}">${escapeHtml(note.text)}<br><a href="${url}" style="font-family:${MONO};font-size:12px;color:${ACCENT};word-break:break-all;">${url}</a></p>`;
 }
 
+function listHtml(items: string[] | undefined): string {
+  if (!items || items.length === 0) return "";
+  const li = `margin:0 0 8px;font-family:${SANS};font-size:16px;line-height:24px;color:${INK};`;
+  return `<ul style="margin:0 0 24px;padding:0 0 0 20px;">${items
+    .map((item) => `<li style="${li}">${escapeHtml(item)}</li>`)
+    .join("")}</ul>\n`;
+}
+
 export function renderEmailHtml(layout: EmailLayout): string {
   const heading = escapeHtml(layout.heading);
   const body = escapeHtml(layout.body);
@@ -71,7 +81,7 @@ export function renderEmailHtml(layout: EmailLayout): string {
 <p style="margin:0;padding:0 0 20px;border-bottom:1px dashed ${RULE};font-family:${MONO};font-size:20px;line-height:24px;font-weight:600;color:${INK};">${escapeHtml(layout.wordmark)}</p>
 <h1 style="margin:28px 0 12px;font-family:${SANS};font-size:24px;line-height:30px;font-weight:600;letter-spacing:-0.02em;color:${INK};word-break:break-word;">${heading}</h1>
 <p style="margin:0 0 24px;font-family:${SANS};font-size:16px;line-height:24px;color:${INK};">${body}</p>
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 28px;">
+${listHtml(layout.list)}<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 28px;">
 <tr><td bgcolor="${INK}" style="background-color:${INK};border-radius:6px;mso-padding-alt:13px 24px;">
 <a href="${escapeHtml(layout.button.url)}" style="display:inline-block;padding:13px 24px;font-family:${SANS};font-size:15px;line-height:20px;font-weight:600;color:${PAPER};text-decoration:none;">${escapeHtml(layout.button.label)}</a>
 </td></tr>

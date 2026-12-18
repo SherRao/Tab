@@ -501,7 +501,7 @@ describe.skipIf(!hasDb)("reading notifications", () => {
 
     let [view] = await queries.getNotifications(maya.id);
     expect(view.payment?.amountCents).toBe(2000);
-    expect(view.tab.name).toBe("Tofino 2026");
+    expect(view.tab?.name).toBe("Tofino 2026");
     expect(await rowsFor(maya.id)).toHaveLength(1);
 
     await dbModule.db.delete(schema.users).where(eq(schema.users.id, sam.id));
@@ -599,5 +599,80 @@ describe.skipIf(!hasDb)("opening notifications", () => {
     expect(
       await redirectOf(() => notificationActions.openNotificationAction(form({ id: 1 }))),
     ).toBe("/signin?next=/notifications");
+  });
+});
+
+describe.skipIf(!hasDb)("release notifications", () => {
+  /** A release recorded directly, with one notification for `user` (no fan-out to other files' users). */
+  async function releaseFor(user: User, version: string) {
+    const [release] = await dbModule.db
+      .insert(schema.releases)
+      .values({ version, announcedAt: new Date() })
+      .returning();
+    const [row] = await dbModule.db
+      .insert(schema.notifications)
+      .values({ userId: user.id, type: "release", releaseId: release.id })
+      .returning();
+    return { release, row };
+  }
+
+  it("is listed and counted with no tab, beside tab notifications that read the same", async () => {
+    const { event, maya, sam, mayaP } = await setupTab();
+    await recordPayment(sam, event.shareToken, { toParticipantId: mayaP.id, amountCents: 2050 });
+    const version = `9.${seq}.0-nt${run}`;
+    const { release } = await releaseFor(maya, version);
+
+    const summary = await queries.getNotificationSummary(maya.id);
+    expect(summary).toMatchObject({ attentionCount: 2, unreadCount: 2 });
+    const [releaseView, paymentView] = await queries.getNotifications(maya.id);
+    expect(releaseView).toMatchObject({
+      type: "release",
+      tab: null,
+      actorName: null,
+      waiting: false,
+      read: false,
+      release: { version, announcedAt: release.announcedAt },
+    });
+    expect(paymentView).toMatchObject({
+      type: "payment_recorded",
+      tab: { name: "Tofino weekend", shareToken: event.shareToken, currency: "CAD" },
+      payment: { amountCents: 2050, direction: "to_you" },
+    });
+  });
+
+  it("opens at its release on What's new and marks it read", async () => {
+    const maya = await seedUser("Maya");
+    const version = `9.${seq}.1-nt${run}`;
+    const { row } = await releaseFor(maya, version);
+    session.userId = maya.id;
+    expect(
+      await redirectOf(() => notificationActions.openNotificationAction(form({ id: row.id }))),
+    ).toBe(`/whats-new#release-${version.replace(/[^0-9A-Za-z-]/g, "-")}`);
+    expect((await rowsFor(maya.id))[0].readAt).not.toBeNull();
+    expect((await queries.getNotificationSummary(maya.id)).unreadCount).toBe(0);
+  });
+
+  it("is covered by mark all read", async () => {
+    const maya = await seedUser("Maya");
+    await releaseFor(maya, `9.${seq}.2-nt${run}`);
+    expect((await queries.getNotificationSummary(maya.id)).attentionCount).toBe(1);
+    session.userId = maya.id;
+    await redirectOf(() => notificationActions.markAllNotificationsReadAction(form({})));
+    expect(await queries.getNotificationSummary(maya.id)).toMatchObject({
+      attentionCount: 0,
+      unreadCount: 0,
+    });
+  });
+
+  it("lists announced releases newest first", async () => {
+    const older = `9.${seq}.3-nt${run}`;
+    const newer = `9.${seq}.4-nt${run}`;
+    await dbModule.db.insert(schema.releases).values([
+      { version: older, announcedAt: new Date("2030-01-01T00:00:00Z") },
+      { version: newer, announcedAt: new Date("2030-01-02T00:00:00Z") },
+    ]);
+    const listed = (await queries.getAnnouncedReleases()).map((r) => r.version);
+    expect(listed.indexOf(newer)).toBeGreaterThanOrEqual(0);
+    expect(listed.indexOf(newer)).toBeLessThan(listed.indexOf(older));
   });
 });

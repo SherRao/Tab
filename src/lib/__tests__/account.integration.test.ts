@@ -290,7 +290,7 @@ describe.skipIf(!hasDb)("updateNotificationPreferences", () => {
       .orderBy(schema.notificationPreferences.category);
   }
 
-  it("stores all four categories for that user only, and saving again overwrites", async () => {
+  it("stores all five categories for that user only, and saving again overwrites", async () => {
     const me = await seedUser("prefs");
     const someone = await seedUser("prefs-bystander");
     await account.updateNotificationPreferences(me.id, {
@@ -298,12 +298,14 @@ describe.skipIf(!hasDb)("updateNotificationPreferences", () => {
       claim_requests: { inApp: false, email: true },
       claim_answers: { inApp: true, email: false },
       payments: { inApp: false, email: false },
+      releases: { inApp: true, email: true },
     });
     expect(await savedRows(me.id)).toEqual([
       { category: "added", inApp: true, email: true },
       { category: "claim_answers", inApp: true, email: false },
       { category: "claim_requests", inApp: false, email: true },
       { category: "payments", inApp: false, email: false },
+      { category: "releases", inApp: true, email: true },
     ]);
     expect(await savedRows(someone.id)).toEqual([]);
     expect(await queries.getNotificationPreferences(someone.id)).toEqual({
@@ -311,6 +313,7 @@ describe.skipIf(!hasDb)("updateNotificationPreferences", () => {
       claim_requests: { inApp: true, email: true },
       claim_answers: { inApp: true, email: true },
       payments: { inApp: true, email: true },
+      releases: { inApp: true, email: false },
     });
 
     await account.updateNotificationPreferences(me.id, {
@@ -318,12 +321,14 @@ describe.skipIf(!hasDb)("updateNotificationPreferences", () => {
       claim_requests: { inApp: true, email: true },
       claim_answers: { inApp: true, email: true },
       payments: { inApp: true, email: false },
+      releases: { inApp: false, email: false },
     });
     expect(await queries.getNotificationPreferences(me.id)).toEqual({
       added: { inApp: false, email: false },
       claim_requests: { inApp: true, email: true },
       claim_answers: { inApp: true, email: true },
       payments: { inApp: true, email: false },
+      releases: { inApp: false, email: false },
     });
   });
 
@@ -348,6 +353,7 @@ describe.skipIf(!hasDb)("updateNotificationPreferences", () => {
       "inApp.claim_answers",
       "email.claim_answers",
       "inApp.payments",
+      "email.releases",
       "inApp.receipts",
     ]) {
       form.set(name, "on");
@@ -361,6 +367,7 @@ describe.skipIf(!hasDb)("updateNotificationPreferences", () => {
       claim_requests: { inApp: true, email: true },
       claim_answers: { inApp: true, email: true },
       payments: { inApp: true, email: false },
+      releases: { inApp: false, email: true },
     });
     expect((await savedRows(me.id)).map((r) => r.category)).not.toContain("receipts");
   });

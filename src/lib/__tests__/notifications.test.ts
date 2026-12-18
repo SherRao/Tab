@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { notificationPath, paymentRecipients } from "../notifications";
+import { notificationPath, paymentRecipients, releaseAnchor } from "../notifications";
 
 describe("paymentRecipients", () => {
   it("notifies only the recipient when the payer records it", () => {
@@ -26,13 +26,31 @@ describe("paymentRecipients", () => {
 
 describe("notificationPath", () => {
   it("opens a waiting claim request at the claim requests", () => {
-    expect(notificationPath("claim_requested", "tok", true)).toBe("/e/tok#claims");
-    expect(notificationPath("claim_requested", "tok", false)).toBe("/e/tok");
+    expect(notificationPath("claim_requested", { shareToken: "tok" }, true)).toBe("/e/tok#claims");
+    expect(notificationPath("claim_requested", { shareToken: "tok" }, false)).toBe("/e/tok");
   });
 
   it("opens a payment on the Settle up tab and anything else at the top", () => {
-    expect(notificationPath("payment_recorded", "tok", false)).toBe("/e/tok?view=settle");
-    expect(notificationPath("added_to_tab", "tok", false)).toBe("/e/tok");
-    expect(notificationPath("claim_denied", "tok", false)).toBe("/e/tok");
+    expect(notificationPath("payment_recorded", { shareToken: "tok" }, false)).toBe(
+      "/e/tok?view=settle",
+    );
+    expect(notificationPath("added_to_tab", { shareToken: "tok" }, false)).toBe("/e/tok");
+    expect(notificationPath("claim_denied", { shareToken: "tok" }, false)).toBe("/e/tok");
+  });
+
+  it("opens a release at its anchor on What's new", () => {
+    expect(notificationPath("release", { shareToken: null, version: "0.16.0" }, false)).toBe(
+      "/whats-new#release-0-16-0",
+    );
+    expect(notificationPath("release", { shareToken: null, version: null }, false)).toBe(
+      "/whats-new",
+    );
+  });
+});
+
+describe("releaseAnchor", () => {
+  it("writes the version with dashes", () => {
+    expect(releaseAnchor("0.16.0")).toBe("release-0-16-0");
+    expect(releaseAnchor("1.0.0-rc.1")).toBe("release-1-0-0-rc-1");
   });
 });

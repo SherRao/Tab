@@ -47,7 +47,11 @@ on **Node 22**.
   and the account is created with them).
   `/privacy` (public,
   signed-out readable; what Tab stores and which companies handle it: update
-  it when data, cookies, or outside services change). `api/accounts/search` backs the add-people search.
+  it when data, cookies, or outside services change). `(app)/whats-new`
+  (public: announced releases, newest first, each at a `#release-<version>`
+  anchor). `api/accounts/search` backs the add-people search.
+  `api/releases/announce` is the release workflow's machine call (see the
+  access tiers).
 - `src/lib/ledger.ts` — core money math: `computeNetBalances`,
   `simplifyDebts`. All amounts are integers in the tab currency's minor unit
   (named **cents** in code); never use floats.
@@ -89,17 +93,36 @@ on **Node 22**.
   settings allow, never to the actor, and logs a failure without failing the
   action. Also `paymentRecipients`, `notificationPath` (where opening one
   lands), `markClaimNotificationsRead`, `openNotification`, and
-  `markAllNotificationsRead`. `src/lib/notification-prefs.ts` — the
-  type-to-category map (`categoryOf`) and `resolvePreferences` (a missing
-  row means both channels on). `src/lib/notification-actions.ts` —
+  `markAllNotificationsRead`, plus `releaseAnchor` / `whatsNewPath` (a
+  release on `/whats-new`). `src/lib/notification-prefs.ts` — the
+  type-to-category map (`categoryOf`), `DEFAULT_PREFERENCES` (both channels
+  on, except Tab updates by email, which is off), and `resolvePreferences` (a
+  missing row means the category's defaults). `src/lib/notification-actions.ts` —
   `openNotificationAction` and `markAllNotificationsReadAction`. The reads
   (`getNotificationSummary`, `getNotifications`, `getNotificationContext`)
   are in `queries.ts` and build a `NotificationView` from live joins, so
-  names, tab names, and amounts are never stored.
+  names, tab names, and amounts are never stored. A release notification has
+  no tab (`tab: null`) and reads its headline live from `releaseNotes`.
+- Releases: `src/lib/release-announcements.ts` — `announceRelease(version,
+  { email })`, which records a release once and gives every account with
+  Tab updates in the app on a `release` notification in the same
+  transaction, then emails opted-in accounts in batches of 100 (cursor plus a
+  Resend idempotency key per batch, under a row lock). `src/lib/release-note-rules.ts`
+  — the `ReleaseNote` type, `validateReleaseNote` (the plain-language rules,
+  as fixed reason phrases), and `releaseKeys`; the content test and the
+  drafting job both run it. `src/lib/release-note-draft.ts` —
+  `parseChangelogSection`, `insertReleaseNote`, and `draftInputHash`, the
+  drafting job's pure steps. `scripts/release-notes/apply.ts` (steps in
+  `scripts/release-notes/steps.ts`) runs the job's deterministic steps
+  (`input`, `check`, `write`, `comment`) and calls no model;
+  `.github/release-notes/system-prompt.md` holds the model's fixed
+  instructions. `getAnnouncedReleases` (in `queries.ts`) feeds `/whats-new`.
   `src/lib/email-html.ts` — `renderEmailHtml`, the inline-styled receipt layout
-  every email's HTML version uses; it escapes all the copy it is given. Each
-  email in `content/en/email.ts` (`signInEmail`, `invitationEmail`,
-  `notificationEmail`) returns both `text` and `html`.
+  every email's HTML version uses (with an optional `list`); it escapes all
+  the copy it is given. Each email in `content/en/email.ts` (`signInEmail`,
+  `invitationEmail`, `notificationEmail`, `releaseEmail`) returns both `text`
+  and `html`. `sendEmailBatch` in `src/lib/email.ts` sends up to 100 in one
+  Resend call with an idempotency key.
 - `src/lib/google-oauth.ts` — Google's side of "Continue with Google":
   `googleEnabled` (both `GOOGLE_CLIENT_*` variables set), the `tab_oauth`
   cookie (state, PKCE verifier, intent), and ID token checks. It's the only
@@ -165,10 +188,14 @@ on **Node 22**.
     `receipt_scans` (who scanned a receipt and when, only to enforce the scan
     limits; nothing about the receipt);
   - notifications: `notifications` (one row per in-app notification: its
-    recipient, `type`, tab, actor, and the claim or payment it's about, by
-    reference, so it goes with its tab, claim, or payment; `read_at`), and
+    recipient, `type`, tab, actor, and the claim, payment, or release it's
+    about, by reference, so it goes with its tab, claim, payment, or release;
+    `event_id` is null only for a `release`, and a partial unique index keeps
+    one per user and release; `read_at`),
     `notification_preferences` (per user and category, `in_app` and `email`
-    booleans; no row means both on);
+    booleans; no row means the defaults: both on, except `releases` email),
+    and `releases` (each announced version once: `announced_at`, the audience
+    cut-off, and the email `email_cursor` / `emails_done_at`; no copy);
   - events: `events` (has an `ownerId`, optional `startsOn` / `endsOn`
     calendar dates, an optional plain-text `description` (500-character cap),
     a `simplifyDebts` setting, default on, and a
@@ -261,7 +288,9 @@ on **Node 22**.
     counting unread notifications and claims waiting on the viewer, and a
     panel with the 5 newest), `notification-list` (`variant` `menu` or
     `page`), `notification-item` (a form posting `openNotificationAction`),
-    and `mark-all-read-button`.
+    and `mark-all-read-button`. A release item has no tab line.
+  - `releases/` — `release-list` (the `/whats-new` list: day, headline, and
+    sentences per announced release with notes).
   - `tabs/` — `tab-list` (the `/tabs` rows: name, date, total, and the
     viewer's balance).
   - `auth/` — `sign-in-form`, `sign-up-form` (username, display name, and the
@@ -286,7 +315,9 @@ on **Node 22**.
   `src/lib/motion.ts` — `delayStyle` for rise-in animations.
 - `src/content/` — all user-visible copy. `en/` holds one module per page
   (`landing`, `auth`, `create`, `tabs`, `event`, `expense`, `payment`,
-  `people`, `account`, `notifications`, `privacy`) plus shared `common`, and server-only `email` and `meta`
+  `people`, `account`, `notifications`, `whats-new`, `privacy`) plus shared
+  `common`, `releases` (each release's note, keyed by version; see "Release
+  notes" under Commits and branches), and server-only `email` and `meta`
   (page titles: the root layout's `meta.titleTemplate` turns a page's
   `title` into "<title> | Tab"; give every new page one). Inside a
   module, copy is nested by section in render order (`event.balances.claim`,
@@ -344,7 +375,7 @@ on **Node 22**.
   `"use client"` modules must never import the server-only
   `@/content/en/email` / `@/content/en/meta` — enforced by
   `src/content/__tests__/client-imports.test.ts`.
-- Access has three tiers. Match the tier of similar actions when adding a new
+- Access has four tiers. Match the tier of similar actions when adding a new
   one:
   - **Viewing** an event needs only the share token; anonymous viewers can
     see `/e/[token]`.
@@ -379,6 +410,16 @@ on **Node 22**.
     `markAllNotificationsReadAction` filter on `requireSession()`'s id, and
     an id that isn't theirs changes nothing). What a notification shows is
     limited to what its recipient can already see on the tab.
+  - **Machine calls** are routes under `src/app/api/` a person never reaches
+    through the UI (today `POST /api/releases/announce`). They are authorized
+    only by a shared secret sent as a bearer token and compared in constant
+    time, refuse previews (`VERCEL_ENV === "preview"`), use no session, take
+    no user ids, copy, or audience, and are idempotent. Responses carry only
+    a status, the deployed version, and counts. `RELEASE_ANNOUNCE_SECRET`
+    lives only in Vercel's Production environment and GitHub Actions secrets
+    (never `NEXT_PUBLIC_`, Preview, or Development), with `PRODUCTION_URL` as
+    a repository variable; rotating it means changing both places. Without
+    the secret the route answers 404.
 
 ## Adding code
 
@@ -425,7 +466,10 @@ database are `*.integration.test.ts` and use `src/lib/__tests__/test-db.ts`.
   test file at it, so your dev data is untouched and each run starts empty.
   Test files run in parallel against that one database, so seed users with
   emails and usernames unique to the file, use the seeded row's real `id`
-  rather than assuming `1`, and scope assertions to your own rows.
+  rather than assuming `1`, and scope assertions to your own rows. A test whose
+  writes reach every account (a release fan-out) can't be scoped that way, so
+  `release-announcements.integration.test.ts` creates and drops its own
+  `<db>_releases` database instead.
 - Anything that changes money math (`ledger.ts`, splitting, payments) needs a
   test that asserts exact cent amounts, including the rounding remainder.
 - New pure logic in `src/lib/` gets unit tests. UI-only changes don't need
@@ -489,6 +533,21 @@ A change is done when:
   same commit.
 - Don't hand-edit `CHANGELOG.md`, `.release-please-manifest.json`, or the
   `version` in `package.json`; release-please owns them.
+- **Release notes.** The release workflow's `draft-notes` job drafts each
+  release's note onto the open release PR from its changelog's Features and
+  Bug Fixes (with `anthropics/claude-code-action`), validates it, and keeps
+  one comment on the PR. A reviewer reads the entry in the PR's diff, and
+  merging the PR publishes it; edits on the release branch are replaced the
+  next time `main` changes. To make wording final first, merge a
+  `docs(content)` change adding the entry to `releaseNotes` in
+  `src/content/en/releases.ts`; the job then leaves it alone. A `null` entry,
+  or none, means the release isn't announced. The rules are the ones
+  `validateReleaseNote` enforces. After the `live` merge, the `announce` job
+  calls `.github/workflows/announce-release.yml`, which can also be run by
+  hand for a version. `CLAUDE_CODE_OAUTH_TOKEN` (created with
+  `claude setup-token`) is a GitHub Actions secret read only by the action
+  steps in `draft-notes`; it is never in Vercel, `.env.example`, or any other
+  workflow, and nothing that reads it runs on `pull_request`.
 
 ## Preview deployments
 
