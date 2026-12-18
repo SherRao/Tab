@@ -19,7 +19,7 @@ export const meta = {
   notifications: { title: "Notifications" },
   whatsNew: {
     title: "What's new",
-    description: "New features and improvements in Tab, newest first.",
+    description: "What changed in Tab, newest first.",
   },
   privacy: { title: "Privacy" },
   /** Pages under `/e/[token]`, titled by the tab's name. */

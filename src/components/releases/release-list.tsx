@@ -33,7 +33,7 @@ export function ReleaseList({
             </time>
             <h2
               id={`${releaseAnchor(version)}-heading`}
-              className="mt-2 text-xl font-semibold break-words"
+              className="mt-2 text-xl font-medium break-words"
             >
               {note.headline}
             </h2>
