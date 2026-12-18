@@ -1,7 +1,9 @@
 /**
- * The release workflow's deterministic drafting steps (design.md, Decision 2,
- * of the release-notifications change). `apply.ts` runs them from the
- * command line; the tests run them with a fake `Io`.
+ * The release-notes drafting workflow's deterministic steps (design.md,
+ * Decision 2, of the release-notifications change). `apply.ts` runs them from
+ * the command line; the tests run them with a fake `Io`. `write` and `comment`
+ * run in a different job from `input` and `check`, so they read everything
+ * from the environment and validate it again.
  *
  * Nothing here calls a model. Model output arrives only as the action's
  * structured output, through an environment variable, and is never logged,
