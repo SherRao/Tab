@@ -11,6 +11,7 @@ import {
   participantGroup,
   participants,
   payments,
+  releases,
   userIdentities,
   users,
   type ClaimStatus,
@@ -465,7 +466,10 @@ export interface NotificationView {
   read: boolean;
   /** A claim request still pending on a tab the recipient still owns. */
   waiting: boolean;
-  tab: { name: string; shareToken: string; currency: string };
+  /** The tab it's about; null for a release. */
+  tab: { name: string; shareToken: string; currency: string } | null;
+  /** A release: its version (its notes are read live from content) and when it was announced. */
+  release?: { version: string; announcedAt: Date };
   /** The acting account's display name; null once that account is gone. */
   actorName: string | null;
   /** Claim types: the person on the tab that was asked for. */
@@ -480,8 +484,12 @@ export interface NotificationView {
   };
 }
 
-/** What an email about a draft needs: the view without its stored state, plus where to send it. */
-export type NotificationContext = Omit<NotificationView, "id" | "read" | "waiting"> & {
+/**
+ * What an email about a tab draft needs: the view without its stored state,
+ * its tab, and where to send it. Releases are emailed by `announceRelease`.
+ */
+export type NotificationContext = Omit<NotificationView, "id" | "read" | "waiting" | "tab"> & {
+  tab: NonNullable<NotificationView["tab"]>;
   recipientEmail: string;
 };
 
@@ -489,9 +497,11 @@ export type NotificationContext = Omit<NotificationView, "id" | "read" | "waitin
 interface NotificationRow {
   type: NotificationType;
   createdAt: Date;
-  tabName: string;
-  shareToken: string;
-  currency: string;
+  tabName: string | null;
+  shareToken: string | null;
+  currency: string | null;
+  releaseVersion: string | null;
+  releaseAnnouncedAt: Date | null;
   actorUserId: number | null;
   actorName: string | null;
   guestName: string | null;
@@ -509,9 +519,15 @@ function toNotificationView(
   const view: Omit<NotificationView, "id" | "read" | "waiting"> = {
     type: row.type,
     createdAt: row.createdAt,
-    tab: { name: row.tabName, shareToken: row.shareToken, currency: row.currency },
+    tab:
+      row.tabName != null && row.shareToken != null && row.currency != null
+        ? { name: row.tabName, shareToken: row.shareToken, currency: row.currency }
+        : null,
     actorName: row.actorName,
   };
+  if (row.releaseVersion != null && row.releaseAnnouncedAt != null) {
+    view.release = { version: row.releaseVersion, announcedAt: row.releaseAnnouncedAt };
+  }
   if (row.guestName != null) view.guestName = row.guestName;
   if (row.amountCents != null && row.fromName != null && row.toName != null) {
     const direction = row.fromUserId === recipientUserId ? "from_you" : "to_you";
@@ -557,6 +573,8 @@ export async function getNotifications(userId: number, limit = 50): Promise<Noti
       tabName: events.name,
       shareToken: events.shareToken,
       currency: events.currency,
+      releaseVersion: releases.version,
+      releaseAnnouncedAt: releases.announcedAt,
       actorUserId: notifications.actorUserId,
       actorName: actorUser.displayName,
       guestName: claimedPerson.name,
@@ -567,7 +585,8 @@ export async function getNotifications(userId: number, limit = 50): Promise<Noti
       toUserId: toPerson.userId,
     })
     .from(notifications)
-    .innerJoin(events, eq(notifications.eventId, events.id))
+    .leftJoin(events, eq(notifications.eventId, events.id))
+    .leftJoin(releases, eq(notifications.releaseId, releases.id))
     .leftJoin(actorUser, eq(notifications.actorUserId, actorUser.id))
     .leftJoin(participantClaims, eq(notifications.claimId, participantClaims.id))
     .leftJoin(claimedPerson, eq(participantClaims.participantId, claimedPerson.id))
@@ -609,7 +628,7 @@ export async function getNotificationSummary(userId: number): Promise<Notificati
         ),
       })
       .from(notifications)
-      .innerJoin(events, eq(notifications.eventId, events.id))
+      .leftJoin(events, eq(notifications.eventId, events.id))
       .leftJoin(participantClaims, eq(notifications.claimId, participantClaims.id))
       .where(eq(notifications.userId, userId)),
     getNotifications(userId, 5),
@@ -671,6 +690,8 @@ export async function getNotificationContext(
         tabName: tab.name,
         shareToken: tab.shareToken,
         currency: tab.currency,
+        releaseVersion: null,
+        releaseAnnouncedAt: null,
         actorUserId: draft.actorUserId,
         actorName: actor?.displayName ?? null,
         guestName: claim?.guestName ?? null,
@@ -682,5 +703,17 @@ export async function getNotificationContext(
       },
       draft.recipientUserId,
     ),
+    tab,
   };
+}
+
+/** Announced releases, newest first, for `/whats-new`. */
+export async function getAnnouncedReleases(
+  limit = 50,
+): Promise<Array<{ version: string; announcedAt: Date }>> {
+  return db
+    .select({ version: releases.version, announcedAt: releases.announcedAt })
+    .from(releases)
+    .orderBy(desc(releases.announcedAt), desc(releases.id))
+    .limit(limit);
 }

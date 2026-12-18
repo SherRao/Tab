@@ -4,6 +4,14 @@ import type { NotificationSummary, NotificationView } from "@/lib/queries";
 
 const summary = vi.hoisted(() => ({ current: null as NotificationSummary | null }));
 vi.mock("@/lib/queries", () => ({ getNotificationSummary: async () => summary.current }));
+vi.mock("@/content/en/releases", () => ({
+  releaseNotes: {
+    "0.16.0": {
+      headline: "Tabs can have a <b>description</b>",
+      items: ["You can describe a tab."],
+    },
+  },
+}));
 vi.mock("@/lib/notification-actions", () => ({
   openNotificationAction: async () => {},
   markAllNotificationsReadAction: async () => {},
@@ -108,5 +116,40 @@ describe("NotificationList", () => {
     expect(html).not.toContain("<b>Maya</b>");
     expect(html).not.toContain("<i>Trip</i>");
     expect(html).not.toContain("Dec 10, 2026");
+  });
+
+  it("shows a release with its headline and no tab line", () => {
+    const release = { version: "0.16.0", announcedAt: new Date("2026-12-10T12:00:00Z") };
+    const menu = renderToStaticMarkup(
+      NotificationList({
+        variant: "menu",
+        notifications: [view({ type: "release", tab: null, actorName: null, release })],
+      }),
+    );
+    expect(menu).toContain(
+      'What&#x27;s new in Tab: <span class="font-medium">Tabs can have a &lt;b&gt;description&lt;/b&gt;</span>',
+    );
+    expect(menu).not.toContain("<b>description");
+    expect(menu).not.toContain("truncate");
+    expect(menu).not.toContain("0.16.0");
+
+    const page = renderToStaticMarkup(
+      NotificationList({
+        variant: "page",
+        notifications: [
+          view({ type: "release", tab: null, actorName: null, release }),
+          view({
+            id: 2,
+            type: "release",
+            tab: null,
+            actorName: null,
+            release: { ...release, version: "0.9.0" },
+          }),
+        ],
+      }),
+    );
+    expect(page).toContain("Dec 10, 2026");
+    expect(page).toContain("Tab has been updated");
+    expect(page).not.toContain("truncate");
   });
 });

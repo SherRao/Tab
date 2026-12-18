@@ -101,7 +101,7 @@ const notification = {
     claim_denied: 'Your request to join "{eventName}" was declined',
     paidYou: '{from} paid you {amount} in "{eventName}"',
     youPaid: 'You paid {to} {amount} in "{eventName}"',
-  } satisfies Record<LineKey, string>,
+  } satisfies Record<Exclude<LineKey, "release">, string>,
   /** Ends a notification's sentence (or its recorded-by line) in the email. */
   sentence: "{text}.",
   /** Names the tab after the notification's own sentence. */
@@ -119,6 +119,7 @@ export function notificationEmail(
   { eventUrl, settingsUrl }: { eventUrl: string; settingsUrl: string },
 ): EmailContent {
   const { key, line, recordedBy } = notificationLine(view);
+  if (key === "release") throw new Error("A release is emailed with releaseEmail.");
   const eventName = view.tab.name;
   const subject = fill(notification.subjects[key], { ...line.values, eventName });
   const sentences = [line, ...(recordedBy ? [recordedBy] : [])].map((part) =>
