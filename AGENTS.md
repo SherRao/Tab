@@ -110,10 +110,10 @@ on **Node 22**.
   Resend idempotency key per batch, under a row lock). `src/lib/release-note-rules.ts`
   — the `ReleaseNote` type, `validateReleaseNote` (the plain-language rules,
   as fixed reason phrases), and `releaseKeys`; the content test and the
-  drafting job both run it. `src/lib/release-note-draft.ts` —
+  drafting workflow both run it. `src/lib/release-note-draft.ts` —
   `parseChangelogSection`, `insertReleaseNote`, and `draftInputHash`, the
-  drafting job's pure steps. `scripts/release-notes/apply.ts` (steps in
-  `scripts/release-notes/steps.ts`) runs the job's deterministic steps
+  drafting workflow's pure steps. `scripts/release-notes/apply.ts` (steps in
+  `scripts/release-notes/steps.ts`) runs the workflow's deterministic steps
   (`input`, `check`, `write`, `comment`) and calls no model;
   `.github/release-notes/system-prompt.md` holds the model's fixed
   instructions. `getAnnouncedReleases` (in `queries.ts`) feeds `/whats-new`.
@@ -533,21 +533,30 @@ A change is done when:
   same commit.
 - Don't hand-edit `CHANGELOG.md`, `.release-please-manifest.json`, or the
   `version` in `package.json`; release-please owns them.
-- **Release notes.** The release workflow's `draft-notes` job drafts each
+- **Release notes.** `.github/workflows/draft-release-notes.yml` drafts each
   release's note onto the open release PR from its changelog's Features and
   Bug Fixes (with `anthropics/claude-code-action`), validates it, and keeps
-  one comment on the PR. A reviewer reads the entry in the PR's diff, and
+  one comment on the PR. It runs after each successful `Release` run for a
+  push to `main` (the action rejects `push` events, so it can't be a job in
+  `release.yml`) and by hand with `gh workflow run draft-release-notes.yml`.
+  Its `draft` job runs the model with a read-only `GITHUB_TOKEN`, passed as
+  the action's `github_token` so it never fetches its GitHub App's token; its
+  `publish` job runs no model and is the only one that pushes or comments.
+  A reviewer reads the entry in the PR's diff, and
   merging the PR publishes it; edits on the release branch are replaced the
   next time `main` changes. To make wording final first, merge a
   `docs(content)` change adding the entry to `releaseNotes` in
-  `src/content/en/releases.ts`; the job then leaves it alone. A `null` entry,
+  `src/content/en/releases.ts`; the workflow then leaves it alone. A `null` entry,
   or none, means the release isn't announced. The rules are the ones
   `validateReleaseNote` enforces. After the `live` merge, the `announce` job
   calls `.github/workflows/announce-release.yml`, which can also be run by
-  hand for a version. `CLAUDE_CODE_OAUTH_TOKEN` (created with
-  `claude setup-token`) is a GitHub Actions secret read only by the action
-  steps in `draft-notes`; it is never in Vercel, `.env.example`, or any other
-  workflow, and nothing that reads it runs on `pull_request`.
+  hand for a version; it waits up to 20 minutes while production answers
+  409 (an older version) or 404 (no endpoint yet, or no
+  `RELEASE_ANNOUNCE_SECRET` in Vercel Production). `CLAUDE_CODE_OAUTH_TOKEN`
+  (created with `claude setup-token`) is a GitHub Actions secret read only by
+  the action steps in `draft-release-notes.yml`; it is never in Vercel,
+  `.env.example`, or any other workflow, and nothing that reads it runs on
+  `pull_request`.
 
 ## Preview deployments
 

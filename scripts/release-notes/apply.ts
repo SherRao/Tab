@@ -1,8 +1,11 @@
 /**
- * The release workflow's drafting steps, run as
+ * The steps of `.github/workflows/draft-release-notes.yml`, run as
  * `pnpm exec tsx scripts/release-notes/apply.ts <input|check|write|comment>`.
- * No model code: the model runs in the workflow's claude-code-action step,
- * and its structured output reaches `check` only through `STRUCTURED_OUTPUT`.
+ * `input` and `check` run in its read-only `draft` job; `write` and `comment`
+ * in its `publish` job, from the environment that job sets from `draft`'s
+ * outputs. No model code: the model runs in the workflow's claude-code-action
+ * step, and its structured output reaches `check` only through
+ * `STRUCTURED_OUTPUT`.
  */
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";

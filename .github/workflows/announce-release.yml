@@ -69,6 +69,17 @@ jobs:
               sleep 30
               continue
             fi
+            # 404 means production still serves a deployment from before the endpoint existed, or
+            # has no RELEASE_ANNOUNCE_SECRET. The two look the same from here, so wait as for 409.
+            if [ "$code" = 404 ]; then
+              if [ "$(date +%s)" -ge "$deadline" ]; then
+                echo "::error::The announcement endpoint kept answering 404 for 20 minutes: production doesn't serve it yet, or RELEASE_ANNOUNCE_SECRET is missing in Vercel Production. Nothing was announced for $VERSION."
+                exit 1
+              fi
+              echo "The announcement endpoint answered 404 (not deployed yet, or no secret in Vercel); waiting 30 seconds."
+              sleep 30
+              continue
+            fi
             if [ "$code" != 200 ]; then
               echo "::error::The announcement endpoint answered $code."
               exit 1

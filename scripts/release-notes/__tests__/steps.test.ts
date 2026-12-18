@@ -383,6 +383,18 @@ describe("comment", () => {
       `body=${MARKER}\nNo release note was drafted for 0.16.0, so it won't be announced unless an entry is added.`,
     );
   });
+
+  // The publish job gets these from the draft job's outputs, so it checks them again.
+  it("checks what the draft job handed over again", () => {
+    const tampered = fakeIo({
+      env: { ...env, NOTE: JSON.stringify({ headline: "x", items: ["a <b>"] }) },
+    });
+    comment(tampered);
+    expect(tampered.calls.at(-1)![6]).toBe(`body=${noNoteCommentBody("0.16.0")}`);
+    expect(() => comment(fakeIo({ env: { ...env, PR: "381 --method DELETE" } }))).toThrow();
+    expect(() => comment(fakeIo({ env: { ...env, VERSION: "next" } }))).toThrow();
+    expect(() => comment(fakeIo({ env: { ...env, HASH: "abc" } }))).toThrow();
+  });
 });
 
 describe("readStoredDraft", () => {

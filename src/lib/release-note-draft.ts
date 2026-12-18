@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import type { ReleaseNote } from "@/lib/release-note-rules";
 
 /**
- * The release workflow's pure steps for drafting a release note: reading the
+ * The drafting workflow's pure steps for a release note: reading the
  * top changelog section and writing an entry into `releaseNotes`. No model
  * code and no copy; `scripts/release-notes/apply.ts` wires these to git, gh,
  * and the action's output.
