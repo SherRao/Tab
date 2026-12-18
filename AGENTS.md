@@ -114,8 +114,8 @@ on **Node 22**.
   `parseChangelogSection`, `insertReleaseNote`, and `draftInputHash`, the
   drafting workflow's pure steps. `scripts/release-notes/apply.ts` (steps in
   `scripts/release-notes/steps.ts`) runs the workflow's deterministic steps
-  (`authorize`, `input`, `check`, `write`, `comment`, `status`) and calls no
-  model;
+  (`authorize`, `input`, `check`, `prepare`, `verify`, `write`, `comment`,
+  `status`) and calls no model;
   `.github/release-notes/system-prompt.md` holds the model's fixed
   instructions. `getAnnouncedReleases` (in `queries.ts`) feeds `/whats-new`.
   `src/lib/email-html.ts` — `renderEmailHtml`, the inline-styled receipt layout
@@ -552,8 +552,13 @@ A change is done when:
   `apply.ts status`. A release with no Features or Bug Fixes passes without a
   draft. The `draft` job runs the model with a read-only `GITHUB_TOKEN`,
   passed as the action's `github_token` so it never fetches its GitHub App's
-  token; its `publish` job runs no model and is the only one that pushes,
-  comments, or sets the status.
+  token. No job checks out the release branch: `verify` (read-only) reads its
+  `releases.ts` through the contents API, inserts the entry, and formats and
+  tests it in a step with no token; `publish` runs no model and none of the
+  branch's code, and is the only job that commits (a contents API `PUT` naming
+  the blob it read, so a moved branch fails it), comments, or sets the status.
+  `apply.ts` gives no GitHub token to child processes other than `gh` and
+  `git`.
   A reviewer reads the entry in the PR's diff, and
   merging the PR publishes it; edits on the release branch are replaced the
   next time `main` changes (comment `/release-notes` again; an unchanged

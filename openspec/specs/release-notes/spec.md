@@ -132,7 +132,7 @@ The drafting workflow SHALL NOT run when `main` or the release PR changes. It SH
 
 ### Requirement: The release PR waits for its release note
 
-Every pull request into `main` SHALL get a commit status named `Release note` on its head commit, so a ruleset can require it. A pull request that is not the release PR (opened by `github-actions[bot]` from a `release-please--branches--main` branch in this repository) SHALL pass. The release PR SHALL be pending until its branch's `src/content/en/releases.ts` has a key for its version (a note or an explicit null), and SHALL pass when its changelog section has no Features or Bug Fixes. After a draft that left no entry, it SHALL fail with a description saying to comment `/release-notes` to try again. The status SHALL be set again after every release workflow run, because release-please's pushes start no other workflow, and after the drafting workflow pushes. Setting it SHALL NOT check out or run the pull request's code; the release PR's files are read as text.
+Every pull request into `main` SHALL get a commit status named `Release note` on its head commit, so a ruleset can require it. A pull request that is not the release PR (opened by `github-actions[bot]` from a `release-please--branches--main` branch in this repository) SHALL pass. The release PR SHALL be pending until its branch's `src/content/en/releases.ts` has a key for its version (a note or an explicit null), and SHALL pass when its changelog section has no Features or Bug Fixes. After a draft that left no entry, it SHALL fail with a description saying to comment `/release-notes` to try again. The status SHALL be set again after every release workflow run, because release-please's pushes start no other workflow, and on the commit the drafting workflow creates. Setting it SHALL NOT check out or run the pull request's code; the release PR's files are read as text.
 
 #### Scenario: Release PR without a note
 
@@ -173,12 +173,18 @@ The Claude Code OAuth token (`CLAUDE_CODE_OAUTH_TOKEN`) SHALL exist only as a Gi
 
 ### Requirement: The model never holds a write token
 
-The model SHALL run only in a job whose GitHub token can read and not write (`contents: read`, `pull-requests: read`), and the action SHALL be given that token so it never exchanges one for its GitHub App's. Pushing the entry and commenting SHALL happen in a separate job that never runs the model and checks everything the drafting job hands it again.
+The model SHALL run only in a job whose GitHub token can read and not write (`contents: read`, `pull-requests: read`), and the action SHALL be given that token so it never exchanges one for its GitHub App's. Committing the entry and commenting SHALL happen in a separate job that never runs the model and checks everything the drafting job hands it again. No job that can write SHALL check out the release branch or run code from it: the release branch's `releases.ts` SHALL be read as text through the contents API, formatted and checked by the content test in a job that can't write and a step with no GitHub token in its environment, and committed with a contents API write that names the blob it read, so the write fails rather than overwrites when the branch has moved.
 
 #### Scenario: The model's job can't write
 
 - **WHEN** the action runs the model
-- **THEN** the only GitHub token in its job is read-only, and the job that pushes and comments runs no model
+- **THEN** the only GitHub token in its job is read-only, and the job that commits and comments runs no model
+
+#### Scenario: Release branch moves during a draft
+
+- **GIVEN** the drafting workflow read the release branch's `releases.ts` for 0.16.0
+- **WHEN** release-please rewrites the branch before the note is committed
+- **THEN** the commit is refused, no entry is written, the PR gets the no-note comment, and the new tip's `Release note` status fails with how to try again
 
 ### Requirement: A release is announced only after production runs it
 
