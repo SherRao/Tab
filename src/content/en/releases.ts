@@ -7,4 +7,14 @@ import type { ReleaseNote } from "@/lib/release-note-rules";
  * it in the PR and merges to publish it.
  * Every entry must pass `validateReleaseNote` (see the content test).
  */
-export const releaseNotes: Record<string, ReleaseNote | null> = {};
+export const releaseNotes: Record<string, ReleaseNote | null> = {
+  "0.16.1": {
+    headline: "Notifications are here",
+    items: [
+      "A bell in the header now shows activity on your tabs, like being added or a payment sent to you.",
+      "Owners are told when someone asks to claim a guest, and people hear back when it is approved.",
+      "Choose what you get in the app and by email from the notifications section of your account.",
+      "Updates about Tab itself will show up here too, and email for them is off unless you turn it on.",
+    ],
+  },
+};
