@@ -19,7 +19,7 @@ between releases; do not work from memory.
 
 ## 1. Schema and migration
 
-- [ ] 1.1 In `src/db/schema.ts`:
+- [x] 1.1 In `src/db/schema.ts`:
   - add the `releases` table (`id`, unique `version`, `announced_at`, `email_cursor` default 0, `emails_done_at`);
   - add `release` to `NOTIFICATION_TYPES` and `releases` to `NOTIFICATION_CATEGORIES`;
   - on `notifications`: make `eventId` nullable, add `releaseId` → `releases` (cascade), replace `notifications_reference_check` as in design.md, and add the partial unique index `notifications_user_release_unique` on `(user_id, release_id) WHERE release_id IS NOT NULL`;
@@ -31,8 +31,8 @@ between releases; do not work from memory.
 
 ## 2. Preferences
 
-- [ ] 2.1 In `src/lib/notification-prefs.ts`: map `release` → `releases` in `categoryOf`, and make `DEFAULT_PREFERENCES` per category with `releases: { inApp: true, email: false }`. Extend `src/lib/__tests__/notification-prefs.test.ts`: `release` maps to `releases`; no rows gives releases in-app on and email off and every other category both on. Verify: the test passes.
-- [ ] 2.2 Add the fifth row's copy to `account.notifications.categories` in `src/content/en/account.ts` ("Tab updates", "New features and improvements in Tab.") and reword `account.notifications.intro` if it only mentions tabs. The card already iterates `NOTIFICATION_CATEGORIES`; check that it does and that `updateNotificationPreferences` saves the new category. Extend `src/lib/__tests__/account.integration.test.ts`: saving stores five categories. Verify: `pnpm test src/content` and the integration test pass.
+- [x] 2.1 In `src/lib/notification-prefs.ts`: map `release` → `releases` in `categoryOf`, and make `DEFAULT_PREFERENCES` per category with `releases: { inApp: true, email: false }`. Extend `src/lib/__tests__/notification-prefs.test.ts`: `release` maps to `releases`; no rows gives releases in-app on and email off and every other category both on. Verify: the test passes.
+- [x] 2.2 Add the fifth row's copy to `account.notifications.categories` in `src/content/en/account.ts` ("Tab updates", "New features and improvements in Tab.") and reword `account.notifications.intro` if it only mentions tabs. The card already iterates `NOTIFICATION_CATEGORIES`; check that it does and that `updateNotificationPreferences` saves the new category. Extend `src/lib/__tests__/account.integration.test.ts`: saving stores five categories. Verify: `pnpm test src/content` and the integration test pass.
 
 ## 3. Drafting, validation, and release-note content
 

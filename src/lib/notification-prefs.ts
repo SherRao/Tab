@@ -18,6 +18,7 @@ const CATEGORY_OF: Record<NotificationType, NotificationCategory> = {
   claim_approved: "claim_answers",
   claim_denied: "claim_answers",
   payment_recorded: "payments",
+  release: "releases",
 };
 
 /** The settings category a notification type is switched by. */
@@ -25,10 +26,17 @@ export function categoryOf(type: NotificationType): NotificationCategory {
   return CATEGORY_OF[type];
 }
 
-/** What a user gets before saving anything: both channels on for every category. */
+/**
+ * What a user gets before saving anything: both channels on for every
+ * category, except Tab updates, which come by email only to people who turn
+ * that on.
+ */
 export const DEFAULT_PREFERENCES: Readonly<NotificationPrefs> = Object.freeze(
   Object.fromEntries(
-    NOTIFICATION_CATEGORIES.map((c) => [c, Object.freeze({ inApp: true, email: true })]),
+    NOTIFICATION_CATEGORIES.map((c) => [
+      c,
+      Object.freeze({ inApp: true, email: c !== "releases" }),
+    ]),
   ) as NotificationPrefs,
 );
 

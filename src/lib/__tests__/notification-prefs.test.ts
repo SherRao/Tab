@@ -14,13 +14,19 @@ describe("categoryOf", () => {
     expect(categoryOf("claim_denied")).toBe("claim_answers");
     expect(categoryOf("claim_requested")).toBe("claim_requests");
   });
+
+  it("puts releases in the Tab updates category", () => {
+    expect(categoryOf("release")).toBe("releases");
+  });
 });
 
 describe("resolvePreferences", () => {
-  it("turns everything on when nothing is saved", () => {
+  it("turns everything on when nothing is saved, except release email", () => {
     const prefs = resolvePreferences([]);
     expect(prefs).toEqual(DEFAULT_PREFERENCES);
+    expect(prefs.releases).toEqual({ inApp: true, email: false });
     for (const category of NOTIFICATION_CATEGORIES) {
+      if (category === "releases") continue;
       expect(prefs[category]).toEqual({ inApp: true, email: true });
     }
   });
@@ -35,6 +41,7 @@ describe("resolvePreferences", () => {
       claim_requests: { inApp: true, email: true },
       claim_answers: { inApp: false, email: false },
       payments: { inApp: true, email: false },
+      releases: { inApp: true, email: false },
     });
   });
 

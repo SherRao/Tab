@@ -148,6 +148,13 @@
       "when": 1797541564998,
       "tag": "0020_vengeful_stone_men",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797568794489,
+      "tag": "0021_smart_red_ghost",
+      "breakpoints": true
     }
   ]
 }

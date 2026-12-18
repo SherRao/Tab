@@ -337,8 +337,24 @@ export const NOTIFICATION_TYPES = [
   "claim_approved",
   "claim_denied",
   "payment_recorded",
+  "release",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
+
+/**
+ * A Tab release that was announced, once per version. No copy is stored: the
+ * headline and sentences are read from `releaseNotes` by version.
+ */
+export const releases = pgTable("releases", {
+  id: serial("id").primaryKey(),
+  version: text("version").notNull().unique(),
+  /** When the in-app fan-out ran; accounts created later are not notified. */
+  announcedAt: timestamp("announced_at").notNull(),
+  /** Highest user id already handled for release email. */
+  emailCursor: integer("email_cursor").notNull().default(0),
+  /** Null while release emails remain to be sent. */
+  emailsDoneAt: timestamp("emails_done_at"),
+});
 
 /**
  * One in-app notification for one recipient. It stores references, never
@@ -353,9 +369,8 @@ export const notifications = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     type: text("type", { enum: NOTIFICATION_TYPES }).notNull(),
-    eventId: integer("event_id")
-      .notNull()
-      .references(() => events.id, { onDelete: "cascade" }),
+    /** The tab it's about; null only for a release. */
+    eventId: integer("event_id").references(() => events.id, { onDelete: "cascade" }),
     /** Who did it; null once that account is gone. */
     actorUserId: integer("actor_user_id").references(() => users.id, {
       onDelete: "set null",
@@ -364,6 +379,9 @@ export const notifications = pgTable(
       onDelete: "cascade",
     }),
     paymentId: integer("payment_id").references(() => payments.id, {
+      onDelete: "cascade",
+    }),
+    releaseId: integer("release_id").references(() => releases.id, {
       onDelete: "cascade",
     }),
     readAt: timestamp("read_at"),
@@ -376,8 +394,11 @@ export const notifications = pgTable(
     index("notifications_claim_idx").on(t.claimId),
     check(
       "notifications_reference_check",
-      sql`(${t.type} NOT IN ('claim_requested', 'claim_approved', 'claim_denied') OR ${t.claimId} IS NOT NULL) AND (${t.type} <> 'payment_recorded' OR ${t.paymentId} IS NOT NULL)`,
+      sql`(${t.type} NOT IN ('claim_requested', 'claim_approved', 'claim_denied') OR ${t.claimId} IS NOT NULL) AND (${t.type} <> 'payment_recorded' OR ${t.paymentId} IS NOT NULL) AND ((${t.type} = 'release') = (${t.releaseId} IS NOT NULL)) AND (${t.type} = 'release' OR ${t.eventId} IS NOT NULL)`,
     ),
+    uniqueIndex("notifications_user_release_unique")
+      .on(t.userId, t.releaseId)
+      .where(sql`${t.releaseId} IS NOT NULL`),
   ],
 );
 
@@ -386,10 +407,11 @@ export const NOTIFICATION_CATEGORIES = [
   "claim_requests",
   "claim_answers",
   "payments",
+  "releases",
 ] as const;
 export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
 
-/** A user's channel choices for one category; a missing row means both on. */
+/** A user's channel choices for one category; a missing row means the category's defaults. */
 export const notificationPreferences = pgTable(
   "notification_preferences",
   {
@@ -512,6 +534,14 @@ export const notificationsRelations = relations(notifications, ({ one }) => ({
     fields: [notifications.paymentId],
     references: [payments.id],
   }),
+  release: one(releases, {
+    fields: [notifications.releaseId],
+    references: [releases.id],
+  }),
+}));
+
+export const releasesRelations = relations(releases, ({ many }) => ({
+  notifications: many(notifications),
 }));
 
 export const notificationPreferencesRelations = relations(notificationPreferences, ({ one }) => ({
