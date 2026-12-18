@@ -1,6 +1,7 @@
 /**
  * The release-notes drafting workflow's deterministic steps (design.md,
- * Decision 2, of the release-notifications change). `apply.ts` runs them from
+ * Decision 2, of the release-notifications change), the `/release-notes`
+ * comment gate, and the `Release note` commit status. `apply.ts` runs them from
  * the command line; the tests run them with a fake `Io`. `write` and `comment`
  * run in a different job from `input` and `check`, so they read everything
  * from the environment and validate it again.
@@ -26,8 +27,13 @@ import {
 export const RELEASES_FILE = "src/content/en/releases.ts";
 const CONTENT_TEST = "src/content/__tests__/release-notes.test.ts";
 export const MARKER = "<!-- release-notes-draft -->";
+/** The comment that starts a draft on the release PR. */
+export const COMMAND = "/release-notes";
+/** The commit status a ruleset requires before the release PR can merge. */
+export const STATUS_CONTEXT = "Release note";
 const PR_LABEL = "autorelease: pending";
 const HEAD_PREFIX = "release-please--branches--main";
+const HEAD_BRANCH = new RegExp(`^${HEAD_PREFIX}[\\w.-]*$`);
 /** `gh pr list` reports the Actions bot as `app/github-actions`; the REST API as `github-actions[bot]`. */
 const BOT_LOGINS = ["app/github-actions", "github-actions[bot]"];
 const BOT_NAME = "github-actions[bot]";
@@ -104,8 +110,9 @@ export function readStoredDraft(body: string): StoredDraft {
 
 const REVIEW_NOTE =
   "Review the entry in Files changed. Merging this PR publishes it. Edits made on this branch " +
-  "are replaced the next time `main` changes; to make wording final, merge a `docs(content)` " +
-  "change to `main` first.";
+  "are replaced the next time `main` changes, and the Release note status goes back to " +
+  `pending until someone comments \`${COMMAND}\` again; to make wording final, merge a ` +
+  "`docs(content)` change to `main` first.";
 
 /** The marked comment for a written draft (a validated note, or null for "nothing to say"). */
 export function draftCommentBody(version: string, hash: string, note: ReleaseNote | null): string {
@@ -133,6 +140,7 @@ export function noNoteCommentBody(version: string): string {
   return [
     MARKER,
     `No release note was drafted for ${version}, so it won't be announced unless an entry is added.`,
+    `Comment \`${COMMAND}\` to try again.`,
   ].join("\n");
 }
 
@@ -178,17 +186,17 @@ function showFile(io: Io, ref: string, path: string): string | null {
   }
 }
 
+interface ReleasePr {
+  number: number;
+  head: string;
+}
+
 /**
- * Step 1–5: find the release PR, read its version and changelog input, and
- * decide whether to draft. Sets `draft=true` only when there is something to
- * draft, plus `pr`, `head`, `version`, `hash`, `bullets`, and, when the marked
- * comment already holds a draft for the same input, `reuse=true` and `note`.
+ * The one open release PR: labeled by release-please, opened by the Actions
+ * bot from a `release-please--branches--main` branch in this repository.
+ * Anything else is refused with the reason to log.
  */
-export function input(io: Io): void {
-  const skip = (message: string) => {
-    io.log(message);
-    io.output("draft", "false");
-  };
+function findReleasePr(io: Io): { pr: ReleasePr } | { pr: null; message: string } {
   const prs = JSON.parse(
     io.run("gh", [
       "pr",
@@ -200,18 +208,64 @@ export function input(io: Io): void {
       "--state",
       "open",
       "--json",
-      "number,headRefName,author",
+      "number,headRefName,author,isCrossRepository",
     ]),
-  ) as Array<{ number: number; headRefName: string; author: { login: string } }>;
-  if (prs.length === 0) return skip("No open release PR.");
-  if (prs.length > 1) return skip(`Found ${prs.length} open release PRs; refusing to guess.`);
-  const [pr] = prs;
-  if (!BOT_LOGINS.includes(pr.author.login) || !pr.headRefName.startsWith(HEAD_PREFIX)) {
-    return skip(
-      `::warning::Refusing PR #${pr.number}: not a release-please PR from the Actions bot.`,
-    );
+  ) as Array<{
+    number: number;
+    headRefName: string;
+    author: { login: string };
+    isCrossRepository?: boolean;
+  }>;
+  if (prs.length === 0) return { pr: null, message: "No open release PR." };
+  if (prs.length > 1) {
+    return { pr: null, message: `Found ${prs.length} open release PRs; refusing to guess.` };
   }
-  const head = pr.headRefName;
+  const [pr] = prs;
+  if (
+    !BOT_LOGINS.includes(pr.author.login) ||
+    !HEAD_BRANCH.test(pr.headRefName) ||
+    pr.isCrossRepository !== false
+  ) {
+    return {
+      pr: null,
+      message: `::warning::Refusing PR #${pr.number}: not a release-please PR from the Actions bot.`,
+    };
+  }
+  return { pr: { number: pr.number, head: pr.headRefName } };
+}
+
+/**
+ * The changelog lines a draft is written from: the section's features then
+ * fixes, with the prompt's data markers taken out and capped. Empty means the
+ * release has nothing people would notice.
+ */
+function changelogBullets(section: { features: string[]; fixes: string[] }): {
+  features: string[];
+  fixes: string[];
+  bullets: string[];
+} {
+  const clean = (lines: string[]) => lines.map(stripMarkers).filter(Boolean);
+  const [sectionFeatures, sectionFixes] = [clean(section.features), clean(section.fixes)];
+  const bullets = capBullets(sectionFeatures, sectionFixes);
+  const features = bullets.slice(0, sectionFeatures.length);
+  return { features, fixes: bullets.slice(features.length), bullets };
+}
+
+/**
+ * Step 1–5: find the release PR, read its version and changelog input, and
+ * decide whether to draft. Sets `draft=true` only when there is something to
+ * draft, plus `pr`, `head`, `version`, `hash`, `bullets`, and, when the marked
+ * comment already holds a draft for the same input, `reuse=true` and `note`.
+ */
+export function input(io: Io): void {
+  const skip = (message: string) => {
+    io.log(message);
+    io.output("draft", "false");
+  };
+  const found = findReleasePr(io);
+  if (!found.pr) return skip(found.message);
+  const { pr } = found;
+  const head = pr.head;
   io.run("git", ["fetch", "--no-tags", "origin", `refs/heads/${head}:refs/remotes/origin/${head}`]);
 
   const pkg = showFile(io, `origin/${head}`, "package.json");
@@ -232,14 +286,10 @@ export function input(io: Io): void {
       `The changelog's top section is ${section.version}, not ${version}; nothing to draft.`,
     );
   }
-  const clean = (lines: string[]) => lines.map(stripMarkers).filter(Boolean);
-  const [sectionFeatures, sectionFixes] = [clean(section.features), clean(section.fixes)];
-  const bullets = capBullets(sectionFeatures, sectionFixes);
+  const { features, fixes, bullets } = changelogBullets(section);
   if (bullets.length === 0) {
     return skip(`${version} has no features or fixes; nothing to draft.`);
   }
-  const features = bullets.slice(0, sectionFeatures.length);
-  const fixes = bullets.slice(features.length);
   const hash = draftInputHash(version, features, fixes);
 
   io.output("pr", String(pr.number));
@@ -330,7 +380,7 @@ export function write(io: Io): void {
     io.output("written", "false");
   };
   const version = requireEnv(io, "VERSION", SEMVER);
-  const head = requireEnv(io, "HEAD_BRANCH", new RegExp(`^${HEAD_PREFIX}[\\w.-]*$`));
+  const head = requireEnv(io, "HEAD_BRANCH", HEAD_BRANCH);
   const parsed = parseNote(io.env.NOTE);
   if (!parsed) return notWritten("No valid note to write.");
   const before = io.readFile(RELEASES_FILE);
@@ -382,4 +432,219 @@ export function comment(io: Io): void {
     : ["POST", `repos/${repo(io)}/issues/${pr}/comments`];
   io.run("gh", ["api", "--method", method, path, "-f", `body=${body}`]);
   io.log(parsed ? "Posted the draft comment." : "Posted the no-note comment.");
+}
+
+/** Whether a comment is exactly the draft command, ignoring surrounding whitespace. */
+export function isReleaseNotesCommand(body: string | undefined): boolean {
+  return (body ?? "").trim() === COMMAND;
+}
+
+/** Repository roles that may start a draft. `permission` reports maintain as write. */
+const WRITE_ROLES = ["admin", "maintain", "write"];
+/** A GitHub user login; bots (`name[bot]`) never match. */
+const LOGIN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
+
+/** Whether `login` has write, maintain, or admin access to the repository, by GitHub's API. */
+export function hasWriteAccess(io: Io, login: string): boolean {
+  if (!LOGIN.test(login)) return false;
+  let out: string;
+  try {
+    out = io.run("gh", [
+      "api",
+      `repos/${repo(io)}/collaborators/${login}/permission`,
+      "--jq",
+      "{permission, role_name} | tostring",
+    ]);
+  } catch {
+    // Not a collaborator (404), or the lookup failed: either way, not allowed.
+    return false;
+  }
+  try {
+    const { permission, role_name: role } = JSON.parse(out) as {
+      permission?: unknown;
+      role_name?: unknown;
+    };
+    return [permission, role].some((value) => WRITE_ROLES.includes(String(value)));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Decides whether this run may draft. A manual dispatch may (GitHub already
+ * requires write access to dispatch). A comment may only when its body is
+ * exactly `/release-notes`, its author has write access by the API, and it is
+ * on the open release PR. Sets `ok`; never throws for a refused comment.
+ */
+export function authorize(io: Io): void {
+  const refuse = (message: string) => {
+    io.log(message);
+    io.output("ok", "false");
+  };
+  const event = io.env.EVENT_NAME;
+  if (event === "workflow_dispatch") {
+    io.log("Started by hand.");
+    io.output("ok", "true");
+    return;
+  }
+  if (event !== "issue_comment") return refuse(`Ignoring the ${event ?? "unknown"} event.`);
+  if (!isReleaseNotesCommand(io.env.COMMENT_BODY)) {
+    return refuse(`The comment is not exactly ${COMMAND}; ignoring it.`);
+  }
+  const prNumber = io.env.COMMENT_PR ?? "";
+  if (!/^\d+$/.test(prNumber)) return refuse("The comment is not on a pull request.");
+  const author = io.env.COMMENT_AUTHOR ?? "";
+  if (!hasWriteAccess(io, author)) {
+    return refuse(
+      `${LOGIN.test(author) ? author : "The commenter"} doesn't have write access; ignoring the comment.`,
+    );
+  }
+  const found = findReleasePr(io);
+  if (!found.pr) return refuse(found.message);
+  if (found.pr.number !== Number(prNumber)) {
+    return refuse(`#${prNumber} is not the open release PR (#${found.pr.number}); ignoring it.`);
+  }
+  io.log(`${author} asked for the release note on #${prNumber}.`);
+  io.output("ok", "true");
+}
+
+export interface ReleaseStatus {
+  state: "success" | "pending" | "failure";
+  description: string;
+}
+
+/** What the release PR's files say, read at one commit. Text is data only. */
+export interface ReleaseFiles {
+  version: string;
+  releases: string | null;
+  changelog: string | null;
+}
+
+export const STATUS = {
+  notRelease: { state: "success", description: "Not a release PR" },
+  hasEntry: { state: "success", description: "The release note is in this PR" },
+  noChanges: { state: "success", description: "No user-facing changes" },
+  waiting: {
+    state: "pending",
+    description: `Comment ${COMMAND} when you are ready to merge`,
+  },
+  failed: {
+    state: "failure",
+    description: `No note was drafted. Comment ${COMMAND} to try again`,
+  },
+} as const satisfies Record<string, ReleaseStatus>;
+
+/**
+ * The `Release note` status for a PR: `null` files means it isn't the release
+ * PR. The release PR passes once `releaseNotes` has its version's key (a note
+ * or an explicit null), or when its changelog has no features or fixes, and
+ * waits for `/release-notes` otherwise; after a failed draft it fails instead.
+ */
+export function releaseNoteStatus(files: ReleaseFiles | null, draftFailed = false): ReleaseStatus {
+  if (!files) return STATUS.notRelease;
+  if (files.releases && releaseKeys(files.releases).includes(files.version)) {
+    return STATUS.hasEntry;
+  }
+  if (files.changelog) {
+    try {
+      const section = parseChangelogSection(files.changelog);
+      if (section.version === files.version && changelogBullets(section).bullets.length === 0) {
+        return STATUS.noChanges;
+      }
+    } catch {
+      // No release section: there is nothing to judge, so it waits for a person.
+    }
+  }
+  return draftFailed ? STATUS.failed : STATUS.waiting;
+}
+
+const SHA = /^[0-9a-f]{40}$/;
+
+/** A file's text at a commit, through the contents API, so nothing is checked out. */
+function readAt(io: Io, sha: string, path: string): string | null {
+  try {
+    return io.run("gh", [
+      "api",
+      "-H",
+      "Accept: application/vnd.github.raw",
+      `repos/${repo(io)}/contents/${path}?ref=${sha}`,
+    ]);
+  } catch {
+    return null;
+  }
+}
+
+function releaseFilesAt(io: Io, sha: string): ReleaseFiles {
+  const pkg = readAt(io, sha, "package.json");
+  let version: unknown;
+  try {
+    version = pkg ? (JSON.parse(pkg) as { version?: unknown }).version : undefined;
+  } catch {
+    version = undefined;
+  }
+  if (typeof version !== "string" || !SEMVER.test(version)) {
+    throw new Error("The release PR has no valid version.");
+  }
+  return {
+    version,
+    releases: readAt(io, sha, RELEASES_FILE),
+    changelog: readAt(io, sha, "CHANGELOG.md"),
+  };
+}
+
+function postStatus(io: Io, sha: string, status: ReleaseStatus): void {
+  const args = [
+    "api",
+    "--method",
+    "POST",
+    `repos/${repo(io)}/statuses/${sha}`,
+    "-f",
+    `state=${status.state}`,
+    "-f",
+    `context=${STATUS_CONTEXT}`,
+    "-f",
+    `description=${status.description}`,
+  ];
+  const { GITHUB_SERVER_URL: server, GITHUB_RUN_ID: run } = io.env;
+  if (server && /^https:\/\/[\w.-]+$/.test(server) && run && /^\d+$/.test(run)) {
+    args.push("-f", `target_url=${server}/${repo(io)}/actions/runs/${run}`);
+  }
+  io.run("gh", args);
+  io.log(`${STATUS_CONTEXT}: ${status.state} on ${sha} (${status.description}).`);
+}
+
+/**
+ * Posts the `Release note` commit status. With `PR_HEAD_SHA` (a pull request
+ * event), it judges that PR: anything but the release PR passes. Without it,
+ * it finds the open release PR and judges `HEAD_SHA` (the commit just pushed)
+ * or the branch's tip. `DRAFT_FAILED=true` turns waiting into failure.
+ */
+export function status(io: Io): void {
+  const draftFailed = io.env.DRAFT_FAILED === "true";
+  if (io.env.PR_HEAD_SHA !== undefined) {
+    const sha = requireEnv(io, "PR_HEAD_SHA", SHA);
+    const isRelease =
+      io.env.PR_HEAD_REPO === repo(io) &&
+      HEAD_BRANCH.test(io.env.PR_HEAD_REF ?? "") &&
+      BOT_LOGINS.includes(io.env.PR_AUTHOR ?? "");
+    postStatus(io, sha, releaseNoteStatus(isRelease ? releaseFilesAt(io, sha) : null, draftFailed));
+    return;
+  }
+  const found = findReleasePr(io);
+  if (!found.pr) {
+    io.log(found.message);
+    return;
+  }
+  const sha = io.env.HEAD_SHA
+    ? requireEnv(io, "HEAD_SHA", SHA)
+    : io
+        .run("gh", [
+          "api",
+          `repos/${repo(io)}/git/ref/heads/${found.pr.head}`,
+          "--jq",
+          ".object.sha",
+        ])
+        .trim();
+  if (!SHA.test(sha)) throw new Error("The release branch has no valid head commit.");
+  postStatus(io, sha, releaseNoteStatus(releaseFilesAt(io, sha), draftFailed));
 }

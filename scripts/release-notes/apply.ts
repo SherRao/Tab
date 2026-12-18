@@ -1,15 +1,17 @@
 /**
- * The steps of `.github/workflows/draft-release-notes.yml`, run as
- * `pnpm exec tsx scripts/release-notes/apply.ts <input|check|write|comment>`.
- * `input` and `check` run in its read-only `draft` job; `write` and `comment`
- * in its `publish` job, from the environment that job sets from `draft`'s
- * outputs. No model code: the model runs in the workflow's claude-code-action
- * step, and its structured output reaches `check` only through
- * `STRUCTURED_OUTPUT`.
+ * The release-note workflow steps, run as `pnpm exec tsx
+ * scripts/release-notes/apply.ts <authorize|input|check|write|comment|status>`.
+ * In `.github/workflows/draft-release-notes.yml`, `authorize` gates a
+ * `/release-notes` comment, `input` and `check` run in its read-only `draft`
+ * job, and `write`, `comment`, and `status` in its `publish` job, from the
+ * environment that job sets from `draft`'s outputs. `status` also runs from
+ * `release-note-status.yml` and `release.yml`. No model code: the model runs
+ * in the workflow's claude-code-action step, and its structured output
+ * reaches `check` only through `STRUCTURED_OUTPUT`.
  */
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
-import { check, comment, formatOutput, input, type Io, write } from "./steps";
+import { authorize, check, comment, formatOutput, input, type Io, status, write } from "./steps";
 
 const io: Io = {
   run: (command, args) =>
@@ -24,10 +26,17 @@ const io: Io = {
   log: (message) => console.log(message),
 };
 
-const steps: Record<string, (io: Io) => void> = { input, check, write, comment };
+const steps: Record<string, (io: Io) => void> = {
+  authorize,
+  input,
+  check,
+  write,
+  comment,
+  status,
+};
 const step = steps[process.argv[2] ?? ""];
 if (!step) {
-  console.error("Usage: apply.ts <input|check|write|comment>");
+  console.error("Usage: apply.ts <authorize|input|check|write|comment|status>");
   process.exit(2);
 }
 step(io);

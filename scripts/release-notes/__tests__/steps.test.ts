@@ -1,17 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { draftInputHash } from "../../../src/lib/release-note-draft";
 import {
+  authorize,
   capBullets,
   check,
   comment,
   draftCommentBody,
   formatOutput,
+  hasWriteAccess,
   input,
   type Io,
+  isReleaseNotesCommand,
   MARKER,
   noNoteCommentBody,
   readStoredDraft,
+  releaseNoteStatus,
   RELEASES_FILE,
+  status,
   stripMarkers,
   write,
 } from "../steps";
@@ -68,6 +73,12 @@ function fakeIo(options: {
   version?: string;
   status?: string;
   failOn?: string;
+  /** The collaborator permission API's answer; undefined answers 404. */
+  permission?: { permission: string; role_name: string };
+  /** File text at a commit, by path, for the contents API. */
+  contents?: Record<string, string>;
+  /** The release branch's tip commit. */
+  tip?: string;
 }): Fake {
   const calls: string[][] = [];
   const outputs: Record<string, string> = {};
@@ -84,6 +95,17 @@ function fakeIo(options: {
       const line = [command, ...args].join(" ");
       if (options.failOn && line.includes(options.failOn)) throw new Error("failed");
       if (command === "gh" && args[0] === "pr") return JSON.stringify(options.prs ?? []);
+      if (command === "gh" && args[1]?.includes("/collaborators/")) {
+        if (!options.permission) throw new Error("HTTP 404");
+        return `${JSON.stringify(options.permission)}\n`;
+      }
+      if (command === "gh" && args[1] === "-H") {
+        const path = /\/contents\/(.+)\?ref=[0-9a-f]{40}$/.exec(args[3])?.[1] ?? "";
+        const text = options.contents?.[path];
+        if (text === undefined) throw new Error("HTTP 404");
+        return text;
+      }
+      if (command === "gh" && args[1]?.includes("/git/ref/heads/")) return `${options.tip}\n`;
       if (command === "gh" && args.includes("--paginate")) {
         return `${JSON.stringify(options.comments ?? [])}\n`;
       }
@@ -112,7 +134,12 @@ function fakeIo(options: {
   };
 }
 
-const releasePr = { number: 381, headRefName: HEAD, author: { login: "app/github-actions" } };
+const releasePr = {
+  number: 381,
+  headRefName: HEAD,
+  author: { login: "app/github-actions" },
+  isCrossRepository: false,
+};
 
 describe("formatOutput", () => {
   it("wraps a multi-line value in a random delimiter", () => {
@@ -168,7 +195,7 @@ describe("input", () => {
       "--state",
       "open",
       "--json",
-      "number,headRefName,author",
+      "number,headRefName,author,isCrossRepository",
     ]);
   });
 
@@ -178,10 +205,11 @@ describe("input", () => {
     expect(io.outputs).toEqual({ draft: "false" });
   });
 
-  it("refuses a PR from someone else or another branch", () => {
+  it("refuses a PR from someone else, another branch, or a fork", () => {
     for (const pr of [
       { ...releasePr, author: { login: "mallory" } },
       { ...releasePr, headRefName: "feature/release-please--branches--main" },
+      { ...releasePr, isCrossRepository: true },
     ]) {
       const io = fakeIo({ prs: [pr] });
       input(io);
@@ -380,7 +408,7 @@ describe("comment", () => {
     const posts = io.calls.filter(([c, , , method]) => c === "gh" && method === "POST");
     expect(posts).toHaveLength(1);
     expect(posts[0][6]).toBe(
-      `body=${MARKER}\nNo release note was drafted for 0.16.0, so it won't be announced unless an entry is added.`,
+      `body=${MARKER}\nNo release note was drafted for 0.16.0, so it won't be announced unless an entry is added.\nComment \`/release-notes\` to try again.`,
     );
   });
 
@@ -411,5 +439,333 @@ describe("readStoredDraft", () => {
       hash: HASH,
       entry: null,
     });
+  });
+});
+
+describe("isReleaseNotesCommand", () => {
+  it("accepts exactly /release-notes, trimmed", () => {
+    for (const body of ["/release-notes", "  /release-notes\n", "\r\n/release-notes\r\n"]) {
+      expect(isReleaseNotesCommand(body)).toBe(true);
+    }
+  });
+
+  it("rejects extra text, other commands, and other spellings", () => {
+    for (const body of [
+      "/release-notes please",
+      "please /release-notes",
+      "/release-notes\nand also this",
+      "`/release-notes`",
+      "/release-note",
+      "/Release-Notes",
+      "/preview",
+      "",
+      undefined,
+    ]) {
+      expect(isReleaseNotesCommand(body)).toBe(false);
+    }
+  });
+});
+
+describe("hasWriteAccess", () => {
+  it("accepts write, maintain, and admin by the API", () => {
+    for (const permission of [
+      { permission: "write", role_name: "write" },
+      { permission: "write", role_name: "maintain" },
+      { permission: "admin", role_name: "admin" },
+    ]) {
+      const io = fakeIo({ permission });
+      expect(hasWriteAccess(io, "sam")).toBe(true);
+      expect(io.calls).toEqual([
+        [
+          "gh",
+          "api",
+          "repos/SherRao/Tab/collaborators/sam/permission",
+          "--jq",
+          "{permission, role_name} | tostring",
+        ],
+      ]);
+    }
+  });
+
+  it("refuses read, triage, and people who aren't collaborators", () => {
+    for (const permission of [
+      { permission: "read", role_name: "triage" },
+      { permission: "read", role_name: "read" },
+      { permission: "none", role_name: "none" },
+      undefined,
+    ]) {
+      expect(hasWriteAccess(fakeIo({ permission }), "mallory")).toBe(false);
+    }
+  });
+
+  it("refuses bots and malformed logins without asking", () => {
+    for (const login of ["github-actions[bot]", "sam/../../x", "", "-sam"]) {
+      const io = fakeIo({ permission: { permission: "admin", role_name: "admin" } });
+      expect(hasWriteAccess(io, login)).toBe(false);
+      expect(io.calls).toEqual([]);
+    }
+  });
+});
+
+describe("authorize", () => {
+  const comment = {
+    EVENT_NAME: "issue_comment",
+    COMMENT_BODY: " /release-notes\n",
+    COMMENT_PR: "381",
+    COMMENT_AUTHOR: "sam",
+  };
+  const maintainer = { permission: "write", role_name: "maintain" };
+
+  it("lets a manual dispatch draft", () => {
+    const io = fakeIo({ env: { EVENT_NAME: "workflow_dispatch" } });
+    authorize(io);
+    expect(io.outputs).toEqual({ ok: "true" });
+    expect(io.calls).toEqual([]);
+  });
+
+  it("lets a maintainer's /release-notes on the release PR draft", () => {
+    const io = fakeIo({ env: comment, permission: maintainer, prs: [releasePr] });
+    authorize(io);
+    expect(io.outputs).toEqual({ ok: "true" });
+  });
+
+  it("ignores a comment from someone without write access", () => {
+    const io = fakeIo({
+      env: comment,
+      permission: { permission: "read", role_name: "triage" },
+      prs: [releasePr],
+    });
+    authorize(io);
+    expect(io.outputs).toEqual({ ok: "false" });
+    expect(io.calls.some(([c, a]) => c === "gh" && a === "pr")).toBe(false);
+  });
+
+  it("ignores any other comment without a lookup", () => {
+    const io = fakeIo({
+      env: { ...comment, COMMENT_BODY: "/release-notes now" },
+      permission: maintainer,
+      prs: [releasePr],
+    });
+    authorize(io);
+    expect(io.outputs).toEqual({ ok: "false" });
+    expect(io.calls).toEqual([]);
+  });
+
+  it("ignores the command on another PR, an issue, or with no release PR", () => {
+    for (const [env, prs] of [
+      [{ ...comment, COMMENT_PR: "12" }, [releasePr]],
+      [{ ...comment, COMMENT_PR: "" }, [releasePr]],
+      [comment, []],
+      [comment, [{ ...releasePr, isCrossRepository: true }]],
+    ] as const) {
+      const io = fakeIo({ env, permission: maintainer, prs: [...prs] });
+      authorize(io);
+      expect(io.outputs).toEqual({ ok: "false" });
+    }
+  });
+
+  it("ignores other events", () => {
+    const io = fakeIo({ env: { ...comment, EVENT_NAME: "push" } });
+    authorize(io);
+    expect(io.outputs).toEqual({ ok: "false" });
+  });
+});
+
+const PACKAGE = JSON.stringify({ version: "0.16.0" });
+const WITH_NOTE = `import type { ReleaseNote } from "@/lib/release-note-rules";
+
+export const releaseNotes: Record<string, ReleaseNote | null> = {
+  "0.16.0": {
+    headline: "Tab can now tell you what's new",
+    items: [
+      "You get a note in the bell when Tab adds something you can use.",
+    ],
+  },
+};
+`;
+const WITH_NULL = `import type { ReleaseNote } from "@/lib/release-note-rules";
+
+export const releaseNotes: Record<string, ReleaseNote | null> = {
+  "0.16.0": null,
+};
+`;
+const CHORES = `# Changelog
+
+## [0.16.0](https://github.com/SherRao/Tab/compare/v0.15.0...v0.16.0) (2026-12-18)
+
+
+### Miscellaneous Chores
+
+* **deps:** bump oxlint from 1.97.0 to 1.98.0 ([#386](https://github.com/SherRao/Tab/issues/386)) ([373cdcd](https://github.com/SherRao/Tab/commit/373cdcd))
+
+
+### Continuous Integration
+
+* **release:** draft release notes from a workflow the action supports ([#391](https://github.com/SherRao/Tab/issues/391)) ([cb6b672](https://github.com/SherRao/Tab/commit/cb6b672))
+`;
+
+describe("releaseNoteStatus", () => {
+  const files = { version: "0.16.0", releases: RELEASES, changelog: CHANGELOG };
+
+  it("passes any PR that isn't the release PR", () => {
+    expect(releaseNoteStatus(null)).toEqual({ state: "success", description: "Not a release PR" });
+  });
+
+  it("passes the release PR once it has the version's note or an explicit null", () => {
+    for (const releases of [WITH_NOTE, WITH_NULL]) {
+      expect(releaseNoteStatus({ ...files, releases })).toEqual({
+        state: "success",
+        description: "The release note is in this PR",
+      });
+    }
+  });
+
+  it("waits for /release-notes when the release PR has no entry", () => {
+    expect(releaseNoteStatus(files)).toEqual({
+      state: "pending",
+      description: "Comment /release-notes when you are ready to merge",
+    });
+    expect(releaseNoteStatus({ ...files, releases: null, changelog: null })).toEqual({
+      state: "pending",
+      description: "Comment /release-notes when you are ready to merge",
+    });
+  });
+
+  it("fails after a draft that produced no note", () => {
+    expect(releaseNoteStatus(files, true)).toEqual({
+      state: "failure",
+      description: "No note was drafted. Comment /release-notes to try again",
+    });
+  });
+
+  it("passes a release with no features or fixes", () => {
+    expect(releaseNoteStatus({ ...files, changelog: CHORES })).toEqual({
+      state: "success",
+      description: "No user-facing changes",
+    });
+    expect(releaseNoteStatus({ ...files, changelog: CHORES }, true).state).toBe("success");
+  });
+
+  it("waits when the changelog's top section is another version", () => {
+    expect(releaseNoteStatus({ ...files, version: "0.16.1", changelog: CHORES }).state).toBe(
+      "pending",
+    );
+  });
+
+  it("ignores another version's entry", () => {
+    expect(releaseNoteStatus({ ...files, version: "0.16.1", releases: WITH_NOTE }).state).toBe(
+      "pending",
+    );
+  });
+});
+
+describe("status", () => {
+  const SHA_A = "a".repeat(40);
+  const TIP = "b".repeat(40);
+  const post = (sha: string, state: string, description: string) => [
+    "gh",
+    "api",
+    "--method",
+    "POST",
+    `repos/SherRao/Tab/statuses/${sha}`,
+    "-f",
+    `state=${state}`,
+    "-f",
+    "context=Release note",
+    "-f",
+    `description=${description}`,
+  ];
+  const read = (sha: string, path: string) => [
+    "gh",
+    "api",
+    "-H",
+    "Accept: application/vnd.github.raw",
+    `repos/SherRao/Tab/contents/${path}?ref=${sha}`,
+  ];
+  const event = {
+    PR_HEAD_SHA: SHA_A,
+    PR_HEAD_REF: HEAD,
+    PR_HEAD_REPO: "SherRao/Tab",
+    PR_AUTHOR: "github-actions[bot]",
+  };
+  const files = { "package.json": PACKAGE, [RELEASES_FILE]: RELEASES, "CHANGELOG.md": CHANGELOG };
+
+  it("passes an ordinary PR without reading anything", () => {
+    for (const env of [
+      { ...event, PR_HEAD_REF: "feat/notifications", PR_AUTHOR: "sam" },
+      { ...event, PR_HEAD_REPO: "mallory/Tab" },
+      { ...event, PR_AUTHOR: "mallory" },
+    ]) {
+      const io = fakeIo({ env, contents: files });
+      status(io);
+      expect(io.calls).toEqual([post(SHA_A, "success", "Not a release PR")]);
+    }
+  });
+
+  it("keeps the release PR pending until it has a note", () => {
+    const io = fakeIo({ env: event, contents: files });
+    status(io);
+    expect(io.calls).toEqual([
+      read(SHA_A, "package.json"),
+      read(SHA_A, RELEASES_FILE),
+      read(SHA_A, "CHANGELOG.md"),
+      post(SHA_A, "pending", "Comment /release-notes when you are ready to merge"),
+    ]);
+  });
+
+  it("finds the release PR's tip after release-please runs", () => {
+    const io = fakeIo({
+      env: { GITHUB_SERVER_URL: "https://github.com", GITHUB_RUN_ID: "42" },
+      prs: [releasePr],
+      tip: TIP,
+      contents: { ...files, [RELEASES_FILE]: WITH_NULL },
+    });
+    status(io);
+    expect(io.calls).toContainEqual([
+      "gh",
+      "api",
+      `repos/SherRao/Tab/git/ref/heads/${HEAD}`,
+      "--jq",
+      ".object.sha",
+    ]);
+    expect(io.calls.at(-1)).toEqual([
+      ...post(TIP, "success", "The release note is in this PR"),
+      "-f",
+      "target_url=https://github.com/SherRao/Tab/actions/runs/42",
+    ]);
+  });
+
+  it("judges the commit just pushed when given one", () => {
+    const io = fakeIo({
+      env: { HEAD_SHA: SHA_A },
+      prs: [releasePr],
+      tip: TIP,
+      contents: { ...files, [RELEASES_FILE]: WITH_NOTE },
+    });
+    status(io);
+    expect(io.calls.some((call) => call.join(" ").includes("/git/ref/"))).toBe(false);
+    expect(io.calls.at(-1)).toEqual(post(SHA_A, "success", "The release note is in this PR"));
+  });
+
+  it("fails the release PR's tip after a failed draft", () => {
+    const io = fakeIo({
+      env: { DRAFT_FAILED: "true" },
+      prs: [releasePr],
+      tip: TIP,
+      contents: files,
+    });
+    status(io);
+    expect(io.calls.at(-1)).toEqual(
+      post(TIP, "failure", "No note was drafted. Comment /release-notes to try again"),
+    );
+  });
+
+  it("posts nothing without a release PR and refuses malformed commits", () => {
+    const none = fakeIo({ prs: [] });
+    status(none);
+    expect(none.calls.filter(([, , method]) => method === "--method")).toEqual([]);
+    expect(() => status(fakeIo({ env: { ...event, PR_HEAD_SHA: "main" } }))).toThrow();
+    expect(() => status(fakeIo({ env: { HEAD_SHA: "HEAD" }, prs: [releasePr] }))).toThrow();
+    expect(() => status(fakeIo({ prs: [releasePr], tip: "not-a-sha" }))).toThrow();
   });
 });
