@@ -36,7 +36,7 @@ between releases; do not work from memory.
 
 ## 3. Drafting, validation, and release-note content
 
-- [ ] 3.1 Create `src/lib/release-note-rules.ts` (pure, no copy): the `ReleaseNote` type (`headline`, `items`); `validateReleaseNote(note: unknown): string[]`, which returns the reasons (empty means valid) for every rule in design.md Decision 2; and `releaseKeys(source: string): string[]`, the semver keys of `releaseNotes` in a file's text. Create `src/lib/__tests__/release-note-rules.test.ts` with these exact cases:
+- [x] 3.1 Create `src/lib/release-note-rules.ts` (pure, no copy): the `ReleaseNote` type (`headline`, `items`); `validateReleaseNote(note: unknown): string[]`, which returns the reasons (empty means valid) for every rule in design.md Decision 2; and `releaseKeys(source: string): string[]`, the semver keys of `releaseNotes` in a file's text. Create `src/lib/__tests__/release-note-rules.test.ts` with these exact cases:
   - `{ headline: "Tab can now tell you what's happening", items: ["You can add a short description to a tab."] }` is valid (no reasons);
   - an item "Groups now sync (#354)" is rejected (PR number);
   - an item "fix(expenses): validate the split" is rejected (commit prefix);
@@ -73,7 +73,7 @@ between releases; do not work from memory.
   - `comment`: create or update one comment with marker `<!-- release-notes-draft -->` holding the hash, the stored entry as JSON in a hidden comment, the readable text, and the review note from design.md, or the no-note text from step 10.
 
   Never log model output (log reason phrases and counts only); never interpolate model output into a shell command, URL, or ref; pass values to `git` and `gh` as arguments. Verify: `pnpm build` and `pnpm lint:ox` pass; `check` accepts a valid fixture output and rejects an invalid one with reason phrases; `write` on a scratch branch (never `main`) with a fixture changelog produces the expected entry; and the no-note path posts only the no-note comment.
-- [ ] 3.5 Add `src/content/en/releases.ts` exporting `type ReleaseNote` (from `src/lib/release-note-rules.ts`) and `releaseNotes: Record<string, ReleaseNote | null>`, starting as an empty object. Add `src/content/__tests__/release-notes.test.ts`: every entry passes `validateReleaseNote`; `releaseKeys` on the file's text matches the object's keys; a sample entry with "(#354)" fails. Verify: the test passes.
+- [x] 3.5 Add `src/content/en/releases.ts` exporting `type ReleaseNote` (from `src/lib/release-note-rules.ts`) and `releaseNotes: Record<string, ReleaseNote | null>`, starting as an empty object. Add `src/content/__tests__/release-notes.test.ts`: every entry passes `validateReleaseNote`; `releaseKeys` on the file's text matches the object's keys; a sample entry with "(#354)" fails. Verify: the test passes.
 - [ ] 3.6 Add `notifications.lines.release` ("What's new in Tab: {headline}") and `notifications.releaseFallback` ("Tab has been updated") to `src/content/en/notifications.ts`, and a `release` case in `notificationLine` that looks the headline up in `releaseNotes`. Add `whatsNew` copy (page heading, intro, empty state) to a new `src/content/en/whats-new.ts` and `meta.whatsNew` to `src/content/en/meta.ts`. Verify: `pnpm test src/content` passes.
 
 ## 4. Email
