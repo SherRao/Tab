@@ -84,8 +84,8 @@ between releases; do not work from memory.
 
 ## 5. Announcing
 
-- [ ] 5.1 Create `src/lib/release-announcements.ts` with `announceRelease(version, { email })` as in design.md: the transactional `releases` insert plus in-app `INSERT … SELECT` using the preference defaults from `notification-prefs.ts`; then email rounds under `FOR UPDATE NOWAIT`, 5 batches of 100 per call, cursor advanced per batch, idempotency key `release-<version>-<cursor>`, returning `done`, `in_progress`, or `busy` with counts. No copy, no logging of addresses.
-- [ ] 5.2 Add `src/lib/__tests__/release-announcements.integration.test.ts` (mock `sendEmailBatch`):
+- [x] 5.1 Create `src/lib/release-announcements.ts` with `announceRelease(version, { email })` as in design.md: the transactional `releases` insert plus in-app `INSERT … SELECT` using the preference defaults from `notification-prefs.ts`; then email rounds under `FOR UPDATE NOWAIT`, 5 batches of 100 per call, cursor advanced per batch, idempotency key `release-<version>-<cursor>`, returning `done`, `in_progress`, or `busy` with counts. No copy, no logging of addresses.
+- [x] 5.2 Add `src/lib/__tests__/release-announcements.integration.test.ts` (mock `sendEmailBatch`):
   - your seeded users with defaults get one in-app row each and no email; a user with in-app off gets no row; a user with email on gets one email;
   - calling twice creates no extra rows or emails and returns `done`;
   - with more opted-in users than one call's limit, the first call returns `in_progress` and the next finishes, emailing each user once;
@@ -95,7 +95,7 @@ between releases; do not work from memory.
   - deleting a user removes their release notification; existing tab notifications are untouched.
 
   Verify: the file passes against a local database.
-- [ ] 5.3 Create `src/app/api/releases/announce/route.ts` (`POST` only): 404 without `RELEASE_ANNOUNCE_SECRET`; 403 when `VERCEL_ENV === "preview"`; 401 on a missing or wrong bearer token (`timingSafeEqual`); 400 on a body without a semver `version`; 409 `{ deployed }` when it isn't `release.version`; `nothing_to_announce` for a missing or null entry; otherwise `announceRelease` with `releaseEmail`. Add a route test for each status with `announceRelease` mocked. Verify: the tests pass, and a local `curl` with a dev secret announces to the console.
+- [x] 5.3 Create `src/app/api/releases/announce/route.ts` (`POST` only): 404 without `RELEASE_ANNOUNCE_SECRET`; 403 when `VERCEL_ENV === "preview"`; 401 on a missing or wrong bearer token (`timingSafeEqual`); 400 on a body without a semver `version`; 409 `{ deployed }` when it isn't `release.version`; `nothing_to_announce` for a missing or null entry; otherwise `announceRelease` with `releaseEmail`. Add a route test for each status with `announceRelease` mocked. Verify: the tests pass, and a local `curl` with a dev secret announces to the console.
 
 ## 6. Reading and rendering
 
