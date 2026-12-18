@@ -2,9 +2,11 @@
  * The release-notes drafting workflow's deterministic steps (design.md,
  * Decision 2, of the release-notifications change), the `/release-notes`
  * comment gate, and the `Release note` commit status. `apply.ts` runs them from
- * the command line; the tests run them with a fake `Io`. `write` and `comment`
- * run in a different job from `input` and `check`, so they read everything
- * from the environment and validate it again.
+ * the command line; the tests run them with a fake `Io`. `prepare`, `verify`,
+ * `write`, and `comment` run in different jobs from `input` and `check`, so
+ * they read everything from the environment and validate it again. No step
+ * checks out the release branch: its files are read and written as text
+ * through the contents API.
  *
  * Nothing here calls a model. Model output arrives only as the action's
  * structured output, through an environment variable, and is never logged,
@@ -369,10 +371,102 @@ function parseNote(raw: string | undefined): { note: ReleaseNote | null } | null
   return result.ok ? { note: result.note } : null;
 }
 
+/** Environment variables that hold a GitHub token. */
+const TOKEN_VARS = ["GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN"];
+
 /**
- * Step 9: write the entry into the release branch (already checked out),
- * format it, run the content test, and commit and push if the file changed.
- * Sets `written=true` when the branch holds the entry.
+ * The environment for a child process: `gh` and `git` (which authenticates
+ * through `gh`) keep the token; everything else, such as the formatter and
+ * the content test, runs without it.
+ */
+export function childEnv(
+  command: string,
+  env: Record<string, string | undefined>,
+): Record<string, string | undefined> {
+  if (command === "gh" || command === "git") return { ...env };
+  return Object.fromEntries(Object.entries(env).filter(([name]) => !TOKEN_VARS.includes(name)));
+}
+
+const BLOB = /^[0-9a-f]{40}$/;
+const SHA = BLOB;
+
+function toBase64(text: string): string {
+  return Buffer.from(text, "utf8").toString("base64");
+}
+
+function fromBase64(text: string): string {
+  return Buffer.from(text, "base64").toString("utf8");
+}
+
+/**
+ * Step 9a, in the read-only `verify` job: read the release branch's
+ * `releases.ts` as text through the contents API (never a checkout), insert
+ * the entry, and put the result in this job's checkout of `main` for `check`
+ * to format and test. Sets `ready`, `blob` (the file's blob SHA on the
+ * branch), and `current` (its text, base64).
+ */
+export function prepare(io: Io): void {
+  const version = requireEnv(io, "VERSION", SEMVER);
+  const head = requireEnv(io, "HEAD_BRANCH", HEAD_BRANCH);
+  const parsed = parseNote(io.env.NOTE);
+  if (!parsed) {
+    io.log("No valid note to write.");
+    io.output("ready", "false");
+    return;
+  }
+  const file = JSON.parse(
+    io.run("gh", [
+      "api",
+      `repos/${repo(io)}/contents/${RELEASES_FILE}?ref=${head}`,
+      "--jq",
+      "{sha, encoding, content} | tostring",
+    ]),
+  ) as { sha?: unknown; encoding?: unknown; content?: unknown };
+  if (typeof file.sha !== "string" || !BLOB.test(file.sha)) {
+    throw new Error("The release branch's releases file has no valid blob SHA.");
+  }
+  if (file.encoding !== "base64" || typeof file.content !== "string") {
+    throw new Error("The release branch's releases file came back in an unexpected form.");
+  }
+  const current = fromBase64(file.content);
+  io.writeFile(RELEASES_FILE, insertReleaseNote(current, version, parsed.note));
+  io.output("blob", file.sha);
+  io.output("current", toBase64(current));
+  io.output("ready", "true");
+}
+
+/**
+ * Step 9b, in the same read-only job with no token in its environment: format
+ * the prepared file and run the content test on it (both may load the
+ * branch's text, which is why no token is near them). Sets `verified`,
+ * `changed` (the formatted text differs from the branch's), and `text` (the
+ * formatted text, base64).
+ */
+export function verify(io: Io): void {
+  if (TOKEN_VARS.some((name) => io.env[name])) {
+    throw new Error("verify must run without a GitHub token in its environment.");
+  }
+  const current = fromBase64(io.env.CURRENT ?? "");
+  try {
+    io.run("pnpm", ["exec", "oxfmt", RELEASES_FILE]);
+    io.run("pnpm", ["exec", "vitest", "run", CONTENT_TEST]);
+  } catch {
+    io.log("The drafted entry failed the format or content check; leaving the branch unchanged.");
+    io.output("verified", "false");
+    return;
+  }
+  const text = io.readFile(RELEASES_FILE);
+  io.output("changed", String(text !== current));
+  io.output("text", toBase64(text));
+  io.output("verified", "true");
+}
+
+/**
+ * Step 9c, in the `publish` job, which checks out nothing but `main` and runs
+ * none of the branch's code: commit the verified text to the release branch
+ * with the contents API. The PUT names the blob SHA that was read, so it fails
+ * if the branch moved since (it never overwrites). Sets `written=true` when the
+ * branch holds the entry, and `commit` to the new commit's SHA when it made one.
  */
 export function write(io: Io): void {
   const notWritten = (message: string) => {
@@ -381,37 +475,53 @@ export function write(io: Io): void {
   };
   const version = requireEnv(io, "VERSION", SEMVER);
   const head = requireEnv(io, "HEAD_BRANCH", HEAD_BRANCH);
-  const parsed = parseNote(io.env.NOTE);
-  if (!parsed) return notWritten("No valid note to write.");
-  const before = io.readFile(RELEASES_FILE);
-  io.writeFile(RELEASES_FILE, insertReleaseNote(before, version, parsed.note));
-  try {
-    io.run("pnpm", ["exec", "oxfmt", RELEASES_FILE]);
-    io.run("pnpm", ["exec", "vitest", "run", CONTENT_TEST]);
-  } catch {
-    io.writeFile(RELEASES_FILE, before);
-    return notWritten(
-      "The drafted entry failed the format or content check; leaving the branch unchanged.",
-    );
+  if (!parseNote(io.env.NOTE)) return notWritten("No valid note to write.");
+  if (io.env.VERIFIED !== "true") return notWritten("The entry wasn't verified; not writing it.");
+  const text = fromBase64(io.env.TEXT ?? "");
+  if (!releaseKeys(text).includes(version)) {
+    return notWritten(`The verified file has no ${version} entry; not writing it.`);
   }
-  const changed = io.run("git", ["status", "--porcelain", "--", RELEASES_FILE]).trim() !== "";
-  if (changed) {
-    io.run("git", [
-      "-c",
-      `user.name=${BOT_NAME}`,
-      "-c",
-      `user.email=${BOT_EMAIL}`,
-      "commit",
-      "-m",
-      `docs(content): draft release notes for ${version}`,
-      "--",
-      RELEASES_FILE,
-    ]);
-    io.run("git", ["push", "origin", `HEAD:refs/heads/${head}`]);
-    io.log(`Committed the ${version} release note to the release branch.`);
-  } else {
+  if (io.env.CHANGED !== "true") {
     io.log(`The release branch already has this ${version} release note.`);
+    io.output("written", "true");
+    return;
   }
+  const blob = requireEnv(io, "BLOB", BLOB);
+  let commit: string;
+  try {
+    commit = io
+      .run("gh", [
+        "api",
+        "--method",
+        "PUT",
+        `repos/${repo(io)}/contents/${RELEASES_FILE}`,
+        "-f",
+        `message=docs(content): draft release notes for ${version}`,
+        "-f",
+        `content=${toBase64(text)}`,
+        "-f",
+        `sha=${blob}`,
+        "-f",
+        `branch=${head}`,
+        "-f",
+        `committer[name]=${BOT_NAME}`,
+        "-f",
+        `committer[email]=${BOT_EMAIL}`,
+        "-f",
+        `author[name]=${BOT_NAME}`,
+        "-f",
+        `author[email]=${BOT_EMAIL}`,
+        "--jq",
+        ".commit.sha",
+      ])
+      .trim();
+  } catch {
+    // 409 or 422: the branch moved (release-please rewrote it) since the file was read.
+    return notWritten("The release branch changed since the draft read it; not writing the note.");
+  }
+  if (!SHA.test(commit)) return notWritten("The contents API returned no commit.");
+  io.log(`Committed the ${version} release note to the release branch.`);
+  io.output("commit", commit);
   io.output("written", "true");
 }
 
@@ -557,8 +667,6 @@ export function releaseNoteStatus(files: ReleaseFiles | null, draftFailed = fals
   }
   return draftFailed ? STATUS.failed : STATUS.waiting;
 }
-
-const SHA = /^[0-9a-f]{40}$/;
 
 /** A file's text at a commit, through the contents API, so nothing is checked out. */
 function readAt(io: Io, sha: string, path: string): string | null {

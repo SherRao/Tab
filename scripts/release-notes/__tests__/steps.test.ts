@@ -4,6 +4,7 @@ import {
   authorize,
   capBullets,
   check,
+  childEnv,
   comment,
   draftCommentBody,
   formatOutput,
@@ -13,11 +14,13 @@ import {
   isReleaseNotesCommand,
   MARKER,
   noNoteCommentBody,
+  prepare,
   readStoredDraft,
   releaseNoteStatus,
   RELEASES_FILE,
   status,
   stripMarkers,
+  verify,
   write,
 } from "../steps";
 
@@ -79,6 +82,10 @@ function fakeIo(options: {
   contents?: Record<string, string>;
   /** The release branch's tip commit. */
   tip?: string;
+  /** The contents API's answer for the release branch's releases file. */
+  file?: { sha: string; encoding: string; content: string };
+  /** The commit a contents API PUT creates. */
+  commit?: string;
 }): Fake {
   const calls: string[][] = [];
   const outputs: Record<string, string> = {};
@@ -106,6 +113,10 @@ function fakeIo(options: {
         return text;
       }
       if (command === "gh" && args[1]?.includes("/git/ref/heads/")) return `${options.tip}\n`;
+      if (command === "gh" && args[2] === "PUT") return `${options.commit}\n`;
+      if (command === "gh" && args[1]?.includes("/contents/") && args[2] === "--jq") {
+        return `${JSON.stringify(options.file)}\n`;
+      }
       if (command === "gh" && args.includes("--paginate")) {
         return `${JSON.stringify(options.comments ?? [])}\n`;
       }
@@ -308,14 +319,12 @@ describe("check", () => {
   });
 });
 
-describe("write", () => {
-  const env = { VERSION: "0.16.0", HEAD_BRANCH: HEAD, NOTE: JSON.stringify(NOTE) };
+const BLOB_SHA = "c".repeat(40);
+const COMMIT_SHA = "d".repeat(40);
+const b64 = (text: string) => Buffer.from(text, "utf8").toString("base64");
 
-  it("writes the entry, checks it, commits, and pushes to the head branch", () => {
-    const io = fakeIo({ env });
-    write(io);
-    expect(io.files[RELEASES_FILE])
-      .toBe(`import type { ReleaseNote } from "@/lib/release-note-rules";
+/** RELEASES with NOTE inserted for 0.16.0, as `insertReleaseNote` writes it. */
+const INSERTED = `import type { ReleaseNote } from "@/lib/release-note-rules";
 
 export const releaseNotes: Record<string, ReleaseNote | null> = {
   "0.16.0": {
@@ -325,51 +334,165 @@ export const releaseNotes: Record<string, ReleaseNote | null> = {
     ],
   },
 };
-`);
+`;
+
+describe("childEnv", () => {
+  const env = { GH_TOKEN: "t1", GITHUB_TOKEN: "t2", PATH: "/usr/bin", CURRENT: "x" };
+
+  it("takes every GitHub token away from the formatter and the content test", () => {
+    expect(childEnv("pnpm", env)).toEqual({ PATH: "/usr/bin", CURRENT: "x" });
+    expect(childEnv("node", { ...env, GH_ENTERPRISE_TOKEN: "t3" })).toEqual({
+      PATH: "/usr/bin",
+      CURRENT: "x",
+    });
+  });
+
+  it("leaves the token to gh and git, which need it", () => {
+    expect(childEnv("gh", env)).toEqual(env);
+    expect(childEnv("git", env)).toEqual(env);
+  });
+});
+
+describe("prepare", () => {
+  const env = { VERSION: "0.16.0", HEAD_BRANCH: HEAD, NOTE: JSON.stringify(NOTE) };
+  const file = { sha: BLOB_SHA, encoding: "base64", content: b64(RELEASES) };
+
+  it("reads the branch's file as text through the API and inserts the entry", () => {
+    const io = fakeIo({ env, file });
+    prepare(io);
+    expect(io.calls).toEqual([
+      [
+        "gh",
+        "api",
+        `repos/SherRao/Tab/contents/${RELEASES_FILE}?ref=${HEAD}`,
+        "--jq",
+        "{sha, encoding, content} | tostring",
+      ],
+    ]);
+    expect(io.files[RELEASES_FILE]).toBe(INSERTED);
+    expect(io.outputs).toEqual({ blob: BLOB_SHA, current: b64(RELEASES), ready: "true" });
+  });
+
+  it("reads nothing for a note that fails the rules, and refuses another branch", () => {
+    const bad = fakeIo({
+      env: { ...env, NOTE: JSON.stringify({ headline: "x", items: ["a <b>"] }) },
+      file,
+    });
+    prepare(bad);
+    expect(bad.calls).toEqual([]);
+    expect(bad.outputs).toEqual({ ready: "false" });
+    expect(() => prepare(fakeIo({ env: { ...env, HEAD_BRANCH: "main" }, file }))).toThrow();
+    expect(() => prepare(fakeIo({ env, file: { ...file, sha: "HEAD" } }))).toThrow();
+  });
+});
+
+describe("verify", () => {
+  it("formats and tests the prepared file without a token, and hands over its text", () => {
+    const io = fakeIo({ env: { CURRENT: b64(RELEASES) } });
+    io.files[RELEASES_FILE] = INSERTED;
+    verify(io);
     expect(io.calls).toEqual([
       ["pnpm", "exec", "oxfmt", RELEASES_FILE],
       ["pnpm", "exec", "vitest", "run", "src/content/__tests__/release-notes.test.ts"],
-      ["git", "status", "--porcelain", "--", RELEASES_FILE],
-      [
-        "git",
-        "-c",
-        "user.name=github-actions[bot]",
-        "-c",
-        "user.email=41898282+github-actions[bot]@users.noreply.github.com",
-        "commit",
-        "-m",
-        "docs(content): draft release notes for 0.16.0",
-        "--",
-        RELEASES_FILE,
-      ],
-      ["git", "push", "origin", `HEAD:refs/heads/${HEAD}`],
     ]);
-    expect(io.outputs).toEqual({ written: "true" });
+    expect(io.outputs).toEqual({ changed: "true", text: b64(INSERTED), verified: "true" });
+  });
+
+  it("says nothing changed when the branch already has the entry", () => {
+    const io = fakeIo({ env: { CURRENT: b64(INSERTED) } });
+    io.files[RELEASES_FILE] = INSERTED;
+    verify(io);
+    expect(io.outputs.changed).toBe("false");
+  });
+
+  it("fails when the content test fails", () => {
+    const io = fakeIo({ env: { CURRENT: b64(RELEASES) }, failOn: "vitest" });
+    verify(io);
+    expect(io.outputs).toEqual({ verified: "false" });
+  });
+
+  it("refuses to run with a token in its environment", () => {
+    for (const name of ["GH_TOKEN", "GITHUB_TOKEN"]) {
+      const io = fakeIo({ env: { CURRENT: b64(RELEASES), [name]: "secret" } });
+      expect(() => verify(io)).toThrow();
+      expect(io.calls).toEqual([]);
+    }
+  });
+});
+
+describe("write", () => {
+  const env = {
+    VERSION: "0.16.0",
+    HEAD_BRANCH: HEAD,
+    NOTE: JSON.stringify(NOTE),
+    VERIFIED: "true",
+    CHANGED: "true",
+    TEXT: b64(INSERTED),
+    BLOB: BLOB_SHA,
+  };
+
+  it("commits the verified text with the contents API, naming the blob it read", () => {
+    const io = fakeIo({ env, commit: COMMIT_SHA });
+    write(io);
+    expect(io.calls).toEqual([
+      [
+        "gh",
+        "api",
+        "--method",
+        "PUT",
+        `repos/SherRao/Tab/contents/${RELEASES_FILE}`,
+        "-f",
+        "message=docs(content): draft release notes for 0.16.0",
+        "-f",
+        `content=${b64(INSERTED)}`,
+        "-f",
+        `sha=${BLOB_SHA}`,
+        "-f",
+        `branch=${HEAD}`,
+        "-f",
+        "committer[name]=github-actions[bot]",
+        "-f",
+        "committer[email]=41898282+github-actions[bot]@users.noreply.github.com",
+        "-f",
+        "author[name]=github-actions[bot]",
+        "-f",
+        "author[email]=41898282+github-actions[bot]@users.noreply.github.com",
+        "--jq",
+        ".commit.sha",
+      ],
+    ]);
+    expect(io.outputs).toEqual({ commit: COMMIT_SHA, written: "true" });
+  });
+
+  it("writes nothing when the branch moved since the read (stale blob SHA)", () => {
+    const io = fakeIo({ env, failOn: "PUT" });
+    write(io);
+    expect(io.outputs).toEqual({ written: "false" });
   });
 
   it("makes no commit when the branch already has the entry", () => {
-    const io = fakeIo({ env, status: "" });
+    const io = fakeIo({ env: { ...env, CHANGED: "false" } });
     write(io);
-    expect(io.calls.map((c) => c[1])).toEqual(["exec", "exec", "status"]);
+    expect(io.calls).toEqual([]);
     expect(io.outputs).toEqual({ written: "true" });
   });
 
-  it("restores the file when the content test fails", () => {
-    const io = fakeIo({ env, failOn: "vitest" });
-    write(io);
-    expect(io.files[RELEASES_FILE]).toBe(RELEASES);
-    expect(io.outputs).toEqual({ written: "false" });
-    expect(io.calls.some(([, a]) => a === "commit" || a === "push")).toBe(false);
-  });
-
-  it("refuses a note that fails the rules and a branch that isn't the release branch", () => {
-    const bad = fakeIo({
-      env: { ...env, NOTE: JSON.stringify({ headline: "x", items: ["a <b>"] }) },
-    });
-    write(bad);
-    expect(bad.calls).toEqual([]);
-    expect(bad.outputs).toEqual({ written: "false" });
+  it("refuses unverified text, text without the entry, a bad note, and other branches", () => {
+    for (const changes of [
+      { VERIFIED: "" },
+      { TEXT: b64(RELEASES) },
+      { NOTE: JSON.stringify({ headline: "x", items: ["a <b>"] }) },
+    ]) {
+      const io = fakeIo({ env: { ...env, ...changes }, commit: COMMIT_SHA });
+      write(io);
+      expect(io.calls).toEqual([]);
+      expect(io.outputs).toEqual({ written: "false" });
+    }
     expect(() => write(fakeIo({ env: { ...env, HEAD_BRANCH: "main" } }))).toThrow();
+    expect(() => write(fakeIo({ env: { ...env, BLOB: "HEAD" } }))).toThrow();
+    const noCommit = fakeIo({ env, commit: "" });
+    write(noCommit);
+    expect(noCommit.outputs).toEqual({ written: "false" });
   });
 });
 

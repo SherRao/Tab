@@ -12,13 +12,14 @@ name: Draft release notes
 # The "authorize" job checks the comment against the API (exact text, the author's write access,
 # and that the PR is the release PR from this repository), so a comment on an issue, another PR,
 # or a fork's PR, or from someone without write access, drafts nothing. Nothing here runs on
-# pull_request or pull_request_target, and no job checks out anything but main and the
-# release-please branch.
+# pull_request or pull_request_target, and no job checks out anything but main: the release
+# branch's files are read and written as text through the API.
 #
-# Two jobs keep the model away from write access. "draft" runs the action with a read-only token
-# and only reads; "publish" never runs the action and is the only job that can push, comment, or
-# set the status. Every step but the action is scripts/release-notes/apply.ts, which calls no
-# model. A failed or throttled draft leaves no entry, one comment, and a failed status.
+# The model never sees write access. "draft" runs the action with a read-only token and only
+# reads; "verify" checks the entry without write access; "publish" never runs the action or any
+# of the release branch's code, and is the only job that can commit, comment, or set the status.
+# Every step but the action is scripts/release-notes/apply.ts, which calls no model. A failed or
+# throttled draft leaves no entry, one comment, and a failed status.
 
 on:
   issue_comment:
@@ -216,24 +217,27 @@ jobs:
           STRUCTURED_OUTPUT: ${{ steps.retry.outputs.structured_output }}
         run: pnpm exec tsx scripts/release-notes/apply.ts check
 
-  # Writes the checked note to the release branch, keeps the PR's one comment, and sets the
-  # "Release note" status. It still runs when "draft" failed after finding the release PR, so the
-  # PR gets the no-note comment and a failed status.
-  publish:
-    name: Publish to the release PR
+  # Inserts the checked note into the release branch's releases file and checks it, without
+  # write access and without checking the branch out: the file is read as text through the
+  # contents API and put into this job's checkout of main. Formatting and the content test load
+  # that text, so they run in a step with no token in its environment, in a job that can't write.
+  verify:
+    name: Verify the entry
     needs: draft
-    if: ${{ !cancelled() && needs.draft.outputs.draft == 'true' }}
+    if: needs.draft.result == 'success' && needs.draft.outputs.ok == 'true'
     runs-on: ubuntu-latest
     permissions:
-      contents: write
-      pull-requests: write
-      statuses: write
+      contents: read
+    outputs:
+      blob: ${{ steps.prepare.outputs.blob }}
+      verified: ${{ steps.prepare.outputs.ready == 'true' && steps.verify.outputs.verified == 'true' }}
+      changed: ${{ steps.verify.outputs.changed }}
+      text: ${{ steps.verify.outputs.text }}
     steps:
       - name: Check out main
         uses: actions/checkout@v7
         with:
           ref: main
-          fetch-depth: 0
           persist-credentials: false
 
       - name: Setup Node.js
@@ -247,21 +251,54 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # git pushes through gh, which reads GH_TOKEN, so the token is in the environment of the
-      # script steps only, never in .git/config.
-      - name: Let git authenticate through gh
+      - name: Read the release branch's releases file and insert the entry
+        id: prepare
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh auth setup-git
+          VERSION: ${{ needs.draft.outputs.version }}
+          HEAD_BRANCH: ${{ needs.draft.outputs.head }}
+          NOTE: ${{ needs.draft.outputs.note }}
+        run: pnpm exec tsx scripts/release-notes/apply.ts prepare
 
-      - name: Check out the release branch
-        if: needs.draft.result == 'success' && needs.draft.outputs.ok == 'true'
+      # No GH_TOKEN or GITHUB_TOKEN here; verify refuses to run if one is set.
+      - name: Format and test the entry
+        id: verify
+        if: steps.prepare.outputs.ready == 'true'
+        env:
+          CURRENT: ${{ steps.prepare.outputs.current }}
+        run: pnpm exec tsx scripts/release-notes/apply.ts verify
+
+  # Commits the verified file, keeps the PR's one comment, and sets the "Release note" status. It
+  # checks out only main and runs none of the release branch's code: the commit is a contents API
+  # PUT naming the blob "verify" read, so it fails rather than overwrites if release-please moved
+  # the branch. It still runs when "draft" or "verify" failed after finding the release PR, so the
+  # PR gets the no-note comment and a failed status.
+  publish:
+    name: Publish to the release PR
+    needs: [draft, verify]
+    if: ${{ !cancelled() && needs.draft.outputs.draft == 'true' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      statuses: write
+    steps:
+      - name: Check out main
         uses: actions/checkout@v7
         with:
-          ref: ${{ needs.draft.outputs.head }}
-          fetch-depth: 0
-          clean: false
+          ref: main
           persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Install pnpm
+        run: npm install -g pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
 
       - name: Write the note to the release branch
         id: write
@@ -271,21 +308,25 @@ jobs:
           VERSION: ${{ needs.draft.outputs.version }}
           HEAD_BRANCH: ${{ needs.draft.outputs.head }}
           NOTE: ${{ needs.draft.outputs.note }}
+          VERIFIED: ${{ needs.verify.outputs.verified }}
+          CHANGED: ${{ needs.verify.outputs.changed }}
+          TEXT: ${{ needs.verify.outputs.text }}
+          BLOB: ${{ needs.verify.outputs.blob }}
         run: pnpm exec tsx scripts/release-notes/apply.ts write
 
-      # A push made with GITHUB_TOKEN starts no workflow, so release-note-status.yml won't see the
-      # note commit; this posts its status. After a written note it judges the commit just pushed;
-      # otherwise the branch's tip, failing it with how to try again.
+      # A commit made with GITHUB_TOKEN starts no workflow, so release-note-status.yml won't see
+      # the note commit; this posts its status. It judges the commit the PUT returned, or the
+      # branch's tip when the branch already had the note, or fails the tip with how to try again.
       - name: Set the Release note status
         if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           WRITTEN: ${{ steps.write.outputs.written }}
+          COMMIT: ${{ steps.write.outputs.commit }}
         run: |
-          if [ "$WRITTEN" = "true" ]; then
-            HEAD_SHA=$(git rev-parse HEAD)
-            export HEAD_SHA
-          else
+          if [ -n "$COMMIT" ]; then
+            export HEAD_SHA="$COMMIT"
+          elif [ "$WRITTEN" != "true" ]; then
             export DRAFT_FAILED=true
           fi
           pnpm exec tsx scripts/release-notes/apply.ts status
