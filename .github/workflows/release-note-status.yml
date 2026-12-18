@@ -1,0 +1,62 @@
+name: Release note status
+
+# Sets the "Release note" commit status that a ruleset can require. Every PR into main gets it, so
+# requiring it never leaves an ordinary PR waiting: a PR that isn't the release-please PR passes.
+# The release PR waits (pending) until its branch has an entry for its version in
+# src/content/en/releases.ts, or passes when its changelog has no Features or Bug Fixes.
+# A maintainer gets the entry by commenting "/release-notes" (draft-release-notes.yml).
+#
+# release-please pushes with GITHUB_TOKEN, which starts no workflow, so release.yml sets the
+# status after each release-please run and draft-release-notes.yml after it pushes a note. This
+# workflow covers every other push, including a person editing the note on the release branch.
+#
+# pull_request_target, because a fork's or Dependabot's pull_request run gets a read-only token
+# and couldn't set the status, leaving the PR stuck. It is safe here because nothing from the PR
+# is checked out or run: the job checks out main, and the release PR's files are read through the
+# contents API as text. The PR's branch name, repository, author, and commit reach the script
+# only through the environment. No secret but GITHUB_TOKEN is used.
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: release-note-status-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  status:
+    name: Release note status
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      statuses: write
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Install pnpm
+        run: npm install -g pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Set the Release note status
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: pnpm exec tsx scripts/release-notes/apply.ts status

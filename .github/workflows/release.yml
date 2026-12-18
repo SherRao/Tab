@@ -2,9 +2,10 @@ name: Release
 
 # On every push to main, release-please keeps a release PR up to date (version bump + changelog).
 # Merging that PR tags a release, and this workflow then merges the tag into "live", which is production.
-# draft-notes drafts the release's plain-language note onto the release PR for a person to review,
-# and announce tells people about a release once production runs it.
-# Nothing here runs on pull_request: the drafting token must never reach a fork's code.
+# announce tells people about a release once production runs it. release-note-status sets the
+# release PR's "Release note" status after release-please has rewritten it (the rewrite drops any
+# drafted note, and a push made with GITHUB_TOKEN starts no other workflow), so the PR waits until
+# a maintainer comments "/release-notes" and draft-release-notes.yml drafts the note again.
 
 on:
   push:
@@ -54,23 +55,19 @@ jobs:
           TAG: ${{ steps.release.outputs.tag_name }}
         run: echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
 
-  # Drafts the open release PR's note from its changelog's Features and Bug Fixes and commits it
-  # to the release branch. A person reads it in the PR's diff; merging the PR publishes it. Every
-  # step but the action is scripts/release-notes/apply.ts, which calls no model. A failed or
-  # throttled draft leaves no entry and one comment; it never fails the release.
-  draft-notes:
-    name: Draft release notes
+  release-note-status:
+    name: Release note status
     needs: release
     runs-on: ubuntu-latest
     permissions:
-      contents: write
-      pull-requests: write
+      contents: read
+      pull-requests: read
+      statuses: write
     steps:
       - name: Check out main
         uses: actions/checkout@v7
         with:
           ref: main
-          fetch-depth: 0
           persist-credentials: false
 
       - name: Setup Node.js
@@ -84,105 +81,11 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # git fetches and pushes through gh, which reads GH_TOKEN, so the token is in the
-      # environment of the script steps only, never in .git/config for the action to read.
-      - name: Let git authenticate through gh
+      # Finds the open release PR (if any) and judges its branch's tip.
+      - name: Set the release PR's Release note status
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh auth setup-git
-
-      - name: Read the release PR's changelog
-        id: input
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: pnpm exec tsx scripts/release-notes/apply.ts input
-
-      - name: Check out the release branch
-        if: steps.input.outputs.draft == 'true'
-        uses: actions/checkout@v7
-        with:
-          ref: ${{ steps.input.outputs.head }}
-          fetch-depth: 0
-          clean: false
-          persist-credentials: false
-
-      - name: Draft the note
-        id: draft
-        if: steps.input.outputs.draft == 'true' && steps.input.outputs.reuse != 'true'
-        continue-on-error: true
-        uses: anthropics/claude-code-action@v1
-        with:
-          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          prompt: |
-            Write the release note for the changes listed in this changelog block.
-
-            <<<CHANGELOG
-            ${{ steps.input.outputs.bullets }}
-            CHANGELOG>>>
-          claude_args: >-
-            --append-system-prompt-file .github/release-notes/system-prompt.md
-            --json-schema '{"type":"object","properties":{"headline":{"type":["string","null"]},"items":{"type":"array","items":{"type":"string"}}},"required":["headline","items"]}'
-            --permission-mode default
-            --disallowedTools "Bash,Edit,Write,Replace,NotebookEditCell"
-            --max-turns 3
-
-      - name: Check the draft
-        id: check
-        if: steps.input.outputs.draft == 'true' && steps.input.outputs.reuse != 'true'
-        env:
-          STRUCTURED_OUTPUT: ${{ steps.draft.outputs.structured_output }}
-        run: pnpm exec tsx scripts/release-notes/apply.ts check
-
-      - name: Draft the note again with the reasons
-        id: retry
-        if: steps.input.outputs.draft == 'true' && steps.input.outputs.reuse != 'true' && steps.check.outputs.ok != 'true'
-        continue-on-error: true
-        uses: anthropics/claude-code-action@v1
-        with:
-          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          prompt: |
-            Write the release note for the changes listed in this changelog block.
-
-            <<<CHANGELOG
-            ${{ steps.input.outputs.bullets }}
-            CHANGELOG>>>
-
-            A previous draft failed these checks:
-            ${{ steps.check.outputs.reasons }}
-          claude_args: >-
-            --append-system-prompt-file .github/release-notes/system-prompt.md
-            --json-schema '{"type":"object","properties":{"headline":{"type":["string","null"]},"items":{"type":"array","items":{"type":"string"}}},"required":["headline","items"]}'
-            --permission-mode default
-            --disallowedTools "Bash,Edit,Write,Replace,NotebookEditCell"
-            --max-turns 3
-
-      - name: Check the second draft
-        id: check-retry
-        if: steps.input.outputs.draft == 'true' && steps.input.outputs.reuse != 'true' && steps.check.outputs.ok != 'true'
-        env:
-          STRUCTURED_OUTPUT: ${{ steps.retry.outputs.structured_output }}
-        run: pnpm exec tsx scripts/release-notes/apply.ts check
-
-      - name: Write the note to the release branch
-        id: write
-        if: steps.input.outputs.draft == 'true' && (steps.input.outputs.reuse == 'true' || steps.check.outputs.ok == 'true' || steps.check-retry.outputs.ok == 'true')
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VERSION: ${{ steps.input.outputs.version }}
-          HEAD_BRANCH: ${{ steps.input.outputs.head }}
-          NOTE: ${{ steps.input.outputs.reuse == 'true' && steps.input.outputs.note || steps.check.outputs.ok == 'true' && steps.check.outputs.note || steps.check-retry.outputs.note }}
-        run: pnpm exec tsx scripts/release-notes/apply.ts write
-
-      - name: Comment on the release PR
-        if: always() && steps.input.outputs.draft == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR: ${{ steps.input.outputs.pr }}
-          VERSION: ${{ steps.input.outputs.version }}
-          HASH: ${{ steps.input.outputs.hash }}
-          WRITTEN: ${{ steps.write.outputs.written }}
-          NOTE: ${{ steps.input.outputs.reuse == 'true' && steps.input.outputs.note || steps.check.outputs.ok == 'true' && steps.check.outputs.note || steps.check-retry.outputs.note }}
-        run: pnpm exec tsx scripts/release-notes/apply.ts comment
+        run: pnpm exec tsx scripts/release-notes/apply.ts status
 
   announce:
     name: Announce release

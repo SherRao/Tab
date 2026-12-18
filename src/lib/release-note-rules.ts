@@ -1,6 +1,6 @@
 /**
  * The rules a release note must pass before it can be committed or shipped.
- * The content test and the release workflow's drafting job both run
+ * The content test and the release-notes drafting workflow both run
  * `validateReleaseNote`, so a note that fails here never reaches `main`.
  *
  * The reasons are fixed phrases (plus a field position), never the note's
