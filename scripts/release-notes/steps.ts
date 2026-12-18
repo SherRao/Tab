@@ -22,16 +22,16 @@ import {
 } from "../../src/lib/release-note-rules";
 
 export const RELEASES_FILE = "src/content/en/releases.ts";
-export const CONTENT_TEST = "src/content/__tests__/release-notes.test.ts";
+const CONTENT_TEST = "src/content/__tests__/release-notes.test.ts";
 export const MARKER = "<!-- release-notes-draft -->";
-export const PR_LABEL = "autorelease: pending";
-export const HEAD_PREFIX = "release-please--branches--main";
+const PR_LABEL = "autorelease: pending";
+const HEAD_PREFIX = "release-please--branches--main";
 /** `gh pr list` reports the Actions bot as `app/github-actions`; the REST API as `github-actions[bot]`. */
-export const BOT_LOGINS = ["app/github-actions", "github-actions[bot]"];
-export const BOT_NAME = "github-actions[bot]";
-export const BOT_EMAIL = "41898282+github-actions[bot]@users.noreply.github.com";
-export const MAX_BULLETS = 40;
-export const MAX_CHARS = 4000;
+const BOT_LOGINS = ["app/github-actions", "github-actions[bot]"];
+const BOT_NAME = "github-actions[bot]";
+const BOT_EMAIL = "41898282+github-actions[bot]@users.noreply.github.com";
+const MAX_BULLETS = 40;
+const MAX_CHARS = 4000;
 
 export interface Io {
   /** Runs a command with arguments (no shell) and returns its stdout; throws on a non-zero exit. */
@@ -73,7 +73,7 @@ export function capBullets(features: string[], fixes: string[]): string[] {
 }
 
 /** What a marked comment recorded: the input hash and, when a draft was written, its entry. */
-export interface StoredDraft {
+interface StoredDraft {
   hash: string | null;
   entry: ReleaseNote | null | undefined;
 }
@@ -134,16 +134,14 @@ export function noNoteCommentBody(version: string): string {
   ].join("\n");
 }
 
-function repo(io: Io): string {
-  const name = io.env.GITHUB_REPOSITORY;
-  if (!name || !/^[\w.-]+\/[\w.-]+$/.test(name)) throw new Error("GITHUB_REPOSITORY is not set.");
-  return name;
-}
-
 function requireEnv(io: Io, name: string, pattern: RegExp): string {
   const value = io.env[name];
   if (!value || !pattern.test(value)) throw new Error(`${name} is missing or malformed.`);
   return value;
+}
+
+function repo(io: Io): string {
+  return requireEnv(io, "GITHUB_REPOSITORY", /^[\w.-]+\/[\w.-]+$/);
 }
 
 interface Comment {
@@ -153,7 +151,7 @@ interface Comment {
 }
 
 /** The release PR's marked comment written by the Actions bot, if any. */
-export function findMarkedComment(io: Io, pr: string): Comment | null {
+function findMarkedComment(io: Io, pr: string): Comment | null {
   const out = io.run("gh", [
     "api",
     "--paginate",
@@ -238,7 +236,7 @@ export function input(io: Io): void {
   if (bullets.length === 0) {
     return skip(`${version} has no features or fixes; nothing to draft.`);
   }
-  const features = bullets.slice(0, Math.min(sectionFeatures.length, bullets.length));
+  const features = bullets.slice(0, sectionFeatures.length);
   const fixes = bullets.slice(features.length);
   const hash = draftInputHash(version, features, fixes);
 
@@ -290,7 +288,7 @@ export function check(io: Io): void {
 type CheckResult = { ok: true; note: ReleaseNote | null } | { ok: false; reasons: string[] };
 
 /** Validates the action's raw structured output. */
-export function checkReasons(raw: string | undefined): CheckResult {
+function checkReasons(raw: string | undefined): CheckResult {
   if (!raw || !raw.trim()) return { ok: false, reasons: ["the run returned no output"] };
   let parsed: unknown;
   try {
@@ -313,7 +311,7 @@ export function checkReasons(raw: string | undefined): CheckResult {
 }
 
 /** Parses the `NOTE` handed to `write` and `comment`: validated JSON, or `null`. */
-export function parseNote(raw: string | undefined): { note: ReleaseNote | null } | null {
+function parseNote(raw: string | undefined): { note: ReleaseNote | null } | null {
   if (!raw) return null;
   const result = checkReasons(raw === "null" ? '{"headline":null,"items":[]}' : raw);
   return result.ok ? { note: result.note } : null;
@@ -377,24 +375,9 @@ export function comment(io: Io): void {
     ? draftCommentBody(version, requireEnv(io, "HASH", /^[0-9a-f]{64}$/), parsed.note)
     : noNoteCommentBody(version);
   const existing = findMarkedComment(io, pr);
-  if (existing) {
-    io.run("gh", [
-      "api",
-      "--method",
-      "PATCH",
-      `repos/${repo(io)}/issues/comments/${existing.id}`,
-      "-f",
-      `body=${body}`,
-    ]);
-  } else {
-    io.run("gh", [
-      "api",
-      "--method",
-      "POST",
-      `repos/${repo(io)}/issues/${pr}/comments`,
-      "-f",
-      `body=${body}`,
-    ]);
-  }
+  const [method, path] = existing
+    ? ["PATCH", `repos/${repo(io)}/issues/comments/${existing.id}`]
+    : ["POST", `repos/${repo(io)}/issues/${pr}/comments`];
+  io.run("gh", ["api", "--method", method, path, "-f", `body=${body}`]);
   io.log(parsed ? "Posted the draft comment." : "Posted the no-note comment.");
 }

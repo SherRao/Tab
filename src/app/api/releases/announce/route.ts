@@ -33,12 +33,8 @@ export async function POST(request: Request): Promise<Response> {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
 
-  let version: unknown;
-  try {
-    version = ((await request.json()) as { version?: unknown } | null)?.version;
-  } catch {
-    version = undefined;
-  }
+  const body = (await request.json().catch(() => null)) as { version?: unknown } | null;
+  const version = body?.version;
   if (typeof version !== "string" || !SEMVER.test(version)) {
     return Response.json({ error: "bad_version" }, { status: 400 });
   }

@@ -21,30 +21,30 @@ export function ReleaseList({
   if (shown.length === 0) return <EmptyState message={whatsNew.empty} />;
   return (
     <ol className="mt-8 space-y-6">
-      {shown.map(({ version, announcedAt, note }) => (
-        <li key={version}>
-          <section
-            id={releaseAnchor(version)}
-            aria-labelledby={`${releaseAnchor(version)}-heading`}
-            className="paper-card scroll-mt-24 p-5 sm:p-6"
-          >
-            <time dateTime={announcedAt.toISOString()} className="label-mono text-stone-500">
-              {formatTimestampDay(announcedAt, SERVER_TIME_ZONE)}
-            </time>
-            <h2
-              id={`${releaseAnchor(version)}-heading`}
-              className="mt-2 text-xl font-medium break-words"
+      {shown.map(({ version, announcedAt, note }) => {
+        const anchor = releaseAnchor(version);
+        return (
+          <li key={version}>
+            <section
+              id={anchor}
+              aria-labelledby={`${anchor}-heading`}
+              className="paper-card scroll-mt-24 p-5 sm:p-6"
             >
-              {note.headline}
-            </h2>
-            <ul className="mt-3 list-disc space-y-2 pl-5 leading-relaxed break-words text-stone-700">
-              {note.items.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
-          </section>
-        </li>
-      ))}
+              <time dateTime={announcedAt.toISOString()} className="label-mono text-stone-500">
+                {formatTimestampDay(announcedAt, SERVER_TIME_ZONE)}
+              </time>
+              <h2 id={`${anchor}-heading`} className="mt-2 text-xl font-medium break-words">
+                {note.headline}
+              </h2>
+              <ul className="mt-3 list-disc space-y-2 pl-5 leading-relaxed break-words text-stone-700">
+                {note.items.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </section>
+          </li>
+        );
+      })}
     </ol>
   );
 }

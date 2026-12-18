@@ -13,10 +13,10 @@ export interface ReleaseNote {
   items: string[];
 }
 
-export const HEADLINE_MAX = 60;
-export const ITEM_MAX = 160;
-export const ITEMS_MIN = 1;
-export const ITEMS_MAX = 5;
+const HEADLINE_MAX = 60;
+const ITEM_MAX = 160;
+const ITEMS_MIN = 1;
+const ITEMS_MAX = 5;
 
 /** A release key: `x.y.z`, optionally with a pre-release suffix. */
 export const SEMVER = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;

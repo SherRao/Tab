@@ -60,7 +60,6 @@ export async function sendEmailBatch(
   messages: EmailMessage[],
   { idempotencyKey }: { idempotencyKey: string },
 ): Promise<boolean> {
-  if (messages.length === 0) return true;
   if (messages.length > EMAIL_BATCH_MAX) {
     throw new Error(`A batch holds at most ${EMAIL_BATCH_MAX} emails.`);
   }

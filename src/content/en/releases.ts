@@ -1,7 +1,5 @@
 import type { ReleaseNote } from "@/lib/release-note-rules";
 
-export type { ReleaseNote };
-
 /**
  * What changed for people, per release, newest first. A missing or null entry
  * is not announced. The release workflow drafts an entry onto the release PR
