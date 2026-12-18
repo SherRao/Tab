@@ -105,10 +105,12 @@ between releases; do not work from memory.
 
 ## 7. Workflows
 
-- [ ] 7.1 Create `.github/workflows/announce-release.yml` (`workflow_call` and `workflow_dispatch`, input `version`; secret `RELEASE_ANNOUNCE_SECRET`, variable `PRODUCTION_URL`): skip with a notice when either is unset; loop on 409 (sleep 30s, 20 minutes max), `in_progress` and `busy` (sleep 5s), stop on `done` and `nothing_to_announce`, fail on anything else. Never echo the secret.
-- [ ] 7.2 In `.github/workflows/release.yml`:
+- [x] 7.1 Create `.github/workflows/announce-release.yml` (`workflow_call` and `workflow_dispatch`, input `version`; secret `RELEASE_ANNOUNCE_SECRET`, variable `PRODUCTION_URL`): skip with a notice when either is unset; loop on 409 (sleep 30s, 20 minutes max), `in_progress` and `busy` (sleep 5s), stop on `done` and `nothing_to_announce`, fail on anything else. Never echo the secret.
+- [x] 7.2 In `.github/workflows/release.yml`:
   - add a `draft-notes` job: `needs: release`, runs on `push` to `main` and `workflow_dispatch` only (no `pull_request` trigger anywhere in the workflow), `permissions: contents: write, pull-requests: write`, the same `release` concurrency group, checkout of `main` with the default token and full history, `pnpm install --frozen-lockfile`, then the steps of design.md Decision 2 in order: `apply.ts input`; checkout of the head branch; `anthropics/claude-code-action@v1` with `continue-on-error: true`, `claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}` (passed only to this step), `prompt` (the bullets between markers), and `claude_args` exactly as in the design's action contract; `apply.ts check`; the retry action run only when the check failed; then `apply.ts write` and `apply.ts comment`, with `comment` running under `if: always()`; `GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}` on the script steps only;
   - add an `announce` job: `needs: release`, `if: needs.release.outputs.release_created == 'true'` (expose `release_created` and `tag_name` as job outputs), `uses: ./.github/workflows/announce-release.yml`, the version without its `v`, and the secret passed explicitly.
+
+  Done: actionlint 1.7.12 (with shellcheck) passes and the action inputs match the contract table. Still open, outside an agent's reach: the production `workflow_dispatch` check and the first-release-PR checks below (and design.md open question 13).
 
   Verify: `actionlint` (if available) passes, and the action step's inputs match design.md's action contract table; a `workflow_dispatch` run against production with a version that has no entry reports nothing to announce; the first real release PR records in its Testing Notes whether the draft commit triggers CI, whether the `autorelease: pending` label was found, whether the `Bash` and `Write` tool denials were accepted (design.md open question 9), and, if the subscription was throttled, that the run posted the no-note comment and exited 0.
 

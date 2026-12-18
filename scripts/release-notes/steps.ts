@@ -50,6 +50,14 @@ export function formatOutput(name: string, value: string): string {
   return `${name}<<${delimiter}\n${value}\n${delimiter}\n`;
 }
 
+/**
+ * A changelog line with the prompt's data markers taken out, so a commit
+ * title can't close the data block and write outside it.
+ */
+export function stripMarkers(line: string): string {
+  return line.replace(/<<<|>>>/g, "").trim();
+}
+
 /** The bullets sent to the model: features then fixes, capped by count and total length. */
 export function capBullets(features: string[], fixes: string[]): string[] {
   const bullets: string[] = [];
@@ -224,11 +232,13 @@ export function input(io: Io): void {
       `The changelog's top section is ${section.version}, not ${version}; nothing to draft.`,
     );
   }
-  const bullets = capBullets(section.features, section.fixes);
+  const clean = (lines: string[]) => lines.map(stripMarkers).filter(Boolean);
+  const [sectionFeatures, sectionFixes] = [clean(section.features), clean(section.fixes)];
+  const bullets = capBullets(sectionFeatures, sectionFixes);
   if (bullets.length === 0) {
     return skip(`${version} has no features or fixes; nothing to draft.`);
   }
-  const features = bullets.slice(0, Math.min(section.features.length, bullets.length));
+  const features = bullets.slice(0, Math.min(sectionFeatures.length, bullets.length));
   const fixes = bullets.slice(features.length);
   const hash = draftInputHash(version, features, fixes);
 
