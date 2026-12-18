@@ -116,7 +116,7 @@ between releases; do not work from memory.
 
 ## 8. Privacy and docs
 
-- [ ] 8.1 Update `src/content/en/privacy.ts` (and its "Last updated" date): Tab tells people about its own updates in the app; update emails go only to people who turn them on; Resend delivers them to the account's address with nothing about anyone's tabs; update notifications go with the account. No disclosure for the drafting job, which handles no data about people (design.md, Decision 2). Verify: `pnpm test` passes and the page reads correctly.
+- [x] 8.1 Update `src/content/en/privacy.ts` (and its "Last updated" date): Tab tells people about its own updates in the app; update emails go only to people who turn them on; Resend delivers them to the account's address with nothing about anyone's tabs; update notifications go with the account. No disclosure for the drafting job, which handles no data about people (design.md, Decision 2). Verify: `pnpm test` passes and the page reads correctly.
 - [ ] 8.2 Update `AGENTS.md`:
   - the `releases` table and the notifications columns under the schema;
   - `src/lib/release-announcements.ts`, `src/lib/release-note-rules.ts`, `src/lib/release-note-draft.ts`, the `api/releases/announce` route, `/whats-new`, `components/releases/`, `content/en/releases.ts` / `whats-new.ts`, `scripts/release-notes/apply.ts`, and `.github/release-notes/system-prompt.md`;
