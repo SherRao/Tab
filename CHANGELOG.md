@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.16.0](https://github.com/SherRao/Tab/compare/v0.15.0...v0.16.0) (2026-12-18)
+
+
+### Features
+
+* **notifications:** add the header bell and email notifications ([#381](https://github.com/SherRao/Tab/issues/381)) ([75ef8c8](https://github.com/SherRao/Tab/commit/75ef8c81023ad869b33475ddf2f5c5663206d221))
+* **notifications:** announce releases in plain language ([#389](https://github.com/SherRao/Tab/issues/389)) ([92c6723](https://github.com/SherRao/Tab/commit/92c67231762f2674b91632708eb1ee66862bd12b))
+
+
+### Documentation
+
+* **openspec:** archive notifications change ([#382](https://github.com/SherRao/Tab/issues/382)) ([2768ab8](https://github.com/SherRao/Tab/commit/2768ab89b530d3bd7e24b11a29b3cf18ce415a2c))
+* **openspec:** archive release notifications change ([#390](https://github.com/SherRao/Tab/issues/390)) ([e801a68](https://github.com/SherRao/Tab/commit/e801a680b69480fd284170b81bc49c3a029c6e92))
+* **openspec:** propose release notifications ([#383](https://github.com/SherRao/Tab/issues/383)) ([3583965](https://github.com/SherRao/Tab/commit/35839657989e77701024f4751c1bcce3846a1208))
+
+
+### Miscellaneous Chores
+
+* **deps:** bump @types/react from 19.3.3 to 19.3.4 ([#387](https://github.com/SherRao/Tab/issues/387)) ([5ccb0cd](https://github.com/SherRao/Tab/commit/5ccb0cd2a782a9b6f11bc588238efd0d70c5325e))
+* **deps:** bump oxfmt from 0.82.0 to 0.83.0 ([#385](https://github.com/SherRao/Tab/issues/385)) ([f5c3093](https://github.com/SherRao/Tab/commit/f5c3093417798e55abea807c2712f2eb670de751))
+* **deps:** bump oxlint from 1.97.0 to 1.98.0 ([#386](https://github.com/SherRao/Tab/issues/386)) ([373cdcd](https://github.com/SherRao/Tab/commit/373cdcdd015b169f2a9df81b6117645aa36ab104))
+* **deps:** bump resend from 6.44.0 to 6.45.0 ([#388](https://github.com/SherRao/Tab/issues/388)) ([f3ceb6e](https://github.com/SherRao/Tab/commit/f3ceb6ed232f3bdf478cb8b63677683d5ba4c57c))
+
 ## [0.15.0](https://github.com/SherRao/Tab/compare/v0.14.1...v0.15.0) (2026-12-16)
 
 
