@@ -3,8 +3,10 @@
 ## Purpose
 Tells people using Tab, in plain words, what changed for them in a release:
 once per release, only for releases that changed something they'd notice, and
-only after production runs it. A workflow drafts the words from the changelog,
-and a person reviews them in the release PR before anything can be announced.
+only after production runs it. When a maintainer is ready to merge the release
+PR, they ask a workflow to draft the words from the changelog, and a person
+reviews them in the release PR before anything can be announced. The release
+PR can't merge until it has a note or has nothing to announce.
 
 ## Requirements
 
@@ -20,7 +22,7 @@ Each release's notes SHALL live in `src/content/en/releases.ts`, keyed by versio
 #### Scenario: Feature release drafted and reviewed
 
 - **GIVEN** the release PR for 0.16.0 lists a feature and `releaseNotes` on `main` has no "0.16.0" key
-- **WHEN** the drafting workflow runs and the draft passes validation
+- **WHEN** a maintainer comments `/release-notes` on it and the draft passes validation
 - **THEN** the release PR's branch gains the 0.16.0 entry in its diff, and nothing is announced until a person merges the release PR
 
 #### Scenario: Reviewer changes the wording
@@ -33,13 +35,13 @@ Each release's notes SHALL live in `src/content/en/releases.ts`, keyed by versio
 
 - **GIVEN** a `docs(content)` change adding the 0.16.0 entry has merged to `main`
 - **WHEN** the drafting workflow runs for the release PR
-- **THEN** it makes no model call and writes no entry, and the merged release carries the reviewed entry
+- **THEN** it makes no model call and writes no entry, the release PR's `Release note` status passes because its branch already has the entry, and the merged release carries the reviewed entry
 
 #### Scenario: Chore-only release
 
 - **GIVEN** 0.16.1 contains only a dependency bump and has no Features or Bug Fixes
 - **WHEN** the drafting workflow runs for its release PR
-- **THEN** no entry is drafted and no comment is posted, and nobody is notified when 0.16.1 is announced
+- **THEN** no entry is drafted and no comment is posted, its `Release note` status passes without a draft, and nobody is notified when 0.16.1 is announced
 
 ### Requirement: Release notes are plain language
 
@@ -67,7 +69,7 @@ The drafting workflow SHALL send to the model only the Features and Bug Fixes li
 #### Scenario: Two failed attempts
 
 - **WHEN** the second attempt fails validation, or the action run fails or is throttled
-- **THEN** the workflow posts one comment saying no note was drafted and the release will not be announced unless an entry is added, and leaves no entry
+- **THEN** the workflow posts one comment saying no note was drafted, the release will not be announced unless an entry is added, and commenting `/release-notes` tries again; it leaves no entry and sets the `Release note` status to failed
 
 #### Scenario: Logging and data
 
@@ -83,27 +85,43 @@ The drafting workflow SHALL send to the model only the Features and Bug Fixes li
 #### Scenario: Model refuses, fails, or is throttled
 
 - **WHEN** the action run returns a refusal, fails, or is throttled by the subscription's usage limits
-- **THEN** the workflow posts the no-note comment and exits without failing the release
+- **THEN** the workflow posts the no-note comment and a failed `Release note` status, and exits without failing the release workflow
 
-### Requirement: The draft is one reviewable change that the drafting workflow keeps current
+### Requirement: A maintainer starts the draft, and it is one reviewable change
 
-The drafting workflow SHALL run after each successful release workflow run for a push to `main` and on manual dispatch, and SHALL be safe to re-run. It SHALL post at most one comment per release PR, identified by a marker, and update that comment rather than add another. When the changelog section has no Features or Bug Fixes, it SHALL leave no entry and SHALL NOT comment. A re-run with unchanged changelog input SHALL NOT call the model again.
+The drafting workflow SHALL NOT run when `main` or the release PR changes. It SHALL run only when a comment whose text, with surrounding whitespace removed, is exactly `/release-notes` is posted on the open release PR by an account the repository's API reports as having write, maintain, or admin access, or on manual dispatch. It SHALL react to the comment so the maintainer sees it started, SHALL NOT post a tracking comment, and SHALL NOT run two drafts at once. It SHALL be safe to re-run. It SHALL post at most one comment per release PR, identified by a marker, and update that comment rather than add another. When the changelog section has no Features or Bug Fixes, it SHALL leave no entry and SHALL NOT comment. A re-run with unchanged changelog input SHALL NOT call the model again.
 
 #### Scenario: Pushes only to release PRs it may write
 
-- **WHEN** the workflow finds an open PR whose author is not `github-actions[bot]` or whose head branch does not start with `release-please--branches--main`
+- **WHEN** the workflow finds an open PR whose author is not `github-actions[bot]`, whose head branch does not start with `release-please--branches--main`, or whose head is in a fork
 - **THEN** it refuses and writes nothing
+
+#### Scenario: Maintainer asks for the draft
+
+- **GIVEN** the 0.16.0 release PR has no entry
+- **WHEN** a maintainer comments `/release-notes` on it
+- **THEN** the comment gets a reaction, the workflow drafts the note onto the release branch, and the PR's `Release note` status passes on the new commit
+
+#### Scenario: Comment from someone without write access
+
+- **WHEN** an account with read or triage access, or none, comments `/release-notes` on the release PR
+- **THEN** nothing is drafted, the comment gets no reaction, and the status is unchanged
+
+#### Scenario: Other comments and other PRs
+
+- **WHEN** a maintainer comments `/release-notes please` or `/preview` on the release PR, or `/release-notes` on an issue or on another PR
+- **THEN** nothing is drafted
 
 #### Scenario: A docs commit lands on main
 
 - **GIVEN** the 0.16.0 draft is in the release PR and a docs-only commit lands on `main`
-- **WHEN** release-please rewrites the release branch and the drafting workflow runs
+- **WHEN** release-please rewrites the release branch, dropping the drafted entry, and a maintainer comments `/release-notes` again
 - **THEN** the workflow reuses the same draft without a model call and the PR keeps one draft comment
 
 #### Scenario: A feature lands after the draft
 
 - **GIVEN** the 0.16.0 draft exists and a new feature changes the changelog input
-- **WHEN** the drafting workflow runs
+- **WHEN** a maintainer comments `/release-notes` again
 - **THEN** it drafts again, the branch's entry is replaced, and the comment shows the new text
 
 #### Scenario: Explicitly nothing to say
@@ -112,23 +130,61 @@ The drafting workflow SHALL run after each successful release workflow run for a
 - **WHEN** the entry is validated
 - **THEN** the branch gets a null entry for that version, which is announced as nothing to say
 
+### Requirement: The release PR waits for its release note
+
+Every pull request into `main` SHALL get a commit status named `Release note` on its head commit, so a ruleset can require it. A pull request that is not the release PR (opened by `github-actions[bot]` from a `release-please--branches--main` branch in this repository) SHALL pass. The release PR SHALL be pending until its branch's `src/content/en/releases.ts` has a key for its version (a note or an explicit null), and SHALL pass when its changelog section has no Features or Bug Fixes. After a draft that left no entry, it SHALL fail with a description saying to comment `/release-notes` to try again. The status SHALL be set again after every release workflow run, because release-please's pushes start no other workflow, and on the commit the drafting workflow creates. Setting it SHALL NOT check out or run the pull request's code; the release PR's files are read as text.
+
+#### Scenario: Release PR without a note
+
+- **GIVEN** the 0.16.0 release PR lists a feature and has no 0.16.0 entry
+- **WHEN** release-please opens or updates it
+- **THEN** its `Release note` status is pending with "Comment /release-notes when you are ready to merge", and a ruleset requiring the status blocks the merge
+
+#### Scenario: Status resets when release-please rewrites the PR
+
+- **GIVEN** the 0.16.0 release PR's `Release note` status passed after a draft
+- **WHEN** a feature lands on `main` and release-please rewrites the release branch without the entry
+- **THEN** the release workflow sets the new head commit's status to pending
+
+#### Scenario: Release with no user-facing changes
+
+- **GIVEN** the 0.16.1 release PR's changelog has only Miscellaneous Chores and Continuous Integration
+- **WHEN** its status is set
+- **THEN** it passes with "No user-facing changes" and no one has to comment
+
+#### Scenario: Ordinary pull requests pass
+
+- **WHEN** someone opens or pushes to any other pull request into `main`, including one from a fork or from Dependabot
+- **THEN** its `Release note` status passes with "Not a release PR", without reading or running its code
+
+#### Scenario: A person edits the note on the release branch
+
+- **WHEN** a maintainer pushes a commit adding or changing the 0.16.0 entry on the release branch
+- **THEN** the new commit's status passes
+
 ### Requirement: Drafting credentials stay in the drafting workflow
 
-The Claude Code OAuth token (`CLAUDE_CODE_OAUTH_TOKEN`) SHALL exist only as a GitHub Actions secret, read only by the drafting workflow's action steps. It SHALL NOT be in Vercel, in any `NEXT_PUBLIC_` variable, in `.env.example`, in any other workflow, or in the application's code or dependencies. The drafting workflow SHALL NOT run on `pull_request`, `pull_request_target`, or any event from a fork, including a release workflow run of a fork's code.
+The Claude Code OAuth token (`CLAUDE_CODE_OAUTH_TOKEN`) SHALL exist only as a GitHub Actions secret, read only by the drafting workflow's action steps. It SHALL NOT be in Vercel, in any `NEXT_PUBLIC_` variable, in `.env.example`, in any other workflow, or in the application's code or dependencies. The drafting workflow SHALL NOT run on `pull_request` or `pull_request_target`, SHALL NOT draft for a comment on an issue, on a pull request other than the release PR, or on a fork's pull request, and SHALL NOT check out or run code from a fork.
 
 #### Scenario: Fork pull request
 
-- **WHEN** someone opens a pull request from a fork
-- **THEN** no workflow in the repository that reads the token runs for it
+- **WHEN** someone opens a pull request from a fork, or comments `/release-notes` on one
+- **THEN** no job in the repository that reads the token runs for it
 
 ### Requirement: The model never holds a write token
 
-The model SHALL run only in a job whose GitHub token can read and not write (`contents: read`, `pull-requests: read`), and the action SHALL be given that token so it never exchanges one for its GitHub App's. Pushing the entry and commenting SHALL happen in a separate job that never runs the model and checks everything the drafting job hands it again.
+The model SHALL run only in a job whose GitHub token can read and not write (`contents: read`, `pull-requests: read`), and the action SHALL be given that token so it never exchanges one for its GitHub App's. Committing the entry and commenting SHALL happen in a separate job that never runs the model and checks everything the drafting job hands it again. No job that can write SHALL check out the release branch or run code from it: the release branch's `releases.ts` SHALL be read as text through the contents API, formatted and checked by the content test in a job that can't write and a step with no GitHub token in its environment, and committed with a contents API write that names the blob it read, so the write fails rather than overwrites when the branch has moved.
 
 #### Scenario: The model's job can't write
 
 - **WHEN** the action runs the model
-- **THEN** the only GitHub token in its job is read-only, and the job that pushes and comments runs no model
+- **THEN** the only GitHub token in its job is read-only, and the job that commits and comments runs no model
+
+#### Scenario: Release branch moves during a draft
+
+- **GIVEN** the drafting workflow read the release branch's `releases.ts` for 0.16.0
+- **WHEN** release-please rewrites the branch before the note is committed
+- **THEN** the commit is refused, no entry is written, the PR gets the no-note comment, and the new tip's `Release note` status fails with how to try again
 
 ### Requirement: A release is announced only after production runs it
 

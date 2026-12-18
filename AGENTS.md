@@ -114,7 +114,8 @@ on **Node 22**.
   `parseChangelogSection`, `insertReleaseNote`, and `draftInputHash`, the
   drafting workflow's pure steps. `scripts/release-notes/apply.ts` (steps in
   `scripts/release-notes/steps.ts`) runs the workflow's deterministic steps
-  (`input`, `check`, `write`, `comment`) and calls no model;
+  (`authorize`, `input`, `check`, `prepare`, `verify`, `write`, `comment`,
+  `status`) and calls no model;
   `.github/release-notes/system-prompt.md` holds the model's fixed
   instructions. `getAnnouncedReleases` (in `queries.ts`) feeds `/whats-new`.
   `src/lib/email-html.ts` — `renderEmailHtml`, the inline-styled receipt layout
@@ -535,16 +536,33 @@ A change is done when:
   `version` in `package.json`; release-please owns them.
 - **Release notes.** `.github/workflows/draft-release-notes.yml` drafts each
   release's note onto the open release PR from its changelog's Features and
-  Bug Fixes (with `anthropics/claude-code-action`), validates it, and keeps
-  one comment on the PR. It runs after each successful `Release` run for a
-  push to `main` (the action rejects `push` events, so it can't be a job in
-  `release.yml`) and by hand with `gh workflow run draft-release-notes.yml`.
-  Its `draft` job runs the model with a read-only `GITHUB_TOKEN`, passed as
-  the action's `github_token` so it never fetches its GitHub App's token; its
-  `publish` job runs no model and is the only one that pushes or comments.
+  Bug Fixes (with `anthropics/claude-code-action`, pinned to a commit),
+  validates it, and keeps one comment on the PR. It never runs on its own: a
+  maintainer comments exactly `/release-notes` on the release PR when ready to
+  merge (its `authorize` job checks the text, the author's write access
+  through the API, and that the PR is the release PR; `acknowledge` reacts
+  with eyes), or runs `gh workflow run draft-release-notes.yml`. Until the
+  release PR's branch has an entry for its version, its `Release note` commit
+  status is pending, so a ruleset requiring that status blocks the merge.
+  `.github/workflows/release-note-status.yml` (`pull_request_target`, reads
+  files through the API and never checks out the PR) passes every other PR;
+  `release.yml` resets the release PR's status after each release-please run,
+  since release-please's pushes start no workflow; the draft's `publish` job
+  passes it on the note commit, or fails it with how to retry. All three run
+  `apply.ts status`. A release with no Features or Bug Fixes passes without a
+  draft. The `draft` job runs the model with a read-only `GITHUB_TOKEN`,
+  passed as the action's `github_token` so it never fetches its GitHub App's
+  token. No job checks out the release branch: `verify` (read-only) reads its
+  `releases.ts` through the contents API, inserts the entry, and formats and
+  tests it in a step with no token; `publish` runs no model and none of the
+  branch's code, and is the only job that commits (a contents API `PUT` naming
+  the blob it read, so a moved branch fails it), comments, or sets the status.
+  `apply.ts` gives no GitHub token to child processes other than `gh` and
+  `git`.
   A reviewer reads the entry in the PR's diff, and
   merging the PR publishes it; edits on the release branch are replaced the
-  next time `main` changes. To make wording final first, merge a
+  next time `main` changes (comment `/release-notes` again; an unchanged
+  changelog reuses the stored draft). To make wording final first, merge a
   `docs(content)` change adding the entry to `releaseNotes` in
   `src/content/en/releases.ts`; the workflow then leaves it alone. A `null` entry,
   or none, means the release isn't announced. The rules are the ones
@@ -556,7 +574,7 @@ A change is done when:
   (created with `claude setup-token`) is a GitHub Actions secret read only by
   the action steps in `draft-release-notes.yml`; it is never in Vercel,
   `.env.example`, or any other workflow, and nothing that reads it runs on
-  `pull_request`.
+  `pull_request` or `pull_request_target`.
 
 ## Preview deployments
 
