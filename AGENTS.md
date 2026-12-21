@@ -295,7 +295,9 @@ on **Node 22**.
   - `tabs/` — `tab-list` (the `/tabs` rows: name, date, total, and the
     viewer's balance).
   - `auth/` — `sign-in-form`, `sign-up-form` (username, display name, and the
-    `PicturePicker`), `google-mark`. `marketing/` — landing blocks.
+    `PicturePicker`), `google-mark`. `marketing/` — landing blocks
+    (`comparison-scroller` is the compare table's sideways scroll box: column
+    snapping, a next-column arrow, and a one-time `swipe-nudge`).
     `layout/` — `app-frame` (renders the header, a page's `<main>` at its
     `width`, and the footer; every `(app)` page wraps its content in it),
     `site-header` (the one header on every page, landing and sign-in

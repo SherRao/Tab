@@ -413,6 +413,21 @@ body {
   }
 }
 
+/* a sideways hint that a scroll box holds more, played once */
+@keyframes swipe-nudge {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  45% {
+    transform: translateX(calc(-1 * var(--nudge)));
+  }
+}
+
+.swipe-nudge {
+  animation: swipe-nudge 900ms var(--ease-out) 500ms;
+}
+
 .stamp-pop {
   animation: stamp-in 300ms var(--ease-out) backwards;
   animation-delay: var(--delay, 0ms);
@@ -426,7 +441,8 @@ body {
   .reveal,
   .step,
   .swap,
-  .swap-in {
+  .swap-in,
+  .swipe-nudge {
     animation: none;
     opacity: 1;
     transform: none;
