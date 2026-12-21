@@ -93,13 +93,15 @@ export function ComparisonScroller({
   }
 
   return (
-    <div className="relative -mx-6 mt-4 lg:mx-0 lg:mt-12">
+    <div className="relative -mx-6 mt-10 lg:mx-0 lg:mt-12">
       {/* The table bleeds to the viewport edge on narrow screens. The scrollbar
           is hidden because macOS flashes it in while the page scrolls; the fade,
-          arrow, and nudge say there is more. */}
+          arrow, and nudge say there is more. Snapped columns stop beside the
+          pinned labels: 1.5rem padding + 9rem column + 1rem gap = 11.5rem
+          (`ROW` in comparison.tsx). */}
       <div
         ref={ref}
-        className="snap-x snap-mandatory scroll-px-6 overflow-x-auto px-6 [scrollbar-width:none] focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-accent lg:scroll-px-0 lg:px-0 [&::-webkit-scrollbar]:hidden"
+        className="snap-x snap-mandatory scroll-pl-[11.5rem] overflow-x-auto px-6 [scrollbar-width:none] focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-accent lg:scroll-pl-0 lg:px-0 [&::-webkit-scrollbar]:hidden"
       >
         <div
           className={`min-w-[46rem] ${nudge ? "swipe-nudge" : ""}`}

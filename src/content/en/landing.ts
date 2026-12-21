@@ -104,7 +104,6 @@ export const landing = {
     eyebrow: "How it compares",
     heading: "Most apps split the bill. Tab splits the receipt.",
     body: "Other apps start from a total and divide it. Tab starts from the lines on the receipt, which is where most arguments begin.",
-    swipeHint: "Swipe to compare →",
     nextColumn: "Show the next column",
     capabilityHeading: "Capability",
     columns: ["Tab", "Splitwise", "Venmo groups", "A spreadsheet"],
