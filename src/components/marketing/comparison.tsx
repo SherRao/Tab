@@ -29,8 +29,10 @@ export function Comparison() {
         </Reveal>
 
         {/* On narrow screens the table bleeds to the viewport edge, so a column
-            scrolling off is cut by the screen, not by the section's padding. */}
-        <div className="-mx-6 mt-4 overflow-x-auto px-6 lg:mx-0 lg:mt-12 lg:px-0">
+            scrolling off is cut by the screen, not by the section's padding.
+            Narrow screens scroll the table sideways; the swipe hint above says so,
+            so the bar itself stays hidden (it flashes in on macOS while scrolling). */}
+        <div className="-mx-6 mt-4 overflow-x-auto px-6 [scrollbar-width:none] lg:mx-0 lg:mt-12 lg:px-0 [&::-webkit-scrollbar]:hidden">
           <div className="min-w-[46rem]">
             {/* column heads */}
             <Reveal>
