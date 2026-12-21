@@ -28,7 +28,9 @@ export function Comparison() {
           </p>
         </Reveal>
 
-        <div className="mt-4 overflow-x-auto lg:mt-12">
+        {/* On narrow screens the table bleeds to the viewport edge, so a column
+            scrolling off is cut by the screen, not by the section's padding. */}
+        <div className="-mx-6 mt-4 overflow-x-auto px-6 lg:mx-0 lg:mt-12 lg:px-0">
           <div className="min-w-[46rem]">
             {/* column heads */}
             <Reveal>
