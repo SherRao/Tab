@@ -70,6 +70,18 @@ export async function reserveScan(userId: number, now = new Date()): Promise<num
   });
 }
 
+/**
+ * This UTC month's scans and the monthly cap in force, read the same way
+ * `reserveScan` reads them, for the admin overview.
+ */
+export async function monthlyScanUsage(now = new Date()): Promise<{ used: number; limit: number }> {
+  const [month] = await db
+    .select({ scans: count() })
+    .from(receiptScans)
+    .where(gte(receiptScans.createdAt, monthStart(now)));
+  return { used: month.scans, limit: monthlyLimit() };
+}
+
 /** Give a scan back when the photo was never taken. */
 export async function releaseScan(id: number): Promise<void> {
   await db.delete(receiptScans).where(eq(receiptScans.id, id));

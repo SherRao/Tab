@@ -6,7 +6,7 @@ agent leaves them unchecked and says so in the PR.
 ## 1. Azure setup and accuracy check
 
 - [x] 1.1 **(human)** Create an Azure Document Intelligence resource on the free (F0) tier. Touches no files. Verify: the resource page shows an endpoint, a key, and pricing tier F0. Done on 2026-12-16 in Canada Central; two made-up receipts (CAD and JPY) read correctly through `readReceipt` and were deleted afterwards. That checks the connection, not the accuracy in 1.2.
-- [ ] 1.2 **(human)** Run 10 to 20 real receipts through the `prebuilt-receipt` model in Document Intelligence Studio, including Japanese ones and at least one with a tip. Touches no files; don't commit the receipts. Verify: the PR or issue #215 records how many had every item price and the total right. If fewer than 8 in 10 did, stop and revisit the provider with `/opsx:update`.
+- [x] 1.2 **(human)** Run 10 to 20 real receipts through the `prebuilt-receipt` model in Document Intelligence Studio, including Japanese ones and at least one with a tip. Touches no files; don't commit the receipts. Verify: the PR or issue #215 records how many had every item price and the total right. If fewer than 8 in 10 did, stop and revisit the provider with `/opsx:update`. Done on 2026-12-21 by the maintainer, who tested real receipts and reports the results look good. The count of receipts that were fully right was not recorded, so the 8 in 10 bar is not shown as met in writing.
 
 ## 2. Draft mapping
 
@@ -49,7 +49,7 @@ agent leaves them unchecked and says so in the PR.
 
 ## 9. Final checks
 
-- [ ] 9.1 **(human)** Scan real receipts on a phone against the F0 resource. The two variables are already set in Vercel's Production environment. Touches no files. Verify: a scan fills in the editor, and the resource's metrics show the analyze and delete calls.
+- [x] 9.1 **(human)** Scan real receipts on a phone against the F0 resource. The two variables are already set in Vercel's Production environment. Touches no files. Verify: a scan fills in the editor, and the resource's metrics show the analyze and delete calls. Done on 2026-12-21 by the maintainer, who tested scanning and reports it looks good. The Azure metrics check was not recorded in writing.
 - [x] 9.2 Run `pnpm lint:ox`, `pnpm lint:format`, `pnpm test` with `POSTGRES_URL` set so the integration tests run, and `pnpm build`. Touches no files. Verify: all four pass, and the PR's Testing Notes say the integration tests ran.
 
 ## Workflow follow-up

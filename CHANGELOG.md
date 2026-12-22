@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.17.0](https://github.com/SherRao/Tab/compare/v0.16.2...v0.17.0) (2026-12-22)
+
+
+### Features
+
+* **admin:** report usage and every tab to the admin panel ([#402](https://github.com/SherRao/Tab/issues/402)) ([f2729ad](https://github.com/SherRao/Tab/commit/f2729ad3f31f0760f9b77bc9d3b9e101f7c12b19))
+
+
+### Documentation
+
+* **openspec:** archive azure receipt scanning ([#401](https://github.com/SherRao/Tab/issues/401)) ([69b41b6](https://github.com/SherRao/Tab/commit/69b41b6367df65a41bbd883dab7dbc935f97fbc7))
+
 ## [0.16.2](https://github.com/SherRao/Tab/compare/v0.16.1...v0.16.2) (2026-12-22)
 
 
