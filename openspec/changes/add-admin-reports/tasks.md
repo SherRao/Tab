@@ -53,7 +53,7 @@ Starts only after SherRao/Admin's `add-project-reports` is released.
 
 ## 5. Privacy and docs
 
-- [ ] 5.1 Add the admin-view sentence to "Who can see it" in `src/content/en/privacy.ts` and change its `updated`
+- [x] 5.1 Add the admin-view sentence to "Who can see it" in `src/content/en/privacy.ts` and change its `updated`
       date. Verify: `/privacy` shows it in `pnpm dev`.
 - [ ] 5.2 Update AGENTS.md: the new routes and files in Architecture, `src/lib/admin-contract.ts` as a copy owned by
       SherRao/admin, and the Machine calls tier (HMAC-signed `/api/admin/v1/*`, Production-only
