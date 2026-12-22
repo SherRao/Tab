@@ -20,7 +20,7 @@ Starts only after SherRao/Admin's `add-project-reports` is released.
 - [x] 2.2 Add `src/content/en/admin.ts` (manifest name, saving-disabled reason, report titles and descriptions,
       figure labels and `fill` hints, column labels) and list it as server-only in
       `src/content/__tests__/client-imports.test.ts`. Verify: `pnpm test src/content` passes.
-- [ ] 2.3 Add `src/app/api/admin/v1/manifest/route.ts` answering `adminManifest(appBaseUrl())` from
+- [x] 2.3 Add `src/app/api/admin/v1/manifest/route.ts` answering `adminManifest(appBaseUrl())` from
       `src/lib/admin-reports.ts` (contract 1, two reports, no sections, flags or uploads, saving disabled, uploads
       off). Verify: a unit test that the answer `satisfies Manifest` and lists `overview` and `tabs`.
 
