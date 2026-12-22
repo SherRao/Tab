@@ -13,7 +13,7 @@ Starts only after SherRao/Admin's `add-project-reports` is released.
 
 ## 2. Signed routes
 
-- [ ] 2.1 Add `src/lib/admin-api.ts` with `signed`, `json` (`Cache-Control: no-store`) and `notFound`: 404 with no
+- [x] 2.1 Add `src/lib/admin-api.ts` with `signed`, `json` (`Cache-Control: no-store`) and `notFound`: 404 with no
       `ADMIN_API_SECRETS`, 403 on `VERCEL_ENV=preview`, bare 401 on a failed `verify`. Verify:
       `src/lib/__tests__/admin-api.test.ts` covers no secret, preview, unsigned, wrong secret, wrong path, stale
       timestamp, either of two rotated secrets, and a session cookie with no signature.
