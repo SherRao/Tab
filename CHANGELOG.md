@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.16.2](https://github.com/SherRao/Tab/compare/v0.16.1...v0.16.2) (2026-12-22)
+
+
+### Bug Fixes
+
+* **landing:** make the comparison table's sideways scroll clear on phones ([#399](https://github.com/SherRao/Tab/issues/399)) ([b3f8da2](https://github.com/SherRao/Tab/commit/b3f8da2a6a899daafd2129195e760af162694b06))
+
+
+### Miscellaneous Chores
+
+* **deps:** bump eslint-config-next from 16.5.1 to 16.5.3 ([#395](https://github.com/SherRao/Tab/issues/395)) ([494cb6b](https://github.com/SherRao/Tab/commit/494cb6b39ace675c32da94beba572eccf24fc3ee))
+* **deps:** bump lenis from 1.3.30 to 1.3.31 ([#396](https://github.com/SherRao/Tab/issues/396)) ([9461e13](https://github.com/SherRao/Tab/commit/9461e1318d0241f8ddee0a607da8ab94e8e43a0b))
+* **deps:** bump next from 16.5.1 to 16.5.3 ([#397](https://github.com/SherRao/Tab/issues/397)) ([05ca91e](https://github.com/SherRao/Tab/commit/05ca91ede572b0f3ff048b350765ae0fa36b1aeb))
+* **deps:** bump resend from 6.45.0 to 6.48.0 ([#398](https://github.com/SherRao/Tab/issues/398)) ([ddd574b](https://github.com/SherRao/Tab/commit/ddd574b1e85a7895783cbacdd0c12ceeca776884))
+
 ## [0.16.1](https://github.com/SherRao/Tab/compare/v0.16.0...v0.16.1) (2026-12-18)
 
 
