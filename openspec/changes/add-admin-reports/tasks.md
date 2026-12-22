@@ -34,7 +34,7 @@ Starts only after SherRao/Admin's `add-project-reports` is released.
       receipts, payments). Verify: `src/lib/__tests__/admin-reports.integration.test.ts` seeds rows at fixed ages and
       asserts each count. Because counts span every account, this test creates and drops its own
       `<db>_admin_reports` database, as `release-announcements.integration.test.ts` does.
-- [ ] 3.3 Add `overviewReport(counts)` to `src/lib/admin-reports.ts` (figures with thousands separators and the
+- [x] 3.3 Add `overviewReport(counts)` to `src/lib/admin-reports.ts` (figures with thousands separators and the
       `fill` hints, no table). Verify: `src/lib/__tests__/admin-reports.test.ts` checks "+3 in 7 days · +5 in 30 days",
       "42 of 500", and an all-zero platform.
 
