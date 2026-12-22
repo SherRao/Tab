@@ -35,6 +35,7 @@ describe("signed", () => {
     vi.stubEnv("ADMIN_API_SECRETS", "");
     const res = await call(signedWith("secret-a"));
     expect(res.status).toBe(404);
+    expect(await res.text()).toBe("");
     expect(handler).not.toHaveBeenCalled();
   });
 
@@ -42,6 +43,7 @@ describe("signed", () => {
     vi.stubEnv("VERCEL_ENV", "preview");
     const res = await call(signedWith("secret-a"));
     expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ ok: false, message: expect.any(String), fieldErrors: [] });
     expect(handler).not.toHaveBeenCalled();
   });
 

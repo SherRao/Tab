@@ -1,4 +1,11 @@
-import { parseSecrets, SIGNATURE_HEADER, TIMESTAMP_HEADER, verify } from "./admin-contract";
+import { admin } from "@/content/en/admin";
+import {
+  parseSecrets,
+  SIGNATURE_HEADER,
+  TIMESTAMP_HEADER,
+  verify,
+  type Rejection,
+} from "./admin-contract";
 
 /**
  * Shared by every route under /api/admin/v1: the read-only API the SherRao
@@ -13,11 +20,15 @@ const NO_STORE = { "Cache-Control": "no-store" };
 export const json = (body: unknown, status = 200) =>
   Response.json(body, { status, headers: NO_STORE });
 
-/** An answer with no body, so a refusal never says why. */
+/** An answer with no body: the route doesn't exist, or the signature failed. */
 const bare = (status: number) => new Response(null, { status, headers: NO_STORE });
 
-export const notFound = () => bare(404);
-export const badRequest = () => bare(400);
+/**
+ * A refusal in the contract's shape. The panel reads every answer but a 401
+ * as JSON, so a bare 400 or 404 would mark the whole project unavailable.
+ */
+export const refuse = (status: number, message: string) =>
+  json({ ok: false, message, fieldErrors: [] } satisfies Rejection, status);
 
 /** What a signed request gives its handler: the request and its route params. */
 export type Signed<P> = { request: Request; params: P };
@@ -26,15 +37,16 @@ type Context<P> = { params: Promise<P> };
 
 /**
  * Wraps a route handler so it runs only for a request signed with one of
- * ADMIN_API_SECRETS. With no secret configured the route doesn't exist (404),
- * a preview refuses (403), and a request that fails the check gets a bare 401.
+ * ADMIN_API_SECRETS. With no secret configured the route doesn't exist (an
+ * empty 404), a preview refuses (403), and a request that fails the check
+ * gets a bare 401 that doesn't say why.
  */
 export const signed =
   <P = Record<string, never>>(handler: (req: Signed<P>) => Promise<Response>) =>
   async (request: Request, context: Context<P>): Promise<Response> => {
     const secrets = parseSecrets(process.env.ADMIN_API_SECRETS);
-    if (!secrets.length) return notFound();
-    if (process.env.VERCEL_ENV === "preview") return bare(403);
+    if (!secrets.length) return bare(404);
+    if (process.env.VERCEL_ENV === "preview") return refuse(403, admin.refusals.preview);
 
     const body = new Uint8Array(await request.arrayBuffer());
     const ok = verify({

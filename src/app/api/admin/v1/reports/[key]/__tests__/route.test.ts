@@ -15,6 +15,7 @@ vi.mock("@/lib/scan-limits", () => ({
 const { GET } = await import("../route");
 
 const SECRET = "test-admin-secret";
+const REJECTION = { ok: false, message: expect.any(String), fieldErrors: [] };
 const BASE = "https://tab.test/api/admin/v1/reports";
 
 function call(key: string, query = "") {
@@ -82,13 +83,22 @@ describe("GET /api/admin/v1/reports/[key]", () => {
   });
 
   it("refuses bad paging with 400", async () => {
-    expect((await call("tabs", "?limit=-1")).status).toBe(400);
-    expect((await call("tabs", "?offset=abc")).status).toBe(400);
+    for (const query of ["?limit=-1", "?offset=abc"]) {
+      const res = await call("tabs", query);
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual(REJECTION);
+    }
     expect(tabsMock).not.toHaveBeenCalled();
   });
 
   it("answers 404 for any other report", async () => {
-    expect((await call("payments")).status).toBe(404);
+    const res = await call("payments");
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({
+      ok: false,
+      message: 'Tab has no report named "payments".',
+      fieldErrors: [],
+    });
     expect(overviewMock).not.toHaveBeenCalled();
   });
 });

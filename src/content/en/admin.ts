@@ -8,6 +8,12 @@ export const admin = {
     name: "Tab",
     savingDisabled: "Tab has no content to edit here.",
   },
+  /** Refusals the panel shows when it can't read a report. */
+  refusals: {
+    preview: "Preview deployments don't answer the admin API.",
+    unknownReport: 'Tab has no report named "{key}".',
+    badPaging: "Paging needs a limit from 1 to 100 and an offset of 0 or more.",
+  },
   overview: {
     title: "Overview",
     description: "How many accounts and tabs Tab has, and how much they're used.",

@@ -59,7 +59,8 @@ on **Node 22**.
   `src/lib/__tests__/admin-contract.test.ts`. oxfmt skips it so it keeps
   Admin's formatting. `src/lib/admin-api.ts` — `signed(handler)` (404 with no
   `ADMIN_API_SECRETS`, 403 on a preview, bare 401 on a bad signature), `json`
-  (`Cache-Control: no-store`), `notFound`, `badRequest`.
+  (`Cache-Control: no-store`), and `refuse` (the contract's `Rejection`, which
+  the panel needs on every answer but a 401).
   `src/lib/admin-reports.ts` — `adminManifest`, `overviewReport`,
   `tabsReport`, and `parsePaging`, pure builders over
   `getAdminOverviewCounts` / `getAdminTabsPage` (in `queries.ts`) and
