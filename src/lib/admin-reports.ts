@@ -8,10 +8,13 @@ import { fill } from "@/content/format";
 import {
   CONTRACT_VERSION,
   type Manifest,
+  type ReportColumn,
   type ReportPage,
   type ReportStat,
 } from "./admin-contract";
-import type { AdminOverviewCounts } from "./queries";
+import { formatCents } from "./format";
+import type { AdminOverviewCounts, AdminTabsPage } from "./queries";
+import { formatTimestampDay, SERVER_TIME_ZONE } from "./timestamps";
 
 export const REPORT_KEYS = ["overview", "tabs"] as const;
 export type ReportKey = (typeof REPORT_KEYS)[number];
@@ -70,4 +73,51 @@ export function overviewReport(counts: OverviewInput): ReportPage {
     },
   ];
   return { stats, table: null };
+}
+
+const DEFAULT_LIMIT = 20;
+const MAX_LIMIT = 100;
+
+/**
+ * The tabs report's `limit` (1–100, default 20) and `offset` (default 0), or
+ * null when either is present but not a whole number in range, so a malformed
+ * request is refused rather than silently clamped.
+ */
+export function parsePaging(params: URLSearchParams): { limit: number; offset: number } | null {
+  const whole = (value: string | null, fallback: number) =>
+    value === null ? fallback : /^\d+$/.test(value) ? Number(value) : NaN;
+  const limit = whole(params.get("limit"), DEFAULT_LIMIT);
+  const offset = whole(params.get("offset"), 0);
+  if (!Number.isInteger(limit) || limit < 1 || limit > MAX_LIMIT) return null;
+  if (!Number.isSafeInteger(offset)) return null;
+  return { limit, offset };
+}
+
+/**
+ * The tab count and one page of tabs: name linking to its event page on
+ * `origin`, created day (UTC), owner's username (blank if gone), people,
+ * receipts, and receipts total in the tab's own currency.
+ */
+export function tabsReport(page: AdminTabsPage, origin: string): ReportPage {
+  const copy = admin.tabs.columns;
+  const columns: ReportColumn[] = [
+    { label: copy.name },
+    { label: copy.created },
+    { label: copy.owner },
+    { label: copy.people, align: "end" },
+    { label: copy.receipts, align: "end" },
+    { label: copy.total, align: "end" },
+  ];
+  const rows = page.rows.map((tab) => [
+    { text: tab.name, href: `${origin}/e/${tab.shareToken}` },
+    formatTimestampDay(tab.createdAt, SERVER_TIME_ZONE),
+    tab.ownerUsername ?? "",
+    n(tab.people),
+    n(tab.receipts),
+    formatCents(tab.totalCents, tab.currency),
+  ]);
+  return {
+    stats: [{ label: admin.tabs.count, value: n(page.total) }],
+    table: { columns, rows, hasMore: page.hasMore },
+  };
 }

@@ -44,7 +44,7 @@ Starts only after SherRao/Admin's `add-project-reports` is released.
       join, participant and receipt counts, `coalesce(sum(total_cents), 0)`, `created_at desc, id desc`,
       `limit + 1`). Verify: the integration test from 3.2 checks order, ties, a deleted owner, a tab with no receipts,
       and that 45 tabs page as 20 / 20 / 5 with `hasMore` true, true, false.
-- [ ] 4.2 Add `tabsReport(page, origin)` and `parsePaging(searchParams)` to `src/lib/admin-reports.ts` (name links to
+- [x] 4.2 Add `tabsReport(page, origin)` and `parsePaging(searchParams)` to `src/lib/admin-reports.ts` (name links to
       `<origin>/e/<token>`, created day in UTC via `formatTimestampDay`, total via `formatCents` in the tab's
       currency). Verify: unit tests assert CAD 1,050 + 2,001 cents → "CA$30.51", JPY 3,000 → "¥3,000", a zero total,
       the link, and that `limit=-1`, `limit=101`, `offset=abc` are rejected while missing values default to 20 / 0.
