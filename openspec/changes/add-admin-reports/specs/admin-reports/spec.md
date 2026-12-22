@@ -89,7 +89,7 @@ against the cap in force. Counts SHALL use thousands separators. No name, email,
 #### Scenario: Empty platform
 
 - **WHEN** the overview is requested on a database with no accounts or tabs
-- **THEN** every figure is "0" and the answer is still valid
+- **THEN** every count is "0", receipt scans read "0 of <cap>", and the answer is still valid
 
 ### Requirement: All tabs report
 
