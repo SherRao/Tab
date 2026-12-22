@@ -4,10 +4,10 @@ Starts only after SherRao/Admin's `add-project-reports` is released.
 
 ## 1. Contract copy
 
-- [ ] 1.1 Copy Admin's released `src/lib/admin-contract.ts` to `src/lib/admin-contract.ts` unchanged, and add it to
+- [x] 1.1 Copy Admin's released `src/lib/admin-contract.ts` to `src/lib/admin-contract.ts` unchanged, and add it to
       `ignorePatterns` in `.oxfmtrc.json`. Verify: `cmp` against the Admin file reports no difference, and
       `pnpm lint:format` and `pnpm lint:ox` pass.
-- [ ] 1.2 Add `src/lib/__tests__/admin-contract.test.ts` pinning the file's SHA-256 (failure message names
+- [x] 1.2 Add `src/lib/__tests__/admin-contract.test.ts` pinning the file's SHA-256 (failure message names
       `SherRao/admin`) plus a sign/verify round trip. Verify: `pnpm test src/lib/__tests__/admin-contract.test.ts`
       passes, and fails after editing one byte of the copy.
 
