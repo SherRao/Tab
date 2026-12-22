@@ -179,7 +179,7 @@ The system SHALL support two split modes per expense: `itemized` ("By items": ea
 
 ### Requirement: Optional purchase date and time
 
-The system SHALL let a signed-in link holder give an expense an optional calendar date and, once a date is set, an optional time of day, when creating or editing it. Both SHALL start blank on a new expense, including one drafted from a scan. They SHALL be stored separately from the time the expense was entered, which editing SHALL NOT change.
+The system SHALL let a signed-in link holder give an expense an optional calendar date and, once a date is set, an optional time of day, when creating or editing it. Both SHALL start blank on a new expense, except that one drafted from a scan SHALL start with the date and time read from the receipt, when they were read. They SHALL be stored separately from the time the expense was entered, which editing SHALL NOT change.
 
 #### Scenario: Date and time
 
@@ -195,6 +195,16 @@ The system SHALL let a signed-in link holder give an expense an optional calenda
 
 - **WHEN** a link holder saves a receipt without touching the date or time
 - **THEN** the receipt is saved undated
+
+#### Scenario: Read from a scan
+
+- **WHEN** a scan reads the receipt's date and time
+- **THEN** the editor opens with both filled in, and the user can change or clear them before saving
+
+#### Scenario: Not read from a scan
+
+- **WHEN** a scan doesn't read a date it can use
+- **THEN** the editor opens with both blank
 
 #### Scenario: Time needs a date
 
