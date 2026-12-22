@@ -66,7 +66,7 @@ Starts only after SherRao/Admin's `add-project-reports` is released.
 - [ ] 6.1 With `pnpm dev` running and `ADMIN_API_SECRETS=dev-secret`, point a local Admin panel at
       `http://localhost:3000/api/admin/v1` via `ADMIN_PROJECTS` and check both reports, paging, and that a tab link
       opens the event page. Verify: described in the PR's Testing Notes.
-- [ ] 6.2 Run `pnpm lint:ox && pnpm lint:format && pnpm test && pnpm build`, and the integration tests with
+- [x] 6.2 Run `pnpm lint:ox && pnpm lint:format && pnpm test && pnpm build`, and the integration tests with
       `POSTGRES_URL=postgresql://tab:tab@localhost:5432/tab pnpm test`. Verify: all pass.
 
 ## Workflow follow-up
