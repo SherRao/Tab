@@ -17,7 +17,7 @@ Starts only after SherRao/Admin's `add-project-reports` is released.
       `ADMIN_API_SECRETS`, 403 on `VERCEL_ENV=preview`, bare 401 on a failed `verify`. Verify:
       `src/lib/__tests__/admin-api.test.ts` covers no secret, preview, unsigned, wrong secret, wrong path, stale
       timestamp, either of two rotated secrets, and a session cookie with no signature.
-- [ ] 2.2 Add `src/content/en/admin.ts` (manifest name, saving-disabled reason, report titles and descriptions,
+- [x] 2.2 Add `src/content/en/admin.ts` (manifest name, saving-disabled reason, report titles and descriptions,
       figure labels and `fill` hints, column labels) and list it as server-only in
       `src/content/__tests__/client-imports.test.ts`. Verify: `pnpm test src/content` passes.
 - [ ] 2.3 Add `src/app/api/admin/v1/manifest/route.ts` answering `adminManifest(appBaseUrl())` from
