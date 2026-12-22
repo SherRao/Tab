@@ -155,14 +155,12 @@ describe.skipIf(!hasDb)("getAdminOverviewCounts", () => {
     const b = await seedPerson(tab.id);
     await seedReceipt(tab.id, a.id, 1000);
     await seedReceipt(tab.id, b.id, 500);
-    await dbModule.db
-      .insert(schema.payments)
-      .values({
-        eventId: tab.id,
-        fromParticipantId: b.id,
-        toParticipantId: a.id,
-        amountCents: 500,
-      });
+    await dbModule.db.insert(schema.payments).values({
+      eventId: tab.id,
+      fromParticipantId: b.id,
+      toParticipantId: a.id,
+      amountCents: 500,
+    });
 
     const counts = await queries.getAdminOverviewCounts(NOW);
     expect(counts.googleConnections).toBe(1);
@@ -185,5 +183,55 @@ describe.skipIf(!hasDb)("getAdminOverviewCounts", () => {
     for (const row of rows) expected[participantsLib.participantState(row)]++;
     expect(expected).toEqual({ linked: 2, invited: 1, guest: 3 });
     expect((await queries.getAdminOverviewCounts(NOW)).people).toEqual(expected);
+  });
+});
+
+describe.skipIf(!hasDb)("getAdminTabsPage", () => {
+  it("lists tabs newest first, ties by newest id, with owner, people, receipts, and total", async () => {
+    const ana = await seedUser();
+    const ski = await seedTab({ name: "Ski trip", ownerId: ana.id, createdAt: daysAgo(1) });
+    const dinner = await seedTab({ name: "Dinner", ownerId: ana.id, createdAt: daysAgo(0) });
+    const lunch = await seedTab({ name: "Lunch", ownerId: ana.id, createdAt: daysAgo(1) });
+    const a = await seedPerson(dinner.id, { userId: ana.id });
+    await seedPerson(dinner.id);
+    await seedReceipt(dinner.id, a.id, 1050);
+    await seedReceipt(dinner.id, a.id, 2001);
+
+    const page = await queries.getAdminTabsPage({ limit: 20, offset: 0 });
+    expect(page.total).toBe(3);
+    expect(page.hasMore).toBe(false);
+    expect(page.rows.map((r) => r.name)).toEqual(["Dinner", "Lunch", "Ski trip"]);
+    expect(page.rows[0]).toEqual({
+      name: "Dinner",
+      shareToken: dinner.shareToken,
+      createdAt: dinner.createdAt,
+      currency: "CAD",
+      ownerUsername: ana.username,
+      people: 2,
+      receipts: 2,
+      totalCents: 3051,
+    });
+    expect(page.rows[1]).toMatchObject({ people: 0, receipts: 0, totalCents: 0 });
+    expect(lunch.id).toBeGreaterThan(ski.id); // same created_at: the newer id comes first
+  });
+
+  it("shows no owner once the owner's account is gone", async () => {
+    const gone = await seedUser();
+    await seedTab({ name: "Orphan", ownerId: gone.id });
+    await dbModule.db.delete(schema.users).where(sql`${schema.users.id} = ${gone.id}`);
+    const [row] = (await queries.getAdminTabsPage({ limit: 20, offset: 0 })).rows;
+    expect(row).toMatchObject({ name: "Orphan", ownerUsername: null });
+  });
+
+  it("pages 45 tabs as 20 / 20 / 5", async () => {
+    for (let i = 0; i < 45; i++) await seedTab({ name: `T${i}`, createdAt: daysAgo(45 - i) });
+    const pages = await Promise.all(
+      [0, 20, 40].map((offset) => queries.getAdminTabsPage({ limit: 20, offset })),
+    );
+    expect(pages.map((p) => p.rows.length)).toEqual([20, 20, 5]);
+    expect(pages.map((p) => p.hasMore)).toEqual([true, true, false]);
+    expect(pages.map((p) => p.total)).toEqual([45, 45, 45]);
+    expect(pages[0].rows[0].name).toBe("T44");
+    expect(pages[2].rows.map((r) => r.name)).toEqual(["T4", "T3", "T2", "T1", "T0"]);
   });
 });

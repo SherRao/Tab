@@ -40,7 +40,7 @@ Starts only after SherRao/Admin's `add-project-reports` is released.
 
 ## 4. All tabs report
 
-- [ ] 4.1 Add `getAdminTabsPage({ limit, offset })` and the tab count to `src/lib/queries.ts` (owner username via left
+- [x] 4.1 Add `getAdminTabsPage({ limit, offset })` and the tab count to `src/lib/queries.ts` (owner username via left
       join, participant and receipt counts, `coalesce(sum(total_cents), 0)`, `created_at desc, id desc`,
       `limit + 1`). Verify: the integration test from 3.2 checks order, ties, a deleted owner, a tab with no receipts,
       and that 45 tabs page as 20 / 20 / 5 with `hasMore` true, true, false.

@@ -799,3 +799,66 @@ export async function getAdminOverviewCounts(now = new Date()): Promise<AdminOve
     payments: paid.n,
   };
 }
+
+export interface AdminTabRow {
+  name: string;
+  shareToken: string;
+  createdAt: Date;
+  currency: string;
+  /** Null when the owner's account is gone. */
+  ownerUsername: string | null;
+  people: number;
+  receipts: number;
+  /** Sum of the tab's receipt totals, in its currency's minor unit. */
+  totalCents: number;
+}
+
+export interface AdminTabsPage {
+  /** Every tab on the platform, not just this page. */
+  total: number;
+  rows: AdminTabRow[];
+  hasMore: boolean;
+}
+
+/** One page of every tab, newest first (ties by newest id). */
+export async function getAdminTabsPage({
+  limit,
+  offset,
+}: {
+  limit: number;
+  offset: number;
+}): Promise<AdminTabsPage> {
+  const [rows, [{ total }]] = await Promise.all([
+    db
+      .select({
+        name: events.name,
+        shareToken: events.shareToken,
+        createdAt: events.createdAt,
+        currency: events.currency,
+        ownerUsername: users.username,
+        people:
+          sql<number>`(select count(*) from ${participants} where ${participants.eventId} = ${events.id})`.mapWith(
+            Number,
+          ),
+        receipts:
+          sql<number>`(select count(*) from ${expenses} where ${expenses.eventId} = ${events.id})`.mapWith(
+            Number,
+          ),
+        totalCents:
+          sql<number>`(select coalesce(sum(${expenses.totalCents}), 0) from ${expenses} where ${expenses.eventId} = ${events.id})`.mapWith(
+            Number,
+          ),
+      })
+      .from(events)
+      .leftJoin(users, eq(users.id, events.ownerId))
+      .orderBy(desc(events.createdAt), desc(events.id))
+      .limit(limit + 1)
+      .offset(offset),
+    db.select({ total: count() }).from(events),
+  ]);
+  return {
+    total,
+    rows: rows.slice(0, limit),
+    hasMore: rows.length > limit,
+  };
+}
