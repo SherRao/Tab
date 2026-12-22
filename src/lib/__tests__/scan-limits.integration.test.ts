@@ -153,3 +153,17 @@ describe.skipIf(!hasDb)("reservations", () => {
     expect(await scanCount()).toBe(1);
   });
 });
+
+describe.skipIf(!hasDb)("monthlyScanUsage", () => {
+  it("counts scans since the 1st (UTC) against the cap in force", async () => {
+    vi.stubEnv("RECEIPT_SCAN_MONTHLY_LIMIT", "500");
+    await addScans(ana, 4, new Date("2026-02-28T23:59:59.999Z"));
+    await addScans(ana, 40, new Date("2026-03-01T00:00:00Z"));
+    await addScans(ben, 2, hoursAgo(1));
+    expect(await limits.monthlyScanUsage(NOW)).toEqual({ used: 42, limit: 500 });
+  });
+
+  it("reports the default cap when none is set", async () => {
+    expect(await limits.monthlyScanUsage(NOW)).toEqual({ used: 0, limit: 500 });
+  });
+});

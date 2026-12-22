@@ -3,11 +3,13 @@ import fs from "node:fs";
 import path from "node:path";
 
 /**
- * Client components must never import the server-only email/metadata content
+ * Client components must never import the server-only email/metadata/admin content
  * modules (they would ship to the browser). This scans every "use client" module's import specifiers.
  */
 const SRC = path.resolve(__dirname, "../..");
-const FORBIDDEN = ["content/en/email", "content/en/meta"].map((p) => path.join(SRC, p));
+const FORBIDDEN = ["content/en/email", "content/en/meta", "content/en/admin"].map((p) =>
+  path.join(SRC, p),
+);
 
 function sourceFiles(dir: string): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

@@ -50,8 +50,23 @@ on **Node 22**.
   it when data, cookies, or outside services change). `(app)/whats-new`
   (public: announced releases, newest first, each at a `#release-<version>`
   anchor). `api/accounts/search` backs the add-people search.
-  `api/releases/announce` is the release workflow's machine call (see the
-  access tiers).
+  `api/releases/announce` is the release workflow's machine call, and
+  `api/admin/v1/manifest` and `api/admin/v1/reports/[key]` are the SherRao
+  Admin panel's (see the access tiers).
+- Admin API: `src/lib/admin-contract.ts` is a byte-for-byte copy of
+  SherRao/admin's shared contract (types, `sign`, `verify`); change it there,
+  copy the whole file here, and update the hash pinned in
+  `src/lib/__tests__/admin-contract.test.ts`. oxfmt skips it so it keeps
+  Admin's formatting. `src/lib/admin-api.ts` — `signed(handler)` (404 with no
+  `ADMIN_API_SECRETS`, 403 on a preview, bare 401 on a bad signature), `json`
+  (`Cache-Control: no-store`), and `refuse` (the contract's `Rejection`, which
+  the panel needs on every answer but a 401).
+  `src/lib/admin-reports.ts` — `adminManifest`, `overviewReport`,
+  `tabsReport`, and `parsePaging`, pure builders over
+  `getAdminOverviewCounts` / `getAdminTabsPage` (in `queries.ts`) and
+  `monthlyScanUsage` (in `scan-limits.ts`). Tab declares two reports
+  (`overview`, `tabs`) and nothing to edit. No platform-wide money totals:
+  each tab's total is in its own currency.
 - `src/lib/ledger.ts` — core money math: `computeNetBalances`,
   `simplifyDebts`. All amounts are integers in the tab currency's minor unit
   (named **cents** in code); never use floats.
@@ -320,9 +335,10 @@ on **Node 22**.
   (`landing`, `auth`, `create`, `tabs`, `event`, `expense`, `payment`,
   `people`, `account`, `notifications`, `whats-new`, `privacy`) plus shared
   `common`, `releases` (each release's note, keyed by version; see "Release
-  notes" under Commits and branches), and server-only `email` and `meta`
+  notes" under Commits and branches), and server-only `email`, `meta`
   (page titles: the root layout's `meta.titleTemplate` turns a page's
-  `title` into "<title> | Tab"; give every new page one). Inside a
+  `title` into "<title> | Tab"; give every new page one), and `admin` (the
+  admin API's report labels). Inside a
   module, copy is nested by section in render order (`event.balances.claim`,
   `landing.comparison.rows`). `format.ts` has `fill` (`{placeholder}`
   templates), `plural`/`fillPlural` (`{ one, other }` records), and
@@ -423,6 +439,16 @@ on **Node 22**.
     (never `NEXT_PUBLIC_`, Preview, or Development), with `PRODUCTION_URL` as
     a repository variable; rotating it means changing both places. Without
     the secret the route answers 404.
+    The admin API (`GET /api/admin/v1/manifest` and
+    `/api/admin/v1/reports/[key]`) is the one wider machine call: it is
+    signed with an HMAC over method, path, query, timestamp, and body
+    (`verify` in `admin-contract.ts`: constant time, five-minute window), not
+    a bearer token, so the SherRao Admin panel needs no Tab-specific code. It
+    may answer tab names, owners' usernames, and share links, to the signed
+    panel only, and never participant names, emails, receipts, or balances.
+    `ADMIN_API_SECRETS` (comma-separated, for rotation) lives only in Vercel
+    Production and, as `PROJECT_TAB_SECRET`, in the Admin panel's
+    Production; without it the routes answer 404, and a preview answers 403.
 
 ## Adding code
 
