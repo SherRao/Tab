@@ -48,7 +48,7 @@ Starts only after SherRao/Admin's `add-project-reports` is released.
       `<origin>/e/<token>`, created day in UTC via `formatTimestampDay`, total via `formatCents` in the tab's
       currency). Verify: unit tests assert CAD 1,050 + 2,001 cents → "CA$30.51", JPY 3,000 → "¥3,000", a zero total,
       the link, and that `limit=-1`, `limit=101`, `offset=abc` are rejected while missing values default to 20 / 0.
-- [ ] 4.3 Add `src/app/api/admin/v1/reports/[key]/route.ts` dispatching `overview` and `tabs` (400 on bad paging, 404
+- [x] 4.3 Add `src/app/api/admin/v1/reports/[key]/route.ts` dispatching `overview` and `tabs` (400 on bad paging, 404
       on any other key). Verify: unit test of the dispatch, and a manual signed request (see 6.1).
 
 ## 5. Privacy and docs
