@@ -12,13 +12,29 @@ import {
   participants,
   payments,
   releases,
+  sessions,
   userIdentities,
   users,
   type ClaimStatus,
   type NotificationType,
   type WeightType,
 } from "@/db/schema";
-import { and, asc, count, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  countDistinct,
+  desc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { addParticipant, toAddParticipantInput, type CreateParticipantEntry } from "./participants";
 import type { EventDates } from "./event-dates";
@@ -716,4 +732,70 @@ export async function getAnnouncedReleases(
     .from(releases)
     .orderBy(desc(releases.announcedAt), desc(releases.id))
     .limit(limit);
+}
+
+// Admin reports: aggregate reads for the signed admin API (see src/lib/admin-reports.ts).
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** `count(*) filter (where …)`, for several counts over one table in one query. */
+const countWhere = (condition: SQL | undefined) =>
+  sql<number>`count(*) filter (where ${condition})`.mapWith(Number);
+
+export interface AdminOverviewCounts {
+  accounts: { total: number; week: number; month: number };
+  /** Accounts with an unexpired session: signed in within the session's 30 days. */
+  activeAccounts: number;
+  googleConnections: number;
+  tabs: { total: number; week: number; month: number };
+  /** People on tabs by state, as `participantState` decides it. */
+  people: { linked: number; invited: number; guest: number };
+  receipts: number;
+  payments: number;
+}
+
+/** Platform-wide counts at `now`, a handful of queries with no per-tab loops. */
+export async function getAdminOverviewCounts(now = new Date()): Promise<AdminOverviewCounts> {
+  const weekAgo = new Date(now.getTime() - 7 * DAY_MS);
+  const monthAgo = new Date(now.getTime() - 30 * DAY_MS);
+  const windows = (createdAt: typeof users.createdAt | typeof events.createdAt) => ({
+    total: count(),
+    week: countWhere(gte(createdAt, weekAgo)),
+    month: countWhere(gte(createdAt, monthAgo)),
+  });
+  // Mirrors `participantState` in src/lib/participants.ts.
+  const invited = and(
+    isNull(participants.userId),
+    isNotNull(participants.email),
+    isNotNull(participants.invitedAt),
+  );
+
+  const [[accounts], [active], [google], [tabs], [people], [receipts], [paid]] = await Promise.all([
+    db.select(windows(users.createdAt)).from(users),
+    db
+      .select({ n: countDistinct(sessions.userId) })
+      .from(sessions)
+      .where(gt(sessions.expiresAt, now)),
+    db.select({ n: count() }).from(userIdentities).where(eq(userIdentities.provider, "google")),
+    db.select(windows(events.createdAt)).from(events),
+    db
+      .select({
+        linked: countWhere(isNotNull(participants.userId)),
+        invited: countWhere(invited),
+        guest: countWhere(and(isNull(participants.userId), sql`not (${invited})`)),
+      })
+      .from(participants),
+    db.select({ n: count() }).from(expenses),
+    db.select({ n: count() }).from(payments),
+  ]);
+
+  return {
+    accounts,
+    activeAccounts: active.n,
+    googleConnections: google.n,
+    tabs,
+    people,
+    receipts: receipts.n,
+    payments: paid.n,
+  };
 }

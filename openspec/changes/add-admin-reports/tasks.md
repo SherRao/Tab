@@ -29,7 +29,7 @@ Starts only after SherRao/Admin's `add-project-reports` is released.
 - [x] 3.1 Export `monthlyScanUsage(now)` (`{ used, limit }`) from `src/lib/scan-limits.ts` using the existing
       `monthStart` and `monthlyLimit`. Verify: a case in the scan-limits integration test with scans before and after
       the 1st.
-- [ ] 3.2 Add `getAdminOverviewCounts(now)` to `src/lib/queries.ts` (accounts and tabs with 7/30-day windows, active
+- [x] 3.2 Add `getAdminOverviewCounts(now)` to `src/lib/queries.ts` (accounts and tabs with 7/30-day windows, active
       accounts from unexpired sessions, Google identities, participants by state mirroring `participantState`,
       receipts, payments). Verify: `src/lib/__tests__/admin-reports.integration.test.ts` seeds rows at fixed ages and
       asserts each count. Because counts span every account, this test creates and drops its own
