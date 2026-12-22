@@ -26,7 +26,7 @@ Starts only after SherRao/Admin's `add-project-reports` is released.
 
 ## 3. Overview report
 
-- [ ] 3.1 Export `monthlyScanUsage(now)` (`{ used, limit }`) from `src/lib/scan-limits.ts` using the existing
+- [x] 3.1 Export `monthlyScanUsage(now)` (`{ used, limit }`) from `src/lib/scan-limits.ts` using the existing
       `monthStart` and `monthlyLimit`. Verify: a case in the scan-limits integration test with scans before and after
       the 1st.
 - [ ] 3.2 Add `getAdminOverviewCounts(now)` to `src/lib/queries.ts` (accounts and tabs with 7/30-day windows, active
