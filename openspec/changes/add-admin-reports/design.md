@@ -43,8 +43,12 @@ Production; with none set the routes answer 404, like the announce route without
   width, so `.oxfmtrc.json` lists it in `ignorePatterns`; otherwise `pnpm lint:format` would demand reformatting and
   break the byte-for-byte rule. `src/lib/__tests__/admin-contract.test.ts` pins its SHA-256 and names `SherRao/admin`
   in the failure, as the spec in the Admin repo requires.
-- `src/lib/admin-api.ts`: `signed(handler)` (preview check, secrets, `verify`, bare 401), `json`, and `notFound`. Port
-  of the Recipes helper without the section/save parts.
+- `src/lib/admin-api.ts`: `signed(handler)` (preview check, secrets, `verify`, bare 401), `json`, and `refuse`. Port
+  of the Recipes helper without the section/save parts. The panel reads every answer but a 401 as JSON, so a refusal
+  it can reach (400 bad paging, 404 unknown report, 403 preview) is the contract's `Rejection`
+  (`{ ok: false, message, fieldErrors: [] }`), as Recipes' `refuse` sends; a bare 404 or 400 would mark the whole
+  project unavailable. With no secret configured the route answers an empty 404, like the announce route. Refusal
+  messages live in `content/en/admin.ts`.
 - `src/app/api/admin/v1/manifest/route.ts` and `src/app/api/admin/v1/reports/[key]/route.ts`: thin `GET` handlers.
   The report route dispatches `overview` and `tabs`; anything else is 404.
 - `src/lib/queries.ts`: `getAdminOverviewCounts(now)` and `getAdminTabsPage({ limit, offset })`.
