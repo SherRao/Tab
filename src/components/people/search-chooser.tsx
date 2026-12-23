@@ -16,7 +16,7 @@ import { people } from "@/content/en/people";
 const copy = people.chooser;
 
 const MAX_SUGGESTIONS = 20;
-/** Matches the list's `max-h-80`. */
+/** The list's tallest height (the old `max-h-80`); it shrinks to fit the room when less is free. */
 const LIST_MAX_HEIGHT = 320;
 const LIST_GAP = 8;
 
