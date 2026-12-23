@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.1](https://github.com/SherRao/Tab/compare/v0.18.0...v0.18.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **people:** open the account dropdown above the input near the screen bottom ([#413](https://github.com/SherRao/Tab/issues/413)) ([5d2493e](https://github.com/SherRao/Tab/commit/5d2493ee410cf4bb129befe23b1a07c1e5fe341f))
+
 ## [0.18.0](https://github.com/SherRao/Tab/compare/v0.17.0...v0.18.0) (2026-12-23)
 
 
