@@ -707,6 +707,34 @@ export async function transferOwnershipAction(formData: FormData) {
 }
 
 /**
+ * Owner-only: move the tab to draft or mark it ready to settle up. The form
+ * sends the wanted state, so a stale page or a double submit changes nothing.
+ */
+export async function setDraftAction(formData: FormData) {
+  const token = String(formData.get("token") ?? "");
+  const user = await requireSession(`/e/${token}`);
+  const detail = await getEventByToken(token);
+  if (!detail) redirect("/");
+
+  if (detail.event.ownerId !== user.id) {
+    redirect(eventErrorPath(token, "settings", "only_owner_can_change_settings"));
+  }
+  const wanted = formData.get("draft");
+  if (wanted !== "true" && wanted !== "false") return;
+  const draft = wanted === "true";
+
+  await db
+    .update(events)
+    .set({ draft })
+    .where(
+      and(eq(events.id, detail.event.id), eq(events.ownerId, user.id), eq(events.draft, !draft)),
+    );
+
+  revalidatePath(`/e/${token}`);
+  revalidatePath("/tabs");
+}
+
+/**
  * A signed-in user asks to claim a bare-name guest as themselves. They get one
  * pending claim per event; a denied claim frees them to ask for someone else.
  */
@@ -1011,6 +1039,7 @@ async function createPayment(token: string, input: PaymentInput) {
     if (recordableSenders(ctx).length === 0) throw new ActionError("payment_needs_claim");
     throw new ActionError("payment_cannot_record");
   }
+  if (detail.event.draft) throw new ActionError("payment_tab_draft");
   assertPositiveCents(input.amountCents, "Amount");
   const note = normalizePaymentNote(input.note);
 

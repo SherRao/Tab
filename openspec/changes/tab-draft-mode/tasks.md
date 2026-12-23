@@ -2,9 +2,9 @@
 
 ## 1. Draft state and payment block
 
-- [ ] 1.1 Add `events.draft` in `src/db/schema.ts` and generate the migration in `drizzle/`. Verify: `pnpm db:migrate` applies it and existing rows read `false`.
-- [ ] 1.2 Add `setDraftAction` to `src/lib/actions.ts` (owner-only, takes the wanted state, changes only on a real flip). Verify: integration tests for owner, non-owner, and double submit pass.
-- [ ] 1.3 Refuse new payments on a draft in `createPayment`, with `payment_tab_draft` in `src/lib/action-errors.ts` and copy in `src/content/en/payment.ts`. Verify: integration test shows create refused (payer, recipient, owner) while edit and delete still work, with exact cent balances.
+- [x] 1.1 Add `events.draft` in `src/db/schema.ts` and generate the migration in `drizzle/`. Verify: `pnpm db:migrate` applies it and existing rows read `false`.
+- [x] 1.2 Add `setDraftAction` to `src/lib/actions.ts` (owner-only, takes the wanted state, changes only on a real flip). Verify: integration tests for owner, non-owner, and double submit pass.
+- [x] 1.3 Refuse new payments on a draft in `createPayment`, with `payment_tab_draft` in `src/lib/action-errors.ts` and copy in `src/content/en/payment.ts`. Verify: integration test shows create refused (payer, recipient, owner) while edit and delete still work, with exact cent balances.
 
 ## 2. Draft on screen
 

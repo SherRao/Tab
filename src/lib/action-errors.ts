@@ -43,6 +43,7 @@ const MESSAGES = {
   payment_cannot_edit: payment.errors.cannotEdit,
   payment_cannot_delete: payment.errors.cannotDelete,
   payment_cannot_send: payment.errors.cannotSend,
+  payment_tab_draft: payment.errors.tabDraft,
 } as const;
 
 export type ActionErrorCode = keyof typeof MESSAGES;
