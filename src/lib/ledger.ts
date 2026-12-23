@@ -52,6 +52,11 @@ function addTo(totals: Map<number, number>, id: number, cents: number): void {
   totals.set(id, (totals.get(id) ?? 0) + cents);
 }
 
+/** Add every entry of `cents` to the running totals. */
+function addAll(totals: Map<number, number>, cents: Map<number, number>): void {
+  for (const [id, value] of cents) addTo(totals, id, value);
+}
+
 function computePaymentTotals(payments: LedgerPayment[]): {
   sent: Map<number, number>;
   received: Map<number, number>;
@@ -65,37 +70,85 @@ function computePaymentTotals(payments: LedgerPayment[]): {
   return { sent, received };
 }
 
-function allocatePositive(total: number, weights: number[]): number[] {
-  const sum = weights.reduce((a, b) => a + b, 0);
-  if (sum <= 0 || total === 0) return weights.map(() => 0);
-  const exact = weights.map((w) => (w * total) / sum);
-  const floors = exact.map((e) => Math.floor(e));
-  let remainder = total - floors.reduce((a, b) => a + b, 0);
-  const order = exact
-    .map((e, i) => ({ i, frac: e - floors[i] }))
-    .sort((a, b) => b.frac - a.frac || a.i - b.i);
-  const out = [...floors];
-  for (const { i } of order) {
-    if (remainder <= 0) break;
-    out[i] += 1;
-    remainder -= 1;
-  }
-  return out;
+/**
+ * Each participant's running rounding error across a tab: cents given minus
+ * exact share, as fixed-point integers with `CARRY_SCALE` units to the cent.
+ */
+type Carry = Map<number, bigint>;
+
+// `BigInt()` calls rather than `1n` literals, which the ES2017 target rejects.
+const ZERO = BigInt(0);
+const CARRY_SCALE = BigInt(10 ** 12);
+/** Carries are compared to 10^-6 cent, so truncation never breaks a true tie. */
+const TIE_UNIT = BigInt(10 ** 6);
+
+/** Round to the nearest `TIE_UNIT`. */
+function roundForTies(value: bigint): bigint {
+  const half = TIE_UNIT / BigInt(2);
+  return (value + (value < ZERO ? -half : half)) / TIE_UNIT;
 }
 
-export function allocateByWeights(totalCents: number, weights: number[]): number[] {
-  if (totalCents < 0) {
-    return allocatePositive(-totalCents, weights).map((v) => -v);
+/**
+ * Split `totalCents` by integer `weights`. Every share is its exact value
+ * rounded down or up, and the spare cents go to whoever is furthest behind
+ * their exact share, counting what `carry` holds from earlier splits; ties go
+ * to the earlier position. A negative total splits its magnitude and negates
+ * it. `carry` is updated in place, keyed by `ids`; with none passed, this is
+ * plain largest-remainder rounding.
+ */
+export function allocateByWeights(
+  totalCents: number,
+  weights: number[],
+  carry: Carry = new Map(),
+  ids: number[] = weights.map((_, i) => i),
+): number[] {
+  const sum = BigInt(weights.reduce((a, b) => a + b, 0));
+  if (sum <= ZERO || totalCents === 0) return weights.map(() => 0);
+
+  const sign = totalCents < 0 ? -1 : 1;
+  const signed = (value: bigint) => (sign < 0 ? -value : value);
+  const magnitude = BigInt(Math.abs(totalCents));
+  let spare = Math.abs(totalCents);
+  const parts = weights.map((weight, i) => {
+    const product = BigInt(weight) * magnitude;
+    const floor = Number(product / sum);
+    const fraction = ((product % sum) * CARRY_SCALE) / sum;
+    spare -= floor;
+    return {
+      cents: floor,
+      divides: product % sum === ZERO,
+      // How far ahead this person would be if they got no spare cent.
+      ahead: signed(carry.get(ids[i]) ?? ZERO) - fraction,
+    };
+  });
+  const order = parts
+    .filter((part) => !part.divides)
+    .map((part) => ({ part, key: roundForTies(part.ahead) }))
+    .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+  for (const { part } of order.slice(0, spare)) {
+    part.cents += 1;
+    part.ahead += CARRY_SCALE;
   }
-  return allocatePositive(totalCents, weights);
+  parts.forEach((part, i) => carry.set(ids[i], signed(part.ahead)));
+  return parts.map((part) => (part.cents === 0 ? 0 : sign * part.cents));
 }
 
-export function equalSplit(totalCents: number, count: number): number[] {
+export function equalSplit(
+  totalCents: number,
+  count: number,
+  carry?: Carry,
+  ids?: number[],
+): number[] {
   return allocateByWeights(
     totalCents,
     Array.from({ length: count }, () => 1),
+    carry,
+    ids,
   );
 }
+
+/** An equal share's weight, in the basis points percent shares are stored in. */
+const EQUAL_WEIGHT = 10000;
 
 /**
  * Resolve a set of shares into cents per participant id for a given total.
@@ -105,12 +158,15 @@ export function equalSplit(totalCents: number, count: number): number[] {
  * - groupId rows resolved via groupMemberLookup (live link)
  * - weight types: equal, percent, amount
  * - mixed weight types: exact amounts first, remainder distributed proportionally
+ *
+ * Weighted splits read and update the tab's `carry`; fixed amounts are exact.
  */
 function resolveShares(
   shares: LedgerShare[],
   totalCents: number,
   allParticipantIds: number[],
   groupMemberLookup: (groupId: number) => number[],
+  carry: Carry,
 ): Map<number, number> {
   // Aggregate weights per participant
   const participantWeights = new Map<number, number>();
@@ -131,7 +187,7 @@ function resolveShares(
       if (share.weightType === "amount") {
         addTo(participantAmounts, pid, share.weightValue);
       } else if (share.weightType === "percent") {
-        addTo(participantWeights, pid, share.weightValue / 10000);
+        addTo(participantWeights, pid, share.weightValue);
       } else {
         // Equal weight is presence, not additive: a participant reached via
         // several equal shares — overlapping groups, or a group plus an
@@ -141,7 +197,7 @@ function resolveShares(
     }
   }
   for (const pid of equalIds) {
-    if (!participantAmounts.has(pid)) addTo(participantWeights, pid, 1);
+    if (!participantAmounts.has(pid)) addTo(participantWeights, pid, EQUAL_WEIGHT);
   }
 
   // No shares resolved. When the input was empty (unassigned item), fall back
@@ -151,7 +207,7 @@ function resolveShares(
   if (participantWeights.size === 0 && participantAmounts.size === 0) {
     if (shares.length > 0) return new Map();
     for (const id of allParticipantIds) {
-      participantWeights.set(id, 1);
+      participantWeights.set(id, EQUAL_WEIGHT);
     }
   }
 
@@ -159,8 +215,17 @@ function resolveShares(
   // together here, so callers read one total per participant (C4).
   const consumed = new Map<number, number>();
   const addSplit = (cents: number, weights: Map<number, number>) => {
-    const split = allocateByWeights(cents, [...weights.values()]);
-    [...weights.keys()].forEach((id, i) => addTo(consumed, id, split[i]));
+    // Tab order, not share-row order, decides ties. Anyone not on the tab goes last.
+    const ids = [...new Set([...allParticipantIds, ...weights.keys()])].filter((id) =>
+      weights.has(id),
+    );
+    const split = allocateByWeights(
+      cents,
+      ids.map((id) => weights.get(id)!),
+      carry,
+      ids,
+    );
+    ids.forEach((id, i) => addTo(consumed, id, split[i]));
   };
 
   if (participantAmounts.size === 0) {
@@ -202,7 +267,8 @@ function resolveLineItems(
   expense: LedgerExpense,
   allParticipantIds: number[],
   groupMemberLookup: (groupId: number) => number[],
-): { lineItem: LedgerLineItem; consumed: Map<number, number> }[] {
+  carry: Carry,
+): LineSplit[] {
   const sharesByLine = new Map<number, LedgerShare[]>();
   for (const share of expense.shares ?? []) {
     if (share.lineItemId == null) continue;
@@ -214,7 +280,13 @@ function resolveLineItems(
     const shares = lineItem.id != null ? (sharesByLine.get(lineItem.id) ?? []) : [];
     return {
       lineItem,
-      consumed: resolveShares(shares, lineItem.amountCents, allParticipantIds, groupMemberLookup),
+      consumed: resolveShares(
+        shares,
+        lineItem.amountCents,
+        allParticipantIds,
+        groupMemberLookup,
+        carry,
+      ),
     };
   });
 }
@@ -227,57 +299,102 @@ function allocateBySubtotal(
   amountCents: number,
   subtotal: Map<number, number>,
   allIds: number[],
-): number[] {
-  const allocation = allocateByWeights(
-    amountCents,
-    allIds.map((id) => subtotal.get(id) ?? 0),
-  );
-  if (amountCents !== 0 && allocation.every((v) => v === 0) && allIds.length > 0) {
-    return equalSplit(amountCents, allIds.length);
-  }
-  return allocation;
+  carry: Carry,
+): Map<number, number> {
+  const weights = allIds.map((id) => subtotal.get(id) ?? 0);
+  const allocation = weights.some((w) => w > 0)
+    ? allocateByWeights(amountCents, weights, carry, allIds)
+    : equalSplit(amountCents, allIds.length, carry, allIds);
+  return new Map(allIds.map((id, i) => [id, allocation[i]]));
+}
+
+/** One line item and the cents each person consumed of it. */
+interface LineSplit {
+  lineItem: LedgerLineItem;
+  consumed: Map<number, number>;
+}
+
+/** Who bears what on one receipt, as rounded by the tab-wide pass. */
+export interface ExpenseSplit {
+  expense: LedgerExpense;
+  /** Itemized receipts only, in line order. */
+  lines: LineSplit[];
+  /** Itemized receipts only: an "even" split folds tax and tip into the total. */
+  taxShareCents: Map<number, number>;
+  tipShareCents: Map<number, number>;
+  /**
+   * The part of an itemized total that no line item, tax, or tip accounts for.
+   * Negative when the lines exceed the total (a discount that comes back).
+   */
+  otherExtrasShareCents: Map<number, number>;
+  consumedCents: Map<number, number>;
 }
 
 /**
- * What each participant consumed on an itemized expense's line items, before
- * tax, tip, or any gap. Every line item is split over its own shares; an item
- * with none falls back to an even split across `allIds`, so the subtotals sum
- * to the line items' total.
+ * Split one receipt, updating the tab's `carry`. Itemized: each line item over
+ * its own shares, then tax, tip, and any gap by each person's subtotal.
  */
-export function itemSubtotals(
+function splitExpense(
   expense: LedgerExpense,
   allIds: number[],
   groupMemberLookup: (groupId: number) => number[],
-): Map<number, number> {
-  const subtotal = new Map<number, number>(allIds.map((id) => [id, 0]));
-  for (const line of resolveLineItems(expense, allIds, groupMemberLookup)) {
-    for (const [id, cents] of line.consumed) addTo(subtotal, id, cents);
+  carry: Carry,
+): ExpenseSplit {
+  if (expense.splitMode === "even") {
+    return {
+      expense,
+      lines: [],
+      taxShareCents: new Map(),
+      tipShareCents: new Map(),
+      otherExtrasShareCents: new Map(),
+      // With no total-level shares, resolveShares splits equally between everyone.
+      consumedCents: resolveShares(
+        totalLevelShares(expense),
+        expense.totalCents,
+        allIds,
+        groupMemberLookup,
+        carry,
+      ),
+    };
   }
-  return subtotal;
-}
 
-/**
- * The part of an itemized expense's total that no line item, tax, or tip
- * accounts for, split by who bears it: each participant's cents, zero for
- * anyone who bears none. Negative when the lines exceed the total (a discount
- * that comes back to those people). Same rule `computeConsumption` applies.
- */
-export function unlistedAllocation(
-  expense: LedgerExpense,
-  allIds: number[],
-  groupMemberLookup: (groupId: number) => number[],
-): Map<number, number> {
+  const lines = resolveLineItems(expense, allIds, groupMemberLookup, carry);
+  const subtotal = new Map<number, number>();
+  for (const line of lines) addAll(subtotal, line.consumed);
+
   const itemsTotal = expense.lineItems.reduce((a, b) => a + b.amountCents, 0);
-  const gap = expense.totalCents - itemsTotal - expense.taxCents - expense.tipCents;
-  const result = new Map<number, number>(allIds.map((id) => [id, 0]));
-  if (gap === 0 || allIds.length === 0) return result;
-  const allocation = allocateBySubtotal(
-    gap,
-    itemSubtotals(expense, allIds, groupMemberLookup),
-    allIds,
-  );
-  allIds.forEach((id, i) => result.set(id, allocation[i]));
-  return result;
+  const otherExtras = expense.totalCents - itemsTotal - expense.taxCents - expense.tipCents;
+  const taxShareCents = allocateBySubtotal(expense.taxCents, subtotal, allIds, carry);
+  const tipShareCents = allocateBySubtotal(expense.tipCents, subtotal, allIds, carry);
+  const otherExtrasShareCents = allocateBySubtotal(otherExtras, subtotal, allIds, carry);
+
+  const consumedCents = new Map(subtotal);
+  for (const extra of [taxShareCents, tipShareCents, otherExtrasShareCents]) {
+    addAll(consumedCents, extra);
+  }
+  return { expense, lines, taxShareCents, tipShareCents, otherExtrasShareCents, consumedCents };
+}
+
+/**
+ * The one pass that rounds a tab. Receipts are split in the order they were
+ * entered (by id; those without one come last, in the order given), carrying
+ * each person's rounding error along so spare cents even out. The result is in
+ * the order of `expenses`.
+ */
+function splitExpenses(
+  expenses: LedgerExpense[],
+  allIds: number[],
+  groupMemberLookup: (groupId: number) => number[],
+): ExpenseSplit[] {
+  const carry: Carry = new Map();
+  const splits: ExpenseSplit[] = [];
+  const entryOrder = expenses
+    .map((expense, index) => ({ expense, index, id: expense.id ?? Infinity }))
+    .sort((a, b) => (a.id === b.id ? 0 : a.id - b.id));
+  for (const { expense, index } of entryOrder) {
+    splits[index] = splitExpense(expense, allIds, groupMemberLookup, carry);
+  }
+  return splits;
 }
 
 export interface Consumption {
@@ -286,6 +403,8 @@ export interface Consumption {
   taxShareCents: Map<number, number>;
   tipShareCents: Map<number, number>;
   otherExtrasShareCents: Map<number, number>;
+  /** Each receipt's own split, in the order the expenses were given. */
+  splits: ExpenseSplit[];
 }
 
 /**
@@ -330,41 +449,13 @@ export function computeConsumption(
   }
   const allIds = participants.map((p) => p.id);
 
-  for (const expense of expenses) {
-    addTo(paid, expense.payerId, expense.totalCents);
-
-    if (expense.splitMode === "even") {
-      // With no total-level shares, resolveShares splits equally between everyone.
-      const resolved = resolveShares(
-        totalLevelShares(expense),
-        expense.totalCents,
-        allIds,
-        groupMemberLookup,
-      );
-      for (const [id, cents] of resolved) addTo(consumed, id, cents);
-      continue;
-    }
-
-    // Itemized: each line item over its own shares. Tax, tip, and any gap are
-    // split by each person's subtotal, and their share is kept so the breakdown
-    // can read it back (C5).
-    const subtotal = itemSubtotals(expense, allIds, groupMemberLookup);
-    for (const [id, cents] of subtotal) addTo(consumed, id, cents);
-
-    const itemsTotal = expense.lineItems.reduce((a, b) => a + b.amountCents, 0);
-    const otherExtras = expense.totalCents - itemsTotal - expense.taxCents - expense.tipCents;
-    const extras: [number, Map<number, number>][] = [
-      [expense.taxCents, taxShareCents],
-      [expense.tipCents, tipShareCents],
-      [otherExtras, otherExtrasShareCents],
-    ];
-    for (const [extraCents, extraShares] of extras) {
-      const allocation = allocateBySubtotal(extraCents, subtotal, allIds);
-      allIds.forEach((id, i) => {
-        addTo(consumed, id, allocation[i]);
-        addTo(extraShares, id, allocation[i]);
-      });
-    }
+  const splits = splitExpenses(expenses, allIds, groupMemberLookup);
+  for (const split of splits) {
+    addTo(paid, split.expense.payerId, split.expense.totalCents);
+    addAll(consumed, split.consumedCents);
+    addAll(taxShareCents, split.taxShareCents);
+    addAll(tipShareCents, split.tipShareCents);
+    addAll(otherExtrasShareCents, split.otherExtrasShareCents);
   }
 
   return {
@@ -373,6 +464,7 @@ export function computeConsumption(
     taxShareCents,
     tipShareCents,
     otherExtrasShareCents,
+    splits,
   };
 }
 
@@ -381,12 +473,10 @@ export function computeNetBalances(
   expenses: LedgerExpense[],
   groupMemberLookup: (groupId: number) => number[] = () => [],
   payments: LedgerPayment[] = [],
+  precomputed?: Consumption,
 ): Map<number, number> {
-  const { paidCents, consumedCents } = computeConsumption(
-    participants,
-    expenses,
-    groupMemberLookup,
-  );
+  const { paidCents, consumedCents } =
+    precomputed ?? computeConsumption(participants, expenses, groupMemberLookup);
   const { sent, received } = computePaymentTotals(payments);
   const nets = new Map<number, number>();
   for (const p of participants) {
@@ -462,15 +552,16 @@ function findCycle(ids: number[], edges: Map<number, Map<number, number>>): numb
  * third participant. Payments reduce the debt between their two parties, and
  * debts that form a loop are cancelled around it (see the loop step below).
  *
- * Consumption is computed one expense at a time through computeConsumption, so
- * splitting, rounding and extras allocation match the net balances exactly; per
- * participant, incoming minus outgoing transfers equals computeNetBalances.
+ * Each receipt's consumption comes from the same tab-wide pass as the net
+ * balances, so per participant, incoming minus outgoing transfers equals
+ * computeNetBalances.
  */
 export function directTransfers(
   participants: LedgerParticipant[],
   expenses: LedgerExpense[],
   groupMemberLookup: (groupId: number) => number[] = () => [],
   payments: LedgerPayment[] = [],
+  precomputed?: Consumption,
 ): Transfer[] {
   // owed.get(from).get(to): cents `from` owes `to`, before pair netting.
   const owed = new Map<number, Map<number, number>>();
@@ -481,8 +572,8 @@ export function directTransfers(
     owed.set(from, row);
   };
 
-  for (const expense of expenses) {
-    const { consumedCents } = computeConsumption(participants, [expense], groupMemberLookup);
+  const { splits } = precomputed ?? computeConsumption(participants, expenses, groupMemberLookup);
+  for (const { expense, consumedCents } of splits) {
     for (const [id, cents] of consumedCents) add(id, expense.payerId, cents);
   }
   for (const pay of payments) add(pay.fromParticipantId, pay.toParticipantId, -pay.amountCents);
@@ -611,17 +702,12 @@ export function computeParticipantBreakdown(
 
   const items: ParticipantBreakdown["items"] = [];
 
-  const allIds = participants.map((p) => p.id);
-
-  for (const expense of expenses) {
+  // Every share is read back from the tab-wide pass, never split again here, so
+  // the parts always reconcile with totalConsumedCents (C5).
+  for (const { expense, lines, consumedCents } of consumption.splits) {
     if (expense.splitMode === "even") {
       const totalShares = totalLevelShares(expense);
-      const shareCents = resolveShares(
-        totalShares,
-        expense.totalCents,
-        allIds,
-        groupMemberLookup,
-      ).get(participantId);
+      const shareCents = consumedCents.get(participantId);
       // A default split lists everyone, even at zero; explicit shares list only
       // the people who owe something.
       if (shareCents !== undefined && (shareCents > 0 || totalShares.length === 0)) {
@@ -638,10 +724,7 @@ export function computeParticipantBreakdown(
       continue;
     }
 
-    // Extras are allocated in computeConsumption; the breakdown reads the
-    // per-participant totals from that pass so the parts always reconcile
-    // with totalConsumedCents (C5).
-    for (const line of resolveLineItems(expense, allIds, groupMemberLookup)) {
+    for (const line of lines) {
       const shareCents = line.consumed.get(participantId) ?? 0;
       if (shareCents <= 0) continue;
       items.push({

@@ -219,14 +219,14 @@ describe.skipIf(!hasDb)("purchase dates never affect money", () => {
       const ledger = toLedgerExpenses(await tab.rows());
       expect(computeConsumption(tab.people, ledger).consumedCents).toEqual(
         new Map([
-          [alice, 501],
+          [alice, 500],
           [bob, 500],
-          [carol, 499],
+          [carol, 500],
         ]),
       );
       const payments = [
         { fromId: bob, toId: alice, amountCents: 500 },
-        { fromId: carol, toId: alice, amountCents: 499 },
+        { fromId: carol, toId: alice, amountCents: 500 },
       ];
       expect(simplifyDebts(computeNetBalances(tab.people, ledger))).toEqual(payments);
       expect(directTransfers(tab.people, ledger)).toEqual(payments);
