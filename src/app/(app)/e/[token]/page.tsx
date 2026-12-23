@@ -9,9 +9,7 @@ import {
 import {
   computeConsumption,
   computeNetBalances,
-  simplifyDebts,
   computeParticipantBreakdown,
-  directTransfers,
   totalSplitParticipantIds,
   type LedgerParticipant,
   type LedgerExpense,
@@ -44,7 +42,7 @@ import { ErrorNote } from "@/components/ui/error-note";
 import { Notice } from "@/components/ui/notice";
 import AppFrame from "@/components/layout/app-frame";
 import { resolveEventError, resolveLinkNotice } from "@/lib/event-errors";
-import { groupMemberLookupFor, toLedgerExpenses } from "@/lib/ledger-input";
+import { groupMemberLookupFor, tabTransfers, toLedgerExpenses } from "@/lib/ledger-input";
 import { unassignedItemWarnings } from "@/lib/warnings";
 import { avatarHue, inColor, resolveAvatar } from "@/lib/avatars";
 import { personColors } from "@/lib/person-colors";
@@ -127,15 +125,15 @@ export default async function EventPage({
     ledgerPayments,
     consumption,
   );
-  const transfers = event.simplifyDebts
-    ? simplifyDebts(nets)
-    : directTransfers(
-        ledgerParticipants,
-        ledgerExpenses,
-        groupMemberLookup,
-        ledgerPayments,
-        consumption,
-      );
+  const transfers = tabTransfers({
+    simplify: event.simplifyDebts,
+    participants: ledgerParticipants,
+    expenses: ledgerExpenses,
+    groupMemberLookup,
+    payments: ledgerPayments,
+    consumption,
+    nets,
+  });
   const viewerParticipantId = viewer
     ? (people.find((p) => p.userId === viewer.id)?.id ?? null)
     : null;

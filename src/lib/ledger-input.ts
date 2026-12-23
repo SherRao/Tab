@@ -1,4 +1,13 @@
-import type { LedgerExpense } from "./ledger";
+import {
+  computeConsumption,
+  computeNetBalances,
+  directTransfers,
+  simplifyDebts,
+  type LedgerExpense,
+  type LedgerParticipant,
+  type LedgerPayment,
+  type Transfer,
+} from "./ledger";
 import type { ExpenseWithItems, GroupView } from "./queries";
 
 /**
@@ -35,4 +44,31 @@ export function toLedgerExpenses(rows: ExpenseWithItems[]): LedgerExpense[] {
 export function groupMemberLookupFor(groups: GroupView[]): (groupId: number) => number[] {
   const byId = new Map(groups.map((g) => [g.id, g.memberIds]));
   return (groupId: number) => byId.get(groupId) ?? [];
+}
+
+/**
+ * The suggested transfers of a tab, in the mode its setting picks. The event
+ * page and the ready notification share it, so both name the same people.
+ */
+export function tabTransfers({
+  simplify,
+  participants,
+  expenses,
+  groupMemberLookup,
+  payments,
+  consumption = computeConsumption(participants, expenses, groupMemberLookup),
+  nets = computeNetBalances(participants, expenses, groupMemberLookup, payments, consumption),
+}: {
+  simplify: boolean;
+  participants: LedgerParticipant[];
+  expenses: LedgerExpense[];
+  groupMemberLookup: (groupId: number) => number[];
+  payments: LedgerPayment[];
+  /** Pass the page's own to skip computing them twice. */
+  consumption?: ReturnType<typeof computeConsumption>;
+  nets?: Map<number, number>;
+}): Transfer[] {
+  return simplify
+    ? simplifyDebts(nets)
+    : directTransfers(participants, expenses, groupMemberLookup, payments, consumption);
 }

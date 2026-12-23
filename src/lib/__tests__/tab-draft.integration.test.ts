@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { hasDb } from "./test-db";
 
@@ -92,6 +93,55 @@ describe.skipIf(!hasDb)("tab draft", () => {
     expect(await isDraft(token)).toBe(true);
     await setDraft(token, false);
     expect(await isDraft(token)).toBe(false);
+  });
+
+  const readyRows = async (token: string) => {
+    const eventId = (await queries.getEventByToken(token))!.event.id;
+    const rows = await db.select().from(schema.notifications);
+    return rows.filter((n) => n.eventId === eventId && n.type === "tab_ready");
+  };
+
+  it("tells the debtor on ready, retires it on draft, and tells them again", async () => {
+    const { token } = await seed();
+    await setDraft(token, true);
+    await setDraft(token, false);
+    await setDraft(token, false);
+    expect((await readyRows(token)).map((n) => [n.userId, n.readAt])).toEqual([[debtorId, null]]);
+    await setDraft(token, true);
+    expect((await readyRows(token))[0].readAt).not.toBeNull();
+    await setDraft(token, false);
+    const rows = await readyRows(token);
+    expect(rows).toHaveLength(2);
+    expect(rows.filter((n) => n.readAt == null)).toHaveLength(1);
+  });
+
+  it("with direct payments, tells someone at zero who still pays and is paid", async () => {
+    const { token, a } = await seed();
+    const eventId = (await queries.getEventByToken(token))!.event.id;
+    await db
+      .update(schema.events)
+      .set({ simplifyDebts: false })
+      .where(eq(schema.events.id, eventId));
+    // The owner is owed 3000 by the debtor and owes a guest 3000: net zero, two transfers.
+    const [guest] = await db
+      .insert(schema.participants)
+      .values({ eventId, name: "Guest" })
+      .returning();
+    const [expense] = await db
+      .insert(schema.expenses)
+      .values({ eventId, payerId: guest.id, totalCents: 3000, splitMode: "even" })
+      .returning();
+    await db.insert(schema.expenseShares).values({
+      expenseId: expense.id,
+      participantId: a,
+      weightType: "equal",
+      weightValue: 1,
+    });
+    // Swap which of the two accounts owns the tab, so the net-zero one is a recipient.
+    await db.update(schema.events).set({ ownerId: debtorId }).where(eq(schema.events.id, eventId));
+    await setDraft(token, true, debtorId);
+    await setDraft(token, false, debtorId);
+    expect((await readyRows(token)).map((n) => n.userId)).toEqual([ownerId]);
   });
 
   it("refuses new payments from anyone on a draft, but not edits or deletes", async () => {

@@ -14,11 +14,11 @@
 
 ## 3. Ready notification
 
-- [ ] 3.1 Add the `tab_ready` type (`schema.ts`, `notification-prefs.ts`, `notificationPath`), its wording in `content/en/notifications.ts` and `email.ts`, and the Payments hint in `account.ts`. Give `tab_ready` its own `lines` key, `notificationLine` case (the `default` says "added you"), and email subject; add it to the fixture in `content/__tests__/notification-email.test.ts`. Verify: unit tests for category, path, line, and email (escaped tab name, no amount) pass.
-- [ ] 3.2 Add the recipient helper in `src/lib/` and call `notify` from `setDraftAction` on draft to ready, with recipients from the suggested transfers and failures caught; mark the tab's `tab_ready` rows read on ready to draft. Verify: unit and integration tests cover direct-mode net zero, guest, actor, read on return to draft, and re-notify.
-- [ ] 3.3 Add the ready notification to the email list in `src/content/en/privacy.ts` and set its `updated` date. Verify: `/privacy` shows both.
-- [ ] 3.4 Update `AGENTS.md` (event page, `ui/draft-tag`, notification triggers, restricted writes). Verify: the sections name the new action and primitive.
+- [x] 3.1 Add the `tab_ready` type (`schema.ts`, `notification-prefs.ts`, `notificationPath`), its wording in `content/en/notifications.ts` and `email.ts`, and the Payments hint in `account.ts`. Give `tab_ready` its own `lines` key, `notificationLine` case (the `default` says "added you"), and email subject; add it to the fixture in `content/__tests__/notification-email.test.ts`. Verify: unit tests for category, path, line, and email (escaped tab name, no amount) pass.
+- [x] 3.2 Add the recipient helper in `src/lib/` and call `notify` from `setDraftAction` on draft to ready, with recipients from the suggested transfers and failures caught; mark the tab's `tab_ready` rows read on ready to draft. Verify: unit and integration tests cover direct-mode net zero, guest, actor, read on return to draft, and re-notify.
+- [x] 3.3 Add the ready notification to the email list in `src/content/en/privacy.ts` and set its `updated` date. Verify: `/privacy` shows both.
+- [x] 3.4 Update `AGENTS.md` (event page, `ui/draft-tag`, notification triggers, restricted writes). Verify: the sections name the new action and primitive.
 
 ## 4. Integration checks
 
-- [ ] 4.1 Run `pnpm lint:ox && pnpm lint:format && pnpm test && pnpm build`, with `POSTGRES_URL` set so integration tests run. Verify: all pass with no skipped integration tests.
+- [x] 4.1 Run `pnpm lint:ox && pnpm lint:format && pnpm test && pnpm build`, with `POSTGRES_URL` set so integration tests run. Verify: all pass with no skipped integration tests.

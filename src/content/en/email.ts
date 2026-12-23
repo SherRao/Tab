@@ -99,6 +99,7 @@ const notification = {
     claim_requested: '{actor} asked to join "{eventName}" as "{guest}"',
     claim_approved: 'You\'re in "{eventName}" as "{guest}"',
     claim_denied: 'Your request to join "{eventName}" was declined',
+    tab_ready: '"{eventName}" is ready to settle up',
     paidYou: '{from} paid you {amount} in "{eventName}"',
     youPaid: 'You paid {to} {amount} in "{eventName}"',
   } satisfies Record<Exclude<LineKey, "release">, string>,

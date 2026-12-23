@@ -339,6 +339,7 @@ export const NOTIFICATION_TYPES = [
   "claim_approved",
   "claim_denied",
   "payment_recorded",
+  "tab_ready",
   "release",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];

@@ -19,7 +19,7 @@ Suggested transfers reach viewers through `components/event/your-move.tsx` and `
 - **`ledger.ts` is untouched.** `YourMove` and `PaymentsPanel` take an explicit `draft` prop. Passing them no transfers would make both say the viewer is settled. The settle count is zero on a draft, and the owner's claim-requests link stays.
 - **`getParticipatingEvents` in `queries.ts` must select `draft`**, since it names its columns; `TabListEvent` gains it too.
 - **New notification type `tab_ready`.** The `type` column is unconstrained text and the existing check already requires `event_id`, so no constraint change. Category `payments` (no new settings row; its hint is reworded). `notificationPath` sends it to `?view=settle`.
-- **Recipients** are the linked, non-actor participants in the transfers the page would show (`simplifyDebts` or `directTransfers`, from `ledger-input.ts`), picked by a pure helper. Net balance alone would miss someone at zero who still pays and is paid. No amount is stored or sent.
+- **Recipients** are the linked, non-actor participants in the transfers the page would show (`tabTransfers` in `ledger-input.ts`, used by both), picked by a pure helper. Net balance alone would miss someone at zero who still pays and is paid. No amount is stored or sent.
 - **Back to draft marks the tab's `tab_ready` rows read**, like `markClaimNotificationsRead`, so no stale "ready" stays unread. No de-duplication: someone who acts from the email and never opens the bell would otherwise not hear again.
 - **Failures after the flag is saved are caught and logged**, including the recipient lookup, as `notify` does. A retry would be a no-op, so the action must not fail there.
 - **`ui/draft-tag`** is shared by the event header and `tab-list`.
