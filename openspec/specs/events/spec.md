@@ -183,7 +183,7 @@ Each row of the `/tabs` list SHALL show the tab's total: the sum in cents of eve
 
 ### Requirement: Tabs list shows the viewer's balance
 
-When the signed-in viewer is a participant on a tab, its row SHALL show the viewer's net balance as "You owe" or "You get back" with the amount, or as "You're settled". The amount SHALL equal, to the cent, what the event page's "Your balance" card shows for that viewer, including group shares, rounding remainders, and recorded payments. The words SHALL carry the meaning; color only reinforces it.
+When the signed-in viewer is a participant on a tab, its row SHALL show the viewer's net balance as "You owe" or "You get back" with the amount, or as "You're settled" when it is zero. The amount SHALL equal, to the cent, the viewer's net balance on the event page, including group shares, rounding remainders, and recorded payments. The words SHALL carry the meaning; color only reinforces it.
 
 #### Scenario: Viewer owes on a tab
 

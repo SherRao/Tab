@@ -50,12 +50,12 @@ The system SHALL apply a saved payment to the ledger the moment it is written, w
 
 ### Requirement: Payment history is visible on the event page
 
-The system SHALL display the event's payment history, newest first, inline under the settle-up section, showing sender, recipient, amount, note when present, and creation time. When a payment was recorded by someone other than the payer, the row SHALL also name the user who recorded it. Each row the current viewer may edit (see "Who can edit or delete a payment") SHALL expose edit and delete affordances.
+The system SHALL display the event's payment history, newest first, below the suggestions on the event page's Settle up tab, showing sender, recipient, amount, note when present, and creation time. When a payment was recorded by someone other than the payer, the row SHALL also name the user who recorded it. Each row the current viewer may edit (see "Who can edit or delete a payment") SHALL expose edit and delete affordances.
 
 #### Scenario: Viewing history
 
-- **WHEN** any viewer opens the event page
-- **THEN** they see the list of recorded payments for that event alongside the settle-up suggestions
+- **WHEN** any viewer opens the Settle up tab
+- **THEN** they see every recorded payment for that event below the settle-up suggestions
 
 #### Scenario: Empty history
 
