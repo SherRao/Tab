@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.18.0](https://github.com/SherRao/Tab/compare/v0.17.0...v0.18.0) (2026-12-23)
+
+
+### Features
+
+* **people:** search accounts by display name and suggest familiar ones ([#408](https://github.com/SherRao/Tab/issues/408)) ([9da81aa](https://github.com/SherRao/Tab/commit/9da81aa7542824360783e6b176198b644852017d))
+
+
+### Bug Fixes
+
+* **expenses:** share spare cents fairly across a tab ([#411](https://github.com/SherRao/Tab/issues/411)) ([538b2b0](https://github.com/SherRao/Tab/commit/538b2b048debff444f1aa4e66e85778384943272))
+
+
+### Documentation
+
+* **openspec:** archive fair-spare-cents ([#412](https://github.com/SherRao/Tab/issues/412)) ([d854189](https://github.com/SherRao/Tab/commit/d8541891c9f4c3514f34552d95dad8b58b46265b))
+* **openspec:** archive fuzzy people search change ([#409](https://github.com/SherRao/Tab/issues/409)) ([d7592cc](https://github.com/SherRao/Tab/commit/d7592cc7f239db180e6666675929e80afb857b88))
+
+
+### Miscellaneous Chores
+
+* **deps:** bump es-toolkit from 1.51.0 to 1.54.0 ([#406](https://github.com/SherRao/Tab/issues/406)) ([c206300](https://github.com/SherRao/Tab/commit/c2063001418e506f031a1fcab5dac9ea0c21709e))
+* **deps:** bump lenis from 1.3.31 to 1.3.32 ([#405](https://github.com/SherRao/Tab/issues/405)) ([6b2cd99](https://github.com/SherRao/Tab/commit/6b2cd990ea58968be3626aa1a6b8afe449edb9ea))
+* **deps:** bump resend from 6.48.0 to 6.50.0 ([#404](https://github.com/SherRao/Tab/issues/404)) ([3c2aa85](https://github.com/SherRao/Tab/commit/3c2aa85998039b8936c06f5fa2260407c8556c87))
+
 ## [0.17.0](https://github.com/SherRao/Tab/compare/v0.16.2...v0.17.0) (2026-12-22)
 
 
