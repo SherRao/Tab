@@ -1,8 +1,15 @@
-import { and, eq, or, sql } from "drizzle-orm";
+import { and, count, desc, eq, ilike, max, ne, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db";
 import { events, participants, users } from "@/db/schema";
 import { isValidEmail } from "./account-rules";
 import type { EventErrorCode } from "./event-errors";
+import {
+  compareFamiliarity,
+  parsePeopleQuery,
+  rankMatches,
+  type PeopleQuery,
+} from "./people-match";
 
 export type ParticipantRow = typeof participants.$inferSelect;
 
@@ -37,26 +44,97 @@ export interface AccountSuggestion {
   avatar: string | null;
 }
 
+const SEARCH_LIMIT = 8;
+/** More than the chooser shows, because it hides the people already added. */
+const SUGGESTION_LIMIT = 50;
+
+const accountColumns = {
+  id: users.id,
+  username: users.username,
+  displayName: users.displayName,
+  avatar: users.avatar,
+};
+
 /**
- * Signed-in-only account search: username substring or exact email. Email is
- * matched but never returned — the add-person UI only needs id/username/
- * displayName, and returning addresses would let any signed-in user enumerate
- * every registered email.
+ * Signed-in-only account search (matching and order: `people-match.ts`).
+ * People who share a tab with the viewer are matched loosely, everyone else
+ * strictly. Email is matched whole but never returned — returning addresses
+ * would let any signed-in user enumerate every registered email.
  */
-export async function searchAccounts(query: string): Promise<AccountSuggestion[]> {
-  const q = query.trim().toLowerCase();
-  if (q.length < 2) return [];
+export async function searchAccounts(
+  viewerId: number,
+  query: string,
+): Promise<AccountSuggestion[]> {
+  const parsed = parsePeopleQuery(query);
+  if (!parsed) return [];
+  const [shared, strict] = await Promise.all([
+    parsed.kind === "name" ? accountsSharingTabs(viewerId) : [],
+    strictMatches(viewerId, parsed),
+  ]);
+  return rankMatches(parsed, shared, strict).slice(0, SEARCH_LIMIT).map(toSuggestion);
+}
+
+/** The accounts the viewer shares a tab with, most familiar first. */
+export async function suggestAccounts(viewerId: number): Promise<AccountSuggestion[]> {
+  const shared = await accountsSharingTabs(viewerId);
+  return shared.toSorted(compareFamiliarity).slice(0, SUGGESTION_LIMIT).map(toSuggestion);
+}
+
+/** Only these fields may leave the server. */
+function toSuggestion({ id, username, displayName, avatar }: AccountSuggestion): AccountSuggestion {
+  return { id, username, displayName, avatar };
+}
+
+/** Everyone linked to a participant on a tab the viewer is also linked on. */
+async function accountsSharingTabs(viewerId: number) {
+  const viewer = alias(participants, "viewer");
   const rows = await db
     .select({
-      id: users.id,
-      username: users.username,
-      displayName: users.displayName,
-      avatar: users.avatar,
+      ...accountColumns,
+      sharedTabs: count(),
+      newestSharedTab: max(events.createdAt),
     })
-    .from(users)
-    .where(or(sql`${users.username} ilike ${"%" + q + "%"}`, eq(users.email, q)))
-    .limit(8);
-  return rows;
+    .from(viewer)
+    .innerJoin(
+      participants,
+      and(eq(participants.eventId, viewer.eventId), ne(participants.userId, viewerId)),
+    )
+    .innerJoin(users, eq(users.id, participants.userId))
+    .innerJoin(events, eq(events.id, viewer.eventId))
+    .where(eq(viewer.userId, viewerId))
+    .groupBy(users.id);
+  // `max` is typed nullable, but every group has at least one tab.
+  return rows.map((row) => ({ ...row, newestSharedTab: row.newestSharedTab! }));
+}
+
+/**
+ * Matches anyone may see: a whole email, part of a username, or the start of
+ * a word in a display name.
+ */
+function strictMatches(viewerId: number, query: PeopleQuery): Promise<AccountSuggestion[]> {
+  const { text } = query;
+  const literal = text.replace(/[\\%_]/g, "\\$&");
+  const matches =
+    query.kind === "email"
+      ? eq(users.email, text)
+      : or(
+          ilike(users.username, `%${literal}%`),
+          ...(query.usernameOnly
+            ? []
+            : [`${literal}%`, `% ${literal}%`, `%-${literal}%`].map((pattern) =>
+                ilike(users.displayName, pattern),
+              )),
+        );
+  return (
+    db
+      .select(accountColumns)
+      .from(users)
+      .where(and(ne(users.id, viewerId), matches))
+      // An exact username first, so the limit can't drop it. "C" orders
+      // usernames the same way on every database, and as JavaScript does.
+      .orderBy(desc(sql`${users.username} = ${text}`), sql`${users.username} collate "C"`)
+      .limit(SEARCH_LIMIT)
+  );
 }
 
 export type AddParticipantInput =

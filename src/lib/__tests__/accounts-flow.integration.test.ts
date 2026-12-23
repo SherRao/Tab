@@ -129,13 +129,176 @@ describe.skipIf(!hasDb)("accounts and participants flow", () => {
     expect(ghosts).toHaveLength(1);
   });
 
-  it("search finds accounts by username substring or exact email, for anyone", async () => {
-    const byName = await participantsLib.searchAccounts("friend");
-    expect(byName.some((a) => a.username === "friendtest")).toBe(true);
-    const byEmail = await participantsLib.searchAccounts("friend@test.dev");
-    expect(byEmail.map((a) => a.username)).toEqual(["friendtest"]);
-    const short = await participantsLib.searchAccounts("f");
-    expect(short).toHaveLength(0);
+  describe("account search and suggestions", () => {
+    type Account = { id: number; email: string; username: string; displayName: string };
+    let viewer: Account;
+    let route: typeof import("@/app/api/accounts/search/route");
+
+    /** Usernames start with `srch_`, so other files' accounts never match. */
+    async function seed(username: string, displayName: string): Promise<Account> {
+      const { users } = await import("@/db/schema");
+      const [row] = await dbModule.db
+        .insert(users)
+        .values({ email: `${username}@srch-mail.dev`, username, displayName })
+        .returning();
+      return row;
+    }
+
+    /** A tab with these accounts linked, created on the given day of 2020. */
+    async function tab(people: Account[], day: number) {
+      const { events } = await import("@/db/schema");
+      const { event, participants } = await queries.createEventRecord(
+        "Search Tab",
+        [
+          ...people.map((p) => ({ mode: "account" as const, userId: p.id })),
+          { mode: "guest", name: "Zorblax Guest" },
+          { mode: "invite", name: "Zorblax Invited", email: `zorblax${day}@srch-mail.dev` },
+        ],
+        people[0].id,
+      );
+      await dbModule.db
+        .update(events)
+        .set({ createdAt: new Date(Date.UTC(2020, 0, day)) })
+        .where(eq(events.id, event.id));
+      return { guest: participants.find((p) => p.name === "Zorblax Guest")! };
+    }
+
+    const found = async (query: string, as = viewer) =>
+      (await participantsLib.searchAccounts(as.id, query)).map((a) => a.username);
+
+    /** Calls the route signed in as `as`; an id of 0 is signed out. */
+    async function get(q: string, as = viewer) {
+      const before = currentUser;
+      currentUser = as;
+      try {
+        const url = `http://test.dev/api/accounts/search?q=${encodeURIComponent(q)}`;
+        return await route.GET(new Request(url));
+      } finally {
+        currentUser = before;
+      }
+    }
+
+    beforeAll(async () => {
+      route = await import("@/app/api/accounts/search/route");
+      viewer = await seed("srch_viewer", "Quillon Viewer");
+      const john = await seed("srch_pal_a", "Jöhnquil Vandermeer");
+      const often = await seed("srch_pal_b", "Quillon Oftentimes");
+      const recent = await seed("srch_pal_c", "Quillon Recent");
+      const tied = await seed("srch_pal_d", "Quillon Tied");
+      await seed("srch_stranger", "Priyanka Johnquil-Shahzadeh");
+      await seed("srch_under__score", "Underscore");
+      await tab([viewer, often, tied, john], 1);
+      await tab([viewer, often], 2);
+      await tab([viewer, recent], 3);
+    });
+
+    it("finds a whole email, shared tab or not, and never part of one", async () => {
+      expect(await found("SRCH_pal_a@srch-mail.dev")).toEqual(["srch_pal_a"]);
+      expect(await found("srch_stranger@srch-mail.dev")).toEqual(["srch_stranger"]);
+      for (const part of ["srch-mail", "srch-mail.dev", "srch_pal_a@", "srch_pal_a@srch-mail"]) {
+        expect(await found(part), part).toEqual([]);
+      }
+    });
+
+    it("matches a stranger by part of a username or the start of a word in their name", async () => {
+      for (const query of ["ch_strang", "PRIYANKA", "johnquil-sh", "shahz", "@h_stranger"]) {
+        expect(await found(query), query).toContain("srch_stranger");
+      }
+      for (const query of ["ahzadeh", "priyakna", "@shahz"]) {
+        expect(await found(query), query).not.toContain("srch_stranger");
+      }
+    });
+
+    it("matches wildcard characters literally", async () => {
+      const underscores = await found("__");
+      expect(underscores).toContain("srch_under__score");
+      expect(underscores).not.toContain("srch_stranger");
+      expect(underscores).not.toContain("srch_pal_a");
+      expect(await found("srch%stranger")).toEqual([]);
+      expect(await found("srch\\_stranger")).toEqual([]);
+    });
+
+    it("forgives typos and accents only for people who share a tab, listed first", async () => {
+      expect(await found("jonhquil")).toEqual(["srch_pal_a"]);
+      expect(await found("ermeer")).toEqual(["srch_pal_a"]);
+      expect(await found("johnquil")).toEqual(["srch_pal_a", "srch_stranger"]);
+    });
+
+    it("never returns the searcher", async () => {
+      expect(await found("srch_viewer")).toEqual([]);
+      expect(await found("srch_viewer@srch-mail.dev")).toEqual([]);
+    });
+
+    it("doesn't count a pending claim as sharing the tab", async () => {
+      const { participantClaims } = await import("@/db/schema");
+      const claimer = await seed("srch_claimer", "Hopeful Claimer");
+      const host = await seed("srch_host", "Wilhelmina Host");
+      const { guest } = await tab([host], 4);
+      await dbModule.db
+        .insert(participantClaims)
+        .values({ participantId: guest.id, requesterUserId: claimer.id });
+      expect(await participantsLib.suggestAccounts(claimer.id)).toEqual([]);
+      expect(await participantsLib.suggestAccounts(host.id)).toEqual([]);
+      expect(await found("wilhelmnia", claimer)).toEqual([]);
+      expect(await found("wilhelmina", claimer)).toEqual(["srch_host"]);
+    });
+
+    it("lists an exact username first even when more than eight match", async () => {
+      for (let i = 0; i < 9; i++) await seed(`a${i}_srchmany`, "Crowd");
+      await seed("srchmany", "Crowd");
+      const results = await found("srchmany");
+      expect(results).toHaveLength(8);
+      expect(results.slice(0, 3)).toEqual(["srchmany", "a0_srchmany", "a1_srchmany"]);
+    });
+
+    it("suggests by shared tabs, then the newest, then username, without guests", async () => {
+      const suggested = await participantsLib.suggestAccounts(viewer.id);
+      expect(suggested.map((a) => a.username)).toEqual([
+        "srch_pal_b",
+        "srch_pal_c",
+        "srch_pal_a",
+        "srch_pal_d",
+      ]);
+    });
+
+    it("returns only the four public fields", async () => {
+      const results = [
+        ...(await participantsLib.suggestAccounts(viewer.id)),
+        ...(await participantsLib.searchAccounts(viewer.id, "srch_pal")),
+        ...(await participantsLib.searchAccounts(viewer.id, "srch_stranger@srch-mail.dev")),
+      ];
+      expect(results).toHaveLength(9);
+      for (const account of results) {
+        expect(Object.keys(account).toSorted()).toEqual([
+          "avatar",
+          "displayName",
+          "id",
+          "username",
+        ]);
+      }
+    });
+
+    it("serves suggestions and searches from the route", async () => {
+      const usernames = async (q: string) => {
+        const response = await get(q);
+        expect(response.status).toBe(200);
+        const body = (await response.json()) as { accounts: { username: string }[] };
+        return body.accounts.map((a) => a.username);
+      };
+      const suggested = ["srch_pal_b", "srch_pal_c", "srch_pal_a", "srch_pal_d"];
+      expect(await usernames("")).toEqual(suggested);
+      expect(await usernames("  ")).toEqual(suggested);
+      for (const q of ["@", "s", "@s"]) expect(await usernames(q), q).toEqual([]);
+      expect(await usernames("jonhquil")).toEqual(["srch_pal_a"]);
+    });
+
+    it("refuses signed-out requests", async () => {
+      for (const q of ["", "srch_pal"]) {
+        const response = await get(q, { ...viewer, id: 0 });
+        expect(response.status).toBe(401);
+        expect(await response.json()).not.toHaveProperty("accounts");
+      }
+    });
   });
 
   it("claims a guest only after owner approval, keeping balances stable", async () => {

@@ -17,6 +17,8 @@ export const people = {
     },
   },
   chooser: {
+    /** Heads the accounts offered before anything is typed. */
+    suggestions: "People you share tabs with",
     account: "@{username} · {displayName}",
     /** Wraps an account label whose user is already on the tab. */
     alreadyAdded: "{label} (already added)",
