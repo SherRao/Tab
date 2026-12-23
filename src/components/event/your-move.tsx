@@ -7,13 +7,17 @@ import { viewerTransfers } from "@/lib/viewer-transfers";
 import { fillPlural, plural } from "@/content/format";
 import { Fill } from "@/components/ui/fill";
 import { PersonName } from "@/components/event/person-name";
+import { DraftControl } from "@/components/event/draft-control";
 import { MarkAsPaidButton } from "@/components/payment/mark-as-paid-button";
 import type { PaymentEditorSetup } from "@/components/payment/payment-editor";
 import { event } from "@/content/en/event";
 
 const copy = event.yourMove;
 
-/** The viewer's balance, and every suggested transfer they pay or are paid. */
+/**
+ * The viewer's balance, and every suggested transfer they pay or are paid. On a
+ * draft the balance is a running total with nobody to settle with.
+ */
 export function YourMove({
   viewer,
   viewerParticipantId,
@@ -23,6 +27,8 @@ export function YourMove({
   nameOf,
   avatarOf,
   editor,
+  draft = false,
+  isOwner = false,
 }: {
   viewer: { id: number } | null;
   viewerParticipantId: number | null;
@@ -33,11 +39,13 @@ export function YourMove({
   nameOf: Map<number, string>;
   avatarOf: Map<number, AvatarSource>;
   editor: PaymentEditorSetup;
+  draft?: boolean;
+  isOwner?: boolean;
 }) {
   if (!viewer) return null;
 
   const { outgoing, incoming } =
-    viewerParticipantId == null
+    viewerParticipantId == null || draft
       ? { outgoing: [], incoming: [] }
       : viewerTransfers(transfers, viewerParticipantId);
   const net = viewerParticipantId == null ? 0 : (nets.get(viewerParticipantId) ?? 0);
@@ -50,7 +58,7 @@ export function YourMove({
           copy.notInTab
         ) : (
           <Fill
-            template={sentence(net, outgoing.length, incoming.length)}
+            template={draft ? draftSentence(net) : sentence(net, outgoing.length, incoming.length)}
             values={{
               count: outgoing.length || incoming.length,
               amount: (
@@ -66,6 +74,7 @@ export function YourMove({
           />
         )}
       </p>
+      {draft && <p className="mt-2 text-sm text-stone-500">{copy.draft.notReady}</p>}
 
       {outgoing.length + incoming.length > 0 && (
         <ul className="mt-4 divide-y divide-dashed divide-foreground/10 border-t border-dashed border-foreground/15">
@@ -98,8 +107,15 @@ export function YourMove({
           {fillPlural(pendingClaimCount, copy.claims)}
         </Link>
       )}
+
+      {isOwner && <DraftControl token={editor.token} draft={draft} />}
     </div>
   );
+}
+
+function draftSentence(net: number): string {
+  if (net === 0) return copy.draft.even;
+  return net > 0 ? copy.draft.getBack : copy.draft.owe;
 }
 
 /** With transfers both ways, the net isn't owed to a number of people. */

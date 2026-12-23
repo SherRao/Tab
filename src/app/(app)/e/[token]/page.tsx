@@ -293,6 +293,7 @@ export default async function EventPage({
         currency={event.currency}
         startsOn={event.startsOn}
         endsOn={event.endsOn}
+        draft={event.draft}
       />
 
       {errorMessage && <ErrorNote variant="page">{errorMessage}</ErrorNote>}
@@ -316,6 +317,8 @@ export default async function EventPage({
             nameOf={nameOf}
             avatarOf={avatarOf}
             editor={paymentEditor}
+            draft={event.draft}
+            isOwner={isOwner}
           />
         </div>
 
@@ -339,29 +342,37 @@ export default async function EventPage({
           />
 
           <EventTabs
-            settleCount={transfers.length}
+            settleCount={event.draft ? 0 : transfers.length}
             groupsCount={eventGroups.length}
             balances={
-              <BalanceList
-                token={token}
-                people={balancePeople}
-                nets={nets}
-                viewerClaims={viewerClaims}
-                signedIn={viewer != null}
-                canEdit={canEdit}
-                viewerParticipantId={viewerParticipantId}
-                claimOnLoad={claim}
-                addAction={addParticipantsAction}
-                breakdowns={breakdowns}
-                avatarOf={avatarOf}
-                currency={event.currency}
-              />
+              <>
+                {event.draft && (
+                  <Notice tone="neutral" className="mb-4">
+                    {copy.balances.draftNote}
+                  </Notice>
+                )}
+                <BalanceList
+                  token={token}
+                  people={balancePeople}
+                  nets={nets}
+                  viewerClaims={viewerClaims}
+                  signedIn={viewer != null}
+                  canEdit={canEdit}
+                  viewerParticipantId={viewerParticipantId}
+                  claimOnLoad={claim}
+                  addAction={addParticipantsAction}
+                  breakdowns={breakdowns}
+                  avatarOf={avatarOf}
+                  currency={event.currency}
+                />
+              </>
             }
             settle={
               <PaymentsPanel
                 {...paymentEditor}
                 transfers={transfers}
                 history={paymentHistory}
+                draft={event.draft}
                 nameOf={nameOf}
                 avatarOf={avatarOf}
                 modeControl={<SettleModeStatus simplifyDebts={event.simplifyDebts} />}

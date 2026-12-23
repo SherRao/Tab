@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DraftTag } from "@/components/ui/draft-tag";
 import CopyLinkButton from "@/components/ui/copy-link-button";
 import { Notice } from "@/components/ui/notice";
 import { formatCents } from "@/lib/format";
@@ -22,6 +23,7 @@ export function EventHeader({
   currency,
   startsOn,
   endsOn,
+  draft = false,
 }: {
   token: string;
   eventName: string;
@@ -37,6 +39,7 @@ export function EventHeader({
   currency: string;
   startsOn: string | null;
   endsOn: string | null;
+  draft?: boolean;
 }) {
   const dates = formatEventDates({ startsOn, endsOn }, { withYear: true });
   return (
@@ -44,6 +47,11 @@ export function EventHeader({
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div className="min-w-0">
           <h1 className="display text-5xl sm:text-6xl">{eventName}</h1>
+          {draft && (
+            <p className="mt-3">
+              <DraftTag />
+            </p>
+          )}
           {dates && (
             <p className="label-mono mt-3 text-stone-500" aria-label={copy.dates}>
               {dates}

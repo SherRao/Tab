@@ -8,9 +8,9 @@
 
 ## 2. Draft on screen
 
-- [ ] 2.1 Add `components/ui/draft-tag.tsx` and show it in `event/event-header.tsx` and `tabs/tab-list.tsx`, select `draft` in `getParticipatingEvents` (`src/lib/queries.ts`), copy in `content/en/`. Verify: a draft is tagged signed out, signed in, and on `/tabs` for a tab the viewer is on but doesn't own; a ready tab isn't.
-- [ ] 2.2 Give `event/your-move.tsx` a `draft` prop: running total, no transfers, the owner's draft/ready control, claim-requests link kept; copy in `content/en/event.ts`. Verify: `components/event/__tests__/event-markup.test.ts` shows no "all settled" wording on a draft; check owner, debtor, creditor, even, non-participant, and non-participant owner in the running app.
-- [ ] 2.3 In the event page and `event/payments-panel.tsx` (a `draft` prop, not an empty transfer list), hide suggestions, "Record a payment", and the settle count on a draft, keep history, and mark balances not final; copy in `content/en/event.ts`. Verify: the markup test shows no "All settled" stamp or new-payment control on a draft, and history still edits in the running app.
+- [x] 2.1 Add `components/ui/draft-tag.tsx` and show it in `event/event-header.tsx` and `tabs/tab-list.tsx`, select `draft` in `getParticipatingEvents` (`src/lib/queries.ts`), copy in `content/en/`. Verify: a draft is tagged signed out, signed in, and on `/tabs` for a tab the viewer is on but doesn't own; a ready tab isn't.
+- [x] 2.2 Give `event/your-move.tsx` a `draft` prop: running total, no transfers, the owner's draft/ready control, claim-requests link kept; copy in `content/en/event.ts`. Verify: `components/event/__tests__/event-markup.test.ts` shows no "all settled" wording on a draft; check owner, debtor, creditor, even, non-participant, and non-participant owner in the running app.
+- [x] 2.3 In the event page and `event/payments-panel.tsx` (a `draft` prop, not an empty transfer list), hide suggestions, "Record a payment", and the settle count on a draft, keep history, and mark balances not final; copy in `content/en/event.ts`. Verify: the markup test shows no "All settled" stamp or new-payment control on a draft, and history still edits in the running app.
 
 ## 3. Ready notification
 

@@ -26,6 +26,16 @@ export const event = {
   },
 
   yourMove: {
+    /** On a draft tab: a running total, and the owner's switch. */
+    draft: {
+      owe: "So far you owe {amount}",
+      getBack: "So far you get back {amount}",
+      even: "So far you're even",
+      notReady: "Not ready to pay yet. This can change while receipts are added.",
+      markReady: "Ready to settle up",
+      markReadyHint: "Everyone with a payment to make or receive is notified.",
+      backToDraft: "Back to draft",
+    },
     heading: "Your summary",
     notInTab: "You're not in this tab yet",
     settled: "You're all settled",
@@ -88,6 +98,7 @@ export const event = {
       },
     },
     signInToAdd: "Sign in to add people",
+    draftNote: "Not final. This tab is still a draft.",
   },
 
   breakdown: {
@@ -149,6 +160,7 @@ export const event = {
 
   payments: {
     heading: "Settle up",
+    draft: "This tab isn't ready to pay yet.",
     allSettled: "All settled ✓",
     nothingToTransfer: "Nothing to transfer right now",
     markAsPaid: "Mark as paid",

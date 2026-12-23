@@ -219,6 +219,7 @@ export async function getParticipatingEvents(userId: number) {
       endsOn: events.endsOn,
       ownerId: events.ownerId,
       currency: events.currency,
+      draft: events.draft,
     })
     .from(participants)
     .innerJoin(events, eq(participants.eventId, events.id))
