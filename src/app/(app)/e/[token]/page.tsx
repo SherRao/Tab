@@ -18,7 +18,7 @@ import {
   type LedgerExpense,
   type LedgerPayment,
 } from "@/lib/ledger";
-import { addParticipantAction } from "@/lib/actions";
+import { addParticipantsAction } from "@/lib/actions";
 import {
   allowedRecipients,
   canModifyPayment,
@@ -343,7 +343,7 @@ export default async function EventPage({
                 canEdit={canEdit}
                 viewerParticipantId={viewerParticipantId}
                 claimOnLoad={claim}
-                addAction={addParticipantAction}
+                addAction={addParticipantsAction}
                 breakdowns={breakdowns}
                 avatarOf={avatarOf}
                 currency={event.currency}

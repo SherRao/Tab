@@ -19,6 +19,11 @@
 - [x] 4.1 Update the "Who can see it" search item and `updated` date in `src/content/en/privacy.ts`. Verify: `/privacy` covers the `privacy-policy` delta and `pnpm test content` passes.
 - [x] 4.2 In `AGENTS.md`, add `people-match.ts` and note suggestions under `participants.ts` and `api/accounts/search`. Verify: the named files and behavior match the code.
 
-## 5. Integration check
+## 5. Multiselect
 
-- [x] 5.1 Verify: `pnpm lint:ox && pnpm lint:format && POSTGRES_URL=postgresql://tab:tab@localhost:5432/tab pnpm test && pnpm build` all pass.
+- [x] 5.1 Make `search-chooser.tsx` a controlled multiselect, used by `create-event-people-input.tsx` and `add-someone-control.tsx`, with copy in `src/content/en/people.ts`. Verify: in Chrome, the list stays open across picks, a second tap unselects, "Done" keeps the picks on `/create`, the event page adds only on "Add N people", and Escape there discards.
+- [x] 5.2 Replace `addParticipantAction` with a transactional `addParticipantsAction` in `src/lib/actions.ts` and update its callers and tests. Verify: `pnpm test accounts-flow notifications event-access` passes against a database, not skipped.
+
+## 6. Integration check
+
+- [x] 6.1 Verify: `pnpm lint:ox && pnpm lint:format && POSTGRES_URL=postgresql://tab:tab@localhost:5432/tab pnpm test && pnpm build` all pass.

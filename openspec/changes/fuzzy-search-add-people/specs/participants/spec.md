@@ -21,7 +21,55 @@ Account search SHALL be available only to signed-in users. An email address SHAL
 - **WHEN** a search request arrives with no session
 - **THEN** it is refused and returns no accounts
 
+### Requirement: Adding people through one search box
+
+A signed-in user SHALL add people, when creating a tab or on the page of a tab they may write to (see "Access tiers" in `events`), by typing into one box and picking suggestions. Suggestions SHALL include matching accounts, inviting the typed text when it is an email address, and adding it as a guest. Typed text SHALL NOT be linked to an account unless the user picks that account.
+
+#### Scenario: Pick an account
+
+- **WHEN** a user types part of a username, picks an account, and confirms
+- **THEN** a participant linked to that account is added
+
+#### Scenario: Text that matches an account
+
+- **WHEN** a user types an existing account's username and picks the option to add it without an account
+- **THEN** a guest with that name is added and the account is not linked
+
+#### Scenario: Account already on the tab
+
+- **WHEN** a matching account is already on the tab
+- **THEN** the suggestion says it is already added and can't be picked
+
+#### Scenario: Signed-out viewer
+
+- **WHEN** a signed-out visitor views a tab
+- **THEN** they are told to sign in to add people and get no search box
+
 ## ADDED Requirements
+
+### Requirement: Picking several people at once
+
+The list SHALL stay open while the user picks, and picking a selected row again SHALL unselect it. After a pick from typed results the box SHALL clear and show the suggestions and selected people. On a new tab, selections are part of the form until it is submitted. On an existing tab, nobody SHALL be added until the user presses a button naming how many will be added.
+
+#### Scenario: Unselect before adding
+
+- **WHEN** a user selects two people on a tab, unselects one, and presses "Add 1 person"
+- **THEN** only the other is added
+
+#### Scenario: Close without adding
+
+- **WHEN** a user selects people on a tab's page and presses Escape or leaves the list
+- **THEN** nobody is added and the selection is cleared
+
+#### Scenario: Done on a new tab
+
+- **WHEN** a user selects people while creating a tab and presses "Done"
+- **THEN** the list closes and they stay in the people being added
+
+#### Scenario: One refused
+
+- **WHEN** a batch holds someone who can't be added
+- **THEN** nobody in it is added and the tab page says why
 
 ### Requirement: Finding accounts by name
 
@@ -92,7 +140,7 @@ Results SHALL list an exact username or email match first, then accounts that sh
 
 ### Requirement: Suggesting people you split with
 
-When the add-people box is focused and empty, it SHALL suggest up to six accounts that share a tab with the user and aren't already added, ordered by the number of shared tabs, then the newest shared tab, then username. Suggestions SHALL NOT include guests, invited people, or the user. With nothing to suggest, no list SHALL open.
+When the add-people box is focused and empty, it SHALL suggest up to twenty accounts that share a tab with the user and aren't already added, ordered by the number of shared tabs, then the newest shared tab, then username. Suggestions SHALL NOT include guests, invited people, or the user. With nothing to suggest, no list SHALL open.
 
 #### Scenario: Focus the empty box
 
@@ -101,8 +149,13 @@ When the add-people box is focused and empty, it SHALL suggest up to six account
 
 #### Scenario: Already on the tab
 
-- **WHEN** a suggested account is already on the tab or in the list of people being added
+- **WHEN** a suggested account is already on the tab
 - **THEN** it is not suggested
+
+#### Scenario: A picked suggestion
+
+- **WHEN** the user picks a suggestion
+- **THEN** the list stays open and its row stays where it is, marked as selected
 
 #### Scenario: First tab
 

@@ -32,7 +32,7 @@ let dbModule: typeof import("@/db");
 function addForm(token: string, entry: unknown) {
   const form = new FormData();
   form.set("token", token);
-  form.set("entry", JSON.stringify(entry));
+  form.set("entries", JSON.stringify([entry].flat()));
   return form;
 }
 
@@ -103,7 +103,7 @@ describe.skipIf(!hasDb)("accounts and participants flow", () => {
     const { event } = await queries.createEventRecord("Search Event", ["A", "B"], currentUser.id);
 
     // Explicit selection links the account.
-    await actions.addParticipantAction(
+    await actions.addParticipantsAction(
       addForm(event.shareToken, { mode: "account", userId: currentUser.id }),
     );
     let detail = await queries.getEventByToken(event.shareToken);
@@ -112,13 +112,13 @@ describe.skipIf(!hasDb)("accounts and participants flow", () => {
     // Re-adding the same account is refused.
     redirectMock.mockClear();
     await expect(
-      actions.addParticipantAction(
+      actions.addParticipantsAction(
         addForm(event.shareToken, { mode: "account", userId: currentUser.id }),
       ),
     ).rejects.toThrow(/addError=/);
 
     // Typed-but-unselected text never links silently.
-    await actions.addParticipantAction(
+    await actions.addParticipantsAction(
       addForm(event.shareToken, {
         mode: "guest",
         name: "ownertest",
@@ -506,10 +506,32 @@ describe.skipIf(!hasDb)("accounts and participants flow", () => {
     expect(sendEmailMock).not.toHaveBeenCalled();
   });
 
-  it("adds a guest-with-email via addParticipantAction without sending an invitation", async () => {
+  it("adds several picked people at once, or none if one is refused", async () => {
+    const { event } = await queries.createEventRecord("Batch Event", [], currentUser.id);
+    const names = async () =>
+      (await queries.getEventByToken(event.shareToken))!.participants.map((p) => p.name).sort();
+
+    await actions.addParticipantsAction(
+      addForm(event.shareToken, [
+        { mode: "guest", name: "Ines" },
+        { mode: "guest", name: "Jun" },
+      ]),
+    );
+    expect(await names()).toEqual(["Ines", "Jun"]);
+
+    const me = { mode: "account", userId: currentUser.id };
+    await expect(
+      actions.addParticipantsAction(
+        addForm(event.shareToken, [{ mode: "guest", name: "Kit" }, me, me]),
+      ),
+    ).rejects.toThrow(/addError=/);
+    expect(await names()).toEqual(["Ines", "Jun"]);
+  });
+
+  it("adds a guest-with-email via addParticipantsAction without sending an invitation", async () => {
     sendEmailMock.mockClear();
     const { event } = await queries.createEventRecord("Add Guest Email Event", [], currentUser.id);
-    await actions.addParticipantAction(
+    await actions.addParticipantsAction(
       addForm(event.shareToken, { mode: "guest", name: "Grace", email: "grace@test.dev" }),
     );
     const detail = await queries.getEventByToken(event.shareToken);

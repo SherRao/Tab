@@ -176,7 +176,9 @@ describe.skipIf(!hasDb)("being added to a tab", () => {
     const lee = await seedUser("Lee");
     session.userId = maya.id;
     const add = (entry: unknown) =>
-      actions.addParticipantAction(form({ token: event.shareToken, entry: JSON.stringify(entry) }));
+      actions.addParticipantsAction(
+        form({ token: event.shareToken, entries: JSON.stringify([entry]) }),
+      );
 
     await add({ mode: "account", userId: priya.id });
     await add({ mode: "guest", name: "Robin" });

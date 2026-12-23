@@ -49,7 +49,7 @@ Escape `\`, `%`, and `_` before building patterns. Display name matches `q%`, `%
 
 ### The same endpoint serves suggestions
 
-A `q` that is empty after trimming returns the suggestion list (up to 50 accounts). Anything else searches, under the length rule above, so "@" and "@s" return nothing. The client removes already-added ids and shows six. Sending 50 keeps six available on a tab that already holds many of them.
+A `q` that is empty after trimming returns the suggestion list (up to 50 accounts). Anything else searches, under the length rule above, so "@" and "@s" return nothing. The client removes already-added ids and shows twenty. Sending 50 keeps twenty available on a tab that already holds many of them.
 
 Alternative: pass suggestions as page props. Rejected: two pages would fetch and thread them for a list most visits never open.
 
@@ -57,11 +57,17 @@ Alternative: pass suggestions as page props. Rejected: two pages would fetch and
 
 - `useAccountSearch` keeps suggestions apart from search results, fetches them on first focus, and fails silently.
 - While a newer query is waiting (from the keystroke, including the debounce), the previous search results stay and "Searching…" shows, so rows don't vanish and shift the guest row under the pointer. "Searching…" is the last row, pinned to the bottom, so it doesn't push the others down. Suggestions are never shown under typed text, and typed-text results are cleared when the text drops below two characters. An error belongs to the query that raised it.
-- The list opens on focus and on click (focus may not fire again after a pick).
+- The list opens on focus and on click (focus may not fire again after Escape or the button).
 - It closes on Escape and when focus leaves the whole box; this replaces the document `mousedown` listener. The `<ul>` itself calls `preventDefault` on `mousedown`, covering rows, the heading, disabled buttons, and the scrollbar, because Safari doesn't focus a clicked button and the blur would close the list before the click lands.
-- After Escape or a pick, focus returns to the input and the list stays closed.
+- After Escape or the confirm button, focus returns to the input and the list stays closed.
 - Safari by default doesn't Tab to buttons, so Tab closes the list there. Accepted.
 - A heading row labels the suggestions.
+
+### Multiselect
+
+`SearchChooser` is controlled: the caller holds the selected entries. With nothing typed it lists the suggestions, then selected entries that aren't among them (guests, invites, search picks), so every selection can be unselected and no suggested row moves. A button pinned to the top of the list, beside the heading, is "Done" on `/create` and "Add N people" on the event page, where closing any other way clears the selection. Nothing is saved there before the button because Tab can't remove one participant. `addParticipantsAction` (was `addParticipantAction`) adds the batch in one transaction, then sends invitations and notifications, so a refused entry adds nobody, as on `/create`. Switching windows blurs the input without closing the list.
+
+Alternative: chips under the box. Rejected by the user in favor of the dropdown.
 
 ### Who can read what (a change)
 
