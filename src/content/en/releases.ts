@@ -8,6 +8,14 @@ import type { ReleaseNote } from "@/lib/release-note-rules";
  * Every entry must pass `validateReleaseNote` (see the content test).
  */
 export const releaseNotes: Record<string, ReleaseNote | null> = {
+  "0.18.0": {
+    headline: "Easier people search and fairer splits",
+    items: [
+      "You can now find people by their display name when adding them to a tab, and small typos are forgiven.",
+      "When you open the add-people search, you'll see suggestions of people you already share tabs with.",
+      "Spare cents on a split are now shared more fairly across the whole tab, so nobody keeps ending up with the extra penny.",
+    ],
+  },
   "0.16.1": {
     headline: "Notifications are here",
     items: [

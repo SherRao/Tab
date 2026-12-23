@@ -1,10 +1,11 @@
 "use client";
 
-import { useRef } from "react";
-import { SearchChooser } from "./search-chooser";
+import { useRef, useState } from "react";
+import { SearchChooser, type EntryChoice } from "./search-chooser";
+import { fillPlural } from "@/content/format";
 import { people } from "@/content/en/people";
 
-/** Event page: one explicit pick submits straight to the server action. */
+/** Event page: pick several people, then add them all with one button. */
 export function AddSomeoneControl({
   token,
   addedUserIds,
@@ -15,21 +16,36 @@ export function AddSomeoneControl({
   addAction: (formData: FormData) => void | Promise<void>;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
-  const entryRef = useRef<HTMLInputElement>(null);
-  const added = new Set(addedUserIds);
+  const entriesRef = useRef<HTMLInputElement>(null);
+  const [selected, setSelected] = useState<EntryChoice[]>([]);
 
   return (
-    <form ref={formRef} action={addAction} className="mt-3">
+    <form
+      ref={formRef}
+      action={addAction}
+      // Enter in the search box must not submit; only the button adds.
+      onKeyDown={(e) => {
+        if (e.key === "Enter" && e.target instanceof HTMLInputElement) e.preventDefault();
+      }}
+      className="mt-3"
+    >
       <input type="hidden" name="token" value={token} />
-      <input type="hidden" name="entry" ref={entryRef} />
+      <input type="hidden" name="entries" ref={entriesRef} />
       <SearchChooser
-        addedUserIds={added}
+        selected={selected}
+        onChange={setSelected}
+        onTabUserIds={new Set(addedUserIds)}
         placeholder={people.addSomeone.placeholder}
         inputLabel={people.addSomeone.inputLabel}
-        onSelect={(choice) => {
-          entryRef.current!.value = JSON.stringify(choice);
+        confirmLabel={
+          selected.length > 0 ? fillPlural(selected.length, people.chooser.addSelected) : undefined
+        }
+        onConfirm={() => {
+          entriesRef.current!.value = JSON.stringify(selected);
           formRef.current!.requestSubmit();
+          setSelected([]);
         }}
+        onDismiss={() => setSelected([])}
       />
     </form>
   );

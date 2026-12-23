@@ -1,8 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { SearchChooser, type EntryChoice } from "./search-chooser";
-import { fill } from "@/content/format";
+import { SearchChooser, selectedLabel, type EntryChoice } from "./search-chooser";
 import { people } from "@/content/en/people";
 
 const copy = people.createInput;
@@ -10,26 +9,20 @@ const copy = people.createInput;
 /** Create-tab form: collect multiple entries into a participantsJson payload. */
 export function CreateEventPeopleInput({ onChange }: { onChange?: (count: number) => void }) {
   const [entries, setEntries] = useState<EntryChoice[]>([]);
-  const addedUserIds = new Set(entries.map((e) => (e.mode === "account" ? e.userId : -1)));
-
   useEffect(() => {
     onChange?.(entries.length);
   }, [entries, onChange]);
-
-  function addEntry(choice: EntryChoice) {
-    if (choice.mode === "account" && addedUserIds.has(choice.userId)) return;
-    setEntries((prev) => [...prev, choice]);
-  }
 
   return (
     <>
       <input type="hidden" name="participantsJson" value={JSON.stringify(entries)} />
       <div className="mt-1.5">
         <SearchChooser
-          addedUserIds={addedUserIds}
+          selected={entries}
+          onChange={setEntries}
           placeholder={copy.placeholder}
           inputLabel={copy.inputLabel}
-          onSelect={addEntry}
+          confirmLabel={people.chooser.done}
         />
       </div>
       {entries.length > 0 && (
@@ -37,10 +30,8 @@ export function CreateEventPeopleInput({ onChange }: { onChange?: (count: number
           {entries.map((e, i) => (
             <li key={i}>
               <span className="label-mono inline-flex items-center gap-2 rounded-md border border-foreground/20 bg-paper px-2.5 py-1">
-                {e.mode === "guest" && e.email
-                  ? fill(copy.guestWithEmail, { name: e.name, email: e.email })
-                  : e.label}
-                <span className="text-stone-500">{copy.badges[e.mode]}</span>
+                {selectedLabel(e)}
+                <span className="text-stone-500">{people.chooser.badges[e.mode]}</span>
                 <button
                   type="button"
                   aria-label={copy.remove}

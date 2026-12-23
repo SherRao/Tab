@@ -89,7 +89,7 @@ The system SHALL compute consumption using `expense_shares` as the single source
 #### Scenario: Percent shares divide proportionally
 
 - **WHEN** an expense has `totalCents = 9000` and shares with weights 6000 and 4000 basis points
-- **THEN** consumed shares are 5400 and 3600 cents (largest-remainder rounding)
+- **THEN** consumed shares are 5400 and 3600 cents (rounding is carried across the tab; see `balances`)
 
 #### Scenario: Amount shares assign exact cents
 

@@ -78,8 +78,8 @@ async function expectRefused(tab: Awaited<ReturnType<typeof seedTab>>) {
   // Adding themselves would otherwise get around all of the above.
   const add = new FormData();
   add.set("token", token);
-  add.set("entry", JSON.stringify({ mode: "account", userId: session.userId }));
-  await expect(actions.addParticipantAction(add)).rejects.toThrow("addError=not_on_tab");
+  add.set("entries", JSON.stringify([{ mode: "account", userId: session.userId }]));
+  await expect(actions.addParticipantsAction(add)).rejects.toThrow("addError=not_on_tab");
 
   const expenses = await queries.getExpenses(tab.eventId);
   expect(expenses.map((r) => r.expense.totalCents)).toEqual([1000]);

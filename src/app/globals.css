@@ -287,6 +287,10 @@ body {
 /* ---- motion ---------------------------------------------------------- */
 
 .form-step {
+  /* The animation's stacking context would otherwise trap a dropdown in the
+     step under the card's torn edge. */
+  position: relative;
+  z-index: 1;
   animation: rise-in 250ms var(--ease-out) both;
 }
 

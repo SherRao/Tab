@@ -93,6 +93,7 @@ describe("buildItemShares", () => {
       { groupId: 7, itemIndex: 0, weightType: "equal", weightValue: 10000 },
     ]);
     const members = (groupId: number) => (groupId === 7 ? [1, 2, 3] : []);
+    // The spare cent goes by tab order, so picking Carol first doesn't cost her.
     const { consumedCents } = computeConsumption(
       [
         { id: 1, name: "Alice" },
@@ -112,7 +113,7 @@ describe("buildItemShares", () => {
       ],
       members,
     );
-    expect([1, 2, 3].map((id) => consumedCents.get(id))).toEqual([333, 333, 334]);
+    expect([1, 2, 3].map((id) => consumedCents.get(id))).toEqual([334, 333, 333]);
   });
 
   it("emits nothing for a line with neither people nor groups", () => {

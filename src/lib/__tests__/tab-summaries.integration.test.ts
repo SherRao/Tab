@@ -88,8 +88,8 @@ describe.skipIf(!hasDb)("getTabSummaries", () => {
     );
 
     // Receipt 2: friend paid 1351, itemized. Pizza 1001 to the group {viewer,
-    // friend} is 501 / 500; soda 250 to the guest; tax 100 by subtotal (501,
-    // 500, 250) is 40 / 40 / 20 after the remainder.
+    // friend} is 500 / 501, since the viewer took receipt 1's spare cent; soda
+    // 250 to the guest; tax 100 by subtotal (500, 501, 250) is 40 / 40 / 20.
     const [pair] = await db
       .insert(schema.groups)
       .values({ eventId: trip.id, name: "Pair" })
@@ -155,18 +155,18 @@ describe.skipIf(!hasDb)("getTabSummaries", () => {
 
     const summaries = await queries.getTabSummaries([trip.id, party.id, picnic.id], viewer.id);
 
-    // Viewer: paid 1000, had 334 + 501 + 40 = 875, received 200 → owes 75.
-    expect(summaries.get(trip.id)).toEqual({ totalCents: 2351, viewerNetCents: -75 });
+    // Viewer: paid 1000, had 334 + 500 + 40 = 874, received 200 → owes 74.
+    expect(summaries.get(trip.id)).toEqual({ totalCents: 2351, viewerNetCents: -74 });
     expect(summaries.get(party.id)).toEqual({ totalCents: 999, viewerNetCents: null });
     expect(summaries.get(picnic.id)).toEqual({ totalCents: 0, viewerNetCents: 0 });
 
-    // Friend: paid 1351, had 333 + 500 + 40 = 873 → gets back 478.
+    // Friend: paid 1351, had 333 + 501 + 40 = 874 → gets back 477.
     const friendView = await queries.getTabSummaries([trip.id], friend.id);
-    expect(friendView.get(trip.id)).toEqual({ totalCents: 2351, viewerNetCents: 478 });
+    expect(friendView.get(trip.id)).toEqual({ totalCents: 2351, viewerNetCents: 477 });
 
     // Same numbers as the event page computes from its own queries.
-    expect(await eventPageNet(trip.shareToken, viewer.id)).toBe(-75);
-    expect(await eventPageNet(trip.shareToken, friend.id)).toBe(478);
+    expect(await eventPageNet(trip.shareToken, viewer.id)).toBe(-74);
+    expect(await eventPageNet(trip.shareToken, friend.id)).toBe(477);
   });
 
   it("returns an empty map for no tabs", async () => {

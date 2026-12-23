@@ -49,7 +49,8 @@ on **Node 22**.
   signed-out readable; what Tab stores and which companies handle it: update
   it when data, cookies, or outside services change). `(app)/whats-new`
   (public: announced releases, newest first, each at a `#release-<version>`
-  anchor). `api/accounts/search` backs the add-people search.
+  anchor). `api/accounts/search` backs the add-people search
+  (an empty `q` returns suggestions: people the caller shares tabs with).
   `api/releases/announce` is the release workflow's machine call, and
   `api/admin/v1/manifest` and `api/admin/v1/reports/[key]` are the SherRao
   Admin panel's (see the access tiers).
@@ -69,7 +70,13 @@ on **Node 22**.
   each tab's total is in its own currency.
 - `src/lib/ledger.ts` — core money math: `computeNetBalances`,
   `simplifyDebts`. All amounts are integers in the tab currency's minor unit
-  (named **cents** in code); never use floats.
+  (named **cents** in code); never use floats. Rounding is tab-wide:
+  `computeConsumption` splits every receipt in one pass, in the order they
+  were entered (by id, never by purchase date), and each spare cent goes to
+  whoever is furthest behind their exact share so far, ties by participant
+  order. Never split one receipt on its own: read its shares from the result's
+  `splits`, and pass that result to `computeNetBalances`, `directTransfers`,
+  and `computeParticipantBreakdown` when a page needs more than one of them.
   `src/lib/ledger-input.ts` maps stored expenses and groups to ledger input
   (`toLedgerExpenses`, `groupMemberLookupFor`); the event page and
   `src/lib/tab-summary.ts` (a tab's total and the viewer's net for `/tabs`)
@@ -147,9 +154,13 @@ on **Node 22**.
   a Google account signs in to or joins. Google is optional for every
   account; the magic link always works.
 - `src/lib/participants.ts` — participant states (`linked` / `invited` /
-  `guest`), adding people, account search, linking an account to a
-  participant. `src/lib/ownership.ts` — `isTransferCandidate`, who may receive
-  a tab (linked to an account, not the current owner). `src/lib/invite-claim.ts` — links an invited participant at
+  `guest`), adding people, account search (`searchAccounts`) and suggestions
+  (`suggestAccounts`, the people the viewer shares tabs with; neither ever
+  returns an email), linking an account to a participant.
+  `src/lib/people-match.ts` — how search reads what was typed and matches and
+  ranks accounts: typo-tolerant for people who share a tab, while strangers
+  match only by the strict SQL in `participants.ts`. `src/lib/ownership.ts` —
+  `isTransferCandidate`, who may receive a tab (linked to an account, not the current owner). `src/lib/invite-claim.ts` — links an invited participant at
   sign-in, through the invite link or the account's email (every account
   creation path must keep proving the email, or matching on it is unsafe); a
   conflict is logged, and an invite link's is shown on the event page
@@ -294,8 +305,8 @@ on **Node 22**.
     starting form), `total-shares-panel` (weighted
     total-level shares), `group-pill-row` and `group-create-modal` (pick or
     create groups while splitting).
-  - `people/` — account-search hook, `search-chooser`, and the two add-people
-    controls (create-event input, event-page control).
+  - `people/` — account-search and suggestion hooks, `search-chooser`, and the
+    two add-people controls (create-event input, event-page control).
   - `account/` — the account page's cards: `profile-form` (name, username,
     picture), `sign-in-card`, `preferences-card`, `notifications-card` (the
     in-app and email boxes per category, `#notifications`), `data-card`, and

@@ -1,7 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { useAccountSearch, type AccountMatch } from "./use-account-search";
+import { useRef, useState } from "react";
+import {
+  MIN_QUERY_LENGTH,
+  useAccountSearch,
+  useAccountSuggestions,
+  type AccountMatch,
+} from "./use-account-search";
 import { isValidEmail } from "@/lib/account-rules";
 import { resolveAvatar, type AvatarSource } from "@/lib/avatars";
 import { Avatar } from "@/components/ui/avatar";
@@ -10,23 +15,26 @@ import { people } from "@/content/en/people";
 
 const copy = people.chooser;
 
+const MAX_SUGGESTIONS = 20;
+
 export type EntryChoice =
   | { mode: "account"; userId: number; label: string; avatar: AvatarSource }
   | { mode: "guest"; name: string; email?: string; label: string }
   | { mode: "invite"; name: string; email: string; label: string };
 
+function accountChoice(m: AccountMatch): EntryChoice {
+  return {
+    mode: "account",
+    userId: m.id,
+    label: fill(copy.account, { username: m.username, displayName: m.displayName }),
+    avatar: resolveAvatar({ userId: m.id, avatar: m.avatar, name: m.displayName }),
+  };
+}
+
 function buildChoices(raw: string, matches: AccountMatch[]): EntryChoice[] {
   const text = raw.trim();
-  if (!text) return [];
-  const choices: EntryChoice[] = [];
-  for (const m of matches) {
-    choices.push({
-      mode: "account",
-      userId: m.id,
-      label: fill(copy.account, { username: m.username, displayName: m.displayName }),
-      avatar: resolveAvatar({ userId: m.id, avatar: m.avatar, name: m.displayName }),
-    });
-  }
+  if (text.length < MIN_QUERY_LENGTH) return [];
+  const choices = matches.map(accountChoice);
   // Detect "Name email@domain.com" pattern for guest-with-email
   const nameEmailMatch = text.match(/^(.+?)\s+([^\s@]+@[^\s@]+\.[^\s@]+)$/);
   if (nameEmailMatch) {
@@ -56,85 +64,220 @@ function buildChoices(raw: string, matches: AccountMatch[]): EntryChoice[] {
   return choices;
 }
 
-/** Shared search input; onSelect receives an explicit, user-chosen entry. */
+/** How a picked entry reads once it's selected: on a chip, or as a checked row. */
+export function selectedLabel(entry: EntryChoice): string {
+  return entry.mode === "guest" && entry.email
+    ? fill(copy.selectedGuest, { name: entry.name, email: entry.email })
+    : entry.label;
+}
+
+interface Row {
+  key: string;
+  choice: EntryChoice;
+  /** The picked entry this row stands for, if it's selected. */
+  picked?: EntryChoice;
+  /** Already on the tab, so it can't be picked. */
+  onTab: boolean;
+  text: string;
+}
+
+/**
+ * Shared search input and multiselect list. The list stays open across picks;
+ * the caller owns the selection and decides what the confirm button does.
+ */
 export function SearchChooser({
-  addedUserIds,
+  selected,
+  onChange,
+  onTabUserIds,
   placeholder,
   inputLabel,
-  onSelect,
+  confirmLabel,
+  onConfirm,
+  onDismiss,
 }: {
-  addedUserIds: Set<number>;
+  selected: EntryChoice[];
+  onChange: (selected: EntryChoice[]) => void;
+  onTabUserIds?: Set<number>;
   placeholder: string;
   inputLabel: string;
-  onSelect: (choice: EntryChoice) => void;
+  /** Label of the button atop the list; no button when missing. */
+  confirmLabel?: string;
+  onConfirm?: () => void;
+  /** The list closed without the confirm button. */
+  onDismiss?: () => void;
 }) {
   const [raw, setRaw] = useState("");
   const [open, setOpen] = useState(false);
-  const boxRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const { matches, loading, error: searchError } = useAccountSearch(raw);
-  const choices = buildChoices(raw, matches);
+  const { suggestions, load: loadSuggestions } = useAccountSuggestions();
+  const suggesting = raw.trim() === "";
 
-  useEffect(() => {
-    function onDocClick(e: MouseEvent) {
-      if (!boxRef.current?.contains(e.target as Node)) setOpen(false);
+  const pickedAccount = (userId: number) =>
+    selected.find((e) => e.mode === "account" && e.userId === userId);
+
+  function toRow(choice: EntryChoice, index: number): Row {
+    if (choice.mode !== "account") {
+      return { key: `${choice.mode}-${index}`, choice, onTab: false, text: choice.label };
     }
-    document.addEventListener("mousedown", onDocClick);
-    return () => document.removeEventListener("mousedown", onDocClick);
-  }, []);
+    const onTab = onTabUserIds?.has(choice.userId) ?? false;
+    return {
+      key: `account-${choice.userId}`,
+      choice,
+      picked: pickedAccount(choice.userId),
+      onTab,
+      text: onTab ? fill(copy.alreadyAdded, { label: choice.label }) : choice.label,
+    };
+  }
+
+  const offered = suggestions
+    .filter((m) => !onTabUserIds?.has(m.id))
+    .slice(0, MAX_SUGGESTIONS)
+    .map(accountChoice);
+  const offeredIds = new Set(offered.map((c) => (c.mode === "account" ? c.userId : undefined)));
+  // With nothing typed: the suggestions, then picks that aren't among them.
+  const rows = suggesting
+    ? [
+        ...offered.map(toRow),
+        ...selected
+          .filter((e) => !(e.mode === "account" && offeredIds.has(e.userId)))
+          .map((e) => ({
+            key: e.mode === "account" ? `account-${e.userId}` : `picked-${selected.indexOf(e)}`,
+            choice: e,
+            picked: e,
+            onTab: false,
+            text: selectedLabel(e),
+          })),
+      ]
+    : buildChoices(raw, matches).map(toRow);
+
+  function openList() {
+    setOpen(true);
+    void loadSuggestions();
+  }
+
+  function close() {
+    setOpen(false);
+    onDismiss?.();
+  }
+
+  /** Focus first: focusing the input opens the list, and the last update wins. */
+  function closeToInput() {
+    inputRef.current?.focus();
+    close();
+  }
+
+  function toggle(row: Row) {
+    onChange(row.picked ? selected.filter((e) => e !== row.picked) : [...selected, row.choice]);
+    // A typed pick goes back to the list of picks. A row about to vanish can't keep focus.
+    if (!suggesting || !offered.includes(row.choice)) inputRef.current?.focus();
+    setRaw("");
+  }
 
   return (
-    <div ref={boxRef} className="relative">
+    <div
+      className="relative"
+      onBlur={(e) => {
+        // Switching windows blurs too, but leaves the focused element in place.
+        if (e.currentTarget.contains(document.activeElement)) return;
+        if (open && !e.currentTarget.contains(e.relatedTarget)) close();
+      }}
+      onKeyDown={(e) => {
+        if (open && e.key === "Escape") closeToInput();
+      }}
+    >
       <input
+        ref={inputRef}
         value={raw}
         onChange={(e) => {
           setRaw(e.target.value);
-          setOpen(true);
+          openList();
         }}
-        onFocus={() => setOpen(true)}
+        onFocus={openList}
+        // Escape and the confirm button leave the input focused, so a click has to reopen.
+        onClick={openList}
         placeholder={placeholder}
         aria-label={inputLabel}
         className="input-ink w-full"
         autoComplete="off"
       />
-      {open && raw.trim().length >= 2 && (
-        <ul className="paper-card absolute z-20 mt-1 max-h-64 w-full overflow-auto p-1">
-          {loading && <li className="label-mono px-3 py-2 text-stone-500">{copy.searching}</li>}
-          {searchError && <li className="label-mono px-3 py-2 text-red-700">{searchError}</li>}
-          {choices.map((c, i) => {
-            const disabled = c.mode === "account" && addedUserIds.has(c.userId);
-            return (
-              <li key={`${c.mode}-${i}`}>
+      {open && rows.length > 0 && (
+        <ul
+          // Keep focus in the input. Safari doesn't focus a clicked button, so
+          // the blur would close the list before the click lands.
+          onMouseDown={(e) => e.preventDefault()}
+          className="paper-card absolute z-20 mt-1 max-h-80 w-full overflow-auto p-1"
+        >
+          {/* The button sits on top, where a long list can't push it off screen. Fixed height,
+              so it doesn't push the rows down as it comes and goes. */}
+          {((suggesting && offered.length > 0) || confirmLabel) && (
+            <li className="sticky top-0 z-10 flex h-12 items-center justify-between gap-2 bg-paper px-3">
+              <span className="label-mono truncate text-stone-500">
+                {suggesting && offered.length > 0 && copy.suggestions}
+              </span>
+              {confirmLabel && (
                 <button
                   type="button"
-                  disabled={disabled}
                   onClick={() => {
+                    inputRef.current?.focus();
                     setOpen(false);
-                    setRaw("");
-                    onSelect(c);
+                    onConfirm?.();
                   }}
-                  className={`block w-full rounded-md px-3 py-2 text-left text-sm transition-colors ${
-                    disabled
-                      ? "cursor-not-allowed text-stone-400"
+                  className="btn-ink btn-sm shrink-0"
+                >
+                  {confirmLabel}
+                </button>
+              )}
+            </li>
+          )}
+          {searchError && <li className="label-mono px-3 py-2 text-red-700">{searchError}</li>}
+          {rows.map((row) => {
+            const { choice: c, onTab } = row;
+            const checkable = suggesting || c.mode === "account";
+            return (
+              <li key={row.key} className={onTab ? "cursor-not-allowed" : ""}>
+                <button
+                  type="button"
+                  disabled={onTab}
+                  aria-pressed={checkable && !onTab ? Boolean(row.picked) : undefined}
+                  onClick={() => toggle(row)}
+                  className={`flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${
+                    onTab
+                      ? // Let the list get the mousedown; browsers differ on disabled buttons.
+                        "pointer-events-none text-stone-400"
                       : "hover:bg-foreground/5 hover:text-accent-strong"
                   }`}
                 >
-                  {c.mode === "account" ? (
-                    <span className="flex items-center gap-2 font-medium">
-                      <Avatar
-                        source={c.avatar}
-                        size="sm"
-                        className={disabled ? "opacity-40" : ""}
-                      />
-                      {disabled ? fill(copy.alreadyAdded, { label: c.label }) : c.label}
+                  {c.mode === "account" && (
+                    <Avatar source={c.avatar} size="sm" className={onTab ? "opacity-40" : ""} />
+                  )}
+                  <span className={c.mode === "account" ? "font-medium" : ""}>{row.text}</span>
+                  {suggesting && c.mode !== "account" && (
+                    <span className="text-stone-500">{copy.badges[c.mode]}</span>
+                  )}
+                  {checkable && !onTab && (
+                    <span
+                      aria-hidden="true"
+                      className={`ml-auto grid size-5 shrink-0 place-items-center rounded border text-xs ${
+                        row.picked
+                          ? "border-accent bg-accent text-paper"
+                          : "border-foreground/25 text-transparent"
+                      }`}
+                    >
+                      ✓
                     </span>
-                  ) : (
-                    <span>{c.label}</span>
                   )}
                 </button>
               </li>
             );
           })}
+          {/* Last and pinned, so it doesn't push the rows down as it comes and goes. */}
+          {loading && (
+            <li className="label-mono sticky bottom-0 bg-paper px-3 py-2 text-stone-500">
+              {copy.searching}
+            </li>
+          )}
         </ul>
       )}
     </div>

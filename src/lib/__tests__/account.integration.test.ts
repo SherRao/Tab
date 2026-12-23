@@ -104,7 +104,8 @@ describe.skipIf(!hasDb)("updateProfile", () => {
       }),
     ).toEqual({ ok: true });
     expect((await userRow(user.id)).username).toBe(wanted.toLowerCase());
-    const found = await participantsLib.searchAccounts(wanted.toLowerCase());
+    const searcher = await seedUser("searcher");
+    const found = await participantsLib.searchAccounts(searcher.id, wanted.toLowerCase());
     expect(found.map((a) => a.id)).toContain(user.id);
   });
 
