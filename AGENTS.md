@@ -112,11 +112,10 @@ on **Node 22**.
   `src/lib/email.ts` sends via Resend.
 - Notifications: `src/lib/notifications.ts` — `notify(drafts)`, which the
   actions in `actions.ts` call after their write succeeds (an account added
-  to a tab, a claim requested or decided, a payment recorded, a draft marked ready).
-  It writes a
-  `notifications` row and sends `notificationEmail` as the recipient's
-  settings allow, never to the actor, and logs a failure without failing the
-  action. Also `paymentRecipients`, `notificationPath` (where opening one
+  to a tab, a claim requested or decided, a payment recorded, a draft marked
+  ready). It writes a `notifications` row and sends `notificationEmail` as the
+  recipient's settings allow, never to the actor, and logs a failure without
+  failing the action. Also `paymentRecipients`, `notificationPath` (where opening one
   lands), `markClaimNotificationsRead`, `tabReadyRecipients`,
   `markTabReadyNotificationsRead`, `openNotification`, and
   `markAllNotificationsRead`, plus `releaseAnchor` / `whatsNewPath` (a

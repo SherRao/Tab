@@ -571,7 +571,7 @@ describe("draft tab", () => {
         viewer: { id: 9 },
         viewerParticipantId: 1,
         nets: new Map([[1, net]]),
-        transfers: [],
+        transfers: [{ fromId: 1, toId: 2, amountCents: 1234 }],
         pendingClaimCount: 1,
         nameOf: new Map(),
         avatarOf: new Map(),
@@ -588,6 +588,8 @@ describe("draft tab", () => {
     expect(summary(0)).toContain("So far you&#x27;re even");
     expect(summary(0)).not.toContain("settled");
     expect(summary(0)).toContain('href="#claims"');
+    expect(summary(-4210)).not.toContain("CA$12.34");
+    expect(summary(-4210)).not.toContain("Mark as paid");
   });
 
   it("gives only the owner the switch, sending the wanted state", () => {
@@ -599,29 +601,32 @@ describe("draft tab", () => {
   });
 
   it("offers no new payment and no settled stamp, but keeps history editable", () => {
-    const html = renderToStaticMarkup(
-      createElement(PaymentsPanel, {
-        ...editor,
-        draft: true,
-        transfers: [{ fromId: 1, toId: 2, amountCents: 1234 }],
-        history: [
-          {
-            id: 1,
-            fromParticipantId: 1,
-            toParticipantId: 2,
-            amountCents: 500,
-            note: null,
-            createdAt: new Date("2026-07-04T12:00:00Z"),
-            recordedByName: null,
-            editable: true,
-          },
-        ],
-        nameOf: new Map(),
-        avatarOf: new Map(),
-      }),
-    );
+    const panel = (transfers: { fromId: number; toId: number; amountCents: number }[]) =>
+      renderToStaticMarkup(
+        createElement(PaymentsPanel, {
+          ...editor,
+          draft: true,
+          transfers,
+          history: [
+            {
+              id: 1,
+              fromParticipantId: 1,
+              toParticipantId: 2,
+              amountCents: 500,
+              note: null,
+              createdAt: new Date("2026-07-04T12:00:00Z"),
+              recordedByName: null,
+              editable: true,
+            },
+          ],
+          nameOf: new Map(),
+          avatarOf: new Map(),
+        }),
+      );
+    const html = panel([{ fromId: 1, toId: 2, amountCents: 1234 }]);
     expect(html).toContain("isn&#x27;t ready to pay yet");
-    expect(html).not.toContain("All settled");
+    // With nothing to transfer, only the draft check keeps the stamp away.
+    expect(panel([])).not.toContain("All settled");
     expect(html).not.toContain("Mark as paid");
     expect(html).not.toContain("Record a payment");
     expect(html).not.toContain("CA$12.34");
