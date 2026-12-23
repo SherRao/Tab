@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import {
   MIN_QUERY_LENGTH,
   useAccountSearch,
@@ -16,6 +16,9 @@ import { people } from "@/content/en/people";
 const copy = people.chooser;
 
 const MAX_SUGGESTIONS = 20;
+/** Matches the list's `max-h-80`. */
+const LIST_MAX_HEIGHT = 320;
+const LIST_GAP = 8;
 
 export type EntryChoice =
   | { mode: "account"; userId: number; label: string; avatar: AvatarSource }
@@ -109,10 +112,28 @@ export function SearchChooser({
   const [raw, setRaw] = useState("");
   const [open, setOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  // Where the list opens: below the input, or above it when the viewport leaves
+  // more room there, and how tall it may be in that space.
+  const [placement, setPlacement] = useState<{ above: boolean; maxHeight: number }>({
+    above: false,
+    maxHeight: LIST_MAX_HEIGHT,
+  });
 
   const { matches, loading, error: searchError } = useAccountSearch(raw);
   const { suggestions, load: loadSuggestions } = useAccountSuggestions();
   const suggesting = raw.trim() === "";
+
+  // Measured before paint, so the list never shows in the wrong place.
+  useLayoutEffect(() => {
+    if (!open || !wrapRef.current) return;
+    const rect = wrapRef.current.getBoundingClientRect();
+    const roomBelow = window.innerHeight - rect.bottom - LIST_GAP;
+    const roomAbove = rect.top - LIST_GAP;
+    const above = roomBelow < LIST_MAX_HEIGHT && roomAbove > roomBelow;
+    const room = above ? roomAbove : roomBelow;
+    setPlacement({ above, maxHeight: Math.max(0, Math.min(LIST_MAX_HEIGHT, room)) });
+  }, [open]);
 
   const pickedAccount = (userId: number) =>
     selected.find((e) => e.mode === "account" && e.userId === userId);
@@ -177,6 +198,7 @@ export function SearchChooser({
 
   return (
     <div
+      ref={wrapRef}
       className="relative"
       onBlur={(e) => {
         // Switching windows blurs too, but leaves the focused element in place.
@@ -207,7 +229,10 @@ export function SearchChooser({
           // Keep focus in the input. Safari doesn't focus a clicked button, so
           // the blur would close the list before the click lands.
           onMouseDown={(e) => e.preventDefault()}
-          className="paper-card absolute z-20 mt-1 max-h-80 w-full overflow-auto p-1"
+          style={{ maxHeight: placement.maxHeight }}
+          className={`paper-card absolute z-20 w-full overflow-auto p-1 ${
+            placement.above ? "bottom-full mb-2" : "top-full mt-2"
+          }`}
         >
           {/* The button sits on top, where a long list can't push it off screen. Fixed height,
               so it doesn't push the rows down as it comes and goes. */}
