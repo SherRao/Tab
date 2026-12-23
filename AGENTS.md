@@ -69,7 +69,13 @@ on **Node 22**.
   each tab's total is in its own currency.
 - `src/lib/ledger.ts` — core money math: `computeNetBalances`,
   `simplifyDebts`. All amounts are integers in the tab currency's minor unit
-  (named **cents** in code); never use floats.
+  (named **cents** in code); never use floats. Rounding is tab-wide:
+  `computeConsumption` splits every receipt in one pass, in the order they
+  were entered (by id, never by purchase date), and each spare cent goes to
+  whoever is furthest behind their exact share so far, ties by participant
+  order. Never split one receipt on its own: read its shares from the result's
+  `splits`, and pass that result to `computeNetBalances`, `directTransfers`,
+  and `computeParticipantBreakdown` when a page needs more than one of them.
   `src/lib/ledger-input.ts` maps stored expenses and groups to ledger input
   (`toLedgerExpenses`, `groupMemberLookupFor`); the event page and
   `src/lib/tab-summary.ts` (a tab's total and the viewer's net for `/tabs`)

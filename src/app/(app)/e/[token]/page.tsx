@@ -13,7 +13,6 @@ import {
   computeParticipantBreakdown,
   directTransfers,
   totalSplitParticipantIds,
-  unlistedAllocation,
   type LedgerParticipant,
   type LedgerExpense,
   type LedgerPayment,
@@ -110,7 +109,6 @@ export default async function EventPage({
   ]);
   const groupMemberLookup = groupMemberLookupFor(eventGroups);
   const ledgerExpenses: LedgerExpense[] = toLedgerExpenses(expenseRows);
-  const allPersonIds = people.map((p) => p.id);
 
   // PaymentRow is structurally a LedgerPayment (extra eventId is ignored).
   const ledgerPayments: LedgerPayment[] = paymentRows;
@@ -120,10 +118,24 @@ export default async function EventPage({
     id: p.id,
     name: displayName(p),
   }));
-  const nets = computeNetBalances(people, ledgerExpenses, groupMemberLookup, ledgerPayments);
+  // The one rounding pass; everything below that shows a share reads this result.
+  const consumption = computeConsumption(ledgerParticipants, ledgerExpenses, groupMemberLookup);
+  const nets = computeNetBalances(
+    ledgerParticipants,
+    ledgerExpenses,
+    groupMemberLookup,
+    ledgerPayments,
+    consumption,
+  );
   const transfers = event.simplifyDebts
     ? simplifyDebts(nets)
-    : directTransfers(ledgerParticipants, ledgerExpenses, groupMemberLookup, ledgerPayments);
+    : directTransfers(
+        ledgerParticipants,
+        ledgerExpenses,
+        groupMemberLookup,
+        ledgerPayments,
+        consumption,
+      );
   const viewerParticipantId = viewer
     ? (people.find((p) => p.userId === viewer.id)?.id ?? null)
     : null;
@@ -240,15 +252,11 @@ export default async function EventPage({
       groupMemberLookup,
     ),
     // Who bears the part of the total no line item, tax, or tip accounts for.
-    unlistedParticipantIds:
-      expense.splitMode === "itemized"
-        ? [...unlistedAllocation(ledgerExpenses[index], allPersonIds, groupMemberLookup)]
-            .filter(([, cents]) => cents !== 0)
-            .map(([participantId]) => participantId)
-        : [],
+    unlistedParticipantIds: [...consumption.splits[index].otherExtrasShareCents]
+      .filter(([, cents]) => cents !== 0)
+      .map(([participantId]) => participantId),
   }));
 
-  const consumption = computeConsumption(ledgerParticipants, ledgerExpenses, groupMemberLookup);
   const breakdowns = new Map<number, ParticipantBreakdownView>();
   for (const p of people) {
     const b = computeParticipantBreakdown(

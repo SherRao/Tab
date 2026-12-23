@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   allocateByWeights,
+  computeConsumption,
   computeNetBalances,
   computeParticipantBreakdown,
   directTransfers,
@@ -133,9 +134,10 @@ describe("computeNetBalances", () => {
         },
       ],
     );
-    // Pie 1000 -> 334/333/333; tip 100 by those subtotals -> 34/33/33.
-    expect(nets.get(1)).toBe(1100 - 368);
-    expect(nets.get(2)).toBe(-366);
+    // Pie 1000 -> 334/333/333; tip 100 by those subtotals -> 33/34/33,
+    // its spare cent going to Bob because Alice took the pie's.
+    expect(nets.get(1)).toBe(1100 - 367);
+    expect(nets.get(2)).toBe(-367);
     expect(nets.get(3)).toBe(-366);
     expect([...nets.values()].reduce((a, b) => a + b, 0)).toBe(0);
   });
@@ -341,6 +343,182 @@ describe("computeNetBalances", () => {
     );
     expect(nets.get(1)).toBe(2056);
     expect(nets.get(2)).toBe(-2056);
+  });
+});
+
+describe("rounding across a tab", () => {
+  const people = [P(1, "Alice"), P(2, "Bob"), P(3, "Carol")];
+  type Weights = Partial<Record<number, number>>;
+
+  /** An "as a total" receipt: equal shares for a list, percents for a record. */
+  const total = (id: number, totalCents: number, split: number[] | Weights): LedgerExpense => ({
+    id,
+    payerId: 1,
+    taxCents: 0,
+    tipCents: 0,
+    totalCents,
+    splitMode: "even",
+    lineItems: [],
+    shares: sharesOf(split),
+  });
+  /** An itemized receipt; whatever the total leaves over is an unlisted gap. */
+  const itemized = (
+    id: number,
+    lines: [cents: number, split: number[] | Weights][],
+    extras: { taxCents?: number; tipCents?: number; totalCents?: number } = {},
+  ): LedgerExpense => {
+    const { taxCents = 0, tipCents = 0 } = extras;
+    const linesTotal = lines.reduce((sum, [cents]) => sum + cents, 0);
+    return {
+      id,
+      payerId: 1,
+      taxCents,
+      tipCents,
+      totalCents: extras.totalCents ?? linesTotal + taxCents + tipCents,
+      splitMode: "itemized",
+      lineItems: lines.map(([amountCents], i) => ({
+        id: id * 100 + i,
+        name: `Line ${i}`,
+        amountCents,
+        participantIds: [],
+      })),
+      shares: lines.flatMap(([, split], i) =>
+        sharesOf(split).map((share) => ({ ...share, lineItemId: id * 100 + i })),
+      ),
+    };
+  };
+  const sharesOf = (split: number[] | Weights) =>
+    Array.isArray(split)
+      ? split.map((participantId) => ({
+          participantId,
+          weightType: "equal" as const,
+          weightValue: 10000,
+        }))
+      : Object.entries(split).map(([id, weight]) => ({
+          participantId: Number(id),
+          weightType: "percent" as const,
+          weightValue: weight!,
+        }));
+  const consumed = (expenses: LedgerExpense[], on = people) => [
+    ...computeConsumption(on, expenses).consumedCents.values(),
+  ];
+
+  it("does not pile spare cents up across receipts", () => {
+    // 3334/3333/3333, then 4135/4136/4135: Bob is behind and listed before Carol.
+    expect(consumed([total(1, 10000, [1, 2, 3]), total(2, 12406, [1, 2, 3])])).toEqual([
+      7469, 7469, 7468,
+    ]);
+  });
+
+  it("carries from line items into tax on one receipt", () => {
+    expect(consumed([itemized(1, [[1000, [1, 2, 3]]], { taxCents: 100 })])).toEqual([
+      367, 367, 366,
+    ]);
+  });
+
+  it("splits a discount gap to the nearest cent", () => {
+    // -101 over 100/100/200 is -25.25/-25.25/-50.5, so the spare cent is Carol's.
+    const lines: [number, number[]][] = [
+      [100, [1]],
+      [100, [2]],
+      [200, [3]],
+    ];
+    expect(consumed([itemized(1, lines, { totalCents: 299 })])).toEqual([75, 75, 149]);
+  });
+
+  it("gives a discount's spare cent to whoever is furthest ahead", () => {
+    // Receipt 1 leaves Alice half a cent ahead, so she gets back 2 of the 3.
+    // Receipt 3's gap then evens out receipt 2's.
+    const discounted = (id: number) =>
+      itemized(
+        id,
+        [
+          [100, [1]],
+          [100, [2]],
+        ],
+        { totalCents: 197 },
+      );
+    const ahead = total(1, 101, [2, 1]);
+    expect(consumed([ahead])).toEqual([51, 50, 0]);
+    expect(consumed([ahead, discounted(2)])).toEqual([51 + 98, 50 + 99, 0]);
+    expect(consumed([discounted(2), discounted(3)])).toEqual([197, 197, 0]);
+  });
+
+  it("splits a tab's only receipt as before, ties by tab order", () => {
+    expect(consumed([total(1, 1000, [1, 2, 3])])).toEqual([334, 333, 333]);
+    expect(consumed([total(1, 1000, [3, 2, 1])])).toEqual([334, 333, 333]);
+  });
+
+  it("carries uneven percent weights", () => {
+    // Exact 60.6/40.4 each time: 61/40, then 60/41.
+    const split = { 1: 6000, 2: 4000 };
+    expect(consumed([total(1, 101, split)])).toEqual([61, 40, 0]);
+    expect(consumed([total(1, 101, split), total(2, 101, split)])).toEqual([121, 81, 0]);
+  });
+
+  it("carries per-unit weights, which don't sum to 100%", () => {
+    const units = { 1: 3333, 2: 3333, 3: 3333 };
+    expect(
+      consumed([
+        itemized(1, [
+          [1000, units],
+          [1000, units],
+        ]),
+      ]),
+    ).toEqual([667, 667, 666]);
+  });
+
+  it("evens out over receipts shared by different people", () => {
+    // 51/50, then Bob 51 / Carol 50, then Alice 50 / Carol 51.
+    expect(consumed([total(1, 101, [1, 2]), total(2, 101, [2, 3]), total(3, 101, [1, 3])])).toEqual(
+      [101, 101, 101],
+    );
+  });
+
+  it("doesn't make a late joiner catch up on earlier spare cents", () => {
+    const before = Array.from({ length: 10 }, (_, i) => total(i + 1, 101, [1, 2]));
+    const after = [11, 12, 13].map((id) => total(id, 100, [1, 2, 3]));
+    expect(consumed([...before, ...after])).toEqual([605, 605, 100]);
+  });
+
+  it("keeps true ties exact over a long tab", () => {
+    const seven = Array.from({ length: 7 }, (_, i) => P(i + 1, `P${i + 1}`));
+    const everyone = seven.map((p) => p.id);
+    const expenses = Array.from({ length: 701 }, (_, i) => total(i + 1, 100, everyone));
+    // 700 receipts are exactly 10000 each; the last is 15/15/14/14/14/14/14.
+    expect(consumed(expenses, seven)).toEqual([10015, 10015, 10014, 10014, 10014, 10014, 10014]);
+  });
+
+  it("counts receipts by id, whatever order they arrive in", () => {
+    const expenses = [
+      total(1, 1000, [1, 2, 3]),
+      itemized(2, [[1001, [1, 2]]], { taxCents: 77, tipCents: 101 }),
+      total(3, 500, { 1: 5000, 2: 2500, 3: 2500 }),
+      itemized(4, [[701, [2, 3]]], { totalCents: 650 }),
+    ];
+    const inOrder = computeConsumption(people, expenses);
+    for (const order of [
+      [3, 2, 1, 0],
+      [2, 0, 3, 1],
+      [1, 3, 0, 2],
+    ]) {
+      const shuffled = computeConsumption(
+        people,
+        order.map((i) => expenses[i]),
+      );
+      expect(shuffled.consumedCents).toEqual(inOrder.consumedCents);
+      // Each receipt keeps its own cents, listed in the order it was given.
+      expect(shuffled.splits).toEqual(order.map((i) => inOrder.splits[i]));
+    }
+  });
+
+  it("keeps every cent when a receipt is edited in place", () => {
+    // Saving again re-creates the line items and can list the shares differently.
+    const tax = { taxCents: 100 };
+    const later = total(2, 500, [1, 2, 3]);
+    expect(consumed([later, itemized(1, [[1000, [3, 1, 2]]], tax)])).toEqual(
+      consumed([itemized(1, [[1000, [1, 2, 3]]], tax), later]),
+    );
   });
 });
 
@@ -1000,6 +1178,18 @@ describe("directTransfers", () => {
     expect(direct.every((t) => Number.isInteger(t.amountCents) && t.amountCents > 0)).toBe(true);
     expect(sumOf(direct)).toEqual(nets);
     expect(sumOf(simplifyDebts(nets))).toEqual(nets);
+
+    const consumption = computeConsumption(all, expenses, lookup);
+    expect(computeNetBalances(all, expenses, lookup, payments, consumption)).toEqual(nets);
+    expect(directTransfers(all, expenses, lookup, payments, consumption)).toEqual(direct);
+    for (const { id } of all) {
+      const b = computeParticipantBreakdown(all, expenses, id, lookup, consumption, payments);
+      const lines = b.items.reduce((sum, item) => sum + item.shareCents, 0);
+      expect(lines + b.taxShareCents + b.tipShareCents + b.otherExtrasShareCents).toBe(
+        consumption.consumedCents.get(id),
+      );
+      expect(b.netCents).toBe(nets.get(id));
+    }
   });
 });
 
