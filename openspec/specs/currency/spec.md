@@ -43,7 +43,7 @@ Every stored amount SHALL be an integer count of the tab's currency's minor unit
 #### Scenario: Splitting remainder in a zero-decimal currency
 
 - **WHEN** a ¥1,000 expense on a JPY tab is split equally between Alice, Bob, and Carol, listed in that order
-- **THEN** Alice consumes 334 and Bob and Carol 333 each, summing to exactly 1000, the same largest-remainder rule as cents
+- **THEN** Alice consumes 334 and Bob and Carol 333 each, summing to exactly 1000, the same rounding rule as cents (see `balances`)
 
 ### Requirement: Amounts show the tab's currency
 
