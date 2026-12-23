@@ -310,7 +310,7 @@ Setting, changing, or clearing a purchase date or time SHALL NOT change any bala
 #### Scenario: Reordering keeps the remainder cents
 
 - **WHEN** a tab with Alice, Bob, and Carol, added in that order, has two equal "As a total" receipts of 1000 cents and 500 cents, both paid by Alice, and the second is dated before the first
-- **THEN** Alice still consumes 501 cents (334 + 167), Bob 500 (333 + 167), and Carol 499 (333 + 166), and the suggested payments to Alice are still 500 from Bob and 499 from Carol
+- **THEN** Alice, Bob, and Carol each consume 500 cents (334 + 166, 333 + 167, 333 + 167), and the suggested payments to Alice are still 500 from Bob and 500 from Carol
 
 ### Requirement: Receipt lines show who had them in color
 
