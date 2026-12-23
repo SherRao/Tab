@@ -281,7 +281,8 @@ async function sendInvitation(
   }
 }
 
-export async function addParticipantAction(formData: FormData) {
+/** Adds everyone picked on the event page, or nobody if any one of them is refused. */
+export async function addParticipantsAction(formData: FormData) {
   const user = await requireSession();
   const token = String(formData.get("token") ?? "");
   const detail = await getEventByToken(token);
@@ -290,38 +291,49 @@ export async function addParticipantAction(formData: FormData) {
     redirect(eventErrorPath(token, "add", "not_on_tab"));
   }
 
-  let parsed: CreateParticipantEntry;
+  let entries: unknown;
   try {
-    parsed = JSON.parse(String(formData.get("entry") ?? "{}"));
+    entries = JSON.parse(String(formData.get("entries") ?? "[]"));
   } catch {
     return;
   }
+  if (!Array.isArray(entries) || entries.length < 1 || entries.length > MAX_PARTICIPANTS) return;
 
   let inviteFailed = false;
   try {
-    const input = toAddParticipantInput(parsed);
-    if (input.mode === "account" && !Number.isInteger(input.userId)) return;
+    const inputs = (entries as CreateParticipantEntry[]).map(toAddParticipantInput);
+    if (inputs.some((i) => i.mode === "account" && !Number.isInteger(i.userId))) return;
 
-    const row = await addParticipantRow(detail.event.id, input);
-    inviteFailed = !(await sendInvitation(row, detail.event));
-    // An invited email only gets the invitation; an account gets a notification.
-    if (row.userId != null) {
-      await notify([
-        {
-          type: "added_to_tab",
-          recipientUserId: row.userId,
-          actorUserId: user.id,
-          eventId: detail.event.id,
-        },
-      ]);
+    const rows = await db.transaction(async (tx) => {
+      const added: ParticipantRow[] = [];
+      for (const input of inputs) added.push(await addParticipantRow(detail.event.id, input, tx));
+      return added;
+    });
+    for (const row of rows) {
+      if (!(await sendInvitation(row, detail.event))) inviteFailed = true;
     }
+    // An invited email only gets the invitation; an account gets a notification.
+    await notify(
+      rows.flatMap((row) =>
+        row.userId == null
+          ? []
+          : [
+              {
+                type: "added_to_tab" as const,
+                recipientUserId: row.userId,
+                actorUserId: user.id,
+                eventId: detail.event.id,
+              },
+            ],
+      ),
+    );
   } catch (e) {
     if (!(e instanceof ParticipantError)) throw e;
     redirect(eventErrorPath(token, "add", e.code));
   }
   revalidatePath(`/e/${token}`);
   if (inviteFailed) {
-    // The participant was added; only the email failed.
+    // The participants were added; only an email failed.
     redirect(eventErrorPath(token, "add", "invite_email_failed"));
   }
 }

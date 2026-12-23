@@ -18,7 +18,7 @@ const invites = vi.hoisted(() => ({ linkInvitesByEmail: vi.fn(async () => 0) }))
 vi.mock("@/lib/queries", () => queries);
 vi.mock("@/lib/invite-claim", () => invites);
 vi.mock("@/lib/auth", () => auth);
-vi.mock("@/lib/actions", () => ({ addParticipantAction: vi.fn() }));
+vi.mock("@/lib/actions", () => ({ addParticipantsAction: vi.fn() }));
 vi.mock("@/lib/auth-actions", () => ({}));
 
 import EventPage from "../(app)/e/[token]/page";

@@ -7,16 +7,12 @@ export const people = {
   createInput: {
     placeholder: "@username, email, or just a name…",
     inputLabel: "Add people by username, email, or name",
-    guestWithEmail: "{name} ({email})",
     remove: "Remove",
     needOne: "Add one other person",
-    badges: {
-      account: "Account",
-      guest: "No account",
-      invite: "Invited",
-    },
   },
   chooser: {
+    /** Heads the accounts offered before anything is typed. */
+    suggestions: "From your tabs",
     account: "@{username} · {displayName}",
     /** Wraps an account label whose user is already on the tab. */
     alreadyAdded: "{label} (already added)",
@@ -25,5 +21,14 @@ export const people = {
     guest: 'Add "{name}" without an account',
     searching: "Searching…",
     searchFailed: "Search failed",
+    /** A picked guest, in the list and on their chip. */
+    selectedGuest: "{name} ({email})",
+    badges: {
+      account: "Account",
+      guest: "No account",
+      invite: "Invited",
+    },
+    done: "Done",
+    addSelected: { one: "Add {count} person", other: "Add {count} people" },
   },
 };
