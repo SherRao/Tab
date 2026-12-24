@@ -15,14 +15,14 @@ const copy = event.paymentHandles;
 export function PaymentHandles({ handles }: { handles: PaymentHandle[] | undefined }) {
   if (!handles?.length) return null;
   return (
-    <ul className="mt-2 space-y-1.5">
+    <ul className="mt-2 space-y-2">
       {handles.map(({ service, label, handle }) => {
         const name = label ?? common.paymentServices[service];
         return (
           <li key={service} className="flex items-center justify-between gap-3">
             <span className="min-w-0 text-sm">
-              <span className="text-stone-500">{name}</span>{" "}
-              <span className="font-mono wrap-anywhere">{handle}</span>
+              <span className="block text-stone-500">{name}</span>
+              <span className="block font-mono wrap-anywhere">{handle}</span>
             </span>
             <span className="shrink-0">
               <CopyButton
