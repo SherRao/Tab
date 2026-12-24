@@ -30,7 +30,7 @@ export function PreferencesCard({
               defaultValue={currency}
               className="min-w-0"
             />
-            <SubmitButton pendingText={common.pending.saving} className="btn-ghost btn-sm shrink-0">
+            <SubmitButton pendingText={common.pending.saving} className="btn-ghost btn-sm">
               {common.actions.save}
             </SubmitButton>
           </form>

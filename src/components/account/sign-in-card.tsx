@@ -41,7 +41,7 @@ export function SignInCard({
               value={email}
               className="input-ink min-w-0 bg-background/60 font-mono text-sm text-stone-600"
             />
-            <button type="button" disabled className={`btn-ghost btn-sm shrink-0 ${PLANNED}`}>
+            <button type="button" disabled className={`btn-ghost btn-sm ${PLANNED}`}>
               {copy.changeEmail}
             </button>
           </div>
