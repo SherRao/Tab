@@ -196,7 +196,7 @@ export interface ClaimView {
   requesterAvatar: string | null;
 }
 
-export type ClaimWithStatus = ClaimView & { status: ClaimStatus };
+type ClaimWithStatus = ClaimView & { status: ClaimStatus };
 
 const CLAIM_COLUMNS = {
   id: participantClaims.id,
@@ -218,7 +218,7 @@ export async function getPendingClaims(eventId: number): Promise<ClaimView[]> {
 }
 
 /** Every claim on the event, decided or not, whoever is asking. */
-export async function getClaimsForEvent(eventId: number): Promise<ClaimWithStatus[]> {
+async function getClaimsForEvent(eventId: number): Promise<ClaimWithStatus[]> {
   return db
     .select({ ...CLAIM_COLUMNS, status: participantClaims.status })
     .from(participantClaims)

@@ -417,7 +417,6 @@ body {
   }
 }
 
-/* a sideways hint that a scroll box holds more, played once */
 @keyframes passing-note {
   0%,
   100% {
@@ -434,6 +433,7 @@ body {
   animation: passing-note 5s linear both;
 }
 
+/* a sideways hint that a scroll box holds more, played once */
 @keyframes swipe-nudge {
   0%,
   100% {

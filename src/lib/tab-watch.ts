@@ -52,6 +52,7 @@ export function watchTab({
       latest = await check(current.signal);
       wait = CHECK_EVERY_MS;
     } catch {
+      // Offline or a server error. The page is still readable, so only slow down.
       if (request === current) wait = Math.min(wait * 2, MAX_WAIT_MS);
     } finally {
       clearTimeout(timeout);

@@ -93,9 +93,8 @@ on **Node 22**.
   back by purchase date and time, with undated ones placed by entry time, and
   every consumer shares that order;
   `getTabSummaries` feeds the `/tabs` list; `getTabSnapshot` loads everything
-  the event page shows from the tab, claims (`getClaimsForEvent`) and payment
-  handles included, and
-  data newly shown on that page belongs in it, or open pages won't notice it
+  the event page shows from the tab, claims and payment handles included; data
+  newly shown on that page belongs in it, or open pages won't notice it
   changing); `src/lib/actions.ts` — server actions
   (event create/delete, participants, expenses, claims, groups, payments, and
   `setDraftAction`, which moves a tab in and out of draft).
@@ -313,9 +312,9 @@ on **Node 22**.
     `payments-panel` (settle-up suggestions + record-payment
     entry point + payment history), `settle-mode-status`, `receipt-list`,
     `unassigned-warnings`, `tab-watcher` (refreshes the page when the tab
-    changes elsewhere and shows a short note that it did, but not while a dialog marked
-    `aria-modal="true"` is open), `draft-control` (the owner's draft/ready button in
-    `your-move`)), plus the settings page's `event-settings-form`
+    changes elsewhere, then says so in a short note; it waits while a dialog
+    marked `aria-modal="true"` is open), `draft-control` (the owner's
+    draft/ready button in `your-move`)), plus the settings page's `event-settings-form`
     `transfer-owner-form` (the Owner handover, its own form outside the save
     form), and `delete-tab-button`. `event-date-fields` is the one date picker for
     an event's day or range, shared by `/create` and settings.
@@ -402,8 +401,9 @@ on **Node 22**.
   `section-heading`, `leader-dots`, `paper-card`, `input-ink`, `btn-ink`,
   `btn-ghost`, `btn-sm` (add to either button for the compact size used inside
   rows), `passing-note` (fades in and out once over 5 seconds), `chip` (set
-  `aria-pressed` for a selected toggle chip). Use these instead of one-off styles; Tailwind v4 `@theme inline` maps them to
-  `bg-paper`, `text-accent`, etc.
+  `aria-pressed` for a selected toggle chip). Use these instead of
+  one-off styles; Tailwind v4 `@theme inline` maps them to `bg-paper`,
+  `text-accent`, etc.
 - Chrome text is sentence case: no `uppercase` or wide `tracking-*` on labels,
   buttons, or headings, and nothing smaller than `text-xs`. Uppercase mono
   belongs only to printed receipt objects, via `receipt-print` (store name,
