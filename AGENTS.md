@@ -51,6 +51,8 @@ on **Node 22**.
   (public: announced releases, newest first, each at a `#release-<version>`
   anchor). `api/accounts/search` backs the add-people search
   (an empty `q` returns suggestions: people the caller shares tabs with).
+  `api/e/[token]/version` answers a hash of the tab, which an open event page
+  polls to notice changes.
   `api/releases/announce` is the release workflow's machine call, and
   `api/admin/v1/manifest` and `api/admin/v1/reports/[key]` are the SherRao
   Admin panel's (see the access tiers).
@@ -90,7 +92,10 @@ on **Node 22**.
   loaders have batched `…ForEvents` forms keyed by event id; expenses come
   back by purchase date and time, with undated ones placed by entry time, and
   every consumer shares that order;
-  `getTabSummaries` feeds the `/tabs` list); `src/lib/actions.ts` — server actions
+  `getTabSummaries` feeds the `/tabs` list; `getTabSnapshot` loads everything
+  the event page shows from the tab, claims and payment handles included; data
+  newly shown on that page belongs in it, or open pages won't notice it
+  changing); `src/lib/actions.ts` — server actions
   (event create/delete, participants, expenses, claims, groups, payments, and
   `setDraftAction`, which moves a tab in and out of draft).
   `src/lib/auth-actions.ts` — sign-in request, Google sign-in start, sign-up
@@ -177,6 +182,10 @@ on **Node 22**.
   `src/lib/viewer-transfers.ts` — `viewerTransfers`, the suggested transfers one
   participant pays or is paid, and `payableRecipientIds`, whose payment handles
   a viewer may see.
+  `src/lib/tab-version.ts` — `tabVersion`, the hash of a `getTabSnapshot`
+  that the event page and its version endpoint share. `src/lib/tab-watch.ts` —
+  `watchTab`, the browser's polling: when to check, back off, pause, and
+  refresh.
   `src/lib/event-view.ts` — `parseEventView`, the event page tab a `?view=`
   value names.
   `src/lib/expense-hydrate.ts` — rebuilds editor share state from stored
@@ -302,8 +311,10 @@ on **Node 22**.
     `group-manager`,
     `payments-panel` (settle-up suggestions + record-payment
     entry point + payment history), `settle-mode-status`, `receipt-list`,
-    `unassigned-warnings`, `draft-control` (the owner's draft/ready button in
-    `your-move`)), plus the settings page's `event-settings-form`
+    `unassigned-warnings`, `tab-watcher` (refreshes the page when the tab
+    changes elsewhere, then says so in a short note; it waits while a dialog
+    marked `aria-modal="true"` is open), `draft-control` (the owner's
+    draft/ready button in `your-move`)), plus the settings page's `event-settings-form`
     `transfer-owner-form` (the Owner handover, its own form outside the save
     form), and `delete-tab-button`. `event-date-fields` is the one date picker for
     an event's day or range, shared by `/create` and settings.
@@ -389,9 +400,10 @@ on **Node 22**.
   `receipt-edge`, `receipt-lined`, `label-mono`, `receipt-print`,
   `section-heading`, `leader-dots`, `paper-card`, `input-ink`, `btn-ink`,
   `btn-ghost`, `btn-sm` (add to either button for the compact size used inside
-  rows), `chip` (set `aria-pressed` for a selected toggle chip). Use these
-  instead of one-off styles; Tailwind v4 `@theme inline` maps them to
-  `bg-paper`, `text-accent`, etc.
+  rows), `passing-note` (fades in and out once over 5 seconds), `chip` (set
+  `aria-pressed` for a selected toggle chip). Use these instead of
+  one-off styles; Tailwind v4 `@theme inline` maps them to `bg-paper`,
+  `text-accent`, etc.
 - Nothing may move between pages. The scrollbar gutter is always reserved
   (`scrollbar-gutter` in `globals.css`; `ui/modal` gives it up and pads
   instead while open), and a page that doesn't want a header control hides it
@@ -430,10 +442,12 @@ on **Node 22**.
 - Access has four tiers. Match the tier of similar actions when adding a new
   one:
   - **Viewing** an event needs only the share token; anonymous viewers can
-    see `/e/[token]`. Payment handles are the exception: only a signed-in
+    see `/e/[token]`, and `GET /api/e/[token]/version` answers them only an
+    opaque hash. Payment handles are the exception: only a signed-in
     viewer with a suggested transfer to someone gets that person's handles,
     never on a draft. The event page filters with `payableRecipientIds` before
-    loading them, because props reach the browser.
+    loading them, because props reach the browser; the snapshot's
+    `paymentHandles` are everyone's, only for the hash, and never go to a prop.
   - **Writes** (people, expenses, groups) need a session
     (`requireSession()`), the token, and `canEditEvent`
     (`src/lib/event-access.ts`): the owner, or an account linked to a
