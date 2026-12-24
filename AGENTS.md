@@ -36,8 +36,8 @@ on **Node 22**.
   simplified payments, delete; settled, regenerate link, and owner are
   rendered disabled until built), `(app)/account` (signed-in user's own
   account: display name, username, picture, default currency, notification
-  settings, connecting and disconnecting Google, sign out other sessions;
-  upload, email change, payment handles, export, and delete account are
+  settings, payment handles, connecting and disconnecting Google, sign out
+  other sessions; upload, email change, export, and delete account are
   rendered disabled until built), `(app)/notifications` (the signed-in
   user's 50 newest notifications; the header's bell shows the 5 newest).
   Auth:
@@ -96,11 +96,16 @@ on **Node 22**.
   `src/lib/auth-actions.ts` — sign-in request, Google sign-in start, sign-up
   completion, sign-out.
   `src/lib/account.ts` — `updateProfile`, `updateDefaultCurrency`,
-  `updateNotificationPreferences`, `disconnectGoogle`, `signOutOtherSessions`;
+  `updateNotificationPreferences`, `savePaymentHandle`, `removePaymentHandle`,
+  `disconnectGoogle`, `signOutOtherSessions`;
   `src/lib/account-actions.ts` — their server actions, including
   `updateNotificationPreferencesAction` (errors travel as
   `/account?error=<code>`). `src/lib/account-rules.ts` — the username and
   display-name rules shared by signup and the account page.
+  `src/lib/payment-handle-rules.ts` (client-safe) — `PAYMENT_SERVICES`,
+  `parsePaymentHandle` (each service's format), and `containsCardNumber`. A
+  new service goes in that list, with labels in `content/en`, and needs no
+  migration.
 - `src/lib/auth.ts` — magic-link tokens (hashed, 15-minute TTL, rate-limited
   per email), sessions (`tab_session` cookie, 30-day sliding), and
   `getSessionUser` / `requireSession`. `src/proxy.ts` renews the session cookie
@@ -170,7 +175,8 @@ on **Node 22**.
   (`?linkError=`).
   `src/lib/warnings.ts` — unassigned-item warnings.
   `src/lib/viewer-transfers.ts` — `viewerTransfers`, the suggested transfers one
-  participant pays or is paid.
+  participant pays or is paid, and `payableRecipientIds`, whose payment handles
+  a viewer may see.
   `src/lib/event-view.ts` — `parseEventView`, the event page tab a `?view=`
   value names.
   `src/lib/expense-hydrate.ts` — rebuilds editor share state from stored
@@ -215,6 +221,8 @@ on **Node 22**.
     `invite`, or `google_signup`, which only `/auth/signup` accepts),
     `user_identities` (a connected Google account, keyed by provider and the
     provider's account id, never by email; at most one per user and provider),
+    `payment_handles` (how a user likes to be paid: at most one per user and
+    `service`; `label` names the service when it's `other`),
     `receipt_scans` (who scanned a receipt and when, only to enforce the scan
     limits; nothing about the receipt);
   - notifications: `notifications` (one row per in-app notification: its
@@ -276,7 +284,8 @@ on **Node 22**.
     `currency-select` (the one currency picker),
     `chip-toggle-group` (also exports `CHIP_ACTION`, the dashed chip for
     actions like "Everyone" or "New group" that sit beside toggle chips),
-    `copy-link-button`, `reveal`, `fill`, `release-tag`,
+    `copy-button` (copies any text and says whether it worked),
+    `copy-link-button` (the same for a page's link), `reveal`, `fill`, `release-tag`,
     `feedback-links` (both footers' "Report a bug" / "Request a feature" links,
     to the GitHub issue templates via `src/lib/feedback.ts`), `privacy-link`
     (both footers' link to `/privacy`),
@@ -286,7 +295,8 @@ on **Node 22**.
     balance and the transfers they're part of), `event-tabs` (the card that
     switches between balances, settle-up, and groups), `person-name` (a picture
     and bold name),
-    `balance-list`, `balance-breakdown`, `net-bar` (the diverging bar under
+    `payment-handles` (a recipient's handles with copy buttons, under each
+    transfer the viewer pays), `balance-list`, `balance-breakdown`, `net-bar` (the diverging bar under
     each balance, scaled to the largest balance), `claim-button` (asks to claim
     a guest, after a confirmation dialog), `claim-requests`,
     `group-manager`,
@@ -314,7 +324,9 @@ on **Node 22**.
   - `people/` — account-search and suggestion hooks, `search-chooser`, and the
     two add-people controls (create-event input, event-page control).
   - `account/` — the account page's cards: `profile-form` (name, username,
-    picture), `sign-in-card`, `preferences-card`, `notifications-card` (the
+    picture), `sign-in-card`, `preferences-card`, `payment-handles-form` (saved
+    handles and the add-or-replace form, inside `preferences-card`),
+    `notifications-card` (the
     in-app and email boxes per category, `#notifications`), `data-card`, and
     `saved-notice` (the page's success banner).
   - `notifications/` — `notification-bell` (the header's bell: a badge
@@ -414,7 +426,10 @@ on **Node 22**.
 - Access has four tiers. Match the tier of similar actions when adding a new
   one:
   - **Viewing** an event needs only the share token; anonymous viewers can
-    see `/e/[token]`.
+    see `/e/[token]`. Payment handles are the exception: only a signed-in
+    viewer with a suggested transfer to someone gets that person's handles,
+    never on a draft. The event page filters with `payableRecipientIds` before
+    loading them, because props reach the browser.
   - **Writes** (people, expenses, groups) need a session
     (`requireSession()`), the token, and `canEditEvent`
     (`src/lib/event-access.ts`): the owner, or an account linked to a
@@ -438,7 +453,8 @@ on **Node 22**.
     always checked against these rules, never trusted. Don't widen
     payment access, or copy it to other endpoints, without a similar reason.
   - **Account writes** (`updateProfileAction`, `updateDefaultCurrencyAction`,
-    `updateNotificationPreferencesAction`, `connectGoogleAction`,
+    `updateNotificationPreferencesAction`, `savePaymentHandleAction`,
+    `removePaymentHandleAction`, `connectGoogleAction`,
     `disconnectGoogleAction`, `signOutOtherSessionsAction`)
     act only on the signed-in user's own row from `requireSession()`; they
     never take a user id from the form.

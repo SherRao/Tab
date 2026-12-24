@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ClaimStatus } from "@/db/schema";
+import type { PaymentHandle } from "@/lib/payment-handle-rules";
 import { BalanceBreakdown } from "../balance-breakdown";
 import { BalanceList } from "../balance-list";
 import { ClaimRequests } from "../claim-requests";
@@ -407,6 +408,7 @@ describe("PaymentsPanel", () => {
         transfers: [
           { fromId: 1, toId: 2, amountCents: 1234 },
           { fromId: 2, toId: 1, amountCents: 99 },
+          { fromId: 3, toId: 2, amountCents: 10 },
         ],
         history: [
           { ...row, id: 1, editable: true },
@@ -418,6 +420,10 @@ describe("PaymentsPanel", () => {
           [2, "Alex"],
         ]),
         avatarOf: new Map(),
+        viewerParticipantId: 1,
+        handlesOf: new Map([
+          [2, [{ service: "other", label: "Wise", handle: "@alex" } satisfies PaymentHandle]],
+        ]),
         recordableSenderIds: [1],
         recipientsBySender: { 1: [2] },
         defaultSenderId: 1,
@@ -428,6 +434,9 @@ describe("PaymentsPanel", () => {
     expect(count(html, ">Mark as paid<")).toBe(1);
     expect(count(html, ">Edit<")).toBe(1);
     expect(html).toContain("CA$12.34");
+    // Alex's handle sits under the viewer's own transfer, not someone else's to Alex.
+    expect(count(html, "@alex")).toBe(1);
+    expect(html).toContain('aria-label="Copy Wise handle"');
   });
 });
 
@@ -456,6 +465,7 @@ describe("YourMove", () => {
           [4, "Dev"],
         ]),
         avatarOf: new Map(),
+        handlesOf: new Map(),
         editor: {
           token: "tok",
           participants: [],
@@ -575,6 +585,7 @@ describe("draft tab", () => {
         pendingClaimCount: 1,
         nameOf: new Map(),
         avatarOf: new Map(),
+        handlesOf: new Map(),
         editor,
         draft,
         isOwner,
@@ -621,6 +632,8 @@ describe("draft tab", () => {
           ],
           nameOf: new Map(),
           avatarOf: new Map(),
+          viewerParticipantId: 1,
+          handlesOf: new Map(),
         }),
       );
     const html = panel([{ fromId: 1, toId: 2, amountCents: 1234 }]);

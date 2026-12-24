@@ -3,9 +3,11 @@ import Link from "next/link";
 import { formatCents } from "@/lib/format";
 import type { AvatarSource } from "@/lib/avatars";
 import type { Transfer } from "@/lib/ledger";
+import type { PaymentHandle } from "@/lib/payment-handle-rules";
 import { viewerTransfers } from "@/lib/viewer-transfers";
 import { fillPlural, plural } from "@/content/format";
 import { Fill } from "@/components/ui/fill";
+import { PaymentHandles } from "@/components/event/payment-handles";
 import { PersonName } from "@/components/event/person-name";
 import { DraftControl } from "@/components/event/draft-control";
 import { MarkAsPaidButton } from "@/components/payment/mark-as-paid-button";
@@ -26,6 +28,7 @@ export function YourMove({
   pendingClaimCount,
   nameOf,
   avatarOf,
+  handlesOf,
   editor,
   draft = false,
   isOwner = false,
@@ -38,6 +41,8 @@ export function YourMove({
   pendingClaimCount: number;
   nameOf: Map<number, string>;
   avatarOf: Map<number, AvatarSource>;
+  /** Payment handles by participant id, only of the people the viewer pays. */
+  handlesOf: Map<number, PaymentHandle[]>;
   editor: PaymentEditorSetup;
   draft?: boolean;
   isOwner?: boolean;
@@ -84,6 +89,7 @@ export function YourMove({
               transfer={t}
               template={copy.pay}
               name={<PersonName name={nameOf.get(t.toId)} avatar={avatarOf.get(t.toId)} />}
+              handles={handlesOf.get(t.toId)}
               editor={editor}
             />
           ))}
@@ -133,11 +139,14 @@ function TransferRow({
   transfer,
   template,
   name,
+  handles,
   editor,
 }: {
   transfer: Transfer;
   template: string;
   name: ReactNode;
+  /** The recipient's, on a transfer the viewer pays. */
+  handles?: PaymentHandle[];
   editor: PaymentEditorSetup;
 }) {
   return (
@@ -154,6 +163,7 @@ function TransferRow({
           <MarkAsPaidButton transfer={transfer} {...editor} />
         </span>
       </div>
+      <PaymentHandles handles={handles} />
     </li>
   );
 }

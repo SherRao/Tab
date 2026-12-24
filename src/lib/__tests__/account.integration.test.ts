@@ -373,3 +373,76 @@ describe.skipIf(!hasDb)("updateNotificationPreferences", () => {
     expect((await savedRows(me.id)).map((r) => r.category)).not.toContain("receipts");
   });
 });
+
+describe.skipIf(!hasDb)("payment handles", () => {
+  const form = (entries: Record<string, string>) => {
+    const data = new FormData();
+    for (const [name, value] of Object.entries(entries)) data.set(name, value);
+    return data;
+  };
+  const save = (entries: Record<string, string>) =>
+    expect(accountActions.savePaymentHandleAction(form(entries))).rejects;
+  const remove = (entries: Record<string, string>) =>
+    expect(accountActions.removePaymentHandleAction(form(entries))).rejects;
+
+  it("saves, replaces, and removes only the signed-in user's own handles", async () => {
+    const me = await seedUser("pay-me");
+    const other = await seedUser("pay-other");
+    sessionUserId = other.id;
+    await save({ service: "venmo", handle: "@other-person" }).toThrow("saved=payment_handle");
+    const theirs = [{ service: "venmo", label: null, handle: "@other-person" }];
+
+    sessionUserId = me.id;
+    const userId = String(other.id);
+    await save({ service: "other", label: "Wise", handle: "@sam", userId }).toThrow(
+      "NEXT_REDIRECT:/account?saved=payment_handle",
+    );
+    await save({ service: "venmo", handle: "@sam-old", userId }).toThrow("saved=payment_handle");
+    await save({ service: "interac", handle: " sam@example.com " }).toThrow("saved=payment_handle");
+    await save({ service: "venmo", handle: "@sam-new" }).toThrow("saved=payment_handle");
+    expect(await queries.getPaymentHandles(me.id)).toEqual([
+      { service: "interac", label: null, handle: "sam@example.com" },
+      { service: "venmo", label: null, handle: "@sam-new" },
+      { service: "other", label: "Wise", handle: "@sam" },
+    ]);
+    expect(await queries.getPaymentHandles(other.id)).toEqual(theirs);
+
+    await remove({ service: "venmo", userId }).toThrow(
+      "NEXT_REDIRECT:/account?saved=payment_handle_removed",
+    );
+    await remove({ service: "zelle" }).toThrow("saved=payment_handle_removed");
+    expect((await queries.getPaymentHandles(me.id)).map((h) => h.service)).toEqual([
+      "interac",
+      "other",
+    ]);
+    expect(await queries.getPaymentHandles(other.id)).toEqual(theirs);
+  });
+
+  it("saves nothing for an invalid handle or an unknown service", async () => {
+    const me = await seedUser("pay-bad");
+    sessionUserId = me.id;
+    await save({ service: "interac", handle: "sam@example.com" }).toThrow("saved=payment_handle");
+    await save({ service: "interac", handle: "not an email" }).toThrow(
+      "NEXT_REDIRECT:/account?error=payment_interac_invalid",
+    );
+    await save({ service: "zelle", handle: "sam@example.com" }).toThrow(
+      "NEXT_REDIRECT:/account?error=payment_service_invalid",
+    );
+    await save({ service: "other", label: "Card", handle: "4111 1111 1111 1111" }).toThrow(
+      "NEXT_REDIRECT:/account?error=payment_card_number",
+    );
+    expect(await queries.getPaymentHandles(me.id)).toEqual([
+      { service: "interac", label: null, handle: "sam@example.com" },
+    ]);
+  });
+
+  it("loads several people's handles at once, leaving out those with none", async () => {
+    const [ana, ben, cy] = [await seedUser("ana"), await seedUser("ben"), await seedUser("cy")];
+    await account.savePaymentHandle(ana.id, { service: "paypal", label: "", handle: "ana" });
+    await account.savePaymentHandle(cy.id, { service: "paypal", label: "", handle: "cy" });
+    expect(await queries.getPaymentHandlesFor([ana.id, ben.id])).toEqual(
+      new Map([[ana.id, [{ service: "paypal", label: null, handle: "ana" }]]]),
+    );
+    expect(await queries.getPaymentHandlesFor([])).toEqual(new Map());
+  });
+});

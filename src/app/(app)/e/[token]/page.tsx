@@ -2,6 +2,7 @@ import {
   getEventByToken,
   getExpenses,
   getGroupsForEvent,
+  getPaymentHandlesFor,
   getPaymentsForEvent,
   getPendingClaims,
   getClaimStatusesForUser,
@@ -44,6 +45,7 @@ import AppFrame from "@/components/layout/app-frame";
 import { resolveEventError, resolveLinkNotice } from "@/lib/event-errors";
 import { groupMemberLookupFor, tabTransfers, toLedgerExpenses } from "@/lib/ledger-input";
 import { unassignedItemWarnings } from "@/lib/warnings";
+import { payableRecipientIds } from "@/lib/viewer-transfers";
 import { avatarHue, inColor, resolveAvatar } from "@/lib/avatars";
 import { personColors } from "@/lib/person-colors";
 import type { ClaimStatus } from "@/db/schema";
@@ -180,6 +182,13 @@ export default async function EventPage({
     currency: event.currency,
   };
   const userIdOf = new Map(people.map((p) => [p.id, p.userId]));
+  // Handles reach the browser as props, so load only those this viewer may see.
+  const payable = payableRecipientIds(transfers, viewerParticipantId, event.draft).flatMap((id) => {
+    const userId = userIdOf.get(id);
+    return userId == null ? [] : [{ id, userId }];
+  });
+  const handlesByUser = await getPaymentHandlesFor(payable.map((p) => p.userId));
+  const handlesOf = new Map(payable.map((p) => [p.id, handlesByUser.get(p.userId) ?? []]));
   const paymentHistory = paymentRows.map((row) => ({
     id: row.id,
     fromParticipantId: row.fromParticipantId,
@@ -314,6 +323,7 @@ export default async function EventPage({
             pendingClaimCount={claimRows.length}
             nameOf={nameOf}
             avatarOf={avatarOf}
+            handlesOf={handlesOf}
             editor={paymentEditor}
             draft={event.draft}
             isOwner={isOwner}
@@ -373,6 +383,8 @@ export default async function EventPage({
                 draft={event.draft}
                 nameOf={nameOf}
                 avatarOf={avatarOf}
+                viewerParticipantId={viewerParticipantId}
+                handlesOf={handlesOf}
                 modeControl={<SettleModeStatus simplifyDebts={event.simplifyDebts} />}
               />
             }

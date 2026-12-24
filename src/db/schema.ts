@@ -13,6 +13,8 @@ import {
   timestamp,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
+// Relative, because drizzle-kit loads this file too.
+import { PAYMENT_SERVICES } from "../lib/payment-handle-rules";
 
 export const users = pgTable(
   "users",
@@ -74,6 +76,22 @@ export const userIdentities = pgTable(
     uniqueIndex("user_identities_provider_subject_unique").on(t.provider, t.subject),
     uniqueIndex("user_identities_user_provider_unique").on(t.userId, t.provider),
   ],
+);
+
+/** How an account likes to be paid: at most one handle per service, shown only to whoever owes them. */
+export const paymentHandles = pgTable(
+  "payment_handles",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    service: text("service", { enum: PAYMENT_SERVICES }).notNull(),
+    /** The service's name when `service` is `other`; null otherwise. */
+    label: text("label"),
+    handle: text("handle").notNull(),
+  },
+  (t) => [uniqueIndex("payment_handles_user_service_unique").on(t.userId, t.service)],
 );
 
 export const events = pgTable(
