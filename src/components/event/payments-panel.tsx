@@ -52,6 +52,8 @@ interface PaymentsPanelProps {
   modeControl?: React.ReactNode;
   /** ISO code of the tab's currency; every amount here is in its minor unit. */
   currency: string;
+  /** A draft suggests nothing and records nothing new; history stays. */
+  draft?: boolean;
 }
 
 const CLOSED: PaymentEditorState = { open: false };
@@ -78,6 +80,7 @@ export function PaymentsPanel({
   claimHref,
   modeControl,
   currency,
+  draft = false,
 }: PaymentsPanelProps) {
   const [state, setState] = useState<PaymentEditorState>(CLOSED);
   const timeZone = useViewerTimeZone();
@@ -106,7 +109,11 @@ export function PaymentsPanel({
     <>
       {modeControl}
 
-      {transfers.length === 0 ? (
+      {draft ? (
+        <p className="mt-4 rounded-md border border-dashed border-foreground/20 px-4 py-8 text-center text-sm text-stone-500">
+          {copy.draft}
+        </p>
+      ) : transfers.length === 0 ? (
         <div className="mt-4 rounded-md border border-dashed border-foreground/20 px-4 py-8 text-center">
           <span className="stamp">{copy.allSettled}</span>
           <p className="mt-3 text-sm text-stone-500">{copy.nothingToTransfer}</p>
@@ -147,15 +154,17 @@ export function PaymentsPanel({
       )}
 
       {/* Always rendered: the editor opens as a modal, so the card never reflows. */}
-      <div className="mt-4">
-        <button
-          type="button"
-          onClick={() => setState({ open: true })}
-          className="btn-ghost w-full py-2.5"
-        >
-          {payment.recordAPayment}
-        </button>
-      </div>
+      {!draft && (
+        <div className="mt-4">
+          <button
+            type="button"
+            onClick={() => setState({ open: true })}
+            className="btn-ghost w-full py-2.5"
+          >
+            {payment.recordAPayment}
+          </button>
+        </div>
+      )}
 
       <PaymentEditor
         token={token}

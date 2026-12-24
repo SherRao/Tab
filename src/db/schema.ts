@@ -95,6 +95,8 @@ export const events = pgTable(
     simplifyDebts: boolean("simplify_debts").notNull().default(true),
     /** ISO code every amount on the tab is in, as integer minor units (see `src/lib/currency.ts`). */
     currency: text("currency").notNull().default("CAD"),
+    /** Not ready to pay: no suggested transfers and no new payments. Set by the owner. */
+    draft: boolean("draft").notNull().default(false),
     createdAt: timestamp("created_at")
       .notNull()
       .$defaultFn(() => new Date()),
@@ -337,6 +339,7 @@ export const NOTIFICATION_TYPES = [
   "claim_approved",
   "claim_denied",
   "payment_recorded",
+  "tab_ready",
   "release",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];

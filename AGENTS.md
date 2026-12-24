@@ -78,7 +78,8 @@ on **Node 22**.
   `splits`, and pass that result to `computeNetBalances`, `directTransfers`,
   and `computeParticipantBreakdown` when a page needs more than one of them.
   `src/lib/ledger-input.ts` maps stored expenses and groups to ledger input
-  (`toLedgerExpenses`, `groupMemberLookupFor`); the event page and
+  (`toLedgerExpenses`, `groupMemberLookupFor`, `tabTransfers`, the suggested
+  transfers in the tab's settle mode); the event page and
   `src/lib/tab-summary.ts` (a tab's total and the viewer's net for `/tabs`)
   both go through it so their numbers match.
 - `src/lib/currency.ts` — the curated `CURRENCIES` (ISO codes; labels live in
@@ -90,7 +91,8 @@ on **Node 22**.
   back by purchase date and time, with undated ones placed by entry time, and
   every consumer shares that order;
   `getTabSummaries` feeds the `/tabs` list); `src/lib/actions.ts` — server actions
-  (event create/delete, participants, expenses, claims, groups, payments).
+  (event create/delete, participants, expenses, claims, groups, payments, and
+  `setDraftAction`, which moves a tab in and out of draft).
   `src/lib/auth-actions.ts` — sign-in request, Google sign-in start, sign-up
   completion, sign-out.
   `src/lib/account.ts` — `updateProfile`, `updateDefaultCurrency`,
@@ -110,11 +112,12 @@ on **Node 22**.
   `src/lib/email.ts` sends via Resend.
 - Notifications: `src/lib/notifications.ts` — `notify(drafts)`, which the
   actions in `actions.ts` call after their write succeeds (an account added
-  to a tab, a claim requested or decided, a payment recorded). It writes a
-  `notifications` row and sends `notificationEmail` as the recipient's
-  settings allow, never to the actor, and logs a failure without failing the
-  action. Also `paymentRecipients`, `notificationPath` (where opening one
-  lands), `markClaimNotificationsRead`, `openNotification`, and
+  to a tab, a claim requested or decided, a payment recorded, a draft marked
+  ready). It writes a `notifications` row and sends `notificationEmail` as the
+  recipient's settings allow, never to the actor, and logs a failure without
+  failing the action. Also `paymentRecipients`, `notificationPath` (where opening one
+  lands), `markClaimNotificationsRead`, `tabReadyRecipients`,
+  `markTabReadyNotificationsRead`, `openNotification`, and
   `markAllNotificationsRead`, plus `releaseAnchor` / `whatsNewPath` (a
   release on `/whats-new`). `src/lib/notification-prefs.ts` — the
   type-to-category map (`categoryOf`), `DEFAULT_PREFERENCES` (both channels
@@ -225,7 +228,8 @@ on **Node 22**.
     cut-off, and the email `email_cursor` / `emails_done_at`; no copy);
   - events: `events` (has an `ownerId`, optional `startsOn` / `endsOn`
     calendar dates, an optional plain-text `description` (500-character cap),
-    a `simplifyDebts` setting, default on, and a
+    a `simplifyDebts` setting, default on, a `draft` flag (no suggested
+    transfers and no new payments; default off), and a
     `currency` every amount on it is in),
     `participants` (optional `userId`
     link and `email`), `participant_claims` (a signed-in user asks to be
@@ -257,6 +261,7 @@ on **Node 22**.
     (a `notice` in the error tone), `modal` (dialog over a dimmed page; closes
     on Escape or a backdrop click, and locks the page behind it from
     scrolling; `width="lg"` for pickers with a grid), `field`,
+    `draft-tag` ("Draft" on a tab that isn't ready to pay),
     `section-heading`, `section-card` (paper surface for a dashboard section;
     an optional `id` lets a link scroll to it),
     `setting-row` (label, hint, and control row for settings pages, plus the
@@ -287,7 +292,8 @@ on **Node 22**.
     `group-manager`,
     `payments-panel` (settle-up suggestions + record-payment
     entry point + payment history), `settle-mode-status`, `receipt-list`,
-    `unassigned-warnings`), plus the settings page's `event-settings-form`
+    `unassigned-warnings`, `draft-control` (the owner's draft/ready button in
+    `your-move`)), plus the settings page's `event-settings-form`
     `transfer-owner-form` (the Owner handover, its own form outside the save
     form), and `delete-tab-button`. `event-date-fields` is the one date picker for
     an event's day or range, shared by `/create` and settings.
@@ -417,6 +423,7 @@ on **Node 22**.
     `/create` redirects signed-out viewers to `/signin`.
   - **Restricted writes:** deleting an event, changing its settings
     (`updateEventSettingsAction`: name, date, currency, simplified payments),
+    moving it in and out of draft (`setDraftAction`),
     handing the tab to another participant (`transferOwnershipAction` takes a
     participant id, never a user id), and approving or denying claims are
     owner-only (`events.ownerId`). Payment

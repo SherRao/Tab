@@ -555,6 +555,108 @@ describe("YourMove", () => {
   });
 });
 
+describe("draft tab", () => {
+  const editor = {
+    token: "tok",
+    participants: [],
+    recordableSenderIds: [1],
+    recipientsBySender: { 1: [2] },
+    defaultSenderId: 1,
+    claimHref: "/signin",
+    currency: "CAD",
+  };
+  const summary = (net: number, isOwner = false, draft = true) =>
+    renderToStaticMarkup(
+      createElement(YourMove, {
+        viewer: { id: 9 },
+        viewerParticipantId: 1,
+        nets: new Map([[1, net]]),
+        transfers: [{ fromId: 1, toId: 2, amountCents: 1234 }],
+        pendingClaimCount: 1,
+        nameOf: new Map(),
+        avatarOf: new Map(),
+        editor,
+        draft,
+        isOwner,
+      }),
+    );
+
+  it("gives a running total, never says settled, and keeps the claims link", () => {
+    expect(summary(-4210)).toContain("So far you owe ");
+    expect(summary(-4210)).toContain("CA$42.10");
+    expect(summary(600)).toContain("So far you get back ");
+    expect(summary(0)).toContain("So far you&#x27;re even");
+    expect(summary(0)).not.toContain("settled");
+    expect(summary(0)).toContain('href="#claims"');
+    expect(summary(-4210)).not.toContain("CA$12.34");
+    expect(summary(-4210)).not.toContain("Mark as paid");
+  });
+
+  it("gives only the owner the switch, sending the wanted state", () => {
+    expect(summary(0)).not.toContain("<form");
+    expect(summary(0, true)).toContain('name="draft" value="false"');
+    expect(summary(0, true)).toContain("Ready to settle up");
+    expect(summary(0, true, false)).toContain('name="draft" value="true"');
+    expect(summary(0, true, false)).toContain("Back to draft");
+  });
+
+  it("offers no new payment and no settled stamp, but keeps history editable", () => {
+    const panel = (transfers: { fromId: number; toId: number; amountCents: number }[]) =>
+      renderToStaticMarkup(
+        createElement(PaymentsPanel, {
+          ...editor,
+          draft: true,
+          transfers,
+          history: [
+            {
+              id: 1,
+              fromParticipantId: 1,
+              toParticipantId: 2,
+              amountCents: 500,
+              note: null,
+              createdAt: new Date("2026-07-04T12:00:00Z"),
+              recordedByName: null,
+              editable: true,
+            },
+          ],
+          nameOf: new Map(),
+          avatarOf: new Map(),
+        }),
+      );
+    const html = panel([{ fromId: 1, toId: 2, amountCents: 1234 }]);
+    expect(html).toContain("isn&#x27;t ready to pay yet");
+    // With nothing to transfer, only the draft check keeps the stamp away.
+    expect(panel([])).not.toContain("All settled");
+    expect(html).not.toContain("Mark as paid");
+    expect(html).not.toContain("Record a payment");
+    expect(html).not.toContain("CA$12.34");
+    expect(html).toContain(">Edit<");
+  });
+
+  it("is tagged in the header", () => {
+    const header = (draft: boolean) =>
+      renderToStaticMarkup(
+        createElement(EventHeader, {
+          token: "tok",
+          eventName: "Cabin",
+          description: null,
+          viewerSignedIn: false,
+          canEdit: false,
+          claimPending: false,
+          isOwner: false,
+          receiptCount: 0,
+          grandTotalCents: 0,
+          currency: "CAD",
+          startsOn: null,
+          endsOn: null,
+          draft,
+        }),
+      );
+    expect(header(true)).toContain(">Draft<");
+    expect(header(false)).not.toContain(">Draft<");
+  });
+});
+
 describe("EventTabs", () => {
   const render = (query: string, settleCount = 3, groupsCount = 0) => {
     search = query;

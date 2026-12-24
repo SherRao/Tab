@@ -2,6 +2,8 @@ import type { CurrencyCode } from "@/lib/currency";
 
 /** Copy shared across screens: control labels, pending states, fallbacks. */
 export const common = {
+  /** Tag on a tab that isn't ready to pay, on its page and in `/tabs`. */
+  draftTag: "Draft",
   brand: {
     wordmark: "tab.",
   },

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { notificationPath, paymentRecipients, releaseAnchor } from "../notifications";
+import {
+  notificationPath,
+  paymentRecipients,
+  releaseAnchor,
+  tabReadyRecipients,
+} from "../notifications";
+import { categoryOf } from "../notification-prefs";
 
 describe("paymentRecipients", () => {
   it("notifies only the recipient when the payer records it", () => {
@@ -52,5 +58,27 @@ describe("releaseAnchor", () => {
   it("writes the version with dashes", () => {
     expect(releaseAnchor("0.16.0")).toBe("release-0-16-0");
     expect(releaseAnchor("1.0.0-rc.1")).toBe("release-1-0-0-rc-1");
+  });
+});
+
+describe("tab ready", () => {
+  const participants = [
+    { id: 1, userId: 10 },
+    { id: 2, userId: 20 },
+    { id: 3, userId: null },
+    { id: 4, userId: 40 },
+  ];
+
+  it("picks linked people in a transfer, never the actor or the uninvolved", () => {
+    const transfers = [
+      { fromId: 2, toId: 1, amountCents: 500 },
+      { fromId: 3, toId: 1, amountCents: 500 },
+    ];
+    expect(tabReadyRecipients({ transfers, participants, actorUserId: 10 })).toEqual([20]);
+  });
+
+  it("is a payments notification that opens Settle up", () => {
+    expect(categoryOf("tab_ready")).toBe("payments");
+    expect(notificationPath("tab_ready", { shareToken: "tok" }, false)).toBe("/e/tok?view=settle");
   });
 });

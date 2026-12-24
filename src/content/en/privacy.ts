@@ -40,7 +40,7 @@ export const privacy = {
       items: [
         "Vercel hosts Tab and counts page views with Vercel Analytics.",
         "Resend delivers the emails Tab sends. It gets the recipient's address and the message, which includes the sign-in link.",
-        "Resend also delivers notification emails, which Tab sends to your account's email address when someone adds you to a tab, asks to join or answers a request to join, or records a payment with you, unless you turn them off. They include the tab's name, the other person's display name, and for a payment its amount.",
+        "Resend also delivers notification emails, which Tab sends to your account's email address when someone adds you to a tab, asks to join or answers a request to join, records a payment with you, or marks a tab you pay or are paid on ready to settle up, unless you turn them off. They include the tab's name, the other person's display name, and for a payment its amount.",
         "Resend also delivers update emails about new features and improvements in Tab, only to people who turn them on in their notification settings. They go to your account's email address and carry nothing about anyone's tabs.",
         "Google, only if you choose Google sign-in. Tab asks Google for your account id and email address and nothing else. It uses them to sign you in, and a new account uses that email as its Tab email. Tab keeps no Google access tokens. Google knows you signed in to Tab, and its own privacy policy covers that.",
         "Microsoft Azure, only if you scan a receipt. It gets the photo, and nothing about your account. See the next section.",
