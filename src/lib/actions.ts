@@ -25,6 +25,8 @@ import {
   getGroupsForEvent,
   hasMoneySql,
   type EventDetail,
+  getExpenses,
+  getPaymentsForEvent,
 } from "./queries";
 import {
   requireSession,
@@ -73,7 +75,14 @@ import { assertValidShares } from "./share-rules";
 import { parseEventDates } from "./event-dates";
 import { parseEventDescription } from "./event-description";
 import { parseOccurred } from "./expense-dates";
-import { markClaimNotificationsRead, notify, paymentRecipients } from "./notifications";
+import {
+  markClaimNotificationsRead,
+  markTabReadyNotificationsRead,
+  notify,
+  paymentRecipients,
+  tabReadyRecipients,
+} from "./notifications";
+import { groupMemberLookupFor, tabTransfers, toLedgerExpenses } from "./ledger-input";
 import { event as eventCopy } from "@/content/en/event";
 import { invitationEmail } from "@/content/en/email";
 
@@ -707,6 +716,73 @@ export async function transferOwnershipAction(formData: FormData) {
 }
 
 /**
+ * Tell everyone with a suggested transfer that the tab is ready. The flag is
+ * already saved and a retry would do nothing, so a failure here is only logged.
+ */
+async function notifyTabReady(detail: EventDetail, actorUserId: number) {
+  try {
+    const { event, participants: people } = detail;
+    const [expenseRows, eventGroups, paymentRows] = await Promise.all([
+      getExpenses(event.id),
+      getGroupsForEvent(event.id),
+      getPaymentsForEvent(event.id),
+    ]);
+    const transfers = tabTransfers({
+      simplify: event.simplifyDebts,
+      participants: people.map((p) => ({ id: p.id, name: p.userDisplayName ?? p.name })),
+      expenses: toLedgerExpenses(expenseRows),
+      groupMemberLookup: groupMemberLookupFor(eventGroups),
+      payments: paymentRows,
+    });
+    await notify(
+      tabReadyRecipients({ transfers, participants: people, actorUserId }).map(
+        (recipientUserId) => ({
+          type: "tab_ready" as const,
+          recipientUserId,
+          actorUserId,
+          eventId: event.id,
+        }),
+      ),
+    );
+  } catch (err) {
+    console.error("[notify] tab ready failed", err);
+  }
+}
+
+/**
+ * Owner-only: move the tab to draft or mark it ready to settle up. The form
+ * sends the wanted state, so a stale page or a double submit changes nothing.
+ */
+export async function setDraftAction(formData: FormData) {
+  const token = String(formData.get("token") ?? "");
+  const user = await requireSession(`/e/${token}`);
+  const detail = await getEventByToken(token);
+  if (!detail) redirect("/");
+
+  if (detail.event.ownerId !== user.id) {
+    redirect(eventErrorPath(token, "settings", "only_owner_can_change_settings"));
+  }
+  const wanted = formData.get("draft");
+  if (wanted !== "true" && wanted !== "false") return;
+  const draft = wanted === "true";
+
+  const changed = await db
+    .update(events)
+    .set({ draft })
+    .where(
+      and(eq(events.id, detail.event.id), eq(events.ownerId, user.id), eq(events.draft, !draft)),
+    )
+    .returning({ id: events.id });
+  if (changed.length > 0) {
+    if (draft) await markTabReadyNotificationsRead(detail.event.id);
+    else await notifyTabReady(detail, user.id);
+  }
+
+  revalidatePath(`/e/${token}`);
+  revalidatePath("/tabs");
+}
+
+/**
  * A signed-in user asks to claim a bare-name guest as themselves. They get one
  * pending claim per event; a denied claim frees them to ask for someone else.
  */
@@ -1011,6 +1087,7 @@ async function createPayment(token: string, input: PaymentInput) {
     if (recordableSenders(ctx).length === 0) throw new ActionError("payment_needs_claim");
     throw new ActionError("payment_cannot_record");
   }
+  if (detail.event.draft) throw new ActionError("payment_tab_draft");
   assertPositiveCents(input.amountCents, "Amount");
   const note = normalizePaymentNote(input.note);
 

@@ -8,6 +8,15 @@ import type { ReleaseNote } from "@/lib/release-note-rules";
  * Every entry must pass `validateReleaseNote` (see the content test).
  */
 export const releaseNotes: Record<string, ReleaseNote | null> = {
+  "0.19.0": {
+    headline: "Draft tabs, live updates, and payment help",
+    items: [
+      "You can keep a tab as a draft while it's still being set up, so no payments can be made until it's ready.",
+      "An open tab page now updates by itself when someone else changes it, so you always see the latest.",
+      "When you owe someone, you can now see how they like to be paid.",
+      "The header and page no longer jump around as you move between pages.",
+    ],
+  },
   "0.18.0": {
     headline: "Easier people search and fairer splits",
     items: [

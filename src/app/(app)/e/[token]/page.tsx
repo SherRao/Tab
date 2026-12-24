@@ -1,17 +1,14 @@
 import {
-  getEventByToken,
-  getExpenses,
-  getGroupsForEvent,
-  getPaymentsForEvent,
+  getTabSnapshot,
+  getPaymentHandlesFor,
   getPendingClaims,
   getClaimStatusesForUser,
 } from "@/lib/queries";
+import { tabVersion } from "@/lib/tab-version";
 import {
   computeConsumption,
   computeNetBalances,
-  simplifyDebts,
   computeParticipantBreakdown,
-  directTransfers,
   totalSplitParticipantIds,
   type LedgerParticipant,
   type LedgerExpense,
@@ -38,14 +35,16 @@ import { PaymentsPanel } from "@/components/event/payments-panel";
 import { SettleModeStatus } from "@/components/event/settle-mode-status";
 import { ReceiptList, type ReceiptCardData } from "@/components/event/receipt-list";
 import { GroupManager } from "@/components/event/group-manager";
+import { TabWatcher } from "@/components/event/tab-watcher";
 import { UnassignedWarnings } from "@/components/event/unassigned-warnings";
 import { YourMove } from "@/components/event/your-move";
 import { ErrorNote } from "@/components/ui/error-note";
 import { Notice } from "@/components/ui/notice";
 import AppFrame from "@/components/layout/app-frame";
 import { resolveEventError, resolveLinkNotice } from "@/lib/event-errors";
-import { groupMemberLookupFor, toLedgerExpenses } from "@/lib/ledger-input";
+import { groupMemberLookupFor, tabTransfers, toLedgerExpenses } from "@/lib/ledger-input";
 import { unassignedItemWarnings } from "@/lib/warnings";
+import { payableRecipientIds } from "@/lib/viewer-transfers";
 import { avatarHue, inColor, resolveAvatar } from "@/lib/avatars";
 import { personColors } from "@/lib/person-colors";
 import type { ClaimStatus } from "@/db/schema";
@@ -71,8 +70,8 @@ export default async function EventPage({
 }) {
   const [{ token }, { addError, claimError, deleteError, settingsError, linkError, claim }] =
     await Promise.all([params, searchParams]);
-  let detail = await getEventByToken(token);
-  if (!detail) {
+  let snapshot = await getTabSnapshot(token);
+  if (!snapshot) {
     const error = resolveEventError(deleteError);
     if (error) {
       return (
@@ -87,25 +86,28 @@ export default async function EventPage({
   const errorMessage = resolveEventError(addError, claimError, deleteError, settingsError);
 
   const viewer = await getSessionUser();
-  const isOwner = viewer != null && detail.event.ownerId === viewer.id;
+  const isOwner = viewer != null && snapshot.event.ownerId === viewer.id;
   const linkNotice = viewer ? resolveLinkNotice(linkError) : undefined;
 
   // Someone invited after they signed in would otherwise wait for their next sign-in.
-  if (viewer && !detail.participants.some((p) => p.userId === viewer.id)) {
-    if (await linkInvitesByEmail(viewer.id, detail.event.id)) {
-      detail = (await getEventByToken(token)) ?? notFound();
+  if (viewer && !snapshot.participants.some((p) => p.userId === viewer.id)) {
+    if (await linkInvitesByEmail(viewer.id, snapshot.event.id)) {
+      snapshot = (await getTabSnapshot(token)) ?? notFound();
     }
   }
 
-  const { event, participants: people } = detail;
-  const [expenseRows, pendingClaims, viewerClaims, eventGroups, paymentRows] = await Promise.all([
-    getExpenses(event.id),
+  const {
+    event,
+    participants: people,
+    expenses: expenseRows,
+    groups: eventGroups,
+    payments: paymentRows,
+  } = snapshot;
+  const [pendingClaims, viewerClaims] = await Promise.all([
     isOwner ? getPendingClaims(event.id) : Promise.resolve([]),
     viewer
       ? getClaimStatusesForUser(event.id, viewer.id)
       : Promise.resolve(new Map<number, ClaimStatus>()),
-    getGroupsForEvent(event.id),
-    getPaymentsForEvent(event.id),
   ]);
   const groupMemberLookup = groupMemberLookupFor(eventGroups);
   const ledgerExpenses: LedgerExpense[] = toLedgerExpenses(expenseRows);
@@ -127,19 +129,19 @@ export default async function EventPage({
     ledgerPayments,
     consumption,
   );
-  const transfers = event.simplifyDebts
-    ? simplifyDebts(nets)
-    : directTransfers(
-        ledgerParticipants,
-        ledgerExpenses,
-        groupMemberLookup,
-        ledgerPayments,
-        consumption,
-      );
+  const transfers = tabTransfers({
+    simplify: event.simplifyDebts,
+    participants: ledgerParticipants,
+    expenses: ledgerExpenses,
+    groupMemberLookup,
+    payments: ledgerPayments,
+    consumption,
+    nets,
+  });
   const viewerParticipantId = viewer
     ? (people.find((p) => p.userId === viewer.id)?.id ?? null)
     : null;
-  const canEdit = viewer != null && canEditEvent(viewer.id, detail);
+  const canEdit = viewer != null && canEditEvent(viewer.id, snapshot);
   const nameOf = new Map(ledgerParticipants.map((p) => [p.id, p.name]));
   const pictureOf = new Map(
     people.map((p) => [
@@ -182,6 +184,13 @@ export default async function EventPage({
     currency: event.currency,
   };
   const userIdOf = new Map(people.map((p) => [p.id, p.userId]));
+  // Handles reach the browser as props, so load only those this viewer may see.
+  const payable = payableRecipientIds(transfers, viewerParticipantId, event.draft).flatMap((id) => {
+    const userId = userIdOf.get(id);
+    return userId == null ? [] : [{ id, userId }];
+  });
+  const handlesByUser = await getPaymentHandlesFor(payable.map((p) => p.userId));
+  const handlesOf = new Map(payable.map((p) => [p.id, handlesByUser.get(p.userId) ?? []]));
   const paymentHistory = paymentRows.map((row) => ({
     id: row.id,
     fromParticipantId: row.fromParticipantId,
@@ -280,6 +289,8 @@ export default async function EventPage({
 
   return (
     <AppFrame width="max-w-6xl" className="pb-20">
+      <TabWatcher token={token} version={tabVersion(snapshot)} />
+
       <EventHeader
         token={token}
         eventName={event.name}
@@ -293,6 +304,7 @@ export default async function EventPage({
         currency={event.currency}
         startsOn={event.startsOn}
         endsOn={event.endsOn}
+        draft={event.draft}
       />
 
       {errorMessage && <ErrorNote variant="page">{errorMessage}</ErrorNote>}
@@ -315,7 +327,10 @@ export default async function EventPage({
             pendingClaimCount={claimRows.length}
             nameOf={nameOf}
             avatarOf={avatarOf}
+            handlesOf={handlesOf}
             editor={paymentEditor}
+            draft={event.draft}
+            isOwner={isOwner}
           />
         </div>
 
@@ -339,31 +354,41 @@ export default async function EventPage({
           />
 
           <EventTabs
-            settleCount={transfers.length}
+            settleCount={event.draft ? 0 : transfers.length}
             groupsCount={eventGroups.length}
             balances={
-              <BalanceList
-                token={token}
-                people={balancePeople}
-                nets={nets}
-                viewerClaims={viewerClaims}
-                signedIn={viewer != null}
-                canEdit={canEdit}
-                viewerParticipantId={viewerParticipantId}
-                claimOnLoad={claim}
-                addAction={addParticipantsAction}
-                breakdowns={breakdowns}
-                avatarOf={avatarOf}
-                currency={event.currency}
-              />
+              <>
+                {event.draft && (
+                  <Notice tone="neutral" className="mb-4">
+                    {copy.balances.draftNote}
+                  </Notice>
+                )}
+                <BalanceList
+                  token={token}
+                  people={balancePeople}
+                  nets={nets}
+                  viewerClaims={viewerClaims}
+                  signedIn={viewer != null}
+                  canEdit={canEdit}
+                  viewerParticipantId={viewerParticipantId}
+                  claimOnLoad={claim}
+                  addAction={addParticipantsAction}
+                  breakdowns={breakdowns}
+                  avatarOf={avatarOf}
+                  currency={event.currency}
+                />
+              </>
             }
             settle={
               <PaymentsPanel
                 {...paymentEditor}
                 transfers={transfers}
                 history={paymentHistory}
+                draft={event.draft}
                 nameOf={nameOf}
                 avatarOf={avatarOf}
+                viewerParticipantId={viewerParticipantId}
+                handlesOf={handlesOf}
                 modeControl={<SettleModeStatus simplifyDebts={event.simplifyDebts} />}
               />
             }

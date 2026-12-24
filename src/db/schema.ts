@@ -13,6 +13,8 @@ import {
   timestamp,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
+// Relative, because drizzle-kit loads this file too.
+import { PAYMENT_SERVICES } from "../lib/payment-handle-rules";
 
 export const users = pgTable(
   "users",
@@ -76,6 +78,22 @@ export const userIdentities = pgTable(
   ],
 );
 
+/** How an account likes to be paid: at most one handle per service, shown only to whoever owes them. */
+export const paymentHandles = pgTable(
+  "payment_handles",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    service: text("service", { enum: PAYMENT_SERVICES }).notNull(),
+    /** The service's name when `service` is `other`; null otherwise. */
+    label: text("label"),
+    handle: text("handle").notNull(),
+  },
+  (t) => [uniqueIndex("payment_handles_user_service_unique").on(t.userId, t.service)],
+);
+
 export const events = pgTable(
   "events",
   {
@@ -95,6 +113,8 @@ export const events = pgTable(
     simplifyDebts: boolean("simplify_debts").notNull().default(true),
     /** ISO code every amount on the tab is in, as integer minor units (see `src/lib/currency.ts`). */
     currency: text("currency").notNull().default("CAD"),
+    /** Not ready to pay: no suggested transfers and no new payments. Set by the owner. */
+    draft: boolean("draft").notNull().default(false),
     createdAt: timestamp("created_at")
       .notNull()
       .$defaultFn(() => new Date()),
@@ -337,6 +357,7 @@ export const NOTIFICATION_TYPES = [
   "claim_approved",
   "claim_denied",
   "payment_recorded",
+  "tab_ready",
   "release",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];

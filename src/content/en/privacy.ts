@@ -2,7 +2,7 @@ import type { PrivacySection } from "../types";
 
 export const privacy = {
   heading: "Privacy",
-  updated: "Last updated December 23, 2026",
+  updated: "Last updated December 24, 2026",
   intro:
     "Tab is a shared expense tracker. Here is what it keeps, who can see it, and what you can do about it.",
   sections: [
@@ -14,6 +14,7 @@ export const privacy = {
         "Emails of people you add by email, so Tab can invite them, and add them to that tab when they sign in with that address. They don't need an account yet. If you enter only an email, the part before the @ becomes their name on the tab.",
         "Sign-in links and sessions, which keep you signed in.",
         "Notifications: which tab each is about, who did what, when, and whether you've read it. Notifications about Tab's own updates say only which update. Also your notification settings.",
+        "Payment handles, if you add them: the service, and the email, phone number, or username you want to be paid at. Tab shows them as you typed them. It doesn't check that they're yours, and it doesn't move money.",
         "If you choose Google sign-in: your Google account id and the email Google has for it.",
         "If you scan receipts: that you made a scan and when, to count it against the scan limits. Tab doesn't keep the photo.",
       ],
@@ -30,7 +31,8 @@ export const privacy = {
       items: [
         "Anyone with a tab's link can open it without signing in. They see its people, receipts, payments, and balances. Share the link only with people on the tab.",
         "Signed-in people can find your account by part of your username, the start of a word in your display name, or your exact email address. People who share a tab with you can also find you by any part of your name, or with a typo in it, and when either of you adds people, Tab can suggest the other. Results and suggestions show the username, display name, and picture, never the email. An exact email match does reveal that an account exists.",
-        "Tab doesn't show your email address to other people.",
+        "Tab doesn't show your email address to other people, unless you add it as a payment handle.",
+        "Your payment handles show only to a signed-in person who owes you money on a tab, beside the payment they'd make to you. Tabs still marked as a draft don't show them.",
         "Whoever runs Tab has a private admin view that only they can reach. It lists every tab with its name, its owner's username, its link, how many people and receipts it has, and its total, and shows overall counts of accounts and tabs. They can open any tab from it.",
         "Whoever runs Tab can reach the stored data. The companies below handle only the parts described there.",
       ],
@@ -40,7 +42,7 @@ export const privacy = {
       items: [
         "Vercel hosts Tab and counts page views with Vercel Analytics.",
         "Resend delivers the emails Tab sends. It gets the recipient's address and the message, which includes the sign-in link.",
-        "Resend also delivers notification emails, which Tab sends to your account's email address when someone adds you to a tab, asks to join or answers a request to join, or records a payment with you, unless you turn them off. They include the tab's name, the other person's display name, and for a payment its amount.",
+        "Resend also delivers notification emails, which Tab sends to your account's email address when someone adds you to a tab, asks to join or answers a request to join, records a payment with you, or marks a tab you pay or are paid on ready to settle up, unless you turn them off. They include the tab's name, the other person's display name, and for a payment its amount.",
         "Resend also delivers update emails about new features and improvements in Tab, only to people who turn them on in their notification settings. They go to your account's email address and carry nothing about anyone's tabs.",
         "Google, only if you choose Google sign-in. Tab asks Google for your account id and email address and nothing else. It uses them to sign you in, and a new account uses that email as its Tab email. Tab keeps no Google access tokens. Google knows you signed in to Tab, and its own privacy policy covers that.",
         "Microsoft Azure, only if you scan a receipt. It gets the photo, and nothing about your account. See the next section.",
@@ -80,6 +82,7 @@ export const privacy = {
       items: [
         "Change your name, username, picture, and default currency on your account page, and sign out your other sessions there.",
         "Choose there whether Tab tells you about each kind of activity, and about Tab's updates, in the app, by email, both, or neither. Update emails are off until you turn them on.",
+        "Add, replace, or remove your payment handles there. A removed handle stops showing on every tab.",
         "Disconnect Google there, if you use it. Tab then removes the stored Google account id and email, and your Tab account and its email stay.",
         "If you own a tab, delete it in its settings.",
         "Deleting your account and downloading your data aren't available yet.",

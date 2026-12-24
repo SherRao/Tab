@@ -1,5 +1,6 @@
 import type { NotificationCategory } from "@/db/schema";
 import type { AvatarPreset } from "@/lib/avatar-presets";
+import type { PaymentHandleError, PaymentService } from "@/lib/payment-handle-rules";
 
 /** The signed-in user's account page (`/account`), in render order. */
 export const account = {
@@ -12,6 +13,8 @@ export const account = {
     sessions: "Signed out of your other sessions.",
     currency: "Saved. New tabs start in this currency.",
     notifications: "Saved. Tab tells you about your tabs the way you chose.",
+    payment_handle: "Saved. Anyone who owes you money on a tab can see it.",
+    payment_handle_removed: "Removed. It no longer shows on any tab.",
     google_connected: "Google is connected. You can sign in with it from now on.",
     google_disconnected: "Google is disconnected. You can still sign in with a link to your email.",
   },
@@ -27,7 +30,16 @@ export const account = {
       "Your account already has a Google account connected. Disconnect it first.",
     google_failed: "Connecting Google didn't work. Try again.",
     currency_invalid: "That currency isn't one of the choices. Pick another.",
-  },
+    payment_service_invalid: "That payment service isn't one of the choices. Pick another.",
+    payment_interac_invalid: "Interac e-Transfer takes an email address or a phone number.",
+    payment_paypal_invalid:
+      "PayPal takes an email address, a phone number, or a PayPal.Me name of up to 20 letters and numbers.",
+    payment_venmo_invalid:
+      "Venmo takes a phone number, or a username of 5 to 30 letters, numbers, hyphens, or underscores.",
+    payment_other_invalid:
+      "Enter the service's name, up to 30 characters, and your handle there, up to 100.",
+    payment_card_number: "That looks like a card number. Tab doesn't store those.",
+  } satisfies Record<PaymentHandleError, string> & Record<string, string>,
 
   profile: {
     heading: "Profile",
@@ -233,9 +245,27 @@ export const account = {
 
   preferences: {
     heading: "Preferences",
-    paymentHandles: "Payment handles",
-    paymentHandlesHint: "Venmo, PayPal, or similar, shown when someone settles up with you.",
-    paymentHandlesPlaceholder: "@your-handle",
+    paymentHandles: {
+      heading: "Payment handles",
+      hint: "How you like to be paid. Anyone who owes you money on a tab can see these.",
+      remove: "Remove",
+      /** Accessible name of each remove button. */
+      removeService: "Remove {service}",
+      removing: "Removing…",
+      service: "Service",
+      serviceName: "Service name",
+      /** What the handle field asks for, by the chosen service. */
+      handleLabels: {
+        interac: "Email or phone number",
+        paypal: "Email, phone number, or PayPal.Me name",
+        venmo: "Username or phone number",
+        other: "Username, email, or phone number",
+      } satisfies Record<PaymentService, string>,
+      noCards: "Don't enter bank account or card numbers.",
+      /** Follows `noCards` when the chosen service already has a handle. */
+      replaces: "Saving replaces your {service} handle.",
+      save: "Save handle",
+    },
     currency: "Default currency",
     currencyHint: "Used for new tabs you start.",
   },
@@ -265,7 +295,7 @@ export const account = {
       },
       payments: {
         label: "Payments",
-        hint: "Someone else records a payment to or from you.",
+        hint: "Someone else records a payment to or from you, or a tab you pay or are paid on is ready.",
       },
       releases: {
         label: "Tab updates",

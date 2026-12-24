@@ -25,7 +25,20 @@ export const event = {
       "You're signed in, but your account wasn't linked: you're already in this tab as someone else.",
   },
 
+  /** Shown for a moment when the page picks up a change made elsewhere. */
+  updated: "Tab updated with the latest changes",
+
   yourMove: {
+    /** On a draft tab: a running total, and the owner's switch. */
+    draft: {
+      owe: "So far you owe {amount}",
+      getBack: "So far you get back {amount}",
+      even: "So far you're even",
+      notReady: "Not ready to pay yet. This can change while receipts are added.",
+      markReady: "Ready to settle up",
+      markReadyHint: "Everyone with a payment to make or receive is notified.",
+      backToDraft: "Back to draft",
+    },
     heading: "Your summary",
     notInTab: "You're not in this tab yet",
     settled: "You're all settled",
@@ -49,6 +62,18 @@ export const event = {
       one: "{count} claim request to review",
       other: "{count} claim requests to review",
     },
+  },
+
+  /** Under each transfer the viewer pays, in their summary and on the Settle up tab. */
+  paymentHandles: {
+    copy: {
+      idle: "Copy",
+      copied: "✓ Copied",
+      failed: "Couldn’t copy",
+      failedHint: "Couldn’t copy it. Select the text and copy it yourself.",
+    },
+    /** Accessible name of each copy button. */
+    copyService: "Copy {service} handle",
   },
 
   tabs: {
@@ -88,6 +113,7 @@ export const event = {
       },
     },
     signInToAdd: "Sign in to add people",
+    draftNote: "Not final. This tab is still a draft.",
   },
 
   breakdown: {
@@ -149,6 +175,7 @@ export const event = {
 
   payments: {
     heading: "Settle up",
+    draft: "This tab isn't ready to pay yet.",
     allSettled: "All settled ✓",
     nothingToTransfer: "Nothing to transfer right now",
     markAsPaid: "Mark as paid",

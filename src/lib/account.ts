@@ -3,6 +3,7 @@ import { db } from "@/db";
 import {
   NOTIFICATION_CATEGORIES,
   notificationPreferences,
+  paymentHandles,
   sessions,
   userIdentities,
   users,
@@ -12,6 +13,11 @@ import { isPresetSlug } from "@/lib/avatar-presets";
 import { presetValue } from "@/lib/avatars";
 import { isCurrencyCode } from "@/lib/currency";
 import type { ChannelPrefs } from "@/lib/notification-prefs";
+import {
+  isPaymentService,
+  parsePaymentHandle,
+  type PaymentHandleResult,
+} from "@/lib/payment-handle-rules";
 
 /** Error codes the account page maps to copy (`/account?error=<code>`). */
 export type ProfileError =
@@ -115,4 +121,30 @@ export async function updateNotificationPreferences(
       target: [notificationPreferences.userId, notificationPreferences.category],
       set: { inApp: sql`excluded.in_app`, email: sql`excluded.email` },
     });
+}
+
+/** Save how the user likes to be paid, replacing their handle for the same service. */
+export async function savePaymentHandle(
+  userId: number,
+  input: { service: string; label: string; handle: string },
+): Promise<PaymentHandleResult> {
+  const result = parsePaymentHandle(input);
+  if (!result.ok) return result;
+  const { service, label, handle } = result.value;
+  await db
+    .insert(paymentHandles)
+    .values({ userId, service, label, handle })
+    .onConflictDoUpdate({
+      target: [paymentHandles.userId, paymentHandles.service],
+      set: { label, handle },
+    });
+  return result;
+}
+
+/** Remove the user's handle for `service`. An unknown service removes nothing. */
+export async function removePaymentHandle(userId: number, service: string): Promise<void> {
+  if (!isPaymentService(service)) return;
+  await db
+    .delete(paymentHandles)
+    .where(and(eq(paymentHandles.userId, userId), eq(paymentHandles.service, service)));
 }

@@ -180,7 +180,7 @@ export function EventSettingsForm({
               hint={copy.sharing.regenerateHint}
               note={common.comingLater}
             >
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 <code className="font-mono text-sm text-stone-600">/e/{token}</code>
                 <button type="button" disabled className={`btn-ghost btn-sm ${PLANNED}`}>
                   {copy.sharing.regenerate}

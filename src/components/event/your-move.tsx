@@ -3,17 +3,23 @@ import Link from "next/link";
 import { formatCents } from "@/lib/format";
 import type { AvatarSource } from "@/lib/avatars";
 import type { Transfer } from "@/lib/ledger";
+import type { PaymentHandle } from "@/lib/payment-handle-rules";
 import { viewerTransfers } from "@/lib/viewer-transfers";
 import { fillPlural, plural } from "@/content/format";
 import { Fill } from "@/components/ui/fill";
+import { PaymentHandles } from "@/components/event/payment-handles";
 import { PersonName } from "@/components/event/person-name";
+import { DraftControl } from "@/components/event/draft-control";
 import { MarkAsPaidButton } from "@/components/payment/mark-as-paid-button";
 import type { PaymentEditorSetup } from "@/components/payment/payment-editor";
 import { event } from "@/content/en/event";
 
 const copy = event.yourMove;
 
-/** The viewer's balance, and every suggested transfer they pay or are paid. */
+/**
+ * The viewer's balance, and every suggested transfer they pay or are paid. On a
+ * draft the balance is a running total with nobody to settle with.
+ */
 export function YourMove({
   viewer,
   viewerParticipantId,
@@ -22,7 +28,10 @@ export function YourMove({
   pendingClaimCount,
   nameOf,
   avatarOf,
+  handlesOf,
   editor,
+  draft = false,
+  isOwner = false,
 }: {
   viewer: { id: number } | null;
   viewerParticipantId: number | null;
@@ -32,12 +41,16 @@ export function YourMove({
   pendingClaimCount: number;
   nameOf: Map<number, string>;
   avatarOf: Map<number, AvatarSource>;
+  /** Payment handles by participant id, only of the people the viewer pays. */
+  handlesOf: Map<number, PaymentHandle[]>;
   editor: PaymentEditorSetup;
+  draft?: boolean;
+  isOwner?: boolean;
 }) {
   if (!viewer) return null;
 
   const { outgoing, incoming } =
-    viewerParticipantId == null
+    viewerParticipantId == null || draft
       ? { outgoing: [], incoming: [] }
       : viewerTransfers(transfers, viewerParticipantId);
   const net = viewerParticipantId == null ? 0 : (nets.get(viewerParticipantId) ?? 0);
@@ -50,7 +63,7 @@ export function YourMove({
           copy.notInTab
         ) : (
           <Fill
-            template={sentence(net, outgoing.length, incoming.length)}
+            template={draft ? draftSentence(net) : sentence(net, outgoing.length, incoming.length)}
             values={{
               count: outgoing.length || incoming.length,
               amount: (
@@ -66,6 +79,7 @@ export function YourMove({
           />
         )}
       </p>
+      {draft && <p className="mt-2 text-sm text-stone-500">{copy.draft.notReady}</p>}
 
       {outgoing.length + incoming.length > 0 && (
         <ul className="mt-4 divide-y divide-dashed divide-foreground/10 border-t border-dashed border-foreground/15">
@@ -75,6 +89,7 @@ export function YourMove({
               transfer={t}
               template={copy.pay}
               name={<PersonName name={nameOf.get(t.toId)} avatar={avatarOf.get(t.toId)} />}
+              handles={handlesOf.get(t.toId)}
               editor={editor}
             />
           ))}
@@ -98,8 +113,15 @@ export function YourMove({
           {fillPlural(pendingClaimCount, copy.claims)}
         </Link>
       )}
+
+      {isOwner && <DraftControl token={editor.token} draft={draft} />}
     </div>
   );
+}
+
+function draftSentence(net: number): string {
+  if (net === 0) return copy.draft.even;
+  return net > 0 ? copy.draft.getBack : copy.draft.owe;
 }
 
 /** With transfers both ways, the net isn't owed to a number of people. */
@@ -117,11 +139,14 @@ function TransferRow({
   transfer,
   template,
   name,
+  handles,
   editor,
 }: {
   transfer: Transfer;
   template: string;
   name: ReactNode;
+  /** The recipient's, on a transfer the viewer pays. */
+  handles?: PaymentHandle[];
   editor: PaymentEditorSetup;
 }) {
   return (
@@ -138,6 +163,7 @@ function TransferRow({
           <MarkAsPaidButton transfer={transfer} {...editor} />
         </span>
       </div>
+      <PaymentHandles handles={handles} />
     </li>
   );
 }

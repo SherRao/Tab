@@ -53,8 +53,9 @@ export default async function SiteHeader({
             {common.nav.howItWorks}
           </Link>
         )}
-        {viewer && showNewTab && (
-          <Link href="/create" className="btn-ghost btn-sm">
+        {/* Hidden, not removed, so the links beside it stay where they are. */}
+        {viewer && (
+          <Link href="/create" className={`btn-ghost btn-sm ${showNewTab ? "" : "invisible"}`}>
             {common.nav.newTab}
           </Link>
         )}

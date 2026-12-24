@@ -10,6 +10,7 @@ import {
   participantClaims,
   participantGroup,
   participants,
+  paymentHandles,
   payments,
   releases,
   sessions,
@@ -41,6 +42,7 @@ import type { EventDates } from "./event-dates";
 import { summarizeTab, type TabSummary } from "./tab-summary";
 import { DEFAULT_CURRENCY, type CurrencyCode } from "./currency";
 import { resolvePreferences, type NotificationPrefs } from "./notification-prefs";
+import { PAYMENT_SERVICES, type PaymentHandle } from "./payment-handle-rules";
 
 export type ParticipantView = typeof participants.$inferSelect & {
   /** Account display name when linked; null otherwise. */
@@ -84,6 +86,37 @@ export async function getGoogleEmail(userId: number): Promise<string | null> {
     .from(userIdentities)
     .where(and(eq(userIdentities.userId, userId), eq(userIdentities.provider, "google")));
   return row?.email ?? null;
+}
+
+/**
+ * Each user's saved payment handles, in service order, in one query; a user
+ * with none is absent. On a tab, pass only people the viewer pays
+ * (`payableRecipientIds`).
+ */
+export async function getPaymentHandlesFor(
+  userIds: number[],
+): Promise<Map<number, PaymentHandle[]>> {
+  if (userIds.length === 0) return new Map();
+  const rows = await db
+    .select({
+      userId: paymentHandles.userId,
+      service: paymentHandles.service,
+      label: paymentHandles.label,
+      handle: paymentHandles.handle,
+    })
+    .from(paymentHandles)
+    .where(inArray(paymentHandles.userId, userIds));
+  rows.sort((a, b) => PAYMENT_SERVICES.indexOf(a.service) - PAYMENT_SERVICES.indexOf(b.service));
+  const byUser = new Map<number, PaymentHandle[]>();
+  for (const { userId, ...handle } of rows) {
+    byUser.set(userId, [...(byUser.get(userId) ?? []), handle]);
+  }
+  return byUser;
+}
+
+/** The user's own payment handles for the account page. */
+export async function getPaymentHandles(userId: number): Promise<PaymentHandle[]> {
+  return (await getPaymentHandlesFor([userId])).get(userId) ?? [];
 }
 
 export async function getEventByToken(token: string): Promise<EventDetail | null> {
@@ -163,20 +196,35 @@ export interface ClaimView {
   requesterAvatar: string | null;
 }
 
+type ClaimWithStatus = ClaimView & { status: ClaimStatus };
+
+const CLAIM_COLUMNS = {
+  id: participantClaims.id,
+  participantId: participantClaims.participantId,
+  requesterUserId: participantClaims.requesterUserId,
+  requesterUsername: users.username,
+  requesterDisplayName: users.displayName,
+  requesterAvatar: users.avatar,
+};
+
 export async function getPendingClaims(eventId: number): Promise<ClaimView[]> {
   return db
-    .select({
-      id: participantClaims.id,
-      participantId: participantClaims.participantId,
-      requesterUserId: participantClaims.requesterUserId,
-      requesterUsername: users.username,
-      requesterDisplayName: users.displayName,
-      requesterAvatar: users.avatar,
-    })
+    .select(CLAIM_COLUMNS)
     .from(participantClaims)
     .innerJoin(participants, eq(participantClaims.participantId, participants.id))
     .innerJoin(users, eq(participantClaims.requesterUserId, users.id))
     .where(and(eq(participants.eventId, eventId), eq(participantClaims.status, "pending")))
+    .orderBy(asc(participantClaims.id));
+}
+
+/** Every claim on the event, decided or not, whoever is asking. */
+async function getClaimsForEvent(eventId: number): Promise<ClaimWithStatus[]> {
+  return db
+    .select({ ...CLAIM_COLUMNS, status: participantClaims.status })
+    .from(participantClaims)
+    .innerJoin(participants, eq(participantClaims.participantId, participants.id))
+    .innerJoin(users, eq(participantClaims.requesterUserId, users.id))
+    .where(eq(participants.eventId, eventId))
     .orderBy(asc(participantClaims.id));
 }
 
@@ -219,6 +267,7 @@ export async function getParticipatingEvents(userId: number) {
       endsOn: events.endsOn,
       ownerId: events.ownerId,
       currency: events.currency,
+      draft: events.draft,
     })
     .from(participants)
     .innerJoin(events, eq(participants.eventId, events.id))
@@ -361,6 +410,46 @@ export async function getPaymentsForEvents(eventIds: number[]): Promise<Map<numb
     byEvent.get(r.payment.eventId)?.push({ ...r.payment, recordedByName: r.recordedByName });
   }
   return byEvent;
+}
+
+export interface TabSnapshot extends EventDetail {
+  expenses: ExpenseWithItems[];
+  groups: GroupView[];
+  payments: PaymentRow[];
+  claims: ClaimWithStatus[];
+  /**
+   * Each linked participant's handles, for `tabVersion` only: not every viewer
+   * may see them, so the page loads its own with `payableRecipientIds`.
+   */
+  paymentHandles: PaymentHandle[][];
+}
+
+/**
+ * Everything the event page shows from the tab, the same for every viewer; null
+ * when the token matches nothing. `tabVersion` hashes it to notice changes, so
+ * data newly shown on the page belongs here.
+ */
+export async function getTabSnapshot(token: string): Promise<TabSnapshot | null> {
+  const detail = await getEventByToken(token);
+  if (!detail) return null;
+  const eventId = detail.event.id;
+  const userIds = detail.participants.flatMap((p) => p.userId ?? []);
+  const [expenseRows, groupRows, paymentRows, claims, handlesByUser] = await Promise.all([
+    getExpenses(eventId),
+    getGroupsForEvent(eventId),
+    getPaymentsForEvent(eventId),
+    getClaimsForEvent(eventId),
+    getPaymentHandlesFor(userIds),
+  ]);
+  return {
+    ...detail,
+    expenses: expenseRows,
+    groups: groupRows,
+    payments: paymentRows,
+    claims,
+    // In participant order, since the query returns users in no fixed order.
+    paymentHandles: userIds.map((id) => handlesByUser.get(id) ?? []),
+  };
 }
 
 /**

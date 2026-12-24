@@ -15,6 +15,7 @@ const views: Record<string, View> = {
   claim_requested: { type: "claim_requested", tab, actorName: "Sam", guestName: "Sammy" },
   claim_approved: { type: "claim_approved", tab, actorName: "Maya", guestName: "Sammy" },
   claim_denied: { type: "claim_denied", tab, actorName: "Maya", guestName: "Sammy" },
+  tab_ready: { type: "tab_ready", tab, actorName: "Maya" },
   payment_recorded: {
     type: "payment_recorded",
     tab,
@@ -55,6 +56,17 @@ describe("notificationEmail", () => {
     const payment = notificationEmail(views.payment_recorded, links);
     expect(payment.subject).toBe('Jo paid you CA$20.50 in "Tofino weekend"');
     expect(payment.text).toContain("Jo paid you CA$20.50.\nRecorded by Maya.");
+  });
+
+  it("says a tab is ready, with no amount and an escaped name", () => {
+    const email = notificationEmail(
+      { ...views.tab_ready, tab: { ...tab, name: "<b>Trip</b>" } },
+      links,
+    );
+    expect(email.subject).toBe('"<b>Trip</b>" is ready to settle up');
+    expect(email.text).toContain("Maya marked this tab ready to settle up.");
+    expect(email.text).not.toContain("CA$");
+    expect(email.html).not.toContain("<b>Trip");
   });
 
   it("shows a JPY amount in whole yen", () => {

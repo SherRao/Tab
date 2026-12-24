@@ -1,7 +1,10 @@
 import type { CurrencyCode } from "@/lib/currency";
+import type { PaymentService } from "@/lib/payment-handle-rules";
 
 /** Copy shared across screens: control labels, pending states, fallbacks. */
 export const common = {
+  /** Tag on a tab that isn't ready to pay, on its page and in `/tabs`. */
+  draftTag: "Draft",
   brand: {
     wordmark: "tab.",
   },
@@ -79,6 +82,13 @@ export const common = {
   chips: {
     lockedByGroup: "Added through a selected group",
   },
+  /** Ways to be paid, on the account page and beside a suggested transfer. */
+  paymentServices: {
+    interac: "Interac e-Transfer",
+    paypal: "PayPal",
+    venmo: "Venmo",
+    other: "Other",
+  } satisfies Record<PaymentService, string>,
   /** Currency pickers on `/create`, tab settings, and the account page. */
   currency: {
     /** One picker option: the currency's name and its ISO code. */

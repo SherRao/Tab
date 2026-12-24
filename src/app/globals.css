@@ -29,6 +29,13 @@
   --font-mono: var(--font-geist-mono);
 }
 
+/* Reserve the scrollbar's gutter on every page. Without it, a long page (an
+   event) shows a classic scrollbar and a short one (the tabs list) doesn't, so
+   the viewport's width changes between them and the centered chrome shifts. */
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   background-color: var(--background);
   color: var(--foreground);
@@ -415,6 +422,22 @@ body {
     opacity: 1;
     transform: rotate(-3deg) scale(1);
   }
+}
+
+@keyframes passing-note {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  5%,
+  90% {
+    opacity: 1;
+  }
+}
+
+/* Its end removes the note, so reduced motion keeps it; it only fades. */
+.passing-note {
+  animation: passing-note 5s linear both;
 }
 
 /* a sideways hint that a scroll box holds more, played once */

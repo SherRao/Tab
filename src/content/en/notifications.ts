@@ -47,6 +47,7 @@ export const notifications = {
     claim_requested: "{actor} asked to join as {guest}",
     claim_approved: "{actor} let you in as {guest}",
     claim_denied: "{actor} declined your request to join as {guest}",
+    tab_ready: "{actor} marked this tab ready to settle up",
     paidYou: "{from} paid you {amount}",
     youPaid: "You paid {to} {amount}",
     release: "What's new in Tab: {headline}",
@@ -101,6 +102,13 @@ export function notificationLine(
       recordedBy: p.actorIsCounterpart
         ? null
         : { template: notifications.recordedBy, values: { actor } },
+    };
+  }
+  if (view.type === "tab_ready") {
+    return {
+      key: "tab_ready",
+      line: { template: lines.tab_ready, values: { actor } },
+      recordedBy: null,
     };
   }
   const guest = view.guestName ?? notifications.actorFallback;

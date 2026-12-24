@@ -23,6 +23,7 @@ export const payment = {
     cannotRecord: "You can't record this payment.",
     cannotEdit: "Only the payer or whoever recorded it can edit this payment.",
     cannotDelete: "Only the payer or whoever recorded it can delete this payment.",
+    tabDraft: "This tab isn't ready for payments yet.",
     cannotSend: "You can't send this payment to that recipient.",
   },
   deleteConfirm: "Delete this payment?",

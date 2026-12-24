@@ -9,6 +9,7 @@ import {
 } from "@/db/schema";
 import { appBaseUrl } from "./auth";
 import { sendEmail } from "./email";
+import type { Transfer } from "./ledger";
 import { categoryOf } from "./notification-prefs";
 import { getNotificationContext, getPreferencesFor, type NotificationDraft } from "./queries";
 import { notificationEmail } from "@/content/en/email";
@@ -30,6 +31,26 @@ export function paymentRecipients({
   return [...new Set(ids)];
 }
 
+/**
+ * Who hears that a tab is ready: the accounts linked to someone who pays or is
+ * paid in the suggested transfers, never the account that marked it.
+ */
+export function tabReadyRecipients({
+  transfers,
+  participants,
+  actorUserId,
+}: {
+  transfers: Transfer[];
+  participants: { id: number; userId: number | null }[];
+  actorUserId: number;
+}): number[] {
+  const involved = new Set(transfers.flatMap((t) => [t.fromId, t.toId]));
+  return participants
+    .filter((p) => involved.has(p.id))
+    .map((p) => p.userId)
+    .filter((id): id is number => id != null && id !== actorUserId);
+}
+
 /** The anchor of a release on `/whats-new`: `release-0-16-0` for 0.16.0. */
 export function releaseAnchor(version: string): string {
   return `release-${version.replace(/[^0-9A-Za-z-]/g, "-")}`;
@@ -42,9 +63,9 @@ export function whatsNewPath(version: string): string {
 
 /**
  * Where opening a notification lands: a release on `/whats-new`; on its tab,
- * a waiting claim request at the claim requests, a payment on the Settle up
- * tab, anything else the top. A notification whose target is gone opens the
- * notifications page.
+ * a waiting claim request at the claim requests, a payment or a ready tab on
+ * the Settle up tab, anything else the top. A notification whose target is gone
+ * opens the notifications page.
  */
 export function notificationPath(
   type: NotificationType,
@@ -55,7 +76,7 @@ export function notificationPath(
   if (target.shareToken == null) return "/notifications";
   const eventPath = `/e/${target.shareToken}`;
   if (type === "claim_requested" && waiting) return `${eventPath}#claims`;
-  if (type === "payment_recorded") return `${eventPath}?view=settle`;
+  if (type === "payment_recorded" || type === "tab_ready") return `${eventPath}?view=settle`;
   return eventPath;
 }
 
@@ -143,6 +164,24 @@ export async function markClaimNotificationsRead(claimId: number): Promise<void>
       );
   } catch (err) {
     console.error("[notify] marking claim notifications read failed", err);
+  }
+}
+
+/** A tab back in draft is no longer ready: mark those notifications read. */
+export async function markTabReadyNotificationsRead(eventId: number): Promise<void> {
+  try {
+    await db
+      .update(notifications)
+      .set({ readAt: new Date() })
+      .where(
+        and(
+          eq(notifications.eventId, eventId),
+          eq(notifications.type, "tab_ready"),
+          isNull(notifications.readAt),
+        ),
+      );
+  } catch (err) {
+    console.error("[notify] marking tab ready notifications read failed", err);
   }
 }
 

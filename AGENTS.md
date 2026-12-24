@@ -36,8 +36,8 @@ on **Node 22**.
   simplified payments, delete; settled, regenerate link, and owner are
   rendered disabled until built), `(app)/account` (signed-in user's own
   account: display name, username, picture, default currency, notification
-  settings, connecting and disconnecting Google, sign out other sessions;
-  upload, email change, payment handles, export, and delete account are
+  settings, payment handles, connecting and disconnecting Google, sign out
+  other sessions; upload, email change, export, and delete account are
   rendered disabled until built), `(app)/notifications` (the signed-in
   user's 50 newest notifications; the header's bell shows the 5 newest).
   Auth:
@@ -51,6 +51,8 @@ on **Node 22**.
   (public: announced releases, newest first, each at a `#release-<version>`
   anchor). `api/accounts/search` backs the add-people search
   (an empty `q` returns suggestions: people the caller shares tabs with).
+  `api/e/[token]/version` answers a hash of the tab, which an open event page
+  polls to notice changes.
   `api/releases/announce` is the release workflow's machine call, and
   `api/admin/v1/manifest` and `api/admin/v1/reports/[key]` are the SherRao
   Admin panel's (see the access tiers).
@@ -78,7 +80,8 @@ on **Node 22**.
   `splits`, and pass that result to `computeNetBalances`, `directTransfers`,
   and `computeParticipantBreakdown` when a page needs more than one of them.
   `src/lib/ledger-input.ts` maps stored expenses and groups to ledger input
-  (`toLedgerExpenses`, `groupMemberLookupFor`); the event page and
+  (`toLedgerExpenses`, `groupMemberLookupFor`, `tabTransfers`, the suggested
+  transfers in the tab's settle mode); the event page and
   `src/lib/tab-summary.ts` (a tab's total and the viewer's net for `/tabs`)
   both go through it so their numbers match.
 - `src/lib/currency.ts` — the curated `CURRENCIES` (ISO codes; labels live in
@@ -89,16 +92,25 @@ on **Node 22**.
   loaders have batched `…ForEvents` forms keyed by event id; expenses come
   back by purchase date and time, with undated ones placed by entry time, and
   every consumer shares that order;
-  `getTabSummaries` feeds the `/tabs` list); `src/lib/actions.ts` — server actions
-  (event create/delete, participants, expenses, claims, groups, payments).
+  `getTabSummaries` feeds the `/tabs` list; `getTabSnapshot` loads everything
+  the event page shows from the tab, claims and payment handles included; data
+  newly shown on that page belongs in it, or open pages won't notice it
+  changing); `src/lib/actions.ts` — server actions
+  (event create/delete, participants, expenses, claims, groups, payments, and
+  `setDraftAction`, which moves a tab in and out of draft).
   `src/lib/auth-actions.ts` — sign-in request, Google sign-in start, sign-up
   completion, sign-out.
   `src/lib/account.ts` — `updateProfile`, `updateDefaultCurrency`,
-  `updateNotificationPreferences`, `disconnectGoogle`, `signOutOtherSessions`;
+  `updateNotificationPreferences`, `savePaymentHandle`, `removePaymentHandle`,
+  `disconnectGoogle`, `signOutOtherSessions`;
   `src/lib/account-actions.ts` — their server actions, including
   `updateNotificationPreferencesAction` (errors travel as
   `/account?error=<code>`). `src/lib/account-rules.ts` — the username and
   display-name rules shared by signup and the account page.
+  `src/lib/payment-handle-rules.ts` (client-safe) — `PAYMENT_SERVICES`,
+  `parsePaymentHandle` (each service's format), and `containsCardNumber`. A
+  new service goes in that list, with labels in `content/en`, and needs no
+  migration.
 - `src/lib/auth.ts` — magic-link tokens (hashed, 15-minute TTL, rate-limited
   per email), sessions (`tab_session` cookie, 30-day sliding), and
   `getSessionUser` / `requireSession`. `src/proxy.ts` renews the session cookie
@@ -110,11 +122,12 @@ on **Node 22**.
   `src/lib/email.ts` sends via Resend.
 - Notifications: `src/lib/notifications.ts` — `notify(drafts)`, which the
   actions in `actions.ts` call after their write succeeds (an account added
-  to a tab, a claim requested or decided, a payment recorded). It writes a
-  `notifications` row and sends `notificationEmail` as the recipient's
-  settings allow, never to the actor, and logs a failure without failing the
-  action. Also `paymentRecipients`, `notificationPath` (where opening one
-  lands), `markClaimNotificationsRead`, `openNotification`, and
+  to a tab, a claim requested or decided, a payment recorded, a draft marked
+  ready). It writes a `notifications` row and sends `notificationEmail` as the
+  recipient's settings allow, never to the actor, and logs a failure without
+  failing the action. Also `paymentRecipients`, `notificationPath` (where opening one
+  lands), `markClaimNotificationsRead`, `tabReadyRecipients`,
+  `markTabReadyNotificationsRead`, `openNotification`, and
   `markAllNotificationsRead`, plus `releaseAnchor` / `whatsNewPath` (a
   release on `/whats-new`). `src/lib/notification-prefs.ts` — the
   type-to-category map (`categoryOf`), `DEFAULT_PREFERENCES` (both channels
@@ -167,7 +180,12 @@ on **Node 22**.
   (`?linkError=`).
   `src/lib/warnings.ts` — unassigned-item warnings.
   `src/lib/viewer-transfers.ts` — `viewerTransfers`, the suggested transfers one
-  participant pays or is paid.
+  participant pays or is paid, and `payableRecipientIds`, whose payment handles
+  a viewer may see.
+  `src/lib/tab-version.ts` — `tabVersion`, the hash of a `getTabSnapshot`
+  that the event page and its version endpoint share. `src/lib/tab-watch.ts` —
+  `watchTab`, the browser's polling: when to check, back off, pause, and
+  refresh.
   `src/lib/event-view.ts` — `parseEventView`, the event page tab a `?view=`
   value names.
   `src/lib/expense-hydrate.ts` — rebuilds editor share state from stored
@@ -212,6 +230,8 @@ on **Node 22**.
     `invite`, or `google_signup`, which only `/auth/signup` accepts),
     `user_identities` (a connected Google account, keyed by provider and the
     provider's account id, never by email; at most one per user and provider),
+    `payment_handles` (how a user likes to be paid: at most one per user and
+    `service`; `label` names the service when it's `other`),
     `receipt_scans` (who scanned a receipt and when, only to enforce the scan
     limits; nothing about the receipt);
   - notifications: `notifications` (one row per in-app notification: its
@@ -225,7 +245,8 @@ on **Node 22**.
     cut-off, and the email `email_cursor` / `emails_done_at`; no copy);
   - events: `events` (has an `ownerId`, optional `startsOn` / `endsOn`
     calendar dates, an optional plain-text `description` (500-character cap),
-    a `simplifyDebts` setting, default on, and a
+    a `simplifyDebts` setting, default on, a `draft` flag (no suggested
+    transfers and no new payments; default off), and a
     `currency` every amount on it is in),
     `participants` (optional `userId`
     link and `email`), `participant_claims` (a signed-in user asks to be
@@ -257,6 +278,7 @@ on **Node 22**.
     (a `notice` in the error tone), `modal` (dialog over a dimmed page; closes
     on Escape or a backdrop click, and locks the page behind it from
     scrolling; `width="lg"` for pickers with a grid), `field`,
+    `draft-tag` ("Draft" on a tab that isn't ready to pay),
     `section-heading`, `section-card` (paper surface for a dashboard section;
     an optional `id` lets a link scroll to it),
     `setting-row` (label, hint, and control row for settings pages, plus the
@@ -271,7 +293,8 @@ on **Node 22**.
     `currency-select` (the one currency picker),
     `chip-toggle-group` (also exports `CHIP_ACTION`, the dashed chip for
     actions like "Everyone" or "New group" that sit beside toggle chips),
-    `copy-link-button`, `reveal`, `fill`, `release-tag`,
+    `copy-button` (copies any text and says whether it worked),
+    `copy-link-button` (the same for a page's link), `reveal`, `fill`, `release-tag`,
     `feedback-links` (both footers' "Report a bug" / "Request a feature" links,
     to the GitHub issue templates via `src/lib/feedback.ts`), `privacy-link`
     (both footers' link to `/privacy`),
@@ -281,13 +304,17 @@ on **Node 22**.
     balance and the transfers they're part of), `event-tabs` (the card that
     switches between balances, settle-up, and groups), `person-name` (a picture
     and bold name),
-    `balance-list`, `balance-breakdown`, `net-bar` (the diverging bar under
+    `payment-handles` (a recipient's handles with copy buttons, under each
+    transfer the viewer pays), `balance-list`, `balance-breakdown`, `net-bar` (the diverging bar under
     each balance, scaled to the largest balance), `claim-button` (asks to claim
     a guest, after a confirmation dialog), `claim-requests`,
     `group-manager`,
     `payments-panel` (settle-up suggestions + record-payment
     entry point + payment history), `settle-mode-status`, `receipt-list`,
-    `unassigned-warnings`), plus the settings page's `event-settings-form`
+    `unassigned-warnings`, `tab-watcher` (refreshes the page when the tab
+    changes elsewhere, then says so in a short note; it waits while a dialog
+    marked `aria-modal="true"` is open), `draft-control` (the owner's
+    draft/ready button in `your-move`)), plus the settings page's `event-settings-form`
     `transfer-owner-form` (the Owner handover, its own form outside the save
     form), and `delete-tab-button`. `event-date-fields` is the one date picker for
     an event's day or range, shared by `/create` and settings.
@@ -308,7 +335,9 @@ on **Node 22**.
   - `people/` — account-search and suggestion hooks, `search-chooser`, and the
     two add-people controls (create-event input, event-page control).
   - `account/` — the account page's cards: `profile-form` (name, username,
-    picture), `sign-in-card`, `preferences-card`, `notifications-card` (the
+    picture), `sign-in-card`, `preferences-card`, `payment-handles-form` (saved
+    handles and the add-or-replace form, inside `preferences-card`),
+    `notifications-card` (the
     in-app and email boxes per category, `#notifications`), `data-card`, and
     `saved-notice` (the page's success banner).
   - `notifications/` — `notification-bell` (the header's bell: a badge
@@ -371,9 +400,14 @@ on **Node 22**.
   `receipt-edge`, `receipt-lined`, `label-mono`, `receipt-print`,
   `section-heading`, `leader-dots`, `paper-card`, `input-ink`, `btn-ink`,
   `btn-ghost`, `btn-sm` (add to either button for the compact size used inside
-  rows), `chip` (set `aria-pressed` for a selected toggle chip). Use these
-  instead of one-off styles; Tailwind v4 `@theme inline` maps them to
-  `bg-paper`, `text-accent`, etc.
+  rows), `passing-note` (fades in and out once over 5 seconds), `chip` (set
+  `aria-pressed` for a selected toggle chip). Use these instead of
+  one-off styles; Tailwind v4 `@theme inline` maps them to `bg-paper`,
+  `text-accent`, etc.
+- Nothing may move between pages. The scrollbar gutter is always reserved
+  (`scrollbar-gutter` in `globals.css`; `ui/modal` gives it up and pads
+  instead while open), and a page that doesn't want a header control hides it
+  with `invisible` when removing it would move its neighbors.
 - Chrome text is sentence case: no `uppercase` or wide `tracking-*` on labels,
   buttons, or headings, and nothing smaller than `text-xs`. Uppercase mono
   belongs only to printed receipt objects, via `receipt-print` (store name,
@@ -408,7 +442,12 @@ on **Node 22**.
 - Access has four tiers. Match the tier of similar actions when adding a new
   one:
   - **Viewing** an event needs only the share token; anonymous viewers can
-    see `/e/[token]`.
+    see `/e/[token]`, and `GET /api/e/[token]/version` answers them only an
+    opaque hash. Payment handles are the exception: only a signed-in
+    viewer with a suggested transfer to someone gets that person's handles,
+    never on a draft. The event page filters with `payableRecipientIds` before
+    loading them, because props reach the browser; the snapshot's
+    `paymentHandles` are everyone's, only for the hash, and never go to a prop.
   - **Writes** (people, expenses, groups) need a session
     (`requireSession()`), the token, and `canEditEvent`
     (`src/lib/event-access.ts`): the owner, or an account linked to a
@@ -417,6 +456,7 @@ on **Node 22**.
     `/create` redirects signed-out viewers to `/signin`.
   - **Restricted writes:** deleting an event, changing its settings
     (`updateEventSettingsAction`: name, date, currency, simplified payments),
+    moving it in and out of draft (`setDraftAction`),
     handing the tab to another participant (`transferOwnershipAction` takes a
     participant id, never a user id), and approving or denying claims are
     owner-only (`events.ownerId`). Payment
@@ -431,7 +471,8 @@ on **Node 22**.
     always checked against these rules, never trusted. Don't widen
     payment access, or copy it to other endpoints, without a similar reason.
   - **Account writes** (`updateProfileAction`, `updateDefaultCurrencyAction`,
-    `updateNotificationPreferencesAction`, `connectGoogleAction`,
+    `updateNotificationPreferencesAction`, `savePaymentHandleAction`,
+    `removePaymentHandleAction`, `connectGoogleAction`,
     `disconnectGoogleAction`, `signOutOtherSessionsAction`)
     act only on the signed-in user's own row from `requireSession()`; they
     never take a user id from the form.
