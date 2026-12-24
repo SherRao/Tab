@@ -29,17 +29,21 @@ export function Modal({
   }, [onClose]);
 
   // The page behind must not scroll while the dialog is open. Hiding the root's
-  // overflow stops the viewport from scrolling; the gutter that a classic
-  // scrollbar leaves is padded so the page doesn't shift sideways.
+  // overflow stops the viewport from scrolling. The gutter reserved for a
+  // classic scrollbar (globals.css) is given up too, so the backdrop covers it,
+  // and padded instead so the page doesn't shift sideways. Measured from the
+  // root's box: `clientWidth` can report the full width on a short page.
   useEffect(() => {
     const root = document.documentElement;
-    const { overflow, paddingRight } = root.style;
-    const gutter = window.innerWidth - root.clientWidth;
+    const { overflow, paddingRight, scrollbarGutter } = root.style;
+    const gutter = window.innerWidth - root.getBoundingClientRect().width;
     root.style.overflow = "hidden";
+    root.style.scrollbarGutter = "auto";
     if (gutter > 0) root.style.paddingRight = `${gutter}px`;
     return () => {
       root.style.overflow = overflow;
       root.style.paddingRight = paddingRight;
+      root.style.scrollbarGutter = scrollbarGutter;
     };
   }, []);
 

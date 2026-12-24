@@ -24,7 +24,12 @@ export function PreferencesCard({
         <PaymentHandlesForm handles={paymentHandles} />
         <SettingRow label={copy.currency} hint={copy.currencyHint} htmlFor="account-currency">
           <form action={updateDefaultCurrencyAction} className="flex items-center gap-2">
-            <CurrencySelect id="account-currency" name="currency" defaultValue={currency} />
+            <CurrencySelect
+              id="account-currency"
+              name="currency"
+              defaultValue={currency}
+              className="min-w-0"
+            />
             <SubmitButton pendingText={common.pending.saving} className="btn-ghost btn-sm">
               {common.actions.save}
             </SubmitButton>
