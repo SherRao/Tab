@@ -404,6 +404,10 @@ on **Node 22**.
   `aria-pressed` for a selected toggle chip). Use these instead of
   one-off styles; Tailwind v4 `@theme inline` maps them to `bg-paper`,
   `text-accent`, etc.
+- Nothing may move between pages. The scrollbar gutter is always reserved
+  (`scrollbar-gutter` in `globals.css`; `ui/modal` gives it up and pads
+  instead while open), and a page that doesn't want a header control hides it
+  with `invisible` when removing it would move its neighbors.
 - Chrome text is sentence case: no `uppercase` or wide `tracking-*` on labels,
   buttons, or headings, and nothing smaller than `text-xs`. Uppercase mono
   belongs only to printed receipt objects, via `receipt-print` (store name,

@@ -29,6 +29,13 @@
   --font-mono: var(--font-geist-mono);
 }
 
+/* Reserve the scrollbar's gutter on every page. Without it, a long page (an
+   event) shows a classic scrollbar and a short one (the tabs list) doesn't, so
+   the viewport's width changes between them and the centered chrome shifts. */
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   background-color: var(--background);
   color: var(--foreground);
