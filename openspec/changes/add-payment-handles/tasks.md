@@ -17,9 +17,9 @@
 
 ## 4. Disclosure and docs
 
-- [ ] 4.1 Update `content/en/privacy.ts` (items and date). Verify: `/privacy` states what is kept, who sees it, and how to remove it.
-- [ ] 4.2 Update `AGENTS.md` (table, lib file, account actions, components, `ui/copy-button`, visibility rule, disabled-controls list). Verify: every new file is described.
+- [x] 4.1 Update `content/en/privacy.ts` (items and date). Verify: `/privacy` states what is kept, who sees it, and how to remove it.
+- [x] 4.2 Update `AGENTS.md` (table, lib file, account actions, components, `ui/copy-button`, visibility rule, disabled-controls list). Verify: every new file is described.
 
 ## 5. Checks
 
-- [ ] 5.1 Run `POSTGRES_URL=… pnpm test` then `pnpm lint:ox && pnpm lint:format && pnpm test && pnpm build`. Verify: all pass.
+- [x] 5.1 Run `POSTGRES_URL=… pnpm test` then `pnpm lint:ox && pnpm lint:format && pnpm test && pnpm build`. Verify: all pass.
