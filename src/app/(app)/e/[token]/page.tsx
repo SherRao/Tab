@@ -1,12 +1,10 @@
 import {
-  getEventByToken,
-  getExpenses,
-  getGroupsForEvent,
+  getTabSnapshot,
   getPaymentHandlesFor,
-  getPaymentsForEvent,
   getPendingClaims,
   getClaimStatusesForUser,
 } from "@/lib/queries";
+import { tabVersion } from "@/lib/tab-version";
 import {
   computeConsumption,
   computeNetBalances,
@@ -37,6 +35,7 @@ import { PaymentsPanel } from "@/components/event/payments-panel";
 import { SettleModeStatus } from "@/components/event/settle-mode-status";
 import { ReceiptList, type ReceiptCardData } from "@/components/event/receipt-list";
 import { GroupManager } from "@/components/event/group-manager";
+import { TabWatcher } from "@/components/event/tab-watcher";
 import { UnassignedWarnings } from "@/components/event/unassigned-warnings";
 import { YourMove } from "@/components/event/your-move";
 import { ErrorNote } from "@/components/ui/error-note";
@@ -71,8 +70,8 @@ export default async function EventPage({
 }) {
   const [{ token }, { addError, claimError, deleteError, settingsError, linkError, claim }] =
     await Promise.all([params, searchParams]);
-  let detail = await getEventByToken(token);
-  if (!detail) {
+  let snapshot = await getTabSnapshot(token);
+  if (!snapshot) {
     const error = resolveEventError(deleteError);
     if (error) {
       return (
@@ -87,25 +86,28 @@ export default async function EventPage({
   const errorMessage = resolveEventError(addError, claimError, deleteError, settingsError);
 
   const viewer = await getSessionUser();
-  const isOwner = viewer != null && detail.event.ownerId === viewer.id;
+  const isOwner = viewer != null && snapshot.event.ownerId === viewer.id;
   const linkNotice = viewer ? resolveLinkNotice(linkError) : undefined;
 
   // Someone invited after they signed in would otherwise wait for their next sign-in.
-  if (viewer && !detail.participants.some((p) => p.userId === viewer.id)) {
-    if (await linkInvitesByEmail(viewer.id, detail.event.id)) {
-      detail = (await getEventByToken(token)) ?? notFound();
+  if (viewer && !snapshot.participants.some((p) => p.userId === viewer.id)) {
+    if (await linkInvitesByEmail(viewer.id, snapshot.event.id)) {
+      snapshot = (await getTabSnapshot(token)) ?? notFound();
     }
   }
 
-  const { event, participants: people } = detail;
-  const [expenseRows, pendingClaims, viewerClaims, eventGroups, paymentRows] = await Promise.all([
-    getExpenses(event.id),
+  const {
+    event,
+    participants: people,
+    expenses: expenseRows,
+    groups: eventGroups,
+    payments: paymentRows,
+  } = snapshot;
+  const [pendingClaims, viewerClaims] = await Promise.all([
     isOwner ? getPendingClaims(event.id) : Promise.resolve([]),
     viewer
       ? getClaimStatusesForUser(event.id, viewer.id)
       : Promise.resolve(new Map<number, ClaimStatus>()),
-    getGroupsForEvent(event.id),
-    getPaymentsForEvent(event.id),
   ]);
   const groupMemberLookup = groupMemberLookupFor(eventGroups);
   const ledgerExpenses: LedgerExpense[] = toLedgerExpenses(expenseRows);
@@ -139,7 +141,7 @@ export default async function EventPage({
   const viewerParticipantId = viewer
     ? (people.find((p) => p.userId === viewer.id)?.id ?? null)
     : null;
-  const canEdit = viewer != null && canEditEvent(viewer.id, detail);
+  const canEdit = viewer != null && canEditEvent(viewer.id, snapshot);
   const nameOf = new Map(ledgerParticipants.map((p) => [p.id, p.name]));
   const pictureOf = new Map(
     people.map((p) => [
@@ -287,6 +289,8 @@ export default async function EventPage({
 
   return (
     <AppFrame width="max-w-6xl" className="pb-20">
+      <TabWatcher token={token} version={tabVersion(snapshot)} />
+
       <EventHeader
         token={token}
         eventName={event.name}
