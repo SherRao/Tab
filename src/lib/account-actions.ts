@@ -6,6 +6,8 @@ import { currentSessionTokenHash, requireSession } from "./auth";
 import { signInPath } from "./sign-in-path";
 import {
   disconnectGoogle,
+  removePaymentHandle,
+  savePaymentHandle,
   signOutOtherSessions,
   updateDefaultCurrency,
   updateNotificationPreferences,
@@ -69,6 +71,31 @@ export async function updateNotificationPreferencesAction(formData: FormData): P
   // The bell in the header can change.
   revalidatePath("/", "layout");
   redirect(`${ACCOUNT_PATH}?saved=notifications`);
+}
+
+/**
+ * Save one of the signed-in user's payment handles. Acts only on the
+ * session's own account; the form never carries a user id.
+ */
+export async function savePaymentHandleAction(formData: FormData): Promise<void> {
+  const user = await requireSession(ACCOUNT_PATH);
+  const result = await savePaymentHandle(user.id, {
+    service: String(formData.get("service") ?? ""),
+    label: String(formData.get("label") ?? ""),
+    handle: String(formData.get("handle") ?? ""),
+  });
+  if (!result.ok) redirect(`${ACCOUNT_PATH}?error=${result.error}`);
+  // Handles show inside tabs, to whoever owes this user.
+  revalidatePath("/", "layout");
+  redirect(`${ACCOUNT_PATH}?saved=payment_handle`);
+}
+
+/** Remove the signed-in user's own payment handle for the submitted service. */
+export async function removePaymentHandleAction(formData: FormData): Promise<void> {
+  const user = await requireSession(ACCOUNT_PATH);
+  await removePaymentHandle(user.id, String(formData.get("service") ?? ""));
+  revalidatePath("/", "layout");
+  redirect(`${ACCOUNT_PATH}?saved=payment_handle_removed`);
 }
 
 /** Send the signed-in user to Google to connect it. Only they can finish it. */

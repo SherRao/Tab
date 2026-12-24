@@ -2,13 +2,13 @@
 
 ## 1. Data and rules
 
-- [ ] 1.1 Add `src/lib/payment-handle-rules.ts` (services, parsing, card check) with `src/lib/__tests__/payment-handle-rules.test.ts`. Verify: tests cover each service's accepted and rejected forms and the card case.
-- [ ] 1.2 Add `payment_handles` to `src/db/schema.ts` and run `pnpm db:generate`; commit the SQL in `drizzle/`. Verify: `pnpm db:migrate` applies it to a fresh database.
+- [x] 1.1 Add `src/lib/payment-handle-rules.ts` (services, parsing, card check) with `src/lib/__tests__/payment-handle-rules.test.ts`. Verify: tests cover each service's accepted and rejected forms and the card case.
+- [x] 1.2 Add `payment_handles` to `src/db/schema.ts` and run `pnpm db:generate`; commit the SQL in `drizzle/`. Verify: `pnpm db:migrate` applies it to a fresh database.
 
 ## 2. Account page
 
-- [ ] 2.1 Add save, list, and remove functions (`src/lib/account.ts`, `queries.ts`, `account-actions.ts`) with an integration test. Verify: it passes against PostgreSQL, including replace, remove, and another user's handles left untouched.
-- [ ] 2.2 Add `components/account/payment-handles-form.tsx`, wire it into `preferences-card.tsx` and `account/page.tsx`, with copy and error messages in `content/en/account.ts`. Verify: in the running app, save, replace, reject, and remove each behave as specified.
+- [x] 2.1 Add save, list, and remove functions (`src/lib/account.ts`, `queries.ts`, `account-actions.ts`) with an integration test. Verify: it passes against PostgreSQL, including replace, remove, and another user's handles left untouched.
+- [x] 2.2 Add `components/account/payment-handles-form.tsx`, wire it into `preferences-card.tsx` and `account/page.tsx`, with copy and error messages in `content/en/account.ts`. Verify: in the running app, save, replace, reject, and remove each behave as specified.
 
 ## 3. Settle-up
 

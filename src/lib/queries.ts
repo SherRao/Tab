@@ -10,6 +10,7 @@ import {
   participantClaims,
   participantGroup,
   participants,
+  paymentHandles,
   payments,
   releases,
   sessions,
@@ -41,6 +42,7 @@ import type { EventDates } from "./event-dates";
 import { summarizeTab, type TabSummary } from "./tab-summary";
 import { DEFAULT_CURRENCY, type CurrencyCode } from "./currency";
 import { resolvePreferences, type NotificationPrefs } from "./notification-prefs";
+import { PAYMENT_SERVICES, type PaymentHandle } from "./payment-handle-rules";
 
 export type ParticipantView = typeof participants.$inferSelect & {
   /** Account display name when linked; null otherwise. */
@@ -84,6 +86,37 @@ export async function getGoogleEmail(userId: number): Promise<string | null> {
     .from(userIdentities)
     .where(and(eq(userIdentities.userId, userId), eq(userIdentities.provider, "google")));
   return row?.email ?? null;
+}
+
+/**
+ * Each user's saved payment handles, in service order, in one query; a user
+ * with none is absent. On a tab, pass only people the viewer pays
+ * (`payableRecipientIds`).
+ */
+export async function getPaymentHandlesFor(
+  userIds: number[],
+): Promise<Map<number, PaymentHandle[]>> {
+  if (userIds.length === 0) return new Map();
+  const rows = await db
+    .select({
+      userId: paymentHandles.userId,
+      service: paymentHandles.service,
+      label: paymentHandles.label,
+      handle: paymentHandles.handle,
+    })
+    .from(paymentHandles)
+    .where(inArray(paymentHandles.userId, userIds));
+  rows.sort((a, b) => PAYMENT_SERVICES.indexOf(a.service) - PAYMENT_SERVICES.indexOf(b.service));
+  const byUser = new Map<number, PaymentHandle[]>();
+  for (const { userId, ...handle } of rows) {
+    byUser.set(userId, [...(byUser.get(userId) ?? []), handle]);
+  }
+  return byUser;
+}
+
+/** The user's own payment handles for the account page. */
+export async function getPaymentHandles(userId: number): Promise<PaymentHandle[]> {
+  return (await getPaymentHandlesFor([userId])).get(userId) ?? [];
 }
 
 export async function getEventByToken(token: string): Promise<EventDetail | null> {
