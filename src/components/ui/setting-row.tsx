@@ -40,7 +40,7 @@ export function SettingRow({
           <p className="mt-0.5 text-sm leading-relaxed break-words text-stone-500">{hint}</p>
         )}
       </div>
-      <div className="shrink-0">{children}</div>
+      <div className="max-w-full min-w-0">{children}</div>
     </div>
   );
 }
