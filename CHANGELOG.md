@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.19.0](https://github.com/SherRao/Tab/compare/v0.18.1...v0.19.0) (2026-12-24)
+
+
+### Features
+
+* **event:** add draft tabs that hold back payments ([#416](https://github.com/SherRao/Tab/issues/416)) ([afe228b](https://github.com/SherRao/Tab/commit/afe228bc83ae43e340d4a163ce1aa6234c626a64))
+* **event:** update an open tab page when others change it ([#421](https://github.com/SherRao/Tab/issues/421)) ([aa87c76](https://github.com/SherRao/Tab/commit/aa87c769da7f0a6132e2bdb058a5ed36de91d8e0))
+* **payments:** show how to pay someone when you owe them ([#419](https://github.com/SherRao/Tab/issues/419)) ([22aeaaa](https://github.com/SherRao/Tab/commit/22aeaaadcaf631e9276566de6fdc871aa04d60e4))
+
+
+### Bug Fixes
+
+* **ui:** stop the header and page shifting between pages ([#420](https://github.com/SherRao/Tab/issues/420)) ([4c62f5e](https://github.com/SherRao/Tab/commit/4c62f5e0b5ef976f4e69bbccf686fde9ac6a83af))
+
+
+### Documentation
+
+* **openspec:** archive event page hybrid layout ([#415](https://github.com/SherRao/Tab/issues/415)) ([b949547](https://github.com/SherRao/Tab/commit/b94954791ca2b0fa897d80b05688bc4806a873b8))
+
+
+### Miscellaneous Chores
+
+* **docs:** delete pr-assets screenshots ([#418](https://github.com/SherRao/Tab/issues/418)) ([576d665](https://github.com/SherRao/Tab/commit/576d665ec8c761f9c649a54c0b344c408d3333d6))
+
 ## [0.18.1](https://github.com/SherRao/Tab/compare/v0.18.0...v0.18.1) (2026-12-23)
 
 
