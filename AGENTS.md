@@ -312,8 +312,8 @@ on **Node 22**.
     `group-manager`,
     `payments-panel` (settle-up suggestions + record-payment
     entry point + payment history), `settle-mode-status`, `receipt-list`,
-    `unassigned-warnings`, `tab-watcher` (renders nothing; refreshes the page
-    when the tab changes elsewhere, but not while a dialog marked
+    `unassigned-warnings`, `tab-watcher` (refreshes the page when the tab
+    changes elsewhere and shows a short note that it did, but not while a dialog marked
     `aria-modal="true"` is open), `draft-control` (the owner's draft/ready button in
     `your-move`)), plus the settings page's `event-settings-form`
     `transfer-owner-form` (the Owner handover, its own form outside the save
@@ -401,8 +401,8 @@ on **Node 22**.
   `receipt-edge`, `receipt-lined`, `label-mono`, `receipt-print`,
   `section-heading`, `leader-dots`, `paper-card`, `input-ink`, `btn-ink`,
   `btn-ghost`, `btn-sm` (add to either button for the compact size used inside
-  rows), `chip` (set `aria-pressed` for a selected toggle chip). Use these
-  instead of one-off styles; Tailwind v4 `@theme inline` maps them to
+  rows), `passing-note` (fades in and out once over 5 seconds), `chip` (set
+  `aria-pressed` for a selected toggle chip). Use these instead of one-off styles; Tailwind v4 `@theme inline` maps them to
   `bg-paper`, `text-accent`, etc.
 - Chrome text is sentence case: no `uppercase` or wide `tracking-*` on labels,
   buttons, or headings, and nothing smaller than `text-xs`. Uppercase mono

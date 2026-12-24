@@ -48,6 +48,17 @@ Updating SHALL NOT reload the page, scroll it to the top, change the selected se
 - **WHEN** Tab is released while a page is open and the tab then changes
 - **THEN** the page shows the change, by reloading if it has to
 
+### Requirement: The viewer is told about an update
+When the page updates in place because of a change made elsewhere, it SHALL say so in a short note that disappears by itself, is announced politely to screen readers, and does not take focus or block the page. The viewer's own changes SHALL NOT show the note.
+
+#### Scenario: Someone else adds a receipt
+- **WHEN** another participant's receipt appears on the viewer's open page
+- **THEN** a note says the tab was updated, and disappears after a few seconds
+
+#### Scenario: Own change
+- **WHEN** a viewer records a payment themselves
+- **THEN** the page updates without the note
+
 ### Requirement: Checks pause while the page is hidden
 The page SHALL NOT check for changes while it is hidden, and SHALL check as soon as it is visible again.
 

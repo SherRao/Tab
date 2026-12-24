@@ -13,6 +13,8 @@
 - [x] 2.3 Check a new release. Verify: with `pnpm build && pnpm start`, open a tab, rebuild and restart, then change the tab from another browser; the open page reloads once, shows the change, and keeps checking without a loop.
 - [x] 2.4 Update `AGENTS.md`: the new route, reads, modules, and component, the version endpoint in the viewing tier, and that data newly shown on the event page belongs in `getTabSnapshot`. Verify: each is named in its section.
 
+- [x] 2.5 Show a note in `tab-watcher.tsx` after an update made elsewhere, with copy in `src/content/en/event.ts` and a `passing-note` utility in `globals.css`. Verify: in the running app, it shows when another browser changes the tab, disappears by itself (reduced motion included), never takes focus, and doesn't show for the viewer's own change.
+
 ## 3. Integration checks
 
 - [x] 3.1 Run `pnpm lint:ox && pnpm lint:format && pnpm test && pnpm build` with `POSTGRES_URL` set. Verify: all pass and no integration test is skipped.

@@ -418,6 +418,22 @@ body {
 }
 
 /* a sideways hint that a scroll box holds more, played once */
+@keyframes passing-note {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  5%,
+  90% {
+    opacity: 1;
+  }
+}
+
+/* Its end removes the note, so reduced motion keeps it; it only fades. */
+.passing-note {
+  animation: passing-note 5s linear both;
+}
+
 @keyframes swipe-nudge {
   0%,
   100% {

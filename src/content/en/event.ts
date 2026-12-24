@@ -25,6 +25,9 @@ export const event = {
       "You're signed in, but your account wasn't linked: you're already in this tab as someone else.",
   },
 
+  /** Shown for a moment when the page picks up a change made elsewhere. */
+  updated: "Tab updated with the latest changes",
+
   yourMove: {
     /** On a draft tab: a running total, and the owner's switch. */
     draft: {
