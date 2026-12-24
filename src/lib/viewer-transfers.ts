@@ -10,3 +10,17 @@ export function viewerTransfers(
     incoming: transfers.filter((t) => t.toId === participantId),
   };
 }
+
+/**
+ * The participants whose payment handles the viewer may see: only those the
+ * viewer has a suggested transfer to. Nobody on a draft, which suggests no
+ * payments, and nobody for a viewer who isn't on the tab.
+ */
+export function payableRecipientIds(
+  transfers: Transfer[],
+  viewerParticipantId: number | null,
+  draft: boolean,
+): number[] {
+  if (viewerParticipantId == null || draft) return [];
+  return viewerTransfers(transfers, viewerParticipantId).outgoing.map((t) => t.toId);
+}

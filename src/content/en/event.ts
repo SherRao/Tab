@@ -61,6 +61,18 @@ export const event = {
     },
   },
 
+  /** Under each transfer the viewer pays, in their summary and on the Settle up tab. */
+  paymentHandles: {
+    copy: {
+      idle: "Copy",
+      copied: "✓ Copied",
+      failed: "Couldn’t copy",
+      failedHint: "Couldn’t copy it. Select the text and copy it yourself.",
+    },
+    /** Accessible name of each copy button. */
+    copyService: "Copy {service} handle",
+  },
+
   tabs: {
     /** Accessible name for the row of tabs. */
     label: "Tab sections",

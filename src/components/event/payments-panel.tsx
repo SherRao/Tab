@@ -3,9 +3,11 @@
 import { useState } from "react";
 import { formatCents } from "@/lib/format";
 import type { Transfer } from "@/lib/ledger";
+import type { PaymentHandle } from "@/lib/payment-handle-rules";
 import { formatTimestampDay } from "@/lib/timestamps";
 import { useViewerTimeZone } from "@/lib/use-viewer-time-zone";
 import type { AvatarSource } from "@/lib/avatars";
+import { PaymentHandles } from "@/components/event/payment-handles";
 import { PersonName } from "@/components/event/person-name";
 import {
   PaymentEditor,
@@ -41,6 +43,9 @@ interface PaymentsPanelProps {
   nameOf: Map<number, string>;
   /** Pictures by participant id, shown beside each name. */
   avatarOf: Map<number, AvatarSource>;
+  viewerParticipantId: number | null;
+  /** Payment handles by participant id, only of the people the viewer pays. */
+  handlesOf: Map<number, PaymentHandle[]>;
   /** Senders the viewer may record a payment for (just themselves unless they own the tab). */
   recordableSenderIds: number[];
   /** For each recordable sender, the recipients the viewer may pick. */
@@ -74,6 +79,8 @@ export function PaymentsPanel({
   participants,
   nameOf,
   avatarOf,
+  viewerParticipantId,
+  handlesOf,
   recordableSenderIds,
   recipientsBySender,
   defaultSenderId,
@@ -136,6 +143,9 @@ export function PaymentsPanel({
                     {formatCents(t.amountCents, currency)}
                   </span>
                 </div>
+                {t.fromId === viewerParticipantId && (
+                  <PaymentHandles handles={handlesOf.get(t.toId)} />
+                )}
                 {iCanPay && (
                   <div className="mt-2 flex justify-end">
                     <button

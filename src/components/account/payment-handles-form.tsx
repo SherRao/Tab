@@ -39,7 +39,7 @@ export function PaymentHandlesForm({ handles }: { handles: PaymentHandle[] }) {
             <li key={saved.service} className="flex items-center justify-between gap-3 py-2.5">
               <div className="min-w-0">
                 <p className="text-sm text-stone-500">{serviceName(saved)}</p>
-                <p className="font-mono text-sm break-all">{saved.handle}</p>
+                <p className="font-mono text-sm wrap-anywhere">{saved.handle}</p>
               </div>
               <form action={removePaymentHandleAction} className="shrink-0">
                 <input type="hidden" name="service" value={saved.service} />

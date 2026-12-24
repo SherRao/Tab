@@ -5,6 +5,7 @@ const queries = vi.hoisted(() => ({
   getEventByToken: vi.fn(),
   getExpenses: vi.fn(),
   getGroupsForEvent: vi.fn(),
+  getPaymentHandlesFor: vi.fn(),
   getPaymentsForEvent: vi.fn(),
   getPendingClaims: vi.fn(),
   getClaimStatusesForUser: vi.fn(),
@@ -67,6 +68,7 @@ beforeEach(() => {
     participants: [person(1, "ana", "Ana A"), person(2, "Bo", null)],
   });
   queries.getGroupsForEvent.mockResolvedValue([]);
+  queries.getPaymentHandlesFor.mockResolvedValue(new Map());
   queries.getPaymentsForEvent.mockResolvedValue([]);
   queries.eventHasMoney.mockResolvedValue(false);
   queries.getExpenses.mockResolvedValue([
@@ -198,6 +200,46 @@ describe("who is offered changes", () => {
     auth.getSessionUser.mockResolvedValue({ id: 99, displayName: "Stranger" });
     queries.getClaimStatusesForUser.mockResolvedValue(new Map([[2, "pending"]]));
     expect(propsOf(await open(), "EventHeader").claimPending).toBe(true);
+  });
+});
+
+describe("whose payment handles the page loads", () => {
+  // Bo owes Ana 500 cents.
+  const handles = [{ service: "interac", label: null, handle: "ana@example.com" }];
+  const people = [person(1, "ana", "Ana A"), person(2, "Bo", "Bo B")];
+  const open = async (viewerId: number | null, draft = false) => {
+    queries.getEventByToken.mockResolvedValue({
+      event: { id: 1, ownerId: 99, name: "Trip", currency: "CAD", simplifyDebts: true, draft },
+      participants: people,
+    });
+    queries.getPendingClaims.mockResolvedValue([]);
+    queries.getClaimStatusesForUser.mockResolvedValue(new Map());
+    auth.getSessionUser.mockResolvedValue(viewerId && { id: viewerId, displayName: "V" });
+    queries.getPaymentHandlesFor.mockClear();
+    queries.getPaymentHandlesFor.mockImplementation(
+      async (ids: number[]) => new Map(ids.map((id) => [id, handles])),
+    );
+    const tree = await EventPage({
+      params: Promise.resolve({ token: "t" }),
+      searchParams: Promise.resolve({}),
+    });
+    const [asked] = queries.getPaymentHandlesFor.mock.calls[0];
+    const summary = propsOf(tree, "YourMove").handlesOf;
+    expect(propsOf(tree, "PaymentsPanel").handlesOf).toEqual(summary);
+    return { asked, summary };
+  };
+
+  it("gives the payer the recipient's", async () => {
+    expect(await open(20)).toEqual({ asked: [10], summary: new Map([[1, handles]]) });
+  });
+
+  it.each([
+    ["the recipient", 10, false],
+    ["an owner who owes nothing", 99, false],
+    ["an anonymous viewer", null, false],
+    ["the payer on a draft", 20, true],
+  ])("gives %s nobody's", async (_, viewerId, draft) => {
+    expect(await open(viewerId, draft)).toEqual({ asked: [], summary: new Map() });
   });
 });
 

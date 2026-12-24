@@ -12,8 +12,8 @@
 
 ## 3. Settle-up
 
-- [ ] 3.1 Add `payableRecipientIds` to `src/lib/viewer-transfers.ts` and its tests; add the handles query to `queries.ts`. Verify: tests cover no viewer participant, draft, and only outgoing recipients.
-- [ ] 3.2 Add `ui/copy-button.tsx` (reused by `copy-link-button.tsx`) and `event/payment-handles.tsx`; wire `page.tsx`, `your-move.tsx`, and `payments-panel.tsx`, with copy in `content/en/event.ts`. Verify: in the running app, the payer sees handles in both lists; the recipient, a third party, and an anonymous viewer do not, including in the page source.
+- [x] 3.1 Add `payableRecipientIds` to `src/lib/viewer-transfers.ts` and its tests; add the handles query to `queries.ts`. Verify: tests cover no viewer participant, draft, and only outgoing recipients.
+- [x] 3.2 Add `ui/copy-button.tsx` (reused by `copy-link-button.tsx`) and `event/payment-handles.tsx`; wire `page.tsx`, `your-move.tsx`, and `payments-panel.tsx`, with copy in `content/en/event.ts`. Verify: in the running app, the payer sees handles in both lists; the recipient, a third party, and an anonymous viewer do not, including in the page source.
 
 ## 4. Disclosure and docs
 

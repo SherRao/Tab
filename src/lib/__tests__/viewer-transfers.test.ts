@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { computeNetBalances, simplifyDebts, type LedgerExpense } from "../ledger";
-import { viewerTransfers } from "../viewer-transfers";
+import { payableRecipientIds, viewerTransfers } from "../viewer-transfers";
 
 describe("viewerTransfers", () => {
   const toAna = { fromId: 1, toId: 2, amountCents: 1000 };
@@ -45,5 +45,32 @@ describe("viewerTransfers", () => {
 
   it("returns nothing when no transfer involves the viewer", () => {
     expect(viewerTransfers([others], 1)).toEqual({ outgoing: [], incoming: [] });
+  });
+});
+
+describe("payableRecipientIds", () => {
+  const transfers = [
+    { fromId: 1, toId: 2, amountCents: 1000 },
+    { fromId: 1, toId: 4, amountCents: 200 },
+    { fromId: 3, toId: 1, amountCents: 400 },
+    { fromId: 3, toId: 5, amountCents: 50 },
+  ];
+
+  it("returns only the people the viewer pays", () => {
+    expect(payableRecipientIds(transfers, 1, false)).toEqual([2, 4]);
+    expect(payableRecipientIds(transfers, 3, false)).toEqual([1, 5]);
+  });
+
+  it("returns nobody for a viewer who is only paid, or in no transfer", () => {
+    expect(payableRecipientIds(transfers, 2, false)).toEqual([]);
+    expect(payableRecipientIds(transfers, 9, false)).toEqual([]);
+  });
+
+  it("returns nobody for a viewer who isn't on the tab", () => {
+    expect(payableRecipientIds(transfers, null, false)).toEqual([]);
+  });
+
+  it("returns nobody on a draft", () => {
+    expect(payableRecipientIds(transfers, 1, true)).toEqual([]);
   });
 });
