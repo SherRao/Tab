@@ -2,7 +2,7 @@ import type { PrivacySection } from "../types";
 
 export const privacy = {
   heading: "Privacy",
-  updated: "Last updated December 24, 2026",
+  updated: "Last updated December 25, 2026",
   intro:
     "Tab is a shared expense tracker. Here is what it keeps, who can see it, and what you can do about it.",
   sections: [
@@ -31,9 +31,9 @@ export const privacy = {
       items: [
         "Anyone with a tab's link can open it without signing in. They see its people, receipts, payments, and balances. Share the link only with people on the tab.",
         "Signed-in people can find your account by part of your username, the start of a word in your display name, or your exact email address. People who share a tab with you can also find you by any part of your name, or with a typo in it, and when either of you adds people, Tab can suggest the other. Results and suggestions show the username, display name, and picture, never the email. An exact email match does reveal that an account exists.",
-        "Tab doesn't show your email address to other people, unless you add it as a payment handle.",
+        "Tab doesn't show your email address to other people using it, unless you add it as a payment handle.",
         "Your payment handles show only to a signed-in person who owes you money on a tab, beside the payment they'd make to you. Tabs still marked as a draft don't show them.",
-        "Whoever runs Tab has a private admin view that only they can reach. It lists every tab with its name, its owner's username, its link, how many people and receipts it has, and its total, and shows overall counts of accounts and tabs. They can open any tab from it.",
+        "Whoever runs Tab has a private admin view that only they can reach. It lists every tab with its name, its owner's username, its link, how many people and receipts it has, and its total, and they can open any tab from it. It also lists every account with its display name, username, email address, the day it joined, whether it signed in within the last 30 days, whether Google is connected, and how many tabs it's on. And it shows overall counts, such as how many accounts and tabs there are.",
         "Whoever runs Tab can reach the stored data. The companies below handle only the parts described there.",
       ],
     },
