@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.1](https://github.com/SherRao/Tab/compare/v0.19.0...v0.19.1) (2026-12-25)
+
+
+### Documentation
+
+* **openspec:** archive add-admin-reports ([#422](https://github.com/SherRao/Tab/issues/422)) ([e208721](https://github.com/SherRao/Tab/commit/e208721ac0c1e74a9329095fb237cab4aeac0ad7))
+
 ## [0.19.0](https://github.com/SherRao/Tab/compare/v0.18.1...v0.19.0) (2026-12-24)
 
 
