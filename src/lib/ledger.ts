@@ -252,7 +252,7 @@ function resolveShares(
   return consumed;
 }
 
-/** An expense's whole-receipt shares, the ones an "even" split uses. */
+/** Shares of the whole receipt on an "even" split, or of the leftover on an itemized one. */
 function totalLevelShares(expense: LedgerExpense): LedgerShare[] {
   return (expense.shares ?? []).filter((s) => s.lineItemId == null);
 }
@@ -323,8 +323,14 @@ export interface ExpenseSplit {
   taxShareCents: Map<number, number>;
   tipShareCents: Map<number, number>;
   /**
-   * The part of an itemized total that no line item, tax, or tip accounts for.
-   * Negative when the lines exceed the total (a discount that comes back).
+   * The leftover of an itemized total (what no line item, tax, or tip accounts
+   * for) split by its own shares. Empty when it has none or isn't positive.
+   */
+  everythingElseShareCents: Map<number, number>;
+  /**
+   * The same leftover when it has no shares of its own, in proportion to
+   * subtotals. Negative when the lines exceed the total (a discount that comes
+   * back).
    */
   otherExtrasShareCents: Map<number, number>;
   consumedCents: Map<number, number>;
@@ -332,7 +338,10 @@ export interface ExpenseSplit {
 
 /**
  * Split one receipt, updating the tab's `carry`. Itemized: each line item over
- * its own shares, then tax, tip, and any gap by each person's subtotal.
+ * its own shares, then a positive leftover over the total-level shares, then
+ * tax and tip by each person's subtotal, leftover included. A leftover without
+ * shares that reach anyone goes last instead, by subtotal. The order decides
+ * who gets spare cents, so changing it changes saved receipts.
  */
 function splitExpense(
   expense: LedgerExpense,
@@ -346,6 +355,7 @@ function splitExpense(
       lines: [],
       taxShareCents: new Map(),
       tipShareCents: new Map(),
+      everythingElseShareCents: new Map(),
       otherExtrasShareCents: new Map(),
       // With no total-level shares, resolveShares splits equally between everyone.
       consumedCents: resolveShares(
@@ -363,7 +373,15 @@ function splitExpense(
   for (const line of lines) addAll(subtotal, line.consumed);
 
   const itemsTotal = expense.lineItems.reduce((a, b) => a + b.amountCents, 0);
-  const otherExtras = expense.totalCents - itemsTotal - expense.taxCents - expense.tipCents;
+  const leftover = expense.totalCents - itemsTotal - expense.taxCents - expense.tipCents;
+  const leftoverShares = totalLevelShares(expense);
+  const everythingElseShareCents =
+    leftover > 0 && leftoverShares.length > 0
+      ? resolveShares(leftoverShares, leftover, allIds, groupMemberLookup, carry)
+      : new Map<number, number>();
+  addAll(subtotal, everythingElseShareCents);
+  const otherExtras = everythingElseShareCents.size > 0 ? 0 : leftover;
+
   const taxShareCents = allocateBySubtotal(expense.taxCents, subtotal, allIds, carry);
   const tipShareCents = allocateBySubtotal(expense.tipCents, subtotal, allIds, carry);
   const otherExtrasShareCents = allocateBySubtotal(otherExtras, subtotal, allIds, carry);
@@ -372,7 +390,15 @@ function splitExpense(
   for (const extra of [taxShareCents, tipShareCents, otherExtrasShareCents]) {
     addAll(consumedCents, extra);
   }
-  return { expense, lines, taxShareCents, tipShareCents, otherExtrasShareCents, consumedCents };
+  return {
+    expense,
+    lines,
+    taxShareCents,
+    tipShareCents,
+    everythingElseShareCents,
+    otherExtrasShareCents,
+    consumedCents,
+  };
 }
 
 /**
@@ -408,7 +434,7 @@ export interface Consumption {
 }
 
 /**
- * The people an "as a total" receipt is split between, in `allIds` order. Its
+ * The people a receipt split as a whole is split between, in `allIds` order. Its
  * total-level shares resolve to people (groups through their live members);
  * with none, the ledger splits it equally among everyone, so that is everyone.
  */
@@ -629,10 +655,9 @@ export interface ParticipantBreakdown {
   items: {
     expenseId: number;
     expenseDescription: string | undefined;
-    /** How this receipt was split; `customWeights` only applies to "even". */
-    splitMode: SplitMode;
-    customWeights: boolean;
-    /** Line-item name, or null for a share of the whole receipt. */
+    /** A line item, the leftover split by its own shares, or the whole receipt. */
+    kind: "line" | "everythingElse" | "whole";
+    /** Line-item name; null for the other kinds. */
     itemName: string | null;
     itemAmountCents: number;
     shareCents: number;
@@ -704,7 +729,7 @@ export function computeParticipantBreakdown(
 
   // Every share is read back from the tab-wide pass, never split again here, so
   // the parts always reconcile with totalConsumedCents (C5).
-  for (const { expense, lines, consumedCents } of consumption.splits) {
+  for (const { expense, lines, everythingElseShareCents, consumedCents } of consumption.splits) {
     if (expense.splitMode === "even") {
       const totalShares = totalLevelShares(expense);
       const shareCents = consumedCents.get(participantId);
@@ -714,8 +739,7 @@ export function computeParticipantBreakdown(
         items.push({
           expenseId: expense.id ?? 0,
           expenseDescription: expense.description,
-          splitMode: "even",
-          customWeights: totalShares.some((s) => s.weightType !== "equal"),
+          kind: "whole",
           itemName: null,
           itemAmountCents: expense.totalCents,
           shareCents,
@@ -730,11 +754,21 @@ export function computeParticipantBreakdown(
       items.push({
         expenseId: expense.id ?? 0,
         expenseDescription: expense.description,
-        splitMode: "itemized",
-        customWeights: false,
+        kind: "line",
         itemName: line.lineItem.name,
         itemAmountCents: line.lineItem.amountCents,
         shareCents,
+      });
+    }
+    const restCents = everythingElseShareCents.get(participantId) ?? 0;
+    if (restCents > 0) {
+      items.push({
+        expenseId: expense.id ?? 0,
+        expenseDescription: expense.description,
+        kind: "everythingElse",
+        itemName: null,
+        itemAmountCents: [...everythingElseShareCents.values()].reduce((a, b) => a + b, 0),
+        shareCents: restCents,
       });
     }
   }

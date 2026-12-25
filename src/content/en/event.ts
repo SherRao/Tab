@@ -122,6 +122,7 @@ export const event = {
     /** Row name for a whole-receipt share when the receipt has no description. */
     wholeReceiptItem: "Split",
     itemShare: "Share",
+    everythingElse: "Everything else",
     splitMarker: "· split",
     ofAmount: "of {amount}",
     extrasHeading: "Tax & tip share",
@@ -149,18 +150,14 @@ export const event = {
     empty: "No receipts yet.",
     addFirst: "Add the first one →",
     untitled: "Untitled",
-    meta: "Paid by {name} · {mode}",
-    metaDated: "Paid by {name} · {mode} · {when}",
-    /** "As a total" receipts note whether the split is equal or custom. */
-    weighted: "{mode} · {weighting}",
-    weightings: {
-      custom: "Custom",
-      equal: "Equal",
-    },
-    /** Names the people an "as a total" receipt is split between. */
+    meta: "Paid by {name}",
+    metaDated: "Paid by {name} · {when}",
+    /** Names the people a receipt split as a whole is split between. */
     sharedWith: "Split between",
     tax: "Tax {amount}",
     tip: "Tip {amount}",
+    /** What the lines, tax, and tip leave of the total, split by its own shares; its people follow. */
+    everythingElse: "Everything else {amount}",
     /** The part of the total no line item, tax, or tip accounts for; the people who bear it follow. */
     unlisted: "Unlisted {amount}",
     /** The lines, tax, and tip come to more than the total; the difference comes back to those people. */

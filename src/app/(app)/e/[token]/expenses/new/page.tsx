@@ -1,12 +1,13 @@
-import { getEventByToken, getGroupsForEvent } from "@/lib/queries";
+import { getEventByToken, getExpenses, getGroupsForEvent } from "@/lib/queries";
 import { requireSession } from "@/lib/auth";
 import { receiptScanEnabled } from "@/lib/azure-receipt";
 import { canEditEvent } from "@/lib/event-access";
+import { toLedgerExpenses } from "@/lib/ledger-input";
+import { tabPeople } from "@/lib/tab-people";
 import { notFound, redirect } from "next/navigation";
 import NewExpenseFlow from "@/components/expense/new-expense-flow";
 import AppFrame from "@/components/layout/app-frame";
 import { BackLink } from "@/components/ui/back-link";
-import type { EditorParticipant } from "@/components/expense/expense-editor";
 import { meta } from "@/content/en/meta";
 import { eventPageMetadata } from "@/lib/event-metadata";
 import { fill } from "@/content/format";
@@ -26,18 +27,16 @@ export default async function NewExpensePage({ params }: { params: Promise<{ tok
   // The event page says why someone who isn't on the tab can't make changes.
   if (!canEditEvent(viewer.id, detail)) redirect(`/e/${token}`);
 
-  const editorParticipants: EditorParticipant[] = detail.participants.map((p) => ({
-    id: p.id,
-    // A linked account's current display name, as on the tab dashboard.
-    name: p.userDisplayName ?? p.name,
-  }));
   // The person adding a receipt is usually the one who paid; default to them when
   // they're a participant here, and leave the payer unset otherwise.
   const viewerParticipantId = detail.participants.find((p) => p.userId === viewer.id)?.id;
-  const groups = await getGroupsForEvent(detail.event.id);
+  const [groups, expenses] = await Promise.all([
+    getGroupsForEvent(detail.event.id),
+    getExpenses(detail.event.id),
+  ]);
 
   return (
-    <AppFrame width="max-w-xl" className="pb-16">
+    <AppFrame width="max-w-6xl" className="pb-16">
       <BackLink href={`/e/${token}`}>
         {fill(copy.page.back, { eventName: detail.event.name })}
       </BackLink>
@@ -45,11 +44,12 @@ export default async function NewExpensePage({ params }: { params: Promise<{ tok
       <div className="mt-8 pb-4">
         <NewExpenseFlow
           token={token}
-          participants={editorParticipants}
+          people={tabPeople(detail.participants)}
           defaultPayerId={viewerParticipantId}
           groups={groups}
           eventName={detail.event.name}
           currency={detail.event.currency}
+          tabExpenses={toLedgerExpenses(expenses)}
           scanEnabled={receiptScanEnabled()}
         />
       </div>

@@ -38,7 +38,6 @@ export const common = {
     edit: "Edit",
     close: "Close",
     everyone: "Everyone",
-    none: "None",
   },
   pending: {
     ellipsis: "…",
@@ -79,6 +78,10 @@ export const common = {
     startNeeded: "Pick a start date too.",
     endBeforeStart: "The end date has to be after the start date.",
   },
+  /** Accessible name of a small "i" that explains something. */
+  moreInfo: "More info",
+  /** On an item of a receipt split as a whole, in the editor and on its card. */
+  listedItem: "This item doesn't affect who pays. The receipt is split as a whole.",
   chips: {
     lockedByGroup: "Added through a selected group",
   },

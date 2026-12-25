@@ -25,6 +25,7 @@ vi.mock("@/lib/queries", () => ({
     event: { id: 1, ownerId: state.ownerId, name: "Trip", currency: "CAD" },
     participants: state.participants,
   }),
+  getExpenses: async () => [],
   getGroupsForEvent: async () => [],
 }));
 
@@ -58,7 +59,7 @@ describe("NewExpensePage", () => {
     ];
   });
 
-  it("leaves the starting form to the flow, which opens with one blank line item", async () => {
+  it("leaves the starting form to the flow, which opens on the total", async () => {
     const page = await NewExpensePage({ params: Promise.resolve({ token: "t" }) });
     const props = findProps(page, NewExpenseFlow);
     expect(props).toBeDefined();
@@ -73,6 +74,11 @@ describe("NewExpensePage", () => {
     expect(props.scanEnabled).toBe(false);
     const html = firstScreen(props);
     expect(html).toContain(expense.editor.saveReceipt);
+    expect(html).toContain(expense.editor.addItems);
+    expect(html).toContain(">Everyone<");
+    expect(html).not.toContain(expense.item.new);
+    // Tax and tip can't matter before there are items.
+    expect(html).not.toContain(">Tax<");
     expect(html).not.toContain(expense.scan.heading);
   });
 

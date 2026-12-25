@@ -79,6 +79,12 @@ on **Node 22**.
   order. Never split one receipt on its own: read its shares from the result's
   `splits`, and pass that result to `computeNetBalances`, `directTransfers`,
   and `computeParticipantBreakdown` when a page needs more than one of them.
+  An itemized receipt's leftover (total minus items, tax, and tip) follows its
+  total-level shares when it has any ("Everything else"): it's allocated after
+  the lines and before tax and tip, counts toward the subtotals they follow,
+  and is reported as `everythingElseShareCents`. Without those rows, or when
+  the leftover is negative (a discount), it's shared in proportion, last. The
+  allocation order decides who gets a spare cent, so don't change it.
   `src/lib/ledger-input.ts` maps stored expenses and groups to ledger input
   (`toLedgerExpenses`, `groupMemberLookupFor`, `tabTransfers`, the suggested
   transfers in the tab's settle mode); the event page and
@@ -188,10 +194,21 @@ on **Node 22**.
   refresh.
   `src/lib/event-view.ts` — `parseEventView`, the event page tab a `?view=`
   value names.
-  `src/lib/expense-hydrate.ts` — rebuilds editor share state from stored
-  shares. `src/lib/item-shares.ts` — `buildItemShares`, the one rule turning
-  a line's assignees and units into item-level shares (editor and save
-  actions). `src/lib/use-scroll-progress.ts` — client scroll hook for
+  `src/lib/split-value.ts` — `SplitValue`, the editor's one shape for who
+  shares an amount and how (whole receipt, line, or Everything else), its
+  edits, and `splitRows`, which turns it into share rows. An untouched split
+  keeps its stored rows, so saving it changes nothing.
+  `src/lib/expense-hydrate.ts` — `hydrateReceiptSplits`, stored shares back to
+  split values. `src/lib/receipt-payload.ts` — `readReceipt`, the editor's
+  form as the save payload, with every problem that blocks saving.
+  `src/lib/receipt-preview.ts` — `previewReceipt`, each person's cents for the
+  draft from the whole tab's pass, so they match the saved result.
+  `src/lib/share-rules.ts` — which shares are valid at each level (editor and
+  save actions). `src/lib/item-shares.ts` — `buildItemShares` and
+  `unitShares`, turning a line's assignees and units into item-level shares.
+  `src/lib/tab-people.ts` — `tabPeople`, a tab's participants with the name,
+  color, and picture every page shows them with.
+  `src/lib/use-scroll-progress.ts` — client scroll hook for
   `ui/reveal` and the landing ledger demo. `src/lib/clipboard.ts` — `copyText`, the Clipboard API
   with an `execCommand` fallback; resolves false when neither copied (used by
   `ui/copy-link-button`). `src/lib/event-dates.ts` — parses and formats an event's
@@ -252,13 +269,15 @@ on **Node 22**.
     link and `email`), `participant_claims` (a signed-in user asks to be
     linked to an existing participant; the owner approves or denies),
     `groups` + `participantGroup` (named sets of participants);
-  - money: `expenses` (`splitMode` `itemized` or `even`, tax/tip/total in
-    cents, and an optional purchase date `occurredOn` and time `occurredTime`,
+  - money: `expenses` (`splitMode` `itemized` or `even`, which people never
+    pick: the editor saves `itemized` once a receipt has items, and an `even`
+    receipt's items are only listed; tax/tip/total in cents, and an optional purchase date `occurredOn` and time `occurredTime`,
     separate from `createdAt`), `line_items`, `payments`. Every split lives in
     `expense_shares`: weighted shares (`equal` / `percent` / `amount`) for a
     participant or group, at total level or per line item. Item-level rows
     are the only record of who had each line item, and per-unit rows also
-    carry the assignee's `quantity`. Read `saveExpenseAction` and the ledger
+    carry the assignee's `quantity`. Total-level rows split an `even`
+    receipt's total, or an `itemized` one's leftover. Read `saveExpenseAction` and the ledger
     before changing it.
 - Receipt scanning (`scanReceiptAction`): `src/lib/image-preprocess.ts` —
   shrinks the photo to a small JPEG in the browser, which also strips its
@@ -291,8 +310,11 @@ on **Node 22**.
     `back-link` (the link above a page's heading, back to its tab),
     `empty-state`, `money-input` (takes the tab's `currency`),
     `currency-select` (the one currency picker),
-    `chip-toggle-group` (also exports `CHIP_ACTION`, the dashed chip for
-    actions like "Everyone" or "New group" that sit beside toggle chips),
+    `info-badge` (a small "i", or a control that can't be used right now, that
+    explains itself on hover, keyboard focus, and tap; use it instead of
+    `title` or a bare `disabled` when someone needs to know why),
+    `chip-toggle-group` (toggle chips for people; also exports `CHIP_ACTION`,
+    the dashed chip for actions like "New group" that sit beside them),
     `copy-button` (copies any text and says whether it worked),
     `copy-link-button` (the same for a page's link), `reveal`, `fill`, `release-tag`,
     `feedback-links` (both footers' "Report a bug" / "Request a feature" links,
@@ -324,14 +346,18 @@ on **Node 22**.
     decided by `src/lib/payments-access.ts` (see the access tiers below); the
     event page computes the allowed senders and recipients on the server.
   - `expense/` — `expense-editor.tsx` (the shared new/edit expense form, client
-    component; exports `EditorItem`/`EditorParticipant`) plus
-    `split-mode-selector`, `split-mode-label` (shared "By items" / "As a total
-    · Equal" label), `line-item-row`, `new-expense-flow` (wraps the editor
-    with the scan step), `receipt-date-fields` (optional purchase date and
-    time), `scan-receipt`, `draft-initial` (a scanned draft as the editor's
-    starting form), `total-shares-panel` (weighted
-    total-level shares), `group-pill-row` and `group-create-modal` (pick or
-    create groups while splitting).
+    component: total first, items optional, no modes) plus `split-picker` (the
+    one picker for the whole receipt, a line, and Everything else),
+    `split-summary` (who shares it, collapsed), `item-line` (a line that opens
+    to edit, or is tapped while claiming), `claim-tiles` (pick who is
+    claiming), `share-summary` (each person's share, the total, and Save;
+    beside the form, or a bar at the bottom of a phone),
+    `receipt-problem-text` (a problem from `readReceipt` as copy),
+    `new-expense-flow` (wraps the editor with the scan step),
+    `receipt-date-fields` (optional purchase date and time), `scan-receipt`,
+    `draft-initial` (a scanned draft as the editor's starting form),
+    `group-pill-row` and `group-create-modal` (pick or create groups while
+    splitting).
   - `people/` — account-search and suggestion hooks, `search-chooser`, and the
     two add-people controls (create-event input, event-page control).
   - `account/` — the account page's cards: `profile-form` (name, username,

@@ -292,6 +292,8 @@ export interface ExpenseWithItems {
     lineItemId: number | null;
     weightType: WeightType;
     weightValue: number;
+    /** Units of the line this person had; null unless it splits by units. */
+    quantity: number | null;
     createdAt: Date;
   }[];
 }
@@ -362,6 +364,7 @@ export async function getExpensesForEvents(
         lineItemId: s.lineItemId,
         weightType: s.weightType,
         weightValue: s.weightValue,
+        quantity: s.quantity,
         createdAt: s.createdAt,
       })),
     });

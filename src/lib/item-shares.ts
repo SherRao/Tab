@@ -1,6 +1,6 @@
 /**
- * Item-level `expense_shares` for a "By items" expense: the one record of who
- * had each line item and, on per-unit lines, how many units each person had.
+ * Item-level `expense_shares` derived from a line's assignees and units, for
+ * callers that send no shares, and the one rule turning units into weights.
  *
  * A line with a quantity whose assignees' units sum above zero splits by
  * units: each assignee gets a percent weight of `units / quantity` (basis
@@ -33,34 +33,41 @@ export interface ItemShare {
   quantity?: number;
 }
 
-export function buildItemShares(items: ItemSplitInput[]): ItemShare[] {
-  const result: ItemShare[] = [];
-  items.forEach((item, itemIndex) => {
-    const groupIds = item.groupIds ?? [];
-    if (item.participantIds.length === 0 && groupIds.length === 0) return;
-    const assignedQty = item.participantIds.reduce(
-      (sum, pid) => sum + (item.participantQuantities[pid] || 0),
-      0,
-    );
-    if (groupIds.length === 0 && item.quantity > 0 && assignedQty > 0) {
-      for (const pid of item.participantIds) {
-        const units = item.participantQuantities[pid] || 0;
-        result.push({
-          participantId: pid,
-          itemIndex,
-          weightType: "percent",
-          weightValue: Math.round((units / item.quantity) * 10000),
-          quantity: units,
-        });
-      }
-    } else {
-      for (const pid of item.participantIds) {
-        result.push({ participantId: pid, itemIndex, weightType: "equal", weightValue: 10000 });
-      }
-      for (const groupId of groupIds) {
-        result.push({ groupId, itemIndex, weightType: "equal", weightValue: 10000 });
-      }
-    }
+/**
+ * The rows of a line split by units, or null when it isn't one: it has no
+ * quantity, or nobody has any units yet.
+ */
+export function unitShares(
+  participantIds: number[],
+  units: Record<number, number>,
+  quantity: number,
+):
+  | { participantId: number; weightType: "percent"; weightValue: number; quantity: number }[]
+  | null {
+  const assigned = participantIds.reduce((sum, pid) => sum + (units[pid] || 0), 0);
+  if (quantity <= 0 || assigned <= 0) return null;
+  return participantIds.map((participantId) => {
+    const had = units[participantId] || 0;
+    return {
+      participantId,
+      weightType: "percent",
+      weightValue: Math.round((had / quantity) * 10000),
+      quantity: had,
+    };
   });
-  return result;
+}
+
+export function buildItemShares(items: ItemSplitInput[]): ItemShare[] {
+  return items.flatMap((item, itemIndex): ItemShare[] => {
+    const groupIds = item.groupIds ?? [];
+    const byUnits =
+      groupIds.length === 0 &&
+      unitShares(item.participantIds, item.participantQuantities, item.quantity);
+    if (byUnits) return byUnits.map((share) => ({ ...share, itemIndex }));
+    const equal = { itemIndex, weightType: "equal", weightValue: 10000 } as const;
+    return [
+      ...item.participantIds.map((participantId) => ({ participantId, ...equal })),
+      ...groupIds.map((groupId) => ({ groupId, ...equal })),
+    ];
+  });
 }

@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { isValidElement, type ReactNode } from "react";
 import ExpenseEditor from "../expense-editor";
-import { LineItemRow } from "../line-item-row";
+import { ItemFields } from "../item-line";
 import { MoneyInput } from "@/components/ui/money-input";
+import { EVERYONE } from "@/lib/split-value";
 
 // The editor is called as a plain function, with state kept between calls, so
 // typing and re-rendering work without a DOM.
@@ -43,13 +44,27 @@ function find(node: ReactNode, type: unknown): Props[] {
 
 function render() {
   hooks.next = 0;
-  return ExpenseEditor({ token: "t", participants: [{ id: 1, name: "Ana" }], currency: "CAD" });
+  return ExpenseEditor({
+    token: "t",
+    people: [{ id: 1, name: "Ana", color: 0, avatar: { kind: "initial", letter: "A" } }],
+    currency: "CAD",
+    tabExpenses: [],
+    initial: {
+      description: "",
+      payerId: 1,
+      items: [{ id: 1, name: "", amount: "", quantity: "", split: EVERYONE }],
+      tax: "",
+      tip: "",
+      total: "",
+      overall: EVERYONE,
+    },
+  });
 }
 
 // The money fields outside the line items, in the order they appear.
 const moneyField = (index: number) => find(render(), MoneyInput)[index];
 const total = () => moneyField(0);
-const typeLine = (amount: string) => find(render(), LineItemRow)[0].onPatch({ amount });
+const typeLine = (amount: string) => find(render(), ItemFields)[0].onPatch({ amount });
 
 describe("who the total belongs to", () => {
   beforeEach(() => {

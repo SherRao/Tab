@@ -2,30 +2,39 @@ import { describe, expect, it, vi } from "vitest";
 import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ExpenseEditor from "../expense-editor";
-import type { EditorItem } from "../line-item-row";
+import type { EditorItem } from "@/lib/receipt-payload";
+import {
+  EVERYONE,
+  PROPORTIONAL,
+  setKind,
+  setShareValue,
+  toggleGroup,
+  togglePerson,
+  type SplitValue,
+} from "@/lib/split-value";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));
 vi.mock("@/lib/actions", () => ({}));
 
-const participants = [
-  { id: 1, name: "Ana" },
-  { id: 2, name: "Ben" },
-  { id: 3, name: "Cy" },
-];
+const IDS = [1, 2, 3];
+const people = ["Ana", "Ben", "Cy"].map((name, i) => ({
+  id: IDS[i],
+  name,
+  color: i * 4,
+  avatar: { kind: "initial" as const, letter: name[0] },
+}));
 
-type Initial = NonNullable<ComponentProps<typeof ExpenseEditor>["initial"]>;
+type Initial = ComponentProps<typeof ExpenseEditor>["initial"];
 
-function item(amount: string, extra: Partial<EditorItem> = {}): EditorItem {
-  return {
-    name: "Dish",
-    amount,
-    participantIds: [],
-    groupIds: [],
-    quantity: "",
-    participantQuantities: {},
-    ...extra,
-  };
-}
+let nextId = 1;
+const item = (amount: string, extra: Partial<EditorItem> = {}): EditorItem => ({
+  id: nextId++,
+  name: "Dish",
+  amount,
+  quantity: "",
+  split: EVERYONE,
+  ...extra,
+});
 
 function render(
   initial: Partial<Initial>,
@@ -34,8 +43,9 @@ function render(
   return renderToStaticMarkup(
     createElement(ExpenseEditor, {
       token: "t",
-      participants,
+      people,
       currency: "CAD",
+      tabExpenses: [],
       initial: {
         description: "",
         payerId: 1,
@@ -43,8 +53,7 @@ function render(
         tax: "",
         tip: "",
         total: "",
-        splitMode: "itemized",
-        selectedParticipantIds: [1, 2, 3],
+        overall: EVERYONE,
         ...initial,
       },
       ...props,
@@ -52,36 +61,90 @@ function render(
   ).replaceAll("&#x27;", "'");
 }
 
-describe("itemized summary", () => {
-  it("sums lines to the cent and reports the discrepancy", () => {
-    const html = render({
-      items: [item("3.333"), item("3.34"), item("3.33", { participantIds: [1] }), item("")],
-      tax: "0.01",
-      tip: "0.02",
-      total: "10.00",
-    });
-    expect(html).toContain("Items so far: CA$10.00");
-    expect(html).toContain(
-      "Items (10.00) + tax + tip = 10.03, but the total you entered is 10.00 (-0.03).",
-    );
-    expect(html).toContain("2 line items have no assignees");
+/** Each person's amount in the share summary. */
+const shares = (html: string) =>
+  [...html.slice(html.indexOf("<aside")).matchAll(/<li.*?<\/li>/g)].map(
+    ([li]) => />([^<>]*)<\/span><\/li>/.exec(li)![1],
+  );
+const saveBlocked = /<button type="button" disabled="" class="btn-ink/;
+
+describe("a receipt with only a total", () => {
+  it("starts split between everyone, with no question, items, tax, or tip", () => {
+    const html = render({ total: "10.00" });
+    expect(html).toContain(">Everyone<");
+    expect(html).toContain("+ Add items");
+    for (const gone of ["How should this be split", "By items", "As a total", ">Tax<", ">Tip<"]) {
+      expect(html).not.toContain(gone);
+    }
+    expect(shares(html)).toEqual(["CA$3.34", "CA$3.33", "CA$3.33"]);
   });
 
-  it("drops the mismatch warning while an amount is unreadable", () => {
+  it("offers tax and tip when the receipt already has one", () => {
+    expect(render({ total: "10.00", tip: "1.00" })).toContain(">Tip<");
+    expect(render({ total: "10.00", tax: "0.00", tip: "0.00" })).not.toContain(">Tip<");
+  });
+});
+
+describe("a receipt with items", () => {
+  it("collapses each line to its name, amount, quantity, and people", () => {
+    const html = render({
+      items: [
+        item("9.00", { name: "Beers", quantity: "3", split: togglePerson(EVERYONE, 2, IDS) }),
+        item("4.00"),
+      ],
+    });
+    expect(html).toMatch(/Beers<\/span><span[^>]*>×3</);
+    expect(html).toMatch(/<span class="inline-block[^>]*style="[^"]*">Ben</);
+    expect(html.match(/aria-expanded="false"/g)).toHaveLength(2);
+    expect(html).not.toContain('aria-label="Item name"');
+    expect(html).toContain("Tap to claim");
+  });
+
+  it("shows a leftover as Everything else, and nothing when the lines cover the total", () => {
+    const html = render({ items: [item("4.00")], tax: "1", total: "10.00" });
+    expect(html).toMatch(/Everything else<.*?CA\$5\.00</);
+    expect(render({ items: [item("4.00")], total: "4.00" })).not.toContain("Everything else");
+    const old = render({ items: [item("4.00")], total: "10.00", overall: PROPORTIONAL });
+    expect(old).toMatch(/Everything else<.*?>In proportion</);
+  });
+
+  it("calls lines above the total a discount, and still saves", () => {
+    const html = render({
+      items: [
+        item("60", { split: togglePerson(EVERYONE, 1, IDS) }),
+        item("30", { split: togglePerson(EVERYONE, 2, IDS) }),
+      ],
+      total: "81.00",
+    });
+    expect(html).toContain("Items, tax, and tip come to CA$9.00 more than the total.");
+    expect(html).not.toContain("Everything else");
+    expect(html).not.toMatch(saveBlocked);
+    expect(shares(html)).toEqual(["CA$54.00", "CA$27.00", "CA$0.00"]);
+  });
+
+  it("marks a line without an amount, and only that one", () => {
+    const badge = "Needs an amount to count.";
+    expect(render({ items: [item("")] })).toContain(badge);
+    expect(render({ items: [item("0")] })).toContain(badge);
+    expect(render({ items: [item("4")] })).not.toContain(badge);
+  });
+
+  it("drops the leftover and the shares while an amount is unreadable", () => {
     for (const bad of [
       { items: [item("5"), item("12,50")] },
       { items: [item("5")], tax: "abc" },
       { items: [item("5")], tip: "1O" },
     ]) {
       const html = render({ ...bad, total: "20" });
-      expect(html).toContain("Items so far: CA$5.00");
-      expect(html).not.toContain("You can still save");
+      expect(html).not.toContain("Everything else");
+      expect(shares(html)).toEqual(["–", "–", "–"]);
+      expect(html).toMatch(saveBlocked);
     }
   });
 
   it("uses whole units for a currency without decimals", () => {
     const html = render({ items: [item("333")], tax: "1", total: "335" }, { currency: "JPY" });
-    expect(html).toContain("Items (333) + tax + tip = 334, but the total you entered is 335 (+1).");
+    expect(html).toMatch(/Everything else<.*?¥1</);
   });
 });
 
@@ -92,7 +155,6 @@ describe("total field", () => {
   it("fills an empty total with the lines, tax, and tip", () => {
     const html = render({ items: [item("10.10"), item("0.20")], tax: "1.05", tip: "2" });
     expect(totalField(html)).toBe("13.35");
-    expect(html).not.toContain("You can still save");
   });
 
   it("fills whole units on a currency without decimals", () => {
@@ -117,48 +179,56 @@ describe("total field", () => {
   });
 });
 
-describe("as-a-total split", () => {
-  const even = { splitMode: "even" as const, total: "10.00" };
-  const amount = (participantId: number) => ({
-    participantId,
-    weightType: "amount" as const,
-    weightValue: 333,
-  });
-
-  it("blocks Save when fixed shares leave a remainder", () => {
-    const html = render({ ...even, shares: [amount(1), amount(2), amount(3)] });
-    expect(html).toContain("Fixed shares add up to CA$9.99, CA$0.01 short of the CA$10.00 total.");
-    expect(html).toMatch(/<button type="button" disabled="" class="btn-ink/);
-  });
-
-  it("leaves an unreadable total to the save error instead of comparing shares to 0", () => {
-    const html = render({ ...even, total: "12,50", shares: [amount(1)] });
-    expect(html).not.toContain("Fixed shares add up to");
-    expect(html).not.toMatch(/<button type="button" disabled="" class="btn-ink/);
-  });
-
-  it("defaults everyone selected to an equal share", () => {
-    const html = render({ ...even, selectedParticipantIds: [1, 3] });
-    expect(html.match(/>Equal<\/span><button/g)).toHaveLength(2);
-  });
-
-  it("counts each person once across groups and individual picks", () => {
-    const html = render(
-      { ...even, selectedParticipantIds: [1, 2], selectedGroupIds: [7] },
-      { groups: [{ id: 7, name: "Car", memberIds: [2, 3] }] },
+describe("custom shares", () => {
+  const fixed = (...values: string[]) =>
+    values.reduce<SplitValue>(
+      (split, value, i) => setShareValue(split, i + 1, value),
+      setKind(EVERYONE, "amount", IDS),
     );
-    expect(html).toContain("Splitting equally between 3 people.");
+
+  it("block Save when fixed amounts leave a remainder nobody takes", () => {
+    const html = render({ total: "10.00", overall: fixed("3.33", "3.33", "3.33") });
+    expect(html).toContain("Fixed amounts add up to CA$9.99, CA$0.01 short of CA$10.00.");
+    expect(html).toMatch(saveBlocked);
+  });
+
+  it("aren't compared with an unreadable total", () => {
+    const html = render({ total: "12,50", overall: fixed("3.33", "3.33", "3.33") });
+    expect(html).not.toContain("Fixed amounts add up to");
+    expect(html).toContain("Enter a valid total.");
+  });
+
+  it("read as names and custom, never as Everyone", () => {
+    const html = render({ total: "10.00", overall: fixed("4") });
+    expect(html).toMatch(/>Ana<.*>Ben<.*>Cy<.*>custom</);
+    expect(html).not.toContain(">Everyone<");
+    expect(shares(html)).toEqual(["CA$4.00", "CA$3.00", "CA$3.00"]);
+  });
+
+  it("count each person once across groups and individual picks", () => {
+    const overall = toggleGroup(togglePerson(EVERYONE, 2, IDS), 7, IDS);
+    const groups = [{ id: 7, name: "Car", memberIds: [2, 3] }];
+    expect(shares(render({ total: "10.00", overall }, { groups }))).toEqual([
+      "CA$0.00",
+      "CA$5.00",
+      "CA$5.00",
+    ]);
   });
 });
 
-describe("per-unit lines", () => {
-  const line = (participantQuantities: Record<number, number>) =>
-    render({
-      items: [item("9.00", { participantIds: [1, 2], quantity: "3", participantQuantities })],
-    });
+describe("a whole split that lists items", () => {
+  const html = render({ total: "10.00", items: [item("4.00", { name: "Tacos" })], listed: true });
 
-  it("shows how many units are assigned until they match", () => {
-    expect(line({ 1: 1, 2: 1 })).toContain("2 of 3 assigned");
-    expect(line({ 1: 2, 2: 1 })).not.toContain("3 of 3 assigned");
+  it("shows them as not used, with a way to split by item", () => {
+    expect(html).toContain("Tacos");
+    expect(html).toContain("This item doesn't affect who pays.");
+    expect(html).toContain("Split by item");
+    expect(shares(html)).toEqual(["CA$3.34", "CA$3.33", "CA$3.33"]);
+  });
+
+  it("doesn't let them be edited or added to", () => {
+    expect(html).not.toContain("+ Add");
+    expect(html).not.toContain("Tap to claim");
+    expect(html).not.toContain("Everything else");
   });
 });

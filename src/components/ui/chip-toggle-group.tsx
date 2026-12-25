@@ -1,71 +1,50 @@
 "use client";
 
+import { InfoBadge } from "@/components/ui/info-badge";
 import { common } from "@/content/en/common";
 
-const SIZE_CLASSES = {
-  sm: "px-2.5 py-1 text-xs",
-  md: "px-3 py-1.5 text-xs",
-} as const;
+const CHIP_SIZE = "px-3 py-1.5 text-xs";
 
-/** "Everyone" / "None": an action on the whole row, so it's dashed, never pressed. */
+/** "New group" and the like: an action beside toggle chips, so it's dashed, never pressed. */
 export const CHIP_ACTION = "chip border-dashed text-stone-600";
 
 export function ChipToggleGroup({
   participants,
   selectedIds,
   onToggle,
-  size = "sm",
-  showSelectAll = false,
   lockedIds = [],
 }: {
   participants: { id: number; name: string }[];
   selectedIds: number[];
   onToggle: (id: number) => void;
-  size?: keyof typeof SIZE_CLASSES;
-  showSelectAll?: boolean;
-  /** Ids that render as selected but can't be toggled (e.g. covered by a group). */
+  /** Ids that render as selected but can't be toggled (e.g. covered by a group), and say why. */
   lockedIds?: number[];
 }) {
-  const isLocked = (id: number) => lockedIds.includes(id);
-  const allSelected =
-    participants.length > 0 &&
-    participants.every((p) => selectedIds.includes(p.id) || isLocked(p.id));
-
-  return (
-    <>
-      {showSelectAll && (
-        <button
-          type="button"
-          onClick={() => {
-            // "None" flips the selected, "Everyone" the unselected. Locked ids
-            // are controlled by a group, so they're left be.
-            for (const p of participants) {
-              if (!isLocked(p.id) && selectedIds.includes(p.id) === allSelected) onToggle(p.id);
-            }
-          }}
-          className={`${CHIP_ACTION} ${SIZE_CLASSES[size]}`}
+  return participants.map((p) => {
+    if (lockedIds.includes(p.id)) {
+      return (
+        <InfoBadge
+          key={p.id}
+          text={common.chips.lockedByGroup}
+          pressed
+          className={`chip ${CHIP_SIZE} cursor-not-allowed opacity-60`}
         >
-          {allSelected ? common.actions.none : common.actions.everyone}
-        </button>
-      )}
-      {participants.map((p) => {
-        const locked = isLocked(p.id);
-        const on = locked || selectedIds.includes(p.id);
-        return (
-          <button
-            key={p.id}
-            type="button"
-            disabled={locked}
-            aria-pressed={on}
-            onClick={() => onToggle(p.id)}
-            title={locked ? common.chips.lockedByGroup : undefined}
-            className={`chip ${SIZE_CLASSES[size]} ${locked ? "cursor-not-allowed opacity-60" : ""}`}
-          >
-            {on && "✓ "}
-            {p.name}
-          </button>
-        );
-      })}
-    </>
-  );
+          ✓ {p.name}
+        </InfoBadge>
+      );
+    }
+    const on = selectedIds.includes(p.id);
+    return (
+      <button
+        key={p.id}
+        type="button"
+        aria-pressed={on}
+        onClick={() => onToggle(p.id)}
+        className={`chip ${CHIP_SIZE}`}
+      >
+        {on && "✓ "}
+        {p.name}
+      </button>
+    );
+  });
 }

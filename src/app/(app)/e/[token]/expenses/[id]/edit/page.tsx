@@ -10,7 +10,9 @@ import { meta } from "@/content/en/meta";
 import { eventPageMetadata } from "@/lib/event-metadata";
 import { fill } from "@/content/format";
 import { expense as copy } from "@/content/en/expense";
-import { hydrateTotalShares, hydrateSelectedGroupIds } from "@/lib/expense-hydrate";
+import { hydrateReceiptSplits } from "@/lib/expense-hydrate";
+import { toLedgerExpenses } from "@/lib/ledger-input";
+import { tabPeople } from "@/lib/tab-people";
 
 export const generateMetadata = eventPageMetadata(meta.event.editExpense, meta.event);
 
@@ -29,16 +31,14 @@ export default async function EditExpensePage({
   const rows = await getExpenses(detail.event.id);
   const row = rows.find((r) => r.expense.id === Number(id));
   if (!row) notFound();
-  const { expense, items, shares } = row;
+  const { expense, items } = row;
   const groups = await getGroupsForEvent(detail.event.id);
-
-  // Reconstruct the editor's whole-expense split, weights and groups included.
-  const editorShares = hydrateTotalShares(shares);
-  const selectedParticipantIds = editorShares.map((s) => s.participantId);
-  const selectedGroupIds = hydrateSelectedGroupIds(shares);
+  const { currency } = detail.event;
+  const people = tabPeople(detail.participants);
+  const splits = hydrateReceiptSplits(row, { peopleIds: people.map((p) => p.id), currency });
 
   return (
-    <AppFrame width="max-w-xl" className="pb-16">
+    <AppFrame width="max-w-6xl" className="pb-16">
       <BackLink href={`/e/${token}`}>
         {fill(copy.page.back, { eventName: detail.event.name })}
       </BackLink>
@@ -46,36 +46,30 @@ export default async function EditExpensePage({
       <div className="mt-8 pb-4">
         <ExpenseEditor
           token={token}
-          participants={detail.participants.map((p) => ({
-            id: p.id,
-            // A linked account's current display name, as on the tab dashboard.
-            name: p.userDisplayName ?? p.name,
-          }))}
+          people={people}
           groups={groups}
           eventName={detail.event.name}
-          currency={detail.event.currency}
+          currency={currency}
+          tabExpenses={toLedgerExpenses(rows)}
           expenseId={expense.id}
           initial={{
             description: expense.description ?? "",
             payerId: expense.payerId,
-            items: items.map((i) => ({
-              name: i.item.name,
-              amount: toFixedMoney(i.item.amountCents, detail.event.currency),
-              participantIds: i.participantIds,
-              groupIds: i.groupIds,
-              quantity: i.item.quantity > 0 ? String(i.item.quantity) : "",
-              participantQuantities: i.participantQuantities,
+            items: items.map(({ item }, i) => ({
+              id: item.id,
+              name: item.name,
+              amount: toFixedMoney(item.amountCents, currency),
+              quantity: item.quantity > 0 ? String(item.quantity) : "",
+              split: splits.lines[i],
             })),
-            tax: toFixedMoney(expense.taxCents, detail.event.currency),
-            tip: toFixedMoney(expense.tipCents, detail.event.currency),
-            total: toFixedMoney(expense.totalCents, detail.event.currency),
+            tax: toFixedMoney(expense.taxCents, currency),
+            tip: toFixedMoney(expense.tipCents, currency),
+            total: toFixedMoney(expense.totalCents, currency),
             occurredOn: expense.occurredOn ?? "",
             // Postgres returns `HH:MM:SS`; the editor works in `HH:MM`.
             occurredTime: expense.occurredTime?.slice(0, 5) ?? "",
-            splitMode: expense.splitMode,
-            selectedParticipantIds,
-            selectedGroupIds,
-            shares: editorShares,
+            overall: splits.overall,
+            listed: expense.splitMode === "even",
           }}
         />
       </div>

@@ -131,10 +131,8 @@ describe("event page", () => {
       {
         expense: { occurredOn: "2026-07-04", occurredTime: "19:42:00" },
         items: [{ participantNames: ["Ana A", "Bo"] }],
-        shares: [
-          { participantId: 1, lineItemId: 7, weightType: "equal", weightValue: 1 },
-          { participantId: 2, lineItemId: 7, weightType: "equal", weightValue: 1 },
-        ],
+        unlistedParticipantIds: [],
+        leftoverIsSplit: false,
       },
     ]);
     expect(propsOf(tree, "PaymentsPanel").participants).toEqual([
