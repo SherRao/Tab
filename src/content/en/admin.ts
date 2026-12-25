@@ -40,7 +40,8 @@ export const admin = {
   },
   accounts: {
     title: "Accounts",
-    description: "Every account, newest first, with how to reach them and how they use Tab.",
+    description:
+      "Every account, newest first, with its name, email, sign-in status, and tab count.",
     count: "Accounts",
     yes: "Yes",
     no: "No",
