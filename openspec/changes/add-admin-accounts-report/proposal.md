@@ -8,7 +8,7 @@ account's email, username, and display name without querying the database.
 ## What Changes
 
 - A third report, **Accounts**, in the admin API: every account, newest first, 20 per page, with its display name,
-  username, email, joined date, whether it's active (signed in within 30 days), whether Google is connected, and how
+  username, email, joined date, whether it's active (has an unexpired session), whether Google is connected, and how
   many tabs it's on. The panel already draws any report Tab declares, so it needs no change.
 - The rule that the admin API never answers emails is narrowed: it may answer **account** emails, in this report only.
 - `/privacy` says the operator's admin view lists accounts and what it shows about each.
