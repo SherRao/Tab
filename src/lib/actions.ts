@@ -113,7 +113,7 @@ function withItemShares(payload: ExpensePayload, validIds: Set<number>): Expense
   }
   const derived = buildItemShares(
     payload.items.map((item) => ({
-      participantIds: [...new Set(item.participantIds)].filter((id) => validIds.has(id)),
+      participantIds: [...new Set(item.participantIds ?? [])].filter((id) => validIds.has(id)),
       groupIds: [...new Set(item.groupIds ?? [])],
       quantity: item.quantity ?? 0,
       participantQuantities: item.participantQuantities ?? {},
@@ -145,6 +145,9 @@ function assertPayloadWithinLimits(payload: ExpensePayload) {
     throw new ActionError("description_too_long");
   if (payload.splitMode === "itemized" && payload.items.length === 0)
     throw new ActionError("items_required");
+  // A tab opened before receipts had a leftover split would erase it on save.
+  if (payload.splitMode === "itemized" && payload.leftover == null)
+    throw new ActionError("editor_outdated");
   if (payload.items.length > MAX_LINE_ITEMS) throw new ActionError("too_many_items");
   for (const item of payload.items) {
     if (item.name.length > MAX_NAME_LEN) throw new ActionError("item_name_too_long");
@@ -354,13 +357,21 @@ export interface ExpensePayload {
   tipCents: number;
   totalCents: number;
   splitMode: SplitMode;
+  /**
+   * How an itemized receipt splits what its lines, tax, and tip leave of the
+   * total: by the total-level `shares`, or in proportion to what each person
+   * had, with no such shares. Required when itemized, so an editor that doesn't
+   * know about leftovers is turned away.
+   */
+  leftover?: "shares" | "proportional";
   /** When the purchase happened (`YYYY-MM-DD` and `HH:MM`); missing means null. */
   occurredOn?: string | null;
   occurredTime?: string | null;
   items: {
     name: string;
     amountCents: number;
-    participantIds: number[];
+    /** Only read when no share names a line; see `withItemShares`. */
+    participantIds?: number[];
     /** Groups the line is assigned to; their live members share it equally. */
     groupIds?: number[];
     quantity?: number;
@@ -457,7 +468,22 @@ async function prepareExpense(detail: EventDetail, submitted: ExpensePayload) {
     assertSafeCents(item.amountCents, "Item amount");
   }
 
-  assertValidShares(payload.shares, payload.totalCents, payload.items.length);
+  const lineCents = payload.items.map((item) => item.amountCents);
+  const itemized = payload.splitMode === "itemized";
+  assertValidShares(payload.shares, {
+    totalCents: payload.totalCents,
+    lineCents,
+    leftoverCents: itemized
+      ? payload.totalCents -
+        payload.taxCents -
+        payload.tipCents -
+        lineCents.reduce((a, b) => a + b, 0)
+      : null,
+  });
+  const hasTotalShares = payload.shares.some((s) => s.itemIndex == null);
+  if (itemized && hasTotalShares !== (payload.leftover === "shares")) {
+    throw new Error("Leftover split does not match its shares");
+  }
   assertShareQuantities(payload);
 
   const groupIds = new Set((await getGroupsForEvent(detail.event.id)).map((g) => g.id));

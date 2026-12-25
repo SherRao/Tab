@@ -17,6 +17,9 @@ import type { WeightType } from "@/db/schema";
  * - With only fixed amounts, nobody takes a remainder, so they must add up to
  *   the total exactly.
  *
+ * The amount being split is the whole receipt, one line, or the leftover of an
+ * itemized receipt.
+ *
  * Returns data, not copy; callers turn a problem into text.
  */
 
@@ -29,7 +32,8 @@ export type ShareProblem =
   | { kind: "amount_over"; sumCents: number; totalCents: number }
   | { kind: "amount_under"; sumCents: number; totalCents: number }
   | { kind: "percent_not_100"; sumBasisPoints: number; afterFixedAmounts: boolean }
-  | { kind: "percent_mixed_with_equal" };
+  | { kind: "percent_mixed_with_equal" }
+  | { kind: "no_weight" };
 
 const FULL_PERCENT = 10000;
 
@@ -63,11 +67,52 @@ export function checkTotalShares(shares: TotalShare[], totalCents: number): Shar
   return null;
 }
 
+/**
+ * One line's shares. Rows with unit counts skip the percent total: their
+ * weights are rounded (3333 × 3 = 9999) and the units may not all be assigned,
+ * and the ledger reads them proportionally.
+ */
+export function checkLineShares(
+  shares: (TotalShare & { quantity?: number })[],
+  lineCents: number,
+): ShareProblem | null {
+  if (shares.length === 0) return null;
+  if (!shares.some((s) => s.quantity != null)) {
+    const problem = checkTotalShares(shares, lineCents);
+    if (problem) return problem;
+  } else if (new Set(shares.map((s) => s.weightType)).size > 1) {
+    return { kind: "percent_mixed_with_equal" };
+  }
+  return shares.every((s) => s.weightValue === 0) ? { kind: "no_weight" } : null;
+}
+
+/**
+ * The leftover's shares. They are kept while there is no leftover to split, so
+ * fixed amounts are only compared with one that is above zero.
+ */
+export function checkLeftoverShares(
+  shares: TotalShare[],
+  leftoverCents: number,
+): ShareProblem | null {
+  const fixed = shares.reduce((a, s) => a + (s.weightType === "amount" ? s.weightValue : 0), 0);
+  return checkTotalShares(shares, leftoverCents > 0 ? leftoverCents : fixed);
+}
+
 export interface PayloadShare extends TotalShare {
   participantId?: number;
   groupId?: number;
   itemIndex?: number;
   lineItemId?: number | null;
+  quantity?: number;
+}
+
+/** What a payload's shares divide up. */
+export interface ShareScope {
+  totalCents: number;
+  /** Each submitted line's amount, in order. */
+  lineCents: number[];
+  /** Total minus lines, tax, and tip; null on a receipt split as a whole. */
+  leftoverCents: number | null;
 }
 
 /**
@@ -76,8 +121,7 @@ export interface PayloadShare extends TotalShare {
  */
 export function assertValidShares(
   shares: PayloadShare[],
-  totalCents: number,
-  itemCount: number,
+  { totalCents, lineCents, leftoverCents }: ShareScope,
 ): void {
   const totalLevel: PayloadShare[] = [];
   const byItem = new Map<number, PayloadShare[]>();
@@ -98,7 +142,7 @@ export function assertValidShares(
       totalLevel.push(s);
       continue;
     }
-    if (!Number.isInteger(s.itemIndex) || s.itemIndex < 0 || s.itemIndex >= itemCount) {
+    if (!Number.isInteger(s.itemIndex) || s.itemIndex < 0 || s.itemIndex >= lineCents.length) {
       throw new Error("Share references a line item that is not in this expense");
     }
     const list = byItem.get(s.itemIndex) ?? [];
@@ -106,20 +150,16 @@ export function assertValidShares(
     byItem.set(s.itemIndex, list);
   }
 
-  const problem = checkTotalShares(totalLevel, totalCents);
-  if (problem) throw new Error(shareProblemAssertion(problem));
-
-  // Item-level weights come from the editor's per-unit splitter as rounded
-  // percents (3333 × 3 = 9999), and the ledger reads them proportionally, so
-  // they're not held to an exact 100%. They just have to be one kind and
-  // actually weigh something.
-  for (const itemShares of byItem.values()) {
-    const types = new Set(itemShares.map((s) => s.weightType));
-    if (types.has("amount")) throw new Error("Line item shares cannot be fixed amounts");
-    if (types.size > 1) throw new Error("Line item shares must all be the same weight type");
-    if (itemShares.every((s) => s.weightValue === 0)) {
-      throw new Error("Line item shares must carry some weight");
-    }
+  const assertOk = (problem: ShareProblem | null) => {
+    if (problem) throw new Error(shareProblemAssertion(problem));
+  };
+  assertOk(
+    leftoverCents == null
+      ? checkTotalShares(totalLevel, totalCents)
+      : checkLeftoverShares(totalLevel, leftoverCents),
+  );
+  for (const [itemIndex, itemShares] of byItem) {
+    assertOk(checkLineShares(itemShares, lineCents[itemIndex]));
   }
 }
 
@@ -133,5 +173,7 @@ function shareProblemAssertion(problem: ShareProblem): string {
       return "Percent shares must sum to 100%";
     case "percent_mixed_with_equal":
       return "Percent shares cannot be mixed with equal shares";
+    case "no_weight":
+      return "Line item shares must carry some weight";
   }
 }

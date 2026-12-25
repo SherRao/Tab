@@ -59,6 +59,7 @@ function beersPayload(A: number, B: number, units: Record<number, number>, descr
     tipCents: 0,
     totalCents: 900,
     splitMode: "itemized" as const,
+    leftover: "proportional" as const,
     items,
     shares: buildItemShares(items),
   };
@@ -234,6 +235,7 @@ describe.skipIf(!hasDb)("item-level shares are the one record of assignments", (
       tipCents: 0,
       totalCents: 1000,
       splitMode: "itemized",
+      leftover: "proportional",
       items,
       shares: buildItemShares(items),
     });

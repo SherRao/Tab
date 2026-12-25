@@ -6,11 +6,6 @@ export const expense = {
     back: "← {eventName}",
   },
 
-  splitModes: {
-    itemized: { label: "By items", hint: "Tag who got what on each line" },
-    even: { label: "As a total", hint: "Divide the total between chosen people" },
-  },
-
   scan: {
     heading: "Scan a receipt",
     intro: "Take a photo of the receipt, and Tab fills in the items, tax, tip, and total.",
@@ -48,36 +43,43 @@ export const expense = {
     total: "Total",
     occurredOn: "Date (optional)",
     occurredTime: "Time (optional)",
-    splitQuestion: "How should this be split?",
-    lineItems: "Line items",
+    /** The whole receipt's split, before it has items. */
+    split: "Split",
+    changeSplit: "Change",
+    closeSplit: "Done",
+    addItems: "+ Add items",
+    addItemsHint: "if some people had different things",
+    items: "Items",
     addItem: "+ Add item",
-    itemsSoFar: "Items so far: {amount}",
     /** Saved as the name of a line item left blank but given an amount. */
     defaultItemName: "Item",
-    splitBetween: "Split between",
-    groupSplitNote: {
-      one: "Splitting equally between {count} person. Groups always split evenly. To set custom shares, clear the group pills.",
-      other:
-        "Splitting equally between {count} people. Groups always split evenly. To set custom shares, clear the group pills.",
+    everythingElse: "Everything else",
+    discount:
+      "Items, tax, and tip come to {amount} more than the total. Tab treats that as a discount, shared in proportion to what each person had.",
+    /** A receipt split as a whole whose items are only listed. */
+    listed: {
+      heading: "Listed items",
+      note: "This receipt splits its total as a whole, so these items don't change what anyone pays.",
+      splitByItem: "Split by item",
     },
     tax: "Tax",
     tip: "Tip",
-    discrepancy:
-      "Items ({items}) + tax + tip = {expected}, but the total you entered is {entered} ({difference}). You can still save.",
-    unassigned: {
-      one: "{count} line item has no assignees, so it's split equally among everyone.",
-      other: "{count} line items have no assignees, so they're split equally among everyone.",
-    },
     shareIssues: {
-      amountOver: "Fixed shares add up to {sum}, more than the {total} total.",
+      amountOver: "Fixed amounts add up to {sum}, more than the {total} being split.",
       amountUnder:
-        "Fixed shares add up to {sum}, {missing} short of the {total} total. Add the {missing} to someone's share, or set someone to Equal to cover it.",
-      percentNot100: "Percent shares add up to {percent}%. They need to add up to 100%.",
+        "Fixed amounts add up to {sum}, {missing} short of {total}. Add the {missing} to someone, or leave someone blank to cover it.",
+      percentNot100: "Percents add up to {percent}%. They need to add up to 100%.",
       percentNot100AfterFixed:
-        "Percent shares add up to {percent}%. They split what's left after the fixed amounts, so they need to add up to 100%.",
+        "Percents add up to {percent}%. They split what's left after the fixed amounts, so they need to add up to 100%.",
       percentMixedWithEqual:
-        "You can't mix Percent and Equal shares. Give everyone a percent, or set everyone back to Equal.",
+        "Percent and equal shares can't be mixed. Choose one for the whole split.",
+      noWeight: "Give at least one person a share.",
+      unreadable: "Enter a valid share for {name}.",
+      unitsOver: "Someone has more units than the quantity. Check the units.",
     },
+    /** Beside Save, where the split with the problem needs naming. */
+    scopedIssue: "{scope}: {issue}",
+    unnamedLine: "Line {line}",
     errors: {
       invalidTotal: "Enter a valid total.",
       invalidDate: "Enter a valid date, or clear it.",
@@ -91,39 +93,75 @@ export const expense = {
       descriptionTooLong: "Shorten the description to 200 characters or fewer.",
       tooManyItems: "A receipt can have up to 200 line items.",
       itemNameTooLong: "Shorten each item name to 100 characters or fewer.",
-      itemNameRequired: "Name each line item that has someone assigned to it.",
+      outdated:
+        "Tab was updated since you opened this page. Reload it, then enter your changes again.",
       itemsRequired: "Add at least one line item to split by items.",
       unitsExceedQuantity:
         "A line item assigns someone more units than its quantity. Check the units and try again.",
       splitGroupNotFound: "A group in this split was deleted. Reload the page and try again.",
     },
     saveReceipt: "Save receipt",
-    footerNote: "{mode} · tax & tip are shared proportionally",
   },
 
-  lineItem: {
-    namePlaceholder: "Item name",
-    qtyPlaceholder: "Qty",
-    remove: "Remove",
-    assignQuantity: "Assign {quantity} across {count} people",
-    assignedOf: "{assigned} of {quantity} assigned",
-  },
-
-  shares: {
-    heading: "Shares",
-    equal: "Equal",
-    percentValue: "{percent}%",
-    adjust: "Adjust",
-    modal: {
-      heading: "Edit share",
-      /** The amount option shows the tab's currency symbol instead. */
-      weightTypes: { equal: "Equal", percent: "%" },
-      percent: "Percent",
-      percentUnit: "%",
-      amount: "Amount",
-      remainingPercent: "Remaining: {percent}%",
-      remainingAmount: "Remaining: {amount}",
+  /** The people and shares of the receipt, a line, or Everything else. */
+  splitPicker: {
+    people: "Who shares it",
+    how: "How it's split",
+    proportional: "In proportion",
+    proportionalNote: "Shared in proportion to what each person had.",
+    /** The amount option shows the tab's currency symbol instead. */
+    kinds: { equal: "Equal", percent: "%", units: "Units" },
+    amountLabel: "Fixed amounts",
+    shareOf: "{name}'s share",
+    /** Placeholder of a fixed amount left blank. */
+    theRest: "the rest",
+    unitsAssigned: "{assigned} of {quantity} assigned",
+    mixedNote:
+      "This receipt was saved with fixed amounts and percents together. It stays that way unless you choose people or a split here.",
+    groupNote: {
+      one: "Splitting equally between {count} person. Groups always split evenly. To set custom shares, clear the group pills.",
+      other:
+        "Splitting equally between {count} people. Groups always split evenly. To set custom shares, clear the group pills.",
     },
+    /** After the names on a collapsed split that isn't equal. */
+    custom: "custom",
+    byUnits: "by units",
+  },
+
+  item: {
+    new: "New item",
+    name: "Item name",
+    amount: "Amount",
+    quantity: "Quantity",
+    quantityPlaceholder: "Qty",
+    /** After the name of a line with a quantity above 1. */
+    times: "×{quantity}",
+    noAmount: "Needs an amount to count.",
+    remove: "Remove item",
+    done: "Done",
+  },
+
+  claim: {
+    start: "Tap to claim",
+    stop: "Done claiming",
+    hint: "Pick a person, then tap what they had.",
+    people: "Who is claiming",
+    /** Why a line can't be claimed. */
+    blocked: {
+      group: "This is split by a group. Open it after claiming to change who shares it.",
+      units: "This is split by units. Open it after claiming to change who had what.",
+      custom: "This has a custom split. Open it after claiming to change it.",
+      everythingElse:
+        "This is what's left of the total. Open it after claiming to change who shares it.",
+    },
+  },
+
+  summary: {
+    heading: "Each person's share",
+    total: "Total",
+    /** In place of an amount that can't be worked out yet. */
+    unknown: "–",
+    extrasNote: "Tax and tip are shared in proportion to what each person had.",
   },
 
   groups: {
