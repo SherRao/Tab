@@ -889,6 +889,71 @@ export async function getAdminOverviewCounts(now = new Date()): Promise<AdminOve
   };
 }
 
+export interface AdminAccountRow {
+  displayName: string;
+  username: string;
+  email: string;
+  createdAt: Date;
+  /** Has an unexpired session, as `getAdminOverviewCounts` counts it. */
+  active: boolean;
+  /** Has a Google account connected. */
+  google: boolean;
+  /** Tabs the account owns or is linked to, each once: what its `/tabs` lists. */
+  tabs: number;
+}
+
+export interface AdminAccountsPage {
+  /** Every account, not just this page. */
+  total: number;
+  rows: AdminAccountRow[];
+  hasMore: boolean;
+}
+
+/** One page of every account, newest first (ties by newest id). */
+export async function getAdminAccountsPage(
+  { limit, offset }: { limit: number; offset: number },
+  now = new Date(),
+): Promise<AdminAccountsPage> {
+  const activeUsers = db
+    .selectDistinct({ userId: sessions.userId })
+    .from(sessions)
+    .where(gt(sessions.expiresAt, now))
+    .as("active_users");
+  const [rows, [{ total }]] = await Promise.all([
+    db
+      .select({
+        displayName: users.displayName,
+        username: users.username,
+        email: users.email,
+        createdAt: users.createdAt,
+        active: sql<boolean>`${activeUsers.userId} is not null`,
+        google: sql<boolean>`${userIdentities.id} is not null`,
+        // `union` drops the repeat when an owner is also on their own tab.
+        tabs: sql<number>`(select count(*) from (
+          select ${events.id} from ${events} where ${events.ownerId} = ${users.id}
+          union
+          select ${participants.eventId} from ${participants} where ${participants.userId} = ${users.id}
+        ) as account_tabs)`.mapWith(Number),
+      })
+      .from(users)
+      .leftJoin(activeUsers, eq(activeUsers.userId, users.id))
+      // At most one Google identity per account, so this adds no rows.
+      .leftJoin(
+        userIdentities,
+        and(eq(userIdentities.userId, users.id), eq(userIdentities.provider, "google")),
+      )
+      .orderBy(desc(users.createdAt), desc(users.id))
+      .limit(limit + 1)
+      .offset(offset),
+    db.select({ total: count() }).from(users),
+  ]);
+  return {
+    total,
+    rows: rows.slice(0, limit),
+    hasMore: rows.length > limit,
+  };
+}
+
 export interface AdminTabRow {
   name: string;
   shareToken: string;

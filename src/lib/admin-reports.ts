@@ -13,17 +13,17 @@ import {
   type ReportStat,
 } from "./admin-contract";
 import { formatCents } from "./format";
-import type { AdminOverviewCounts, AdminTabsPage } from "./queries";
+import type { AdminAccountsPage, AdminOverviewCounts, AdminTabsPage } from "./queries";
 import { formatTimestampDay, SERVER_TIME_ZONE } from "./timestamps";
 
-export const REPORT_KEYS = ["overview", "tabs"] as const;
+export const REPORT_KEYS = ["overview", "accounts", "tabs"] as const;
 export type ReportKey = (typeof REPORT_KEYS)[number];
 
 export function isReportKey(key: string): key is ReportKey {
   return (REPORT_KEYS as readonly string[]).includes(key);
 }
 
-/** Tab declares two reports and nothing to edit: no sections, flags, or uploads. */
+/** Tab declares three reports and nothing to edit: no sections, flags, or uploads. */
 export function adminManifest(origin: string): Manifest {
   return {
     contract: CONTRACT_VERSION,
@@ -79,7 +79,7 @@ const DEFAULT_LIMIT = 20;
 const MAX_LIMIT = 100;
 
 /**
- * The tabs report's `limit` (1–100, default 20) and `offset` (default 0), or
+ * A paged report's `limit` (1–100, default 20) and `offset` (default 0), or
  * null when either is present but not a whole number in range, so a malformed
  * request is refused rather than silently clamped.
  */
@@ -91,6 +91,37 @@ export function parsePaging(params: URLSearchParams): { limit: number; offset: n
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_LIMIT) return null;
   if (!Number.isSafeInteger(offset)) return null;
   return { limit, offset };
+}
+
+/**
+ * The account count and one page of accounts. The only report that answers
+ * emails, and only accounts' own.
+ */
+export function accountsReport(page: AdminAccountsPage): ReportPage {
+  const copy = admin.accounts;
+  const yesNo = (value: boolean) => (value ? copy.yes : copy.no);
+  const columns: ReportColumn[] = [
+    { label: copy.columns.displayName },
+    { label: copy.columns.username },
+    { label: copy.columns.email },
+    { label: copy.columns.joined },
+    { label: copy.columns.active },
+    { label: copy.columns.google },
+    { label: copy.columns.tabs, align: "end" },
+  ];
+  const rows = page.rows.map((account) => [
+    account.displayName,
+    account.username,
+    account.email,
+    formatTimestampDay(account.createdAt, SERVER_TIME_ZONE),
+    yesNo(account.active),
+    yesNo(account.google),
+    n(account.tabs),
+  ]);
+  return {
+    stats: [{ label: copy.count, value: n(page.total) }],
+    table: { columns, rows, hasMore: page.hasMore },
+  };
 }
 
 /**

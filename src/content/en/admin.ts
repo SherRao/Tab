@@ -38,6 +38,23 @@ export const admin = {
       hint: "Since the 1st, UTC",
     },
   },
+  accounts: {
+    title: "Accounts",
+    description:
+      "Every account, newest first, with its name, email, sign-in status, and tab count.",
+    count: "Accounts",
+    yes: "Yes",
+    no: "No",
+    columns: {
+      displayName: "Display name",
+      username: "Username",
+      email: "Email",
+      joined: "Joined",
+      active: "Active",
+      google: "Google",
+      tabs: "Tabs",
+    },
+  },
   tabs: {
     title: "All tabs",
     description: "Every tab, newest first, with its owner, people, receipts, and total.",

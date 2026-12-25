@@ -186,6 +186,85 @@ describe.skipIf(!hasDb)("getAdminOverviewCounts", () => {
   });
 });
 
+describe.skipIf(!hasDb)("getAdminAccountsPage", () => {
+  const read = (offset = 0) => queries.getAdminAccountsPage({ limit: 20, offset }, NOW);
+
+  it("lists accounts newest first, ties by newest id", async () => {
+    const old = await seedUser(daysAgo(3));
+    const tied = await seedUser(daysAgo(3));
+    const newest = await seedUser(daysAgo(1));
+
+    const page = await read();
+    expect(page).toMatchObject({ total: 3, hasMore: false });
+    expect(page.rows.map((r) => r.username)).toEqual([
+      newest.username,
+      tied.username,
+      old.username,
+    ]);
+    expect(page.rows[0]).toEqual({
+      displayName: newest.displayName,
+      username: newest.username,
+      email: newest.email,
+      createdAt: newest.createdAt,
+      active: false,
+      google: false,
+      tabs: 0,
+    });
+  });
+
+  it("marks active and Google accounts, one row each, agreeing with the overview", async () => {
+    const expired = await seedUser(daysAgo(1));
+    const active = await seedUser(daysAgo(2));
+    await dbModule.db.insert(schema.sessions).values([
+      { userId: expired.id, tokenHash: "aa-expired", expiresAt: daysAgo(1) },
+      { userId: active.id, tokenHash: "aa-active-1", expiresAt: daysAgo(-5) },
+      { userId: active.id, tokenHash: "aa-active-2", expiresAt: daysAgo(-20) },
+    ]);
+    await dbModule.db
+      .insert(schema.userIdentities)
+      .values({ userId: active.id, provider: "google", subject: "aa-g", email: "other@test.dev" });
+
+    const [page, counts] = await Promise.all([read(), queries.getAdminOverviewCounts(NOW)]);
+    expect(page.rows.map((r) => [r.username, r.active, r.google])).toEqual([
+      [expired.username, false, false],
+      [active.username, true, true],
+    ]);
+    expect(counts.activeAccounts).toBe(1);
+    expect(JSON.stringify(page)).not.toContain("other@test.dev");
+  });
+
+  it("counts owned and joined tabs once each", async () => {
+    const ana = await seedUser(daysAgo(1));
+    const ben = await seedUser(daysAgo(2));
+    const both = await seedTab({ ownerId: ana.id });
+    await seedPerson(both.id, { userId: ana.id });
+    await seedTab({ ownerId: ana.id });
+    const joined = await seedTab({ ownerId: ben.id });
+    await seedPerson(joined.id, { userId: ana.id });
+
+    const { rows } = await read();
+    expect(rows.map((r) => [r.username, r.tabs])).toEqual([
+      [ana.username, 3],
+      [ben.username, 1],
+    ]);
+  });
+
+  it("leaves out people invited by email who have no account", async () => {
+    const tab = await seedTab({});
+    await seedPerson(tab.id, { email: "invited@test.dev", invitedAt: daysAgo(1) });
+    expect(await read()).toEqual({ total: 0, rows: [], hasMore: false });
+  });
+
+  it("pages 45 accounts as 20 / 20 / 5", async () => {
+    const seeded = [];
+    for (let i = 0; i < 45; i++) seeded.push(await seedUser(daysAgo(45 - i)));
+    const pages = await Promise.all([0, 20, 40].map(read));
+    expect(pages.map((p) => p.rows.length)).toEqual([20, 20, 5]);
+    expect(pages.map((p) => p.hasMore)).toEqual([true, true, false]);
+    expect(pages[2].rows.at(-1)?.username).toBe(seeded[0].username);
+  });
+});
+
 describe.skipIf(!hasDb)("getAdminTabsPage", () => {
   it("lists tabs newest first, ties by newest id, with owner, people, receipts, and total", async () => {
     const ana = await seedUser();

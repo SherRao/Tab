@@ -65,10 +65,10 @@ on **Node 22**.
   (`Cache-Control: no-store`), and `refuse` (the contract's `Rejection`, which
   the panel needs on every answer but a 401).
   `src/lib/admin-reports.ts` — `adminManifest`, `overviewReport`,
-  `tabsReport`, and `parsePaging`, pure builders over
-  `getAdminOverviewCounts` / `getAdminTabsPage` (in `queries.ts`) and
-  `monthlyScanUsage` (in `scan-limits.ts`). Tab declares two reports
-  (`overview`, `tabs`) and nothing to edit. No platform-wide money totals:
+  `accountsReport`, `tabsReport`, and `parsePaging`, pure builders over
+  `getAdminOverviewCounts` / `getAdminAccountsPage` / `getAdminTabsPage` (in
+  `queries.ts`) and `monthlyScanUsage` (in `scan-limits.ts`). Tab declares
+  three reports (`overview`, `accounts`, `tabs`) and nothing to edit. No platform-wide money totals:
   each tab's total is in its own currency.
 - `src/lib/ledger.ts` — core money math: `computeNetBalances`,
   `simplifyDebts`. All amounts are integers in the tab currency's minor unit
@@ -497,7 +497,10 @@ on **Node 22**.
     (`verify` in `admin-contract.ts`: constant time, five-minute window), not
     a bearer token, so the SherRao Admin panel needs no Tab-specific code. It
     may answer tab names, owners' usernames, and share links, to the signed
-    panel only, and never participant names, emails, receipts, or balances.
+    panel only, plus each account's display name, username, and email in the
+    `accounts` report alone. It never answers participant names, invited
+    people's emails, Google emails, payment handles, receipts, or balances.
+    `/privacy` lists what it shows, so change both together.
     `ADMIN_API_SECRETS` (comma-separated, for rotation) lives only in Vercel
     Production and, as `PROJECT_TAB_SECRET`, in the Admin panel's
     Production; without it the routes answer 404, and a preview answers 403.
