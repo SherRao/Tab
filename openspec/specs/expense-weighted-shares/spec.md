@@ -11,27 +11,32 @@ The system SHALL store split weights for each expense in an `expense_shares` tab
 
 #### Scenario: Save expense with equal shares at total level
 
-- **WHEN** a link holder creates an "As a total" expense for 4 participants with equal split
+- **WHEN** a link holder creates a whole-split expense for 4 participants with equal split
 - **THEN** 4 rows are inserted into `expense_shares` with `lineItemId = NULL`, `weightType = 'equal'`, `weightValue = 10000`
 
 #### Scenario: Save expense with percent shares at total level
 
-- **WHEN** a link holder creates an "As a total" expense with custom percentages (Alice 60%, Bob 40%)
+- **WHEN** a link holder creates a whole-split expense with custom percentages (Alice 60%, Bob 40%)
 - **THEN** 2 rows are inserted with `weightType = 'percent'`, `weightValue = 6000` and `4000` (basis points)
 
 #### Scenario: Save expense with amount shares at total level
 
-- **WHEN** a link holder creates an "As a total" expense with exact amounts (Alice $40, Bob $20.56)
+- **WHEN** a link holder creates a whole-split expense with exact amounts (Alice $40, Bob $20.56)
 - **THEN** 2 rows are inserted with `weightType = 'amount'`, `weightValue = 4000` and `2056` (cents)
 
 #### Scenario: Save itemized expense with line-level shares
 
-- **WHEN** a link holder creates a "By items" expense with 2 line items, each assigned to different participants
+- **WHEN** a link holder creates an itemized expense with 2 line items, each assigned to different participants
 - **THEN** rows are inserted with `lineItemId` set to each line item's ID, `weightType = 'equal'`
+
+#### Scenario: Save the leftover split
+
+- **WHEN** an itemized expense is saved with its leftover split between Alice and Bob
+- **THEN** 2 rows are inserted with `lineItemId = NULL`
 
 ### Requirement: Weight types and validation
 
-The system SHALL validate that shares are internally consistent, using one rule set (`src/lib/share-rules.ts`) in both the expense editor and the save/update actions, so the editor never offers a split the server rejects. The rules follow how the ledger spends a total: fixed amounts come off the top, and percent or equal shares split whatever remains.
+The system SHALL validate that shares are internally consistent, using one rule set (`src/lib/share-rules.ts`) in both the expense editor and the save/update actions, so the editor never offers a split the server rejects. The rules follow how the ledger spends a total: fixed amounts come off the top, and percent or equal shares split whatever remains. The amount being split is the total, a line, or the leftover.
 
 #### Scenario: Fixed amounts may not exceed the total
 
@@ -64,8 +69,17 @@ The system SHALL validate that shares are internally consistent, using one rule 
 #### Scenario: Line-item shares are proportional
 
 - **WHEN** saving shares scoped to a line item
-- **THEN** they MUST all share one weight type, either `equal` or `percent` (no `amount`), and carry a positive total weight
-- **AND** percents are not held to exactly 10000, because per-unit splits round (3333 × 3 = 9999) and the ledger reads them proportionally
+- **THEN** fixed amounts may not exceed the line, percents must total 100% of what they leave, percent and equal may not mix, and the shares must carry some weight
+
+#### Scenario: Per-unit shares may round
+
+- **WHEN** a line's shares carry unit counts (3333 × 3 = 9999)
+- **THEN** they are accepted and read proportionally
+
+#### Scenario: Leftover shares
+
+- **WHEN** an itemized expense has total-level shares
+- **THEN** percent and equal rules apply, and fixed amounts are checked against the total minus lines, tax, and tip only when that is above zero
 
 #### Scenario: Line-item scope comes from the payload index
 
@@ -103,11 +117,11 @@ The system SHALL compute consumption using `expense_shares` as the single source
 
 ### Requirement: Tax and tip allocation with shares
 
-For itemized expenses, the system SHALL allocate tax and tip proportionally to each participant's pre-tax subtotal across the line items. For "As a total" expenses, tax and tip are already inside the total the shares divide, so the system SHALL NOT allocate them separately.
+For itemized expenses, the system SHALL allocate tax and tip proportionally to each participant's pre-tax subtotal across the line items and the leftover's shares. For expenses split as a whole, tax and tip are already inside the total the shares divide, so the system SHALL NOT allocate them separately.
 
 #### Scenario: Tax inside a whole-expense split
 
-- **WHEN** an "As a total" expense has `totalCents = 9900`, of which 900 is tax, and shares of 60% and 40%
+- **WHEN** an expense split as a whole has `totalCents = 9900`, of which 900 is tax, and shares of 60% and 40%
 - **THEN** the participants consume 5940 and 3960 cents, and nothing is added for tax
 
 #### Scenario: Tax allocated by line-item weights
@@ -117,7 +131,7 @@ For itemized expenses, the system SHALL allocate tax and tip proportionally to e
 
 ### Requirement: One record for line-item assignments
 
-The system SHALL keep a "By items" expense's line-item assignees and per-unit quantities only in its item-level shares. The balances, the unassigned-item warnings, the receipt list, the balance breakdown, and the expense editor SHALL all read assignments from that one record, so they never disagree about who had an item.
+The system SHALL keep an itemized expense's line-item assignees and per-unit quantities only in its item-level shares. The balances, the unassigned-item warnings, the receipt list, the balance breakdown, and the expense editor SHALL all read assignments from that one record, so they never disagree about who had an item.
 
 #### Scenario: Receipt and balances name the same people
 
@@ -159,7 +173,7 @@ When a line item has a quantity and its assignees' unit counts are set, the syst
 
 ### Requirement: Legacy itemized expenses use item-level shares
 
-Itemized expenses recorded before item-level shares existed, or recorded with only total-level shares, SHALL be converted once to item-level shares built from their recorded line-item assignees and quantities, using the same rule as a new save. Afterwards their balances SHALL match those of the same expense entered today.
+Itemized expenses recorded before item-level shares existed, or recorded with only total-level shares, SHALL be converted once to item-level shares built from their recorded line-item assignees and quantities, using the same rule as a new save. Total-level shares they had were removed; ones saved since split the leftover. Afterwards their balances SHALL match those of the same expense entered today.
 
 #### Scenario: Expense recorded before item-level shares
 
@@ -180,5 +194,24 @@ Itemized expenses recorded before item-level shares existed, or recorded with on
 
 #### Scenario: Unaffected expenses keep their balances
 
-- **WHEN** an expense already has item-level shares, or is an "As a total" expense
+- **WHEN** an expense already has item-level shares, or is a whole-split expense
 - **THEN** the conversion leaves its weights and every participant's balance unchanged to the cent
+
+### Requirement: Shares for the leftover
+An itemized expense SHALL keep its chosen leftover split as total-level shares even while the leftover is zero or less. A positive leftover (total minus lines, tax, and tip) is split by them after the lines and before tax and tip. With no such shares, or none that resolve to anyone, the order and result are as before.
+
+#### Scenario: Leftover with shares
+- **WHEN** a 3000-cent expense has a 1000-cent line for Alice and equal total-level shares for Bob and Carol
+- **THEN** Alice, Bob, and Carol consume 1000 cents each
+
+#### Scenario: Leftover appears later
+- **WHEN** a receipt whose items equal its total is saved with a split of Alice and Bob, and its total is later raised by 1000 cents
+- **THEN** Alice and Bob each consume 500 of the increase
+
+#### Scenario: No leftover
+- **WHEN** an itemized expense has total-level shares and a leftover of zero or less
+- **THEN** the shares charge nobody anything
+
+#### Scenario: Existing receipts
+- **WHEN** the data migration has run
+- **THEN** every participant's balance is the same to the cent

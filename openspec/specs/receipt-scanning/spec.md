@@ -65,8 +65,8 @@ The system SHALL show a clear message and route the user to manual entry when sc
 
 #### Scenario: Reconciliation still applies
 
-- **WHEN** a scanned draft is saved with mismatched items + tax + tip vs total
-- **THEN** the existing non-blocking reconciliation warning is shown, identical to manual entry
+- **WHEN** a scanned draft's items, tax, and tip differ from its total
+- **THEN** the editor shows Everything else or the discount note, identical to manual entry
 
 #### Scenario: Service unavailable
 
@@ -233,7 +233,7 @@ The system SHALL offer scanning on every tab and SHALL turn scanned amounts into
 #### Scenario: Remainder is not hidden
 
 - **WHEN** a CAD receipt reads as items of 333, 333, and 333 cents, no tax or tip, and a total of 1000 cents
-- **THEN** the draft keeps 999 cents of items and a total of 1000 cents, and the existing mismatch warning shows the 1 cent difference
+- **THEN** the draft keeps 999 cents of items and a total of 1000 cents, and Everything else shows the 1 cent
 
 ### Requirement: Scanned draft contents
 
