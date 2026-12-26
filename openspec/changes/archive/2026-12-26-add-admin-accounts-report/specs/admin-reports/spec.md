@@ -17,8 +17,8 @@ saving disabled with a reason saying Tab has no content to edit here.
 ### Requirement: Accounts report
 
 `GET /api/admin/v1/reports/accounts` SHALL answer a figure with the number of accounts and a table of accounts, newest
-first (ties by newest id): display name, username, email, joined date, whether the account is active, whether Google is
-connected, and how many tabs it owns or is linked to, each tab counted once.
+first (ties by newest id): display name, username, email, joined date, whether the account is active (signed in on any
+device), whether Google is connected, and how many tabs it owns or is linked to, each tab counted once.
 
 #### Scenario: Newest first
 
