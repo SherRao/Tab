@@ -22,7 +22,7 @@ export const admin = {
     accounts: "Accounts",
     active: {
       label: "Active accounts",
-      hint: "Signed in within 30 days",
+      hint: "Signed in on any device",
     },
     google: "Google connections",
     tabs: "Tabs",
@@ -36,6 +36,23 @@ export const admin = {
       label: "Receipt scans this month",
       value: "{used} of {limit}",
       hint: "Since the 1st, UTC",
+    },
+  },
+  accounts: {
+    title: "Accounts",
+    description:
+      "Every account, newest first, with its name, email, sign-in status, and tab count.",
+    count: "Accounts",
+    yes: "Yes",
+    no: "No",
+    columns: {
+      displayName: "Display name",
+      username: "Username",
+      email: "Email",
+      joined: "Joined",
+      active: "Active",
+      google: "Google",
+      tabs: "Tabs",
     },
   },
   tabs: {

@@ -76,6 +76,7 @@ describe.skipIf(!hasDb)("deleteEventAction", () => {
       tipCents: 0,
       totalCents: 3000,
       splitMode: "itemized",
+      leftover: "proportional",
       items: [{ name: "Tacos", amountCents: 3000, participantIds: [alice.id] }],
       shares: [],
     });

@@ -1,9 +1,9 @@
 import { toFixedMoney } from "@/lib/format";
 import type { ReceiptDraft } from "@/lib/receipt-draft";
+import { EVERYONE } from "@/lib/split-value";
 import type { ExpenseEditorProps } from "./expense-editor";
-import { emptyItem } from "./line-item-row";
 
-export type EditorInitial = NonNullable<ExpenseEditorProps["initial"]>;
+export type EditorInitial = ExpenseEditorProps["initial"];
 
 /**
  * The editor's starting form for a scanned receipt, laid over the `blank` one,
@@ -20,17 +20,14 @@ export function editorInitialFromDraft(
     description: draft.merchant,
     occurredOn: draft.occurredOn,
     occurredTime: draft.occurredTime,
-    items:
-      draft.items.length > 0
-        ? draft.items.map((item) => ({
-            ...emptyItem(),
-            name: item.name,
-            amount: money(item.amountCents),
-            // Everyone shares each line at first; people narrow them down from there.
-            participantIds: blank.selectedParticipantIds,
-            quantity: item.quantity ? String(item.quantity) : "",
-          }))
-        : blank.items,
+    // Everyone shares each line at first; people narrow them down from there.
+    items: draft.items.map((item, id) => ({
+      id,
+      name: item.name,
+      amount: money(item.amountCents),
+      quantity: item.quantity ? String(item.quantity) : "",
+      split: EVERYONE,
+    })),
     tax: money(draft.taxCents),
     tip: money(draft.tipCents),
     total: money(draft.totalCents),

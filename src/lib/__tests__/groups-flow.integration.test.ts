@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { hasDb } from "./test-db";
-import { hydrateSelectedGroupIds, hydrateTotalShares } from "@/lib/expense-hydrate";
+import { hydrateReceiptSplits } from "@/lib/expense-hydrate";
 import { groupMemberLookupFor, toLedgerExpenses } from "@/lib/ledger-input";
 
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
@@ -265,8 +265,8 @@ describe.skipIf(!hasDb)("group actions + live resolution", () => {
 
     const rows = await queries.getExpenses(event.id);
     // Edit-page hydration recovers the group + explicit selection.
-    expect(hydrateSelectedGroupIds(rows[0].shares)).toEqual([groupId]);
-    expect(hydrateTotalShares(rows[0].shares).map((s) => s.participantId)).toEqual([C]);
+    const { overall } = hydrateReceiptSplits(rows[0], { peopleIds: [A, B, C], currency: "CAD" });
+    expect(overall).toMatchObject({ who: "chosen", groupIds: [groupId], participantIds: [C] });
 
     const nets = await netsFor(event.id, event.shareToken);
     expect(nets.get(A)).toBe(2000); // paid 3000, consumed 1000

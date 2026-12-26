@@ -70,6 +70,7 @@ describe("GET /api/admin/v1/reports/[key]", () => {
       label: "Accounts",
       value: "12",
       hint: "+3 in 7 days · +5 in 30 days",
+      report: "accounts",
     });
     expect(body.stats.at(-1).value).toBe("42 of 500");
   });

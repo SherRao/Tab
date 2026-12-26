@@ -11,44 +11,57 @@ import {
 } from "@/lib/actions";
 import { actionErrorMessage } from "@/lib/action-errors";
 import { parseOccurred } from "@/lib/expense-dates";
-import { formatCents, toCents, toFixedMoney } from "@/lib/format";
-import { buildItemShares, type ItemSplitInput } from "@/lib/item-shares";
-import type { SplitMode } from "@/db/schema";
-import { checkTotalShares } from "@/lib/share-rules";
-import { ChipToggleGroup } from "@/components/ui/chip-toggle-group";
-import { ErrorNote } from "@/components/ui/error-note";
+import { formatCents, toCents } from "@/lib/format";
+import type { LedgerExpense } from "@/lib/ledger";
+import { readReceipt, type EditorItem, type SplitScope } from "@/lib/receipt-payload";
+import { previewReceipt } from "@/lib/receipt-preview";
+import {
+  asLeftover,
+  asWhole,
+  EVERYONE,
+  isCustom,
+  kindOf,
+  toggleGroup,
+  togglePerson,
+  withoutGroup,
+  type SplitValue,
+} from "@/lib/split-value";
+import type { TabPerson } from "@/lib/tab-people";
 import { Field } from "@/components/ui/field";
+import { InfoBadge } from "@/components/ui/info-badge";
 import { MoneyInput } from "@/components/ui/money-input";
 import { Notice } from "@/components/ui/notice";
-import { groupSplitShares, sharesForSelection } from "./share-state";
-import { LineItemRow, emptyItem, isAssigned, type EditorItem } from "./line-item-row";
-import { ReceiptDateFields } from "./receipt-date-fields";
-import { SplitModeSelector } from "./split-mode-selector";
-import { TotalSharesPanel, type ShareConfig } from "./total-shares-panel";
-import { GroupPillRow, type EditorGroup } from "./group-pill-row";
+import { ClaimTiles } from "./claim-tiles";
 import { GroupCreateModal } from "./group-create-modal";
+import type { EditorGroup } from "./group-pill-row";
+import { ItemFields, ItemLine, type LineClaim } from "./item-line";
+import { ReceiptDateFields } from "./receipt-date-fields";
+import { receiptProblemText } from "./receipt-problem-text";
+import { ShareSummary } from "./share-summary";
+import { SplitPicker } from "./split-picker";
+import { SplitSummary } from "./split-summary";
 import { common } from "@/content/en/common";
-import { fill, fillPlural } from "@/content/format";
+import { fill } from "@/content/format";
 import { expense } from "@/content/en/expense";
 
 const copy = expense.editor;
+const LINK =
+  "label-mono px-1 py-0.5 text-accent-strong underline-offset-4 transition-colors hover:underline";
 
-export interface EditorParticipant {
-  id: number;
-  name: string;
-}
-
-export type { EditorGroup, EditorItem };
+export type { EditorGroup };
 
 export interface ExpenseEditorProps {
   token: string;
-  participants: EditorParticipant[];
+  /** Everyone on the tab, in the order they were added. */
+  people: TabPerson[];
   groups?: EditorGroup[];
   eventName?: string;
   /** ISO code of the tab's currency; every amount is in its minor unit. */
   currency: string;
+  /** The tab's receipts, so the preview rounds spare cents as the tab will. */
+  tabExpenses: LedgerExpense[];
   expenseId?: number;
-  initial?: {
+  initial: {
     description: string;
     payerId: number | undefined;
     items: EditorItem[];
@@ -58,183 +71,195 @@ export interface ExpenseEditorProps {
     /** Purchase date (`YYYY-MM-DD`) and time (`HH:MM`); blank or omitted when unset. */
     occurredOn?: string;
     occurredTime?: string;
-    splitMode: SplitMode;
-    selectedParticipantIds: number[];
-    /** Groups selected for an "As a total" split; each splits equally by live members. */
-    selectedGroupIds?: number[];
-    /** Stored whole-expense weights; omit to default everyone to an equal share. */
-    shares?: ShareConfig[];
+    /** The whole receipt's split, or Everything else's when it has items. */
+    overall: SplitValue;
+    /** A receipt split as a whole whose items are only listed. */
+    listed?: boolean;
   };
 }
 
+/** The shared new/edit receipt form: a total and its split, with items as optional detail. */
 export default function ExpenseEditor({
   token,
-  participants,
+  people,
   groups: initialGroups = [],
   eventName = "",
   currency,
+  tabExpenses,
   expenseId,
   initial,
 }: ExpenseEditorProps) {
   const router = useRouter();
-  const [description, setDescription] = useState(initial?.description ?? "");
-  const [payerId, setPayerId] = useState<number | undefined>(initial?.payerId);
-  const [items, setItems] = useState<EditorItem[]>(initial?.items ?? [emptyItem()]);
-  const [tax, setTax] = useState(initial?.tax ?? "");
-  const [tip, setTip] = useState(initial?.tip ?? "");
+  const [description, setDescription] = useState(initial.description);
+  const [payerId, setPayerId] = useState<number | undefined>(initial.payerId);
+  const [items, setItems] = useState<EditorItem[]>(initial.items);
+  const [overall, setOverall] = useState<SplitValue>(initial.overall);
+  const [listed, setListed] = useState((initial.listed ?? false) && initial.items.length > 0);
+  const [tax, setTax] = useState(initial.tax);
+  const [tip, setTip] = useState(initial.tip);
+  // Stays on once shown for its amounts, so clearing one doesn't take the field away.
+  const [hasExtras, setHasExtras] = useState(
+    toCents(initial.tax, currency) !== 0 || toCents(initial.tip, currency) !== 0,
+  );
   // What the user typed, or the total the expense opened with. While it is null
   // the Total field follows the line items.
-  const [enteredTotal, setEnteredTotal] = useState<string | null>(initial?.total || null);
-  const [occurredOn, setOccurredOn] = useState(initial?.occurredOn ?? "");
-  const [occurredTime, setOccurredTime] = useState(initial?.occurredTime ?? "");
+  const [enteredTotal, setEnteredTotal] = useState<string | null>(initial.total || null);
+  const [occurredOn, setOccurredOn] = useState(initial.occurredOn ?? "");
+  const [occurredTime, setOccurredTime] = useState(initial.occurredTime ?? "");
   const dateRef = useRef<HTMLInputElement>(null);
   const timeRef = useRef<HTMLInputElement>(null);
-  const [splitMode, setSplitMode] = useState<SplitMode>(initial?.splitMode ?? "itemized");
-  const [selectedParticipantIds, setSelectedParticipantIds] = useState<number[]>(
-    initial?.selectedParticipantIds ?? participants.map((p) => p.id),
-  );
-  const [shares, setShares] = useState<ShareConfig[]>(() => {
-    // Custom weights must survive a round-trip through the edit page; falling
-    // back to "equal" here silently destroys a saved percent/amount split.
-    if (initial?.shares?.length) return initial.shares;
-    return sharesForSelection([], selectedParticipantIds);
-  });
+  const addItemRef = useRef<HTMLButtonElement>(null);
+  /** The one open split: a line by its id, or `overall`. */
+  const [openId, setOpenId] = useState<number | "overall" | null>(null);
+  const [addedId, setAddedId] = useState<number | null>(null);
+  const [claiming, setClaiming] = useState(false);
+  const [claimerId, setClaimerId] = useState(initial.payerId ?? people[0]?.id);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
   // Live copy of the event's groups so create/edit reflects immediately; the
   // server action's revalidate keeps the event page in sync.
   const [groups, setGroups] = useState<EditorGroup[]>(initialGroups);
-  const [selectedGroupIds, setSelectedGroupIds] = useState<number[]>(
-    initial?.selectedGroupIds ?? [],
-  );
+  /** `scope` is the split that selects a new group: a line by its id, or `overall`. */
   const [groupModal, setGroupModal] = useState<
-    { mode: "create" } | { mode: "edit"; id: number } | null
+    { mode: "create"; scope: number | "overall" } | { mode: "edit"; id: number } | null
   >(null);
   const [groupError, setGroupError] = useState<string | null>(null);
 
-  // Members reachable through a selected group; explicit picks for these people
-  // are redundant, so a group split forces an equal share for everyone in it.
-  const groupMemberIds = useMemo(() => {
-    const set = new Set<number>();
-    for (const g of groups) {
-      if (selectedGroupIds.includes(g.id)) g.memberIds.forEach((id) => set.add(id));
-    }
-    return set;
-  }, [groups, selectedGroupIds]);
-  const usingGroups = selectedGroupIds.length > 0;
-  const headCount = new Set([...groupMemberIds, ...selectedParticipantIds]).size;
+  const peopleIds = useMemo(() => people.map((p) => p.id), [people]);
+  const { receipt, split, membersOf } = useMemo(() => {
+    const membersById = new Map(groups.map((g) => [g.id, g.memberIds]));
+    const lookup = (groupId: number) => membersById.get(groupId) ?? [];
+    const read = readReceipt(
+      { items, tax, tip, enteredTotal, overall, listed },
+      { peopleIds, membersOf: lookup, currency },
+    );
+    return {
+      receipt: read,
+      split: previewReceipt(read, {
+        expenseId,
+        people,
+        expenses: tabExpenses,
+        membersOf: lookup,
+      }),
+      membersOf: lookup,
+    };
+  }, [
+    items,
+    tax,
+    tip,
+    enteredTotal,
+    overall,
+    listed,
+    groups,
+    people,
+    peopleIds,
+    currency,
+    expenseId,
+    tabExpenses,
+  ]);
+  const { payload, overallCents, problems, total } = receipt;
+  const itemized = payload.splitMode === "itemized";
+  const byItem = items.length > 0 && !listed;
 
-  const computed = useMemo(() => {
-    let itemsSum = 0;
-    let unreadableLine = false;
-    for (const it of items) {
-      const c = toCents(it.amount, currency);
-      if (Number.isNaN(c)) unreadableLine = true;
-      else itemsSum += c;
-    }
-    const expected = itemsSum + toCents(tax, currency) + toCents(tip, currency);
-    const autoTotal = expected > 0 ? toFixedMoney(expected, currency) : "";
-    const total = enteredTotal ?? autoTotal;
-    // NaN when the tax, tip, or total is unreadable. Saving is blocked then, so
-    // there is no mismatch to warn about.
-    const difference = toCents(total, currency) - expected;
-    const discrepancy = unreadableLine || Number.isNaN(difference) ? 0 : difference;
-    const unassigned = items.filter(
-      (it) => !isAssigned(it) && toCents(it.amount, currency) > 0,
-    ).length;
-    return { itemsSum, expected, total, discrepancy, unassigned };
-  }, [items, tax, tip, enteredTotal, currency]);
-  const { total } = computed;
+  /** Cents each person bears of one split, once it can be worked out. */
+  const sharesOf = (scope: SplitScope): Map<number, number> | undefined => {
+    if (!split) return undefined;
+    if (scope === "overall") return itemized ? split.everythingElseShareCents : split.consumedCents;
+    return split.lines[receipt.lineIndexes.indexOf(scope)]?.consumed;
+  };
 
-  // Custom "as a total" shares the server would reject. Same rules as the
-  // save actions (`checkTotalShares`), so Save is blocked here with a reason
-  // instead of failing after the round trip.
-  const shareIssue = useMemo(() => {
-    if (splitMode !== "even" || usingGroups) return null;
-    // An unreadable total is reported on save; don't compare shares against it.
-    const totalCents = toCents(total, currency);
-    if (Number.isNaN(totalCents)) return null;
-    const problem = checkTotalShares(shares, totalCents);
+  const problemText = (problem: (typeof problems)[number]) =>
+    receiptProblemText(problem, {
+      currency,
+      nameOf: (id) => people.find((p) => p.id === id)?.name ?? "?",
+    });
+  /** The problem with one split, shown inside its picker. */
+  const issueOf = (scope: SplitScope): string | null => {
+    const problem = problems.find((p) => p.kind !== "amount" && p.scope === scope);
+    return problem ? problemText(problem) : null;
+  };
+  /** The first problem, named, shown beside Save. */
+  const blockedBy = ((): string | null => {
+    const problem = problems[0];
     if (!problem) return null;
-    switch (problem.kind) {
-      case "amount_over":
-        return fill(copy.shareIssues.amountOver, {
-          sum: formatCents(problem.sumCents, currency),
-          total: formatCents(problem.totalCents, currency),
-        });
-      case "amount_under":
-        return fill(copy.shareIssues.amountUnder, {
-          sum: formatCents(problem.sumCents, currency),
-          missing: formatCents(problem.totalCents - problem.sumCents, currency),
-          total: formatCents(problem.totalCents, currency),
-        });
-      case "percent_not_100":
-        return fill(
-          problem.afterFixedAmounts
-            ? copy.shareIssues.percentNot100AfterFixed
-            : copy.shareIssues.percentNot100,
-          {
-            percent: (problem.sumBasisPoints / 100).toFixed(1).replace(/\.0$/, ""),
-          },
-        );
-      case "percent_mixed_with_equal":
-        return copy.shareIssues.percentMixedWithEqual;
+    const issue = problemText(problem);
+    if (problem.kind === "amount") return issue;
+    if (problem.scope === "overall") {
+      return byItem ? fill(copy.scopedIssue, { scope: copy.everythingElse, issue }) : issue;
     }
-  }, [splitMode, usingGroups, shares, total, currency]);
+    const scope =
+      items[problem.scope].name.trim() || fill(copy.unnamedLine, { line: problem.scope + 1 });
+    return fill(copy.scopedIssue, { scope, issue });
+  })();
 
-  function updateItem(idx: number, patch: Partial<EditorItem>) {
-    setItems((prev) => prev.map((it, i) => (i === idx ? { ...it, ...patch } : it)));
+  function patchItem(id: number, patch: (item: EditorItem) => EditorItem) {
+    setItems((prev) => prev.map((item) => (item.id === id ? patch(item) : item)));
   }
 
-  function toggleAssignee(idx: number, pid: number) {
-    const item = items[idx];
-    const has = item.participantIds.includes(pid);
-    updateItem(idx, {
-      participantIds: has
-        ? item.participantIds.filter((x) => x !== pid)
-        : [...item.participantIds, pid],
-    });
+  function patchFields(id: number, fields: Partial<EditorItem>) {
+    patchItem(id, (item) => ({
+      ...item,
+      ...fields,
+      // Stored unit weights are fractions of the stored quantity.
+      ...("quantity" in fields &&
+        kindOf(item.split) === "units" && { split: { ...item.split, stored: undefined } }),
+    }));
   }
 
-  function toggleItemGroup(idx: number, gid: number) {
-    const item = items[idx];
-    updateItem(idx, {
-      groupIds: item.groupIds.includes(gid)
-        ? item.groupIds.filter((x) => x !== gid)
-        : [...item.groupIds, gid],
-    });
+  function changeSplit(scope: number | "overall", change: (split: SplitValue) => SplitValue) {
+    if (scope === "overall") setOverall(change);
+    else patchItem(scope, (item) => ({ ...item, split: change(item.split) }));
   }
 
-  function assignAllToItem(idx: number) {
-    updateItem(idx, { participantIds: participants.map((p) => p.id), groupIds: [] });
+  function addItem() {
+    const id = Math.max(0, ...items.map((item) => item.id)) + 1;
+    // The split chosen so far now covers what the items leave.
+    if (items.length === 0) setOverall(asLeftover);
+    setItems((prev) => [...prev, { id, name: "", amount: "", quantity: "", split: EVERYONE }]);
+    setClaiming(false);
+    setAddedId(id);
+    setOpenId(id);
   }
 
-  /**
-   * Build the `expense_shares` payload.
-   *
-   * Itemized weights are scoped to a line item by `itemIndex` (an index into
-   * the same filtered item list sent as `items`); the action resolves it to the
-   * real line item id once the rows exist. Every assigned item emits shares —
-   * an item left out entirely would consume nothing.
-   */
-  function buildShares(payloadItems: ItemSplitInput[]) {
-    if (splitMode === "even") {
-      if (usingGroups) {
-        return groupSplitShares(selectedGroupIds, selectedParticipantIds, groupMemberIds);
-      }
-      return shares.map((s) => ({
-        participantId: s.participantId,
-        lineItemId: null,
-        weightType: s.weightType,
-        weightValue: s.weightValue,
-      }));
+  function removeItem(id: number) {
+    if (items.length === 1) {
+      setOverall(asWhole);
+      setClaiming(false);
+      if (tax.trim() || tip.trim()) setHasExtras(true);
     }
-    return buildItemShares(payloadItems);
+    setItems((prev) => prev.filter((item) => item.id !== id));
+    setOpenId(null);
+    addItemRef.current?.focus();
+  }
+
+  function splitByItem() {
+    setListed(false);
+    setOverall(asLeftover);
+    setItems((prev) => prev.map((item) => ({ ...item, split: EVERYONE })));
+    setOpenId(null);
+  }
+
+  /** Why a split can't be changed by claiming, which only adds and removes names. */
+  function claimBlock(value: SplitValue): string | null {
+    const { blocked } = expense.claim;
+    if (value.who !== "mixed" && value.groupIds.length > 0) return blocked.group;
+    if (!isCustom(value)) return null;
+    return kindOf(value) === "units" ? blocked.units : blocked.custom;
+  }
+
+  function lineClaim(item: EditorItem): LineClaim | null {
+    if (!claiming) return null;
+    return {
+      claimed: item.split.who === "chosen" && item.split.participantIds.includes(claimerId),
+      color: people.find((p) => p.id === claimerId)?.color,
+      blocked: claimBlock(item.split),
+      onToggle: () => changeSplit(item.id, (value) => togglePerson(value, claimerId, peopleIds)),
+    };
   }
 
   async function handleSave() {
-    if (payerId === undefined || shareIssue) return;
+    if (payerId === undefined || blockedBy) return;
     setSaving(true);
     setSaveError(null);
     try {
@@ -249,65 +274,24 @@ export default function ExpenseEditor({
         setSaveError(copy.errors.invalidTime);
         return;
       }
-      const badLine = items.findIndex((it) => Number.isNaN(toCents(it.amount, currency)));
-      if (badLine >= 0) {
-        setSaveError(fill(copy.errors.invalidLineAmount, { line: badLine + 1 }));
-        return;
-      }
-      const taxCents = toCents(tax, currency);
-      if (Number.isNaN(taxCents)) {
-        setSaveError(copy.errors.invalidTax);
-        return;
-      }
-      const tipCents = toCents(tip, currency);
-      if (Number.isNaN(tipCents)) {
-        setSaveError(copy.errors.invalidTip);
-        return;
-      }
-      // Checked after the amounts it can be summed from, so their errors come first.
-      const totalCents = toCents(total, currency);
-      if (Number.isNaN(totalCents) || totalCents <= 0) {
+      if (payload.totalCents <= 0) {
         setSaveError(copy.errors.invalidTotal);
         return;
       }
-      // Itemized splits need at least one line, and every line someone is
-      // assigned to needs a name. Checked on the raw lines, since blank ones are dropped below.
-      if (splitMode === "itemized") {
-        if (items.some((it) => isAssigned(it) && !it.name.trim())) {
-          setSaveError(copy.errors.itemNameRequired);
-          return;
-        }
-        if (items.every((it) => !it.name.trim() && !it.amount.trim())) {
-          setSaveError(copy.errors.itemsRequired);
-          return;
-        }
-      }
-      const filteredItems = items
-        .filter((it) => it.name.trim() || it.amount.trim())
-        .map((it) => ({
-          name: it.name.trim() || copy.defaultItemName,
-          amountCents: toCents(it.amount, currency),
-          participantIds: it.participantIds,
-          groupIds: it.groupIds,
-          quantity: parseInt(it.quantity) || 0,
-          participantQuantities: it.participantQuantities,
-        }));
-
-      const payload = {
+      const submitted = {
+        ...payload,
         payerId,
         description,
-        taxCents,
-        tipCents,
-        totalCents,
-        splitMode,
         occurredOn: occurred.occurredOn,
         occurredTime: occurred.occurredTime,
-        items: filteredItems,
-        shares: buildShares(filteredItems),
+        items: payload.items.map((item) => ({
+          ...item,
+          name: item.name || copy.defaultItemName,
+        })),
       };
       const result = expenseId
-        ? await updateExpenseAction(token, expenseId, payload)
-        : await saveExpenseAction(token, payload);
+        ? await updateExpenseAction(token, expenseId, submitted)
+        : await saveExpenseAction(token, submitted);
       if (result.ok) router.push(`/e/${token}`);
       else setSaveError(actionErrorMessage(result.code, currency));
     } catch (e) {
@@ -331,12 +315,13 @@ export default function ExpenseEditor({
         const result = await updateGroupAction(token, id, name, memberIds);
         if (!result.ok) return setGroupError(actionErrorMessage(result.code));
         setGroups((prev) => prev.map((g) => (g.id === id ? { ...g, name, memberIds } : g)));
-      } else {
+      } else if (groupModal) {
+        const { scope } = groupModal;
         const result = await createGroupAction(token, name, memberIds);
         if (!result.ok) return setGroupError(actionErrorMessage(result.code));
         const { id } = result;
         setGroups((prev) => [...prev, { id, name, memberIds }]);
-        setSelectedGroupIds((prev) => [...prev, id]);
+        changeSplit(scope, (value) => toggleGroup(value, id, peopleIds));
       }
       setGroupModal(null);
       router.refresh();
@@ -352,7 +337,10 @@ export default function ExpenseEditor({
       const result = await deleteGroupAction(token, id);
       if (!result.ok) return setGroupError(actionErrorMessage(result.code));
       setGroups((prev) => prev.filter((g) => g.id !== id));
-      setSelectedGroupIds((prev) => prev.filter((gid) => gid !== id));
+      setOverall((prev) => withoutGroup(prev, id, peopleIds));
+      setItems((prev) =>
+        prev.map((item) => ({ ...item, split: withoutGroup(item.split, id, peopleIds) })),
+      );
       setGroupModal(null);
       router.refresh();
     } catch (e) {
@@ -364,12 +352,39 @@ export default function ExpenseEditor({
   const editingGroup =
     groupModal?.mode === "edit" ? groups.find((g) => g.id === groupModal.id) : undefined;
 
+  const picker = (at: SplitScope) => {
+    const item = at === "overall" ? null : items[at];
+    const scope = item ? item.id : "overall";
+    return (
+      <SplitPicker
+        split={item ? item.split : overall}
+        onChange={(next) => changeSplit(scope, () => next)}
+        people={people}
+        groups={groups}
+        currency={currency}
+        quantity={item ? Number.parseInt(item.quantity) || 0 : 0}
+        allowProportional={!item && byItem}
+        sharesCents={sharesOf(at)}
+        issue={issueOf(at)}
+        onEditGroup={(id) => showGroupModal({ mode: "edit", id })}
+        onNewGroup={() => showGroupModal({ mode: "create", scope })}
+      />
+    );
+  };
+  const who = (value: SplitValue) => (
+    <SplitSummary split={value} people={people} membersOf={membersOf} outlined={claiming} />
+  );
+  const toggleOpen = (id: number | "overall") => {
+    setAddedId(null);
+    setOpenId((prev) => (prev === id ? null : id));
+  };
+
   return (
-    <div className="receipt-card receipt-edge">
+    <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-6">
       {groupModal && (
         <GroupCreateModal
           eventName={eventName}
-          participants={participants}
+          participants={people}
           initialName={editingGroup?.name}
           initialMemberIds={editingGroup?.memberIds}
           error={groupError}
@@ -378,177 +393,243 @@ export default function ExpenseEditor({
           onCancel={() => showGroupModal(null)}
         />
       )}
-      <div className="receipt-lined space-y-7 p-6 pb-8 sm:p-8 sm:pb-9">
-        <Field label={copy.description}>
-          <input
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder={copy.descriptionPlaceholder}
-            className="input-ink mt-1.5"
-          />
-        </Field>
-
-        <div className="grid grid-cols-2 gap-4">
-          <Field label={copy.paidBy}>
-            <select
-              value={payerId ?? ""}
-              onChange={(e) => setPayerId(Number(e.target.value))}
-              className={`input-ink mt-1.5 ${payerId === undefined ? "text-stone-400" : ""}`}
-            >
-              <option value="" disabled>
-                {copy.selectPayer}
-              </option>
-              {participants.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label={copy.total}>
-            <MoneyInput
-              value={total}
-              onChange={setEnteredTotal}
-              // A field left empty goes back to following the line items.
-              onBlur={() => {
-                if (enteredTotal?.trim() === "") setEnteredTotal(null);
-              }}
-              currency={currency}
-              className="font-semibold"
+      {/* The scroll margin keeps a focused control clear of the bar at the bottom of phones. */}
+      <div className="receipt-card receipt-edge max-lg:[&_:is(a,button,input,select)]:scroll-mb-64">
+        <div className="receipt-lined space-y-7 p-6 pb-8 sm:p-8 sm:pb-9">
+          <Field label={copy.description} htmlFor="receipt-description">
+            <input
+              id="receipt-description"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder={copy.descriptionPlaceholder}
+              className="input-ink mt-1.5"
             />
           </Field>
-        </div>
 
-        <ReceiptDateFields
-          date={occurredOn}
-          time={occurredTime}
-          onChange={(next) => {
-            setOccurredOn(next.date);
-            setOccurredTime(next.time);
-          }}
-          dateRef={dateRef}
-          timeRef={timeRef}
-        />
-
-        <SplitModeSelector value={splitMode} onChange={setSplitMode} />
-
-        {splitMode === "itemized" && (
-          <section>
-            <h2 className="label-mono text-stone-500">{copy.lineItems}</h2>
-            <ul className="mt-3 space-y-3">
-              {items.map((item, idx) => (
-                <LineItemRow
-                  key={idx}
-                  item={item}
-                  participants={participants}
-                  groups={groups}
-                  onPatch={(patch) => updateItem(idx, patch)}
-                  onToggleAssignee={(pid) => toggleAssignee(idx, pid)}
-                  onToggleGroup={(gid) => toggleItemGroup(idx, gid)}
-                  onAssignAll={() => assignAllToItem(idx)}
-                  onRemove={() => setItems((prev) => prev.filter((_, i) => i !== idx))}
-                  removable={items.length > 1}
-                  currency={currency}
-                />
-              ))}
-            </ul>
-            <div className="mt-2 flex items-center justify-between">
-              <p className="label-mono text-stone-500 tabular-nums">
-                {fill(copy.itemsSoFar, { amount: formatCents(computed.itemsSum, currency) })}
-              </p>
-              <button
-                type="button"
-                onClick={() => setItems((prev) => [...prev, emptyItem()])}
-                className="label-mono px-1 py-0.5 text-accent-strong underline-offset-4 transition-colors hover:underline"
+          <div className="grid grid-cols-2 gap-4">
+            <Field label={copy.paidBy} htmlFor="receipt-payer">
+              <select
+                id="receipt-payer"
+                value={payerId ?? ""}
+                onChange={(e) => setPayerId(Number(e.target.value))}
+                className={`input-ink mt-1.5 ${payerId === undefined ? "text-stone-400" : ""}`}
               >
-                {copy.addItem}
-              </button>
-            </div>
-          </section>
-        )}
-
-        {splitMode === "even" && (
-          <section>
-            <h2 className="label-mono text-stone-500">{copy.splitBetween}</h2>
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              <ChipToggleGroup
-                size="md"
-                participants={participants}
-                selectedIds={selectedParticipantIds}
-                lockedIds={[...groupMemberIds]}
-                showSelectAll
-                onToggle={(pid) =>
-                  setSelectedParticipantIds((prev) => {
-                    const next = prev.includes(pid)
-                      ? prev.filter((x) => x !== pid)
-                      : [...prev, pid];
-                    setShares(sharesForSelection(shares, next));
-                    return next;
-                  })
-                }
+                <option value="" disabled>
+                  {copy.selectPayer}
+                </option>
+                {people.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label={copy.total}>
+              <MoneyInput
+                value={total}
+                onChange={setEnteredTotal}
+                // A field left empty goes back to following the line items.
+                onBlur={() => {
+                  if (enteredTotal?.trim() === "") setEnteredTotal(null);
+                }}
+                currency={currency}
+                ariaLabel={copy.total}
+                className="font-semibold"
               />
-            </div>
+            </Field>
+          </div>
 
-            <GroupPillRow
-              groups={groups}
-              selectedGroupIds={selectedGroupIds}
-              onToggle={(gid) =>
-                setSelectedGroupIds((prev) =>
-                  prev.includes(gid) ? prev.filter((x) => x !== gid) : [...prev, gid],
-                )
-              }
-              onEdit={(gid) => showGroupModal({ mode: "edit", id: gid })}
-              onNew={() => showGroupModal({ mode: "create" })}
-            />
+          <ReceiptDateFields
+            date={occurredOn}
+            time={occurredTime}
+            onChange={(next) => {
+              setOccurredOn(next.date);
+              setOccurredTime(next.time);
+            }}
+            dateRef={dateRef}
+            timeRef={timeRef}
+          />
 
-            {usingGroups ? (
-              <Notice tone="neutral" className="mt-4">
-                {fillPlural(headCount, copy.groupSplitNote)}
-              </Notice>
-            ) : (
-              <div className="mt-4">
-                <TotalSharesPanel
-                  participants={participants}
-                  shares={shares}
-                  totalCents={toCents(total, currency) || 0}
-                  onChange={setShares}
-                  currency={currency}
-                />
+          {!byItem && (
+            <section>
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="label-mono text-stone-500">{copy.split}</h2>
+                  <div className="mt-1 text-sm">{who(overall)}</div>
+                </div>
+                <button
+                  type="button"
+                  aria-expanded={openId === "overall"}
+                  onClick={() => toggleOpen("overall")}
+                  className={`${LINK} -mr-1`}
+                >
+                  {openId === "overall" ? copy.closeSplit : copy.changeSplit}
+                </button>
               </div>
-            )}
-          </section>
-        )}
+              {openId === "overall" && <div className="mt-3">{picker("overall")}</div>}
+            </section>
+          )}
 
-        <section className="grid grid-cols-2 gap-3">
-          <Field label={copy.tax}>
-            <MoneyInput value={tax} onChange={setTax} currency={currency} />
-          </Field>
-          <Field label={copy.tip}>
-            <MoneyInput value={tip} onChange={setTip} currency={currency} />
-          </Field>
-        </section>
+          {listed && (
+            <section>
+              <h2 className="label-mono text-stone-500">{copy.listed.heading}</h2>
+              <p className="mt-1 text-sm text-stone-500">{copy.listed.note}</p>
+              <ul className="mt-2 space-y-1 font-mono text-sm tabular-nums">
+                {items.map((item) => (
+                  <li key={item.id} className="flex items-center gap-1">
+                    <span className="min-w-0 break-words">{item.name}</span>
+                    <InfoBadge text={common.listedItem} />
+                    <span className="leader-dots" />
+                    <span>{formatCents(toCents(item.amount, currency), currency)}</span>
+                  </li>
+                ))}
+              </ul>
+              <button type="button" onClick={splitByItem} className="btn-ghost btn-sm mt-3">
+                {copy.listed.splitByItem}
+              </button>
+            </section>
+          )}
 
-        {splitMode === "itemized" && computed.discrepancy !== 0 && (
-          <Notice tone="warning">
-            {fill(copy.discrepancy, {
-              items: toFixedMoney(computed.itemsSum, currency),
-              expected: toFixedMoney(computed.expected, currency),
-              entered: toFixedMoney(toCents(total, currency), currency),
-              difference: `${computed.discrepancy > 0 ? "+" : ""}${toFixedMoney(computed.discrepancy, currency)}`,
-            })}
-          </Notice>
-        )}
-        {splitMode === "itemized" && computed.unassigned > 0 && (
-          <Notice tone="warning">{fillPlural(computed.unassigned, copy.unassigned)}</Notice>
-        )}
-        {shareIssue && <ErrorNote variant="form">{shareIssue}</ErrorNote>}
-        {saveError && <ErrorNote variant="form">{saveError}</ErrorNote>}
+          {!listed && (
+            <section>
+              {byItem && (
+                <>
+                  <div className="flex items-center justify-between gap-3">
+                    <h2 className="label-mono text-stone-500">{copy.items}</h2>
+                    {people.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setClaiming((prev) => !prev);
+                          setOpenId(null);
+                        }}
+                        className={`${LINK} -mr-1`}
+                      >
+                        {claiming ? expense.claim.stop : expense.claim.start}
+                      </button>
+                    )}
+                  </div>
+                  {claiming && (
+                    <div className="mt-2">
+                      <ClaimTiles
+                        people={people}
+                        claimerId={claimerId}
+                        onPick={setClaimerId}
+                        sharesCents={split?.consumedCents}
+                        currency={currency}
+                      />
+                    </div>
+                  )}
+                  <ul className="mt-3 space-y-2">
+                    {items.map((item, index) => {
+                      const cents = toCents(item.amount, currency);
+                      return (
+                        <ItemLine
+                          key={item.id}
+                          name={item.name.trim()}
+                          quantity={Number.parseInt(item.quantity) || 0}
+                          amount={
+                            cents >= 0 ? formatCents(cents, currency) : expense.summary.unknown
+                          }
+                          who={who(item.split)}
+                          badge={cents === 0 ? expense.item.noAmount : undefined}
+                          open={openId === item.id}
+                          onToggle={() => toggleOpen(item.id)}
+                          claim={lineClaim(item)}
+                          onRemove={() => removeItem(item.id)}
+                        >
+                          <ItemFields
+                            item={item}
+                            onPatch={(fields) => patchFields(item.id, fields)}
+                            currency={currency}
+                            autoFocus={addedId === item.id}
+                          />
+                          {picker(index)}
+                        </ItemLine>
+                      );
+                    })}
+                    {overallCents > 0 && (
+                      <ItemLine
+                        name={copy.everythingElse}
+                        amount={formatCents(overallCents, currency)}
+                        who={who(overall)}
+                        open={openId === "overall"}
+                        onToggle={() => toggleOpen("overall")}
+                        claim={
+                          claiming
+                            ? {
+                                claimed: false,
+                                color: undefined,
+                                blocked: expense.claim.blocked.everythingElse,
+                                onToggle: () => {},
+                              }
+                            : null
+                        }
+                      >
+                        {picker("overall")}
+                      </ItemLine>
+                    )}
+                  </ul>
+                </>
+              )}
+              <div className={byItem ? "mt-2" : ""}>
+                <button
+                  ref={addItemRef}
+                  type="button"
+                  onClick={addItem}
+                  className={`${LINK} -ml-1`}
+                >
+                  {byItem ? copy.addItem : copy.addItems}
+                </button>
+                {!byItem && <span className="label-mono text-stone-500">{copy.addItemsHint}</span>}
+              </div>
+            </section>
+          )}
+
+          {(items.length > 0 || hasExtras) && (
+            <section className="grid grid-cols-2 gap-4">
+              <Field label={copy.tax}>
+                <MoneyInput
+                  value={tax}
+                  onChange={setTax}
+                  currency={currency}
+                  ariaLabel={copy.tax}
+                />
+              </Field>
+              <Field label={copy.tip}>
+                <MoneyInput
+                  value={tip}
+                  onChange={setTip}
+                  currency={currency}
+                  ariaLabel={copy.tip}
+                />
+              </Field>
+            </section>
+          )}
+
+          {itemized && overallCents < 0 && (
+            <Notice tone="warning">
+              {fill(copy.discount, { amount: formatCents(-overallCents, currency) })}
+            </Notice>
+          )}
+        </div>
       </div>
 
-      <div className="sticky bottom-0 z-10 flex gap-3 border-t border-dashed border-foreground/25 bg-paper px-6 py-4 sm:px-8">
+      <ShareSummary
+        people={people}
+        sharesCents={split?.consumedCents}
+        totalCents={payload.totalCents}
+        currency={currency}
+        note={
+          itemized && payload.taxCents + payload.tipCents > 0
+            ? expense.summary.extrasNote
+            : undefined
+        }
+        issue={blockedBy ?? saveError}
+      >
         <button
           type="button"
-          disabled={saving || payerId === undefined || shareIssue !== null}
+          disabled={saving || payerId === undefined || blockedBy !== null}
           onClick={handleSave}
           className="btn-ink flex-1 disabled:cursor-not-allowed"
         >
@@ -561,10 +642,7 @@ export default function ExpenseEditor({
         <button type="button" onClick={() => router.push(`/e/${token}`)} className="btn-ghost">
           {common.actions.cancel}
         </button>
-      </div>
-      <p className="label-mono pb-6 text-center text-stone-500 sm:pb-7">
-        {fill(copy.footerNote, { mode: expense.splitModes[splitMode].label })}
-      </p>
+      </ShareSummary>
     </div>
   );
 }

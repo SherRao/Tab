@@ -13,6 +13,7 @@ export function MoneyInput({
   symbolAt = "left-3.5",
   className = "",
   ariaLabel,
+  placeholder = toFixedMoney(0, currency),
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -23,6 +24,8 @@ export function MoneyInput({
   symbolAt?: string;
   className?: string;
   ariaLabel?: string;
+  /** Shown while empty; zero in the currency by default. */
+  placeholder?: string;
 }) {
   const symbol = currencySymbol(currency);
   return (
@@ -36,7 +39,7 @@ export function MoneyInput({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onBlur={onBlur}
-        placeholder={toFixedMoney(0, currency)}
+        placeholder={placeholder}
         inputMode={currencyDecimals(currency) === 0 ? "numeric" : "decimal"}
         aria-label={ariaLabel}
         // Leave room for symbols wider than "$" ("CA$", "CHF"); the field is mono, so 1ch is one glyph.

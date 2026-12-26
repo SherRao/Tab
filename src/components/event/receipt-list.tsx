@@ -2,7 +2,6 @@ import Link from "next/link";
 import type { SplitMode } from "@/db/schema";
 import { formatOccurred } from "@/lib/expense-dates";
 import { formatCents } from "@/lib/format";
-import type { LedgerShare } from "@/lib/ledger";
 import { deleteExpenseAction } from "@/lib/actions";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SectionHeading } from "@/components/ui/section-heading";
@@ -10,7 +9,7 @@ import { ConfirmDeleteButton } from "@/components/ui/confirm-delete-button";
 import { common } from "@/content/en/common";
 import { fill } from "@/content/format";
 import { event } from "@/content/en/event";
-import { splitModeLabel } from "@/components/expense/split-mode-label";
+import { InfoBadge } from "@/components/ui/info-badge";
 import { PersonChip } from "@/components/ui/person-chip";
 
 const copy = event.receipts;
@@ -39,14 +38,10 @@ export interface ReceiptCardData {
   items: ReceiptItemRow[];
   /** Who bears the part of the total no line item, tax, or tip accounts for. */
   unlistedParticipantIds: number[];
-  shares: LedgerShare[];
-  /** Who an "as a total" receipt is split between (empty for itemized ones). */
+  /** Whether that part has a split of its own, rather than following the lines. */
+  leftoverIsSplit: boolean;
+  /** Who a receipt split as a whole is split between (empty for itemized ones). */
   sharedWithIds: number[];
-}
-
-function getModeLabel(splitMode: SplitMode, shares: LedgerShare[]): string {
-  const custom = shares.some((s) => s.lineItemId == null && s.weightType !== "equal");
-  return splitModeLabel(splitMode, custom);
 }
 
 const TILTS = ["sm:-rotate-[0.4deg]", "", "sm:rotate-[0.4deg]"];
@@ -79,15 +74,15 @@ export function ReceiptList({
       ) : (
         <ul className="mt-6 space-y-7">
           {receipts.map(
-            ({ expense, items, shares, sharedWithIds, unlistedParticipantIds }, idx) => (
+            ({ expense, items, sharedWithIds, unlistedParticipantIds, leftoverIsSplit }, idx) => (
               <li key={expense.id} className={TILTS[idx % 3]}>
                 <ReceiptCard
                   token={token}
                   expense={expense}
                   items={items}
-                  shares={shares}
                   sharedWithIds={sharedWithIds}
                   unlistedParticipantIds={unlistedParticipantIds}
+                  leftoverIsSplit={leftoverIsSplit}
                   nameOf={nameOf}
                   colorOf={colorOf}
                   canEdit={canEdit}
@@ -106,9 +101,9 @@ function ReceiptCard({
   token,
   expense,
   items,
-  shares,
   sharedWithIds,
   unlistedParticipantIds,
+  leftoverIsSplit,
   nameOf,
   colorOf,
   canEdit,
@@ -117,9 +112,9 @@ function ReceiptCard({
   token: string;
   expense: ReceiptCardData["expense"];
   items: ReceiptItemRow[];
-  shares: LedgerShare[];
   sharedWithIds: number[];
   unlistedParticipantIds: number[];
+  leftoverIsSplit: boolean;
   nameOf: Map<number, string>;
   colorOf: Map<number, number>;
   canEdit: boolean;
@@ -131,6 +126,12 @@ function ReceiptCard({
   const listedCents =
     items.reduce((sum, item) => sum + item.amountCents, 0) + expense.taxCents + expense.tipCents;
   const unlistedCents = expense.totalCents - listedCents;
+  const unlistedLabel =
+    unlistedCents < 0
+      ? copy.unlistedDiscount
+      : leftoverIsSplit
+        ? copy.everythingElse
+        : copy.unlisted;
   return (
     <article className="receipt-card receipt-edge receipt-lined group p-5 pb-7 sm:p-6 sm:pb-8">
       <div className="flex items-start justify-between gap-4">
@@ -139,7 +140,6 @@ function ReceiptCard({
           <p className="label-mono mt-1 text-stone-500">
             {fill(when ? copy.metaDated : copy.meta, {
               name: nameOf.get(expense.payerId) ?? "",
-              mode: getModeLabel(expense.splitMode, shares),
               when: when ?? "",
             })}
           </p>
@@ -167,6 +167,12 @@ function ReceiptCard({
               <li key={item.id} className="flex items-baseline gap-2">
                 <span className="min-w-0">
                   {item.name}
+                  {expense.splitMode === "even" && (
+                    <InfoBadge
+                      text={common.listedItem}
+                      wrapperClassName="ml-1 inline-flex align-middle"
+                    />
+                  )}
                   {item.participantNames.length > 0 && (
                     <span className="ml-2 inline-flex flex-wrap gap-1 align-baseline text-xs">
                       {item.participantNames.map((name, i) => (
@@ -201,9 +207,7 @@ function ReceiptCard({
             {unlistedCents !== 0 && (
               <li className="flex flex-wrap items-baseline gap-x-2 gap-y-1 pt-0.5 text-xs text-stone-500">
                 <span>
-                  {fill(unlistedCents > 0 ? copy.unlisted : copy.unlistedDiscount, {
-                    amount: formatCents(Math.abs(unlistedCents), currency),
-                  })}
+                  {fill(unlistedLabel, { amount: formatCents(Math.abs(unlistedCents), currency) })}
                 </span>
                 <span className="inline-flex flex-wrap gap-1">
                   {unlistedParticipantIds.map((id) => (

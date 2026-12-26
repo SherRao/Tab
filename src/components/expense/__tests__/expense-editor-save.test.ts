@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { isValidElement, type ComponentProps, type ReactNode } from "react";
 import ExpenseEditor from "../expense-editor";
-import type { EditorItem } from "../line-item-row";
+import { ShareSummary } from "../share-summary";
+import type { EditorItem } from "@/lib/receipt-payload";
+import { EVERYONE, setKind, setShareValue, togglePerson } from "@/lib/split-value";
 
 // The editor is called as a plain function so Save can be clicked without a DOM:
 // state is its initial value, and every state update is recorded.
@@ -25,8 +27,13 @@ vi.mock("next/navigation", async (importOriginal) => ({
 const saveExpenseAction = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/actions", () => ({ saveExpenseAction }));
 
-type Initial = NonNullable<ComponentProps<typeof ExpenseEditor>["initial"]>;
-type ButtonProps = { className?: string; onClick: () => Promise<void>; children?: ReactNode };
+type Initial = ComponentProps<typeof ExpenseEditor>["initial"];
+type ButtonProps = {
+  className?: string;
+  disabled?: boolean;
+  onClick: () => Promise<void>;
+  children?: ReactNode;
+};
 
 function saveButton(node: ReactNode): ButtonProps | undefined {
   if (Array.isArray(node)) return node.map(saveButton).find(Boolean);
@@ -35,21 +42,27 @@ function saveButton(node: ReactNode): ButtonProps | undefined {
   return saveButton(node.props.children);
 }
 
+let nextId = 1;
 function line(amount: string): EditorItem {
   return {
+    id: nextId++,
     name: "Dish",
     amount,
-    participantIds: [1],
-    groupIds: [],
     quantity: "",
-    participantQuantities: {},
+    split: { ...EVERYONE, who: "chosen", participantIds: [1] },
   };
 }
 
-async function save(initial: Partial<Initial>, currency = "CAD") {
+const PEOPLE = [
+  { id: 1, name: "Ana", color: 0, avatar: { kind: "initial" as const, letter: "A" } },
+  { id: 2, name: "Ben", color: 4, avatar: { kind: "initial" as const, letter: "B" } },
+];
+
+function open(initial: Partial<Initial>, currency = "CAD") {
   const editor = ExpenseEditor({
     token: "t",
-    participants: [{ id: 1, name: "Ana" }],
+    people: PEOPLE,
+    tabExpenses: [],
     currency,
     initial: {
       description: "",
@@ -58,12 +71,22 @@ async function save(initial: Partial<Initial>, currency = "CAD") {
       tax: "",
       tip: "",
       total: "10",
-      splitMode: "itemized",
-      selectedParticipantIds: [1],
+      overall: EVERYONE,
       ...initial,
     },
   });
-  await saveButton(editor)!.onClick();
+  return { button: saveButton(editor)!, issue: summaryIssue(editor) };
+}
+
+async function save(initial: Partial<Initial>, currency = "CAD") {
+  await open(initial, currency).button.onClick();
+}
+
+/** The reason beside Save. */
+function summaryIssue(node: ReactNode): string | null | undefined {
+  if (Array.isArray(node)) return node.map(summaryIssue).find((issue) => issue !== undefined);
+  if (!isValidElement<{ children?: ReactNode; issue?: string | null }>(node)) return undefined;
+  return node.type === ShareSummary ? node.props.issue : summaryIssue(node.props.children);
 }
 
 describe("saving an expense", () => {
@@ -81,10 +104,67 @@ describe("saving an expense", () => {
     [{ tax: "abc" }, "Enter a valid tax amount."],
     [{ tip: "1,25.00" }, "Enter a valid tip amount."],
     [{ total: "12,50" }, "Enter a valid total."],
-  ])("is blocked by an unreadable amount in %j", async (initial, message) => {
-    await save(initial);
-    expect(updates).toContain(message);
+  ])("is blocked by an unreadable amount in %j, which it names", async (initial, message) => {
+    const { button, issue } = open(initial);
+    expect(button.disabled).toBe(true);
+    expect(issue).toBe(message);
+    await button.onClick();
     expect(saveExpenseAction).not.toHaveBeenCalled();
+  });
+
+  it("names the split that can't be saved", () => {
+    const fixed = setShareValue(setKind(EVERYONE, "amount", [1, 2]), 1, "60");
+    const { button, issue } = open({ total: "100", items: [line("50")], overall: fixed });
+    expect(button.disabled).toBe(true);
+    expect(issue).toBe(
+      "Everything else: Fixed amounts add up to CA$60.00, more than the CA$50.00 being split.",
+    );
+    const custom = { ...line("10"), split: setKind(EVERYONE, "percent", [1, 2]) };
+    expect(open({ items: [custom] }).issue).toBe(
+      "Dish: Percents add up to 0%. They need to add up to 100%.",
+    );
+  });
+
+  it.each(["", "0"])("asks for a total when it is %j", async (total) => {
+    await save({ items: [], total });
+    expect(updates).toContain("Enter a valid total.");
+    expect(saveExpenseAction).not.toHaveBeenCalled();
+  });
+
+  it("saves only a total as a whole split between everyone", async () => {
+    await save({ items: [], total: "90" });
+    expect(saveExpenseAction.mock.calls[0][1]).toMatchObject({
+      splitMode: "even",
+      totalCents: 9000,
+      items: [],
+      shares: [1, 2].map((participantId) => ({
+        participantId,
+        weightType: "equal",
+        weightValue: 10000,
+      })),
+    });
+  });
+
+  it("saves lines with the leftover's split, and an unnamed line as Item", async () => {
+    await save({ items: [{ ...line("4"), name: "" }], overall: togglePerson(EVERYONE, 2, [1, 2]) });
+    const equal = { weightType: "equal", weightValue: 10000 };
+    expect(saveExpenseAction.mock.calls[0][1]).toMatchObject({
+      splitMode: "itemized",
+      leftover: "shares",
+      items: [{ name: "Item", amountCents: 400, quantity: 0 }],
+      shares: [
+        { participantId: 2, ...equal },
+        { participantId: 1, itemIndex: 0, ...equal },
+      ],
+    });
+  });
+
+  it("keeps the mode and items of a whole split that only lists them", async () => {
+    await save({ items: [line("4")], listed: true });
+    expect(saveExpenseAction.mock.calls[0][1]).toMatchObject({
+      splitMode: "even",
+      items: [{ name: "Dish", amountCents: 400 }],
+    });
   });
 
   it.each([
@@ -151,10 +231,8 @@ describe("saving an expense", () => {
   it.each([
     [{ items: [line("12,50")] }, "Enter a valid amount for line 1."],
     [{ tax: "abc" }, "Enter a valid tax amount."],
-  ])("names the unreadable amount behind an empty total in %j", async (initial, message) => {
-    await save({ ...initial, total: "" });
-    expect(updates).toContain(message);
-    expect(updates).not.toContain("Enter a valid total.");
+  ])("names the unreadable amount behind an empty total in %j", (initial, message) => {
+    expect(open({ ...initial, total: "" }).issue).toBe(message);
   });
 
   it("sends whole yen on a JPY tab", async () => {

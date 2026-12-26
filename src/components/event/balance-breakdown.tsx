@@ -4,7 +4,6 @@ import { useState, type ReactNode } from "react";
 import { formatCents } from "@/lib/format";
 import { fill } from "@/content/format";
 import { event } from "@/content/en/event";
-import { splitModeLabel } from "@/components/expense/split-mode-label";
 import type { ParticipantBreakdown } from "@/lib/ledger";
 
 const copy = event.breakdown;
@@ -67,27 +66,27 @@ function BreakdownPanel({
             const receipt = items[0].expenseDescription;
             return (
               <div key={eid}>
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="truncate font-semibold text-stone-900">
-                    {receipt || copy.receiptFallback}
-                  </span>
-                  <span className="shrink-0 font-mono text-xs text-stone-500">
-                    {splitModeLabel(items[0].splitMode, items[0].customWeights)}
-                  </span>
+                <div className="truncate font-semibold text-stone-900">
+                  {receipt || copy.receiptFallback}
                 </div>
                 <ul className="mt-1.5 space-y-1 border-l border-foreground/15 pl-3">
                   {items.map((item, i) => (
                     <li key={i} className="flex items-baseline justify-between gap-2 text-sm">
-                      <span className="truncate text-stone-600">
-                        {item.itemName ?? (receipt ? copy.itemShare : copy.wholeReceiptItem)}
-                        {item.itemAmountCents > item.shareCents && (
-                          <span className="ml-1.5 text-xs text-stone-500">{copy.splitMarker}</span>
-                        )}
+                      <span className="min-w-0 break-words text-stone-600">
+                        {item.kind === "everythingElse"
+                          ? copy.everythingElse
+                          : (item.itemName ?? (receipt ? copy.itemShare : copy.wholeReceiptItem))}
+                        {item.kind !== "everythingElse" &&
+                          item.itemAmountCents > item.shareCents && (
+                            <span className="ml-1.5 text-xs text-stone-500">
+                              {copy.splitMarker}
+                            </span>
+                          )}
                       </span>
-                      <span className="shrink-0 font-mono tabular-nums text-stone-800">
+                      <span className="shrink-0 text-right font-mono tabular-nums text-stone-800">
                         {formatCents(item.shareCents, currency)}
                         {item.itemAmountCents > item.shareCents && (
-                          <span className="ml-1 text-xs text-stone-500">
+                          <span className="text-xs text-stone-500 max-sm:block sm:ml-1">
                             {fill(copy.ofAmount, {
                               amount: formatCents(item.itemAmountCents, currency),
                             })}

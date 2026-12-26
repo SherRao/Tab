@@ -1,7 +1,7 @@
 # expense-groups Specification
 
 ## Purpose
-Event-scoped participant groups that act as live shortcuts when a receipt is split "As a total" or a line item is assigned. Groups persist on the event, can be managed from the event page or while splitting, and resolve to their current members whenever balances are computed (live link).
+Event-scoped participant groups that act as live shortcuts when a receipt, a line item, or a receipt's leftover is split. Groups persist on the event, can be managed from the event page or while splitting, and resolve to their current members whenever balances are computed (live link).
 
 ## Requirements
 
@@ -66,7 +66,7 @@ The system SHALL resolve group membership at balance-compute time, not at save t
 
 ### Requirement: Group selection in expense editor
 
-For an "As a total" split, the system SHALL display group pills in the split-between row and allow selecting them. While any group is selected, everyone in the split SHALL have an equal share, and custom percentages or amounts SHALL NOT be offered.
+The system SHALL offer groups in the split picker, for the whole receipt, a line, or the leftover. While any group is selected, everyone in the split SHALL have an equal share, and custom percentages or amounts SHALL NOT be offered.
 
 #### Scenario: Tap group pill unions current selection
 
@@ -90,7 +90,7 @@ For an "As a total" split, the system SHALL display group pills in the split-bet
 
 ### Requirement: Group assignment on a line item
 
-For a "By items" split, the system SHALL let a line item be assigned to groups as well as to individual people. A group assigned to a line item SHALL share it equally by the group's current members, and a person reached through several assignments SHALL count once. A line assigned to a group SHALL NOT be split by units.
+The system SHALL let a line item be assigned to groups as well as to individual people. A group assigned to a line item SHALL share it equally by the group's current members, and a person reached through several assignments SHALL count once. A line assigned to a group SHALL NOT be split by units.
 
 #### Scenario: Assign a line item to a group
 
@@ -118,7 +118,7 @@ The system SHALL store group references on `expense_shares` to enable live resol
 
 #### Scenario: Shares row references group instead of participant
 
-- **WHEN** user selects group "Car A" for an "As a total" expense
+- **WHEN** user selects group "Car A" for a whole-split expense
 - **THEN** `expense_shares` row has `groupId = Car A ID`, `participantId = NULL`, `weightType = 'equal'`
 
 #### Scenario: Explicit participant shares have no groupId

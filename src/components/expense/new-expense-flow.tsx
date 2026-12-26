@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import type { LedgerExpense } from "@/lib/ledger";
 import type { ReceiptDraft } from "@/lib/receipt-draft";
+import { EVERYONE } from "@/lib/split-value";
+import type { TabPerson } from "@/lib/tab-people";
 import { editorInitialFromDraft, type EditorInitial } from "./draft-initial";
-import ExpenseEditor, { type EditorGroup, type EditorParticipant } from "./expense-editor";
-import { emptyItem } from "./line-item-row";
+import ExpenseEditor, { type EditorGroup } from "./expense-editor";
 import ScanReceipt from "./scan-receipt";
 import { Notice } from "@/components/ui/notice";
 import { expense } from "@/content/en/expense";
@@ -13,35 +15,37 @@ const copy = expense.flow;
 
 export interface NewExpenseFlowProps {
   token: string;
-  participants: EditorParticipant[];
+  people: TabPerson[];
   /** Starting "Paid by": the signed-in viewer's own participant, when they have one. */
   defaultPayerId?: number;
   groups?: EditorGroup[];
   eventName?: string;
   /** ISO code of the tab's currency. */
   currency: string;
+  /** The tab's receipts, for the share preview. */
+  tabExpenses: LedgerExpense[];
   /** Whether this deployment can read receipts; without it the flow is the editor alone. */
   scanEnabled: boolean;
 }
 
 export default function NewExpenseFlow({
   token,
-  participants,
+  people,
   defaultPayerId,
   groups = [],
   eventName = "",
   currency,
+  tabExpenses,
   scanEnabled,
 }: NewExpenseFlowProps) {
   const blank: EditorInitial = {
     description: "",
     payerId: defaultPayerId,
-    items: [emptyItem()],
+    items: [],
     tax: "",
     tip: "",
     total: "",
-    splitMode: "itemized",
-    selectedParticipantIds: participants.map((p) => p.id),
+    overall: EVERYONE,
   };
   const [stage, setStage] = useState<"scan" | "editor">(scanEnabled ? "scan" : "editor");
   const [initial, setInitial] = useState(blank);
@@ -58,12 +62,14 @@ export default function NewExpenseFlow({
   if (stage === "scan") {
     // The scan card's own "Enter manually" is the way past this step.
     return (
-      <ScanReceipt
-        token={token}
-        currency={currency}
-        onScanned={handleScanned}
-        onCancel={() => setStage("editor")}
-      />
+      <div className="mx-auto max-w-xl">
+        <ScanReceipt
+          token={token}
+          currency={currency}
+          onScanned={handleScanned}
+          onCancel={() => setStage("editor")}
+        />
+      </div>
     );
   }
 
@@ -91,10 +97,11 @@ export default function NewExpenseFlow({
       )}
       <ExpenseEditor
         token={token}
-        participants={participants}
+        people={people}
         groups={groups}
         eventName={eventName}
         currency={currency}
+        tabExpenses={tabExpenses}
         initial={initial}
       />
     </div>

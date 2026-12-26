@@ -56,6 +56,7 @@ function expenseRow(
       lineItemId: s.lineItemId ?? null,
       weightType: s.weightType ?? "equal",
       weightValue: s.weightValue ?? 1,
+      quantity: null,
       createdAt: now,
     })),
   };

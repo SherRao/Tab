@@ -13,6 +13,17 @@ import { PaymentsPanel } from "../payments-panel";
 import { ReceiptList } from "../receipt-list";
 import { YourMove } from "../your-move";
 
+/** Makes `useState(false)` start as true, to render what a click would open. */
+const openByDefault = vi.hoisted(() => ({ value: false }));
+vi.mock("react", async (importOriginal) => {
+  const react = await importOriginal<typeof import("react")>();
+  return {
+    ...react,
+    useState: (initial: unknown) =>
+      react.useState(initial === false && openByDefault.value ? true : initial),
+  };
+});
+
 let search = "";
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: () => {} }),
@@ -111,7 +122,7 @@ describe("ReceiptList", () => {
             },
           ],
           unlistedParticipantIds: [],
-          shares: [],
+          leftoverIsSplit: false,
           sharedWithIds: [],
         },
       ],
@@ -150,8 +161,8 @@ describe("ReceiptList", () => {
               occurredTime: null,
             },
             items: [],
-            shares: [{ participantId: 2, weightType: "equal", weightValue: 1 }],
             unlistedParticipantIds: [],
+            leftoverIsSplit: false,
             sharedWithIds: [1, 2],
           },
         ],
@@ -178,6 +189,8 @@ describe("ReceiptList", () => {
       taxCents: number,
       itemCents: number,
       unlistedParticipantIds: number[],
+      leftoverIsSplit = false,
+      splitMode: "itemized" | "even" = "itemized",
     ) =>
       renderToStaticMarkup(
         createElement(ReceiptList, {
@@ -191,7 +204,7 @@ describe("ReceiptList", () => {
                 taxCents,
                 tipCents: 0,
                 totalCents,
-                splitMode: "itemized",
+                splitMode,
                 occurredOn: null,
                 occurredTime: null,
               },
@@ -205,7 +218,7 @@ describe("ReceiptList", () => {
                 },
               ],
               unlistedParticipantIds,
-              shares: [],
+              leftoverIsSplit,
               sharedWithIds: [],
             },
           ],
@@ -231,6 +244,25 @@ describe("ReceiptList", () => {
       );
       expect(html).not.toContain("Unlisted discount");
       expect(html).not.toContain("in proportion");
+    });
+
+    it("calls a leftover with its own split Everything else", () => {
+      const html = renderWith(2400, 200, 2000, [2], true);
+      expect(html).toMatch(
+        /Everything else CA\$2\.00<\/span><span class="inline-flex[^>]*><span[^>]*>Bo</,
+      );
+      expect(html).not.toContain("Unlisted");
+    });
+
+    it("says that items of a receipt split as a whole don't count, and names no mode", () => {
+      const even = renderWith(2000, 0, 2000, [], false, "even");
+      expect(even).toContain("This item doesn&#x27;t affect who pays.");
+      const itemized = renderWith(2000, 0, 2000, []);
+      expect(itemized).not.toContain("affect who pays");
+      for (const html of [even, itemized]) {
+        expect(html).toContain(">Paid by Ana<");
+        expect(html).not.toMatch(/By items|As a total/);
+      }
     });
 
     it("labels a total below the lines as a discount", () => {
@@ -272,6 +304,42 @@ describe("BalanceBreakdown", () => {
   it("is a collapsed button for settled rows too, so their breakdown opens", () => {
     expect(render(5)).toContain('aria-expanded="false" aria-controls="breakdown-7"');
     expect(render(0)).toContain('aria-expanded="false" aria-controls="breakdown-7"');
+  });
+});
+
+describe("BalanceBreakdown for a leftover with its own split", () => {
+  it("lists Everything else under its receipt", () => {
+    // BalanceBreakdown opens on a click, so its panel is rendered from the open state.
+    openByDefault.value = true;
+    const html = renderToStaticMarkup(
+      createElement(BalanceBreakdown, {
+        participantId: 4,
+        currency: "CAD",
+        breakdown: {
+          items: [
+            {
+              expenseId: 1,
+              expenseDescription: "Dinner",
+              kind: "everythingElse",
+              itemName: null,
+              itemAmountCents: 5800,
+              shareCents: 1450,
+            },
+          ],
+          taxShareCents: 0,
+          tipShareCents: 0,
+          otherExtrasShareCents: 0,
+          totalConsumedCents: 1450,
+          totalPaidCents: 0,
+          netCents: -1450,
+        },
+        left: "name",
+        right: "amount",
+      }),
+    );
+    openByDefault.value = false;
+    expect(html).toMatch(/Everything else.*CA\$14\.50.*of CA\$58\.00/);
+    expect(html).not.toMatch(/By items|As a total/);
   });
 });
 

@@ -66,6 +66,13 @@ describe("checkTotalShares", () => {
   });
 });
 
+/** A receipt split as a whole, with `items` listed lines. */
+const whole = (totalCents: number, items = 0) => ({
+  totalCents,
+  lineCents: Array.from({ length: items }, () => totalCents),
+  leftoverCents: null,
+});
+
 describe("assertValidShares", () => {
   it("passes a valid whole-expense split", () => {
     expect(() =>
@@ -75,8 +82,7 @@ describe("assertValidShares", () => {
           { participantId: 2, weightType: "equal", weightValue: 10000 },
           { groupId: 7, weightType: "equal", weightValue: 10000 },
         ],
-        4000,
-        0,
+        whole(4000, 0),
       ),
     ).not.toThrow();
   });
@@ -88,8 +94,7 @@ describe("assertValidShares", () => {
           { participantId: 1, weightType: "percent", weightValue: 6000 },
           { participantId: 2, weightType: "percent", weightValue: 3000 },
         ],
-        10000,
-        0,
+        whole(10000, 0),
       ),
     ).toThrow("Percent shares must sum to 100%");
   });
@@ -102,9 +107,9 @@ describe("assertValidShares", () => {
           itemIndex: 0,
           weightType: "percent" as const,
           weightValue: 3333,
+          quantity: 1,
         })),
-        3000,
-        1,
+        whole(3000, 1),
       ),
     ).not.toThrow();
   });
@@ -117,8 +122,7 @@ describe("assertValidShares", () => {
           { participantId: 1, itemIndex: 0, weightType: "percent", weightValue: 10000 },
           { participantId: 1, itemIndex: 1, weightType: "percent", weightValue: 10000 },
         ],
-        3000,
-        2,
+        whole(3000, 2),
       ),
     ).not.toThrow();
   });
@@ -127,8 +131,7 @@ describe("assertValidShares", () => {
     expect(() =>
       assertValidShares(
         [{ participantId: 1, itemIndex: 2, weightType: "equal", weightValue: 10000 }],
-        3000,
-        2,
+        whole(3000, 2),
       ),
     ).toThrow("line item that is not in this expense");
   });
@@ -137,48 +140,52 @@ describe("assertValidShares", () => {
     expect(() =>
       assertValidShares(
         [{ participantId: 1, lineItemId: 99, weightType: "equal", weightValue: 10000 }],
-        3000,
-        1,
+        whole(3000, 1),
       ),
     ).toThrow("by itemIndex");
   });
 
-  it("rejects fixed amounts, mixed types, and all-zero weights on a line item", () => {
-    expect(() =>
+  const line = (cents: number, ...shares: TotalShare[]) =>
+    assertValidShares(
+      shares.map((share, i) => ({ ...share, participantId: i + 1, itemIndex: 0 })),
+      { totalCents: cents, lineCents: [cents], leftoverCents: 0 },
+    );
+
+  it("holds a line's shares to the rules of a total, against the line's amount", () => {
+    expect(() => line(4000, amt(1000), equal(), equal())).not.toThrow();
+    expect(() => line(4000, amt(2500), amt(1500))).not.toThrow();
+    expect(() => line(4000, pct(7000), pct(3000))).not.toThrow();
+    expect(() => line(900, amt(1000), equal())).toThrow("exceed the total");
+    expect(() => line(4000, amt(1000))).toThrow("must sum to total");
+    expect(() => line(4000, pct(5000), pct(4999))).toThrow("must sum to 100%");
+    expect(() => line(4000, pct(5000), equal())).toThrow("cannot be mixed");
+    expect(() => line(0, amt(0))).toThrow("carry some weight");
+  });
+
+  it("checks a leftover's fixed amounts only while there is a leftover", () => {
+    const leftover = (cents: number, ...shares: TotalShare[]) =>
       assertValidShares(
-        [{ participantId: 1, itemIndex: 0, weightType: "amount", weightValue: 500 }],
-        3000,
-        1,
-      ),
-    ).toThrow("cannot be fixed amounts");
-    expect(() =>
-      assertValidShares(
-        [
-          { participantId: 1, itemIndex: 0, weightType: "percent", weightValue: 5000 },
-          { participantId: 2, itemIndex: 0, weightType: "equal", weightValue: 10000 },
-        ],
-        3000,
-        1,
-      ),
-    ).toThrow("same weight type");
-    expect(() =>
-      assertValidShares(
-        [{ participantId: 1, itemIndex: 0, weightType: "percent", weightValue: 0 }],
-        3000,
-        1,
-      ),
-    ).toThrow("carry some weight");
+        shares.map((share, i) => ({ ...share, participantId: i + 1 })),
+        { totalCents: 10000, lineCents: [10000 - cents], leftoverCents: cents },
+      );
+    expect(() => leftover(5000, amt(6000), equal())).toThrow("exceed the total");
+    expect(() => leftover(5000, amt(2000), equal())).not.toThrow();
+    for (const cents of [0, -500]) {
+      expect(() => leftover(cents, amt(6000), equal())).not.toThrow();
+      expect(() => leftover(cents, amt(6000))).not.toThrow();
+      expect(() => leftover(cents, pct(5000))).toThrow("must sum to 100%");
+      expect(() => leftover(cents, pct(5000), equal())).toThrow("cannot be mixed");
+    }
   });
 
   it("rejects shares that name neither or both of participant and group", () => {
-    expect(() => assertValidShares([{ weightType: "equal", weightValue: 10000 }], 3000, 0)).toThrow(
-      "exactly one participant or group",
-    );
+    expect(() =>
+      assertValidShares([{ weightType: "equal", weightValue: 10000 }], whole(3000)),
+    ).toThrow("exactly one participant or group");
     expect(() =>
       assertValidShares(
         [{ participantId: 1, groupId: 2, weightType: "equal", weightValue: 10000 }],
-        3000,
-        0,
+        whole(3000, 0),
       ),
     ).toThrow("exactly one participant or group");
   });

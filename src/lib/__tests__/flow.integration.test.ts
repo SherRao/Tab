@@ -1,7 +1,8 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { hasDb } from "./test-db";
-import { hydrateTotalShares } from "@/lib/expense-hydrate";
+import { hydrateReceiptSplits } from "@/lib/expense-hydrate";
 import { toLedgerExpenses } from "@/lib/ledger-input";
+import { splitRows } from "@/lib/split-value";
 
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 const redirectMock = vi.fn();
@@ -88,6 +89,7 @@ describe.skipIf(!hasDb)("full event flow", () => {
       tipCents: 600,
       totalCents: 4056,
       splitMode: "itemized",
+      leftover: "proportional",
       items: [
         { name: "Tacos", amountCents: 2400, participantIds: [A, B] },
         { name: "Guac", amountCents: 800, participantIds: [A, C] },
@@ -249,6 +251,7 @@ describe.skipIf(!hasDb)("full event flow", () => {
       tipCents: 0,
       totalCents: 3000,
       splitMode: "itemized",
+      leftover: "proportional",
       items: [{ name: "Platter", amountCents: 3000, participantIds: [A, B] }],
       shares: [
         { participantId: A, itemIndex: 0, weightType: "percent", weightValue: 6667 },
@@ -284,6 +287,7 @@ describe.skipIf(!hasDb)("full event flow", () => {
       tipCents: 0,
       totalCents: 3000,
       splitMode: "itemized",
+      leftover: "proportional",
       items: [
         { name: "Wine", amountCents: 2000, participantIds: [A, B] },
         { name: "Bread", amountCents: 1000, participantIds: [A, B] },
@@ -385,7 +389,8 @@ describe.skipIf(!hasDb)("full event flow", () => {
 
     // What the edit page now hands the editor, and what the editor sends back
     // when only the description changed.
-    const hydrated = hydrateTotalShares(saved.shares);
+    const context = { peopleIds: [A, B], currency: "CAD" };
+    const { overall } = hydrateReceiptSplits(saved, context);
     await actions.updateExpenseAction(event.shareToken, saved.expense.id, {
       payerId: A,
       description: "Renamed",
@@ -394,7 +399,7 @@ describe.skipIf(!hasDb)("full event flow", () => {
       totalCents: 10000,
       splitMode: "even",
       items: [],
-      shares: hydrated,
+      shares: splitRows(overall, () => [], context),
     });
 
     const after = (await queries.getExpenses(event.id))[0];
@@ -430,6 +435,7 @@ describe.skipIf(!hasDb)("full event flow", () => {
         tipCents: 700,
         totalCents: 5200,
         splitMode: "itemized",
+        leftover: "proportional",
         items: [
           { name: "Pasta", amountCents: 2000, participantIds: [A, B] },
           { name: "Salad", amountCents: 2000, participantIds: [C] },
@@ -477,6 +483,7 @@ describe.skipIf(!hasDb)("full event flow", () => {
         ...base,
         totalCents: 1000,
         splitMode: "itemized",
+        leftover: "proportional",
         items: [{ name: "Float item", amountCents: 10.5, participantIds: [A] }],
       }),
     ).rejects.toThrow(/whole number of cents/);

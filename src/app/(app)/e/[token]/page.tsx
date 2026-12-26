@@ -45,8 +45,8 @@ import { resolveEventError, resolveLinkNotice } from "@/lib/event-errors";
 import { groupMemberLookupFor, tabTransfers, toLedgerExpenses } from "@/lib/ledger-input";
 import { unassignedItemWarnings } from "@/lib/warnings";
 import { payableRecipientIds } from "@/lib/viewer-transfers";
-import { avatarHue, inColor, resolveAvatar } from "@/lib/avatars";
-import { personColors } from "@/lib/person-colors";
+import { resolveAvatar } from "@/lib/avatars";
+import { tabPeople } from "@/lib/tab-people";
 import type { ClaimStatus } from "@/db/schema";
 import { meta } from "@/content/en/meta";
 import { eventPageMetadata } from "@/lib/event-metadata";
@@ -114,12 +114,8 @@ export default async function EventPage({
 
   // PaymentRow is structurally a LedgerPayment (extra eventId is ignored).
   const ledgerPayments: LedgerPayment[] = paymentRows;
-  // A linked account's current display name wins over the name on the tab.
-  const displayName = (p: (typeof people)[number]) => p.userDisplayName ?? p.name;
-  const ledgerParticipants: LedgerParticipant[] = people.map((p) => ({
-    id: p.id,
-    name: displayName(p),
-  }));
+  const shown = tabPeople(people);
+  const ledgerParticipants: LedgerParticipant[] = shown.map(({ id, name }) => ({ id, name }));
   // The one rounding pass; everything below that shows a share reads this result.
   const consumption = computeConsumption(ledgerParticipants, ledgerExpenses, groupMemberLookup);
   const nets = computeNetBalances(
@@ -143,19 +139,8 @@ export default async function EventPage({
     : null;
   const canEdit = viewer != null && canEditEvent(viewer.id, snapshot);
   const nameOf = new Map(ledgerParticipants.map((p) => [p.id, p.name]));
-  const pictureOf = new Map(
-    people.map((p) => [
-      p.id,
-      resolveAvatar({ userId: p.userId, avatar: p.userAvatar, name: displayName(p) }),
-    ]),
-  );
-  // `people` is in the order they were added, which decides who keeps a color in a clash.
-  const colorOf = personColors(
-    people.map((p) => ({ id: p.id, hue: avatarHue(pictureOf.get(p.id)!) })),
-  );
-  const avatarOf = new Map(
-    people.map((p) => [p.id, inColor(pictureOf.get(p.id)!, colorOf.get(p.id))]),
-  );
+  const colorOf = new Map(shown.flatMap((p) => (p.color == null ? [] : [[p.id, p.color]])));
+  const avatarOf = new Map(shown.map((p) => [p.id, p.avatar]));
 
   // Payment access is decided here, on the server, so user ids never reach the client.
   const paymentCtx: PaymentAccessContext | null = viewer
@@ -211,7 +196,7 @@ export default async function EventPage({
   const balancePeople: BalancePerson[] = people.map((p) => ({
     id: p.id,
     name: p.name,
-    displayName: displayName(p),
+    displayName: nameOf.get(p.id) ?? p.name,
     userId: p.userId,
     email: p.email,
     invitedAt: p.invitedAt,
@@ -253,15 +238,17 @@ export default async function EventPage({
         participantNames: participantIds.map((id) => nameOf.get(id) ?? "?"),
       };
     }),
-    // `ledgerExpenses` has the same rows in order, with shares already mapped.
-    shares: ledgerExpenses[index].shares ?? [],
     sharedWithIds: totalSplitParticipantIds(
       ledgerExpenses[index],
       ledgerParticipants.map((p) => p.id),
       groupMemberLookup,
     ),
+    leftoverIsSplit: consumption.splits[index].everythingElseShareCents.size > 0,
     // Who bears the part of the total no line item, tax, or tip accounts for.
-    unlistedParticipantIds: [...consumption.splits[index].otherExtrasShareCents]
+    unlistedParticipantIds: [
+      ...consumption.splits[index].everythingElseShareCents,
+      ...consumption.splits[index].otherExtrasShareCents,
+    ]
       .filter(([, cents]) => cents !== 0)
       .map(([participantId]) => participantId),
   }));

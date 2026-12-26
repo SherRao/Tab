@@ -1,6 +1,7 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 import type { Manifest, ReportPage } from "@/lib/admin-contract";
 import {
+  accountsReport,
   adminManifest,
   overviewReport,
   parsePaging,
@@ -10,7 +11,7 @@ import {
 import type { AdminTabRow } from "@/lib/queries";
 
 describe("adminManifest", () => {
-  it("declares the overview and tabs reports and nothing to edit", () => {
+  it("declares the overview, accounts, and tabs reports and nothing to edit", () => {
     const manifest = adminManifest("https://tab.test");
     expectTypeOf(manifest).toEqualTypeOf<Manifest>();
     expect(manifest).toEqual({
@@ -23,6 +24,7 @@ describe("adminManifest", () => {
       uploadMode: "off",
       reports: [
         { key: "overview", title: "Overview", description: expect.any(String) },
+        { key: "accounts", title: "Accounts", description: expect.any(String) },
         { key: "tabs", title: "All tabs", description: expect.any(String) },
       ],
     });
@@ -55,6 +57,7 @@ describe("overviewReport", () => {
       label: "Accounts",
       value: "1,204",
       hint: "+3 in 7 days · +5 in 30 days",
+      report: "accounts",
     });
     expect(stat(page, "People on tabs")).toEqual({
       label: "People on tabs",
@@ -62,6 +65,18 @@ describe("overviewReport", () => {
       hint: "4 linked · 1 invited · 2 guest",
     });
     expect(stat(page, "Receipt scans this month")?.value).toBe("42 of 500");
+  });
+
+  it("names the accounts and tabs reports on their figures, and on no others", () => {
+    const linked = overviewReport(ZERO).stats.filter((s) => s.report !== undefined);
+    expect(linked.map((s) => [s.label, s.report])).toEqual([
+      ["Accounts", "accounts"],
+      ["Tabs", "tabs"],
+    ]);
+  });
+
+  it("says what an active account is", () => {
+    expect(stat(overviewReport(ZERO), "Active accounts")?.hint).toBe("Signed in on any device");
   });
 
   it("answers zeros on an empty platform", () => {
@@ -90,6 +105,40 @@ const row = (fields: Partial<AdminTabRow>): AdminTabRow => ({
   receipts: 2,
   totalCents: 1050 + 2001,
   ...fields,
+});
+
+describe("accountsReport", () => {
+  it("shows each account's names, email, UTC day joined, activity, Google, and tabs", () => {
+    const account = {
+      displayName: "Ana Silva",
+      username: "ana",
+      email: "ana@example.test",
+      createdAt: new Date("2026-12-21T03:00:00Z"),
+      active: true,
+      google: false,
+      tabs: 1200,
+    };
+    const page = accountsReport({
+      total: 1234,
+      hasMore: true,
+      rows: [account, { ...account, active: false, google: true, tabs: 0 }],
+    });
+    expect(page.stats).toEqual([{ label: "Accounts", value: "1,234" }]);
+    expect(page.table?.hasMore).toBe(true);
+    expect(page.table?.columns.map((c) => c.label)).toEqual([
+      "Display name",
+      "Username",
+      "Email",
+      "Joined",
+      "Active",
+      "Google",
+      "Tabs",
+    ]);
+    expect(page.table?.rows).toEqual([
+      ["Ana Silva", "ana", "ana@example.test", "Dec 21, 2026", "Yes", "No", "1,200"],
+      ["Ana Silva", "ana", "ana@example.test", "Dec 21, 2026", "No", "Yes", "0"],
+    ]);
+  });
 });
 
 describe("tabsReport", () => {
