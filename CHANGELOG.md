@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.20.0](https://github.com/SherRao/Tab/compare/v0.19.1...v0.20.0) (2026-12-26)
+
+
+### Features
+
+* **expenses:** replace split modes with a total-first receipt editor ([#429](https://github.com/SherRao/Tab/issues/429)) ([0e38e36](https://github.com/SherRao/Tab/commit/0e38e365e1cd6ccfc50c82fb46c92a432c9a7868))
+
+
+### Documentation
+
+* **openspec:** archive receipt-editor-no-modes ([#430](https://github.com/SherRao/Tab/issues/430)) ([95d82f1](https://github.com/SherRao/Tab/commit/95d82f1ce65bd31874dcbc09d20b8b7bad268195))
+
+
+### Miscellaneous Chores
+
+* **admin:** link the overview figures to their reports ([#431](https://github.com/SherRao/Tab/issues/431)) ([2eb2e7a](https://github.com/SherRao/Tab/commit/2eb2e7a6aabaaf84b0251b995512e0d6aa89c999))
+* **admin:** list every account in the admin panel ([#427](https://github.com/SherRao/Tab/issues/427)) ([9337aaa](https://github.com/SherRao/Tab/commit/9337aaaa9e60b662f3e46687b7eb479d7beff1c1))
+* **deps:** bump oxfmt from 0.83.0 to 0.84.0 ([#426](https://github.com/SherRao/Tab/issues/426)) ([0b38e1d](https://github.com/SherRao/Tab/commit/0b38e1dea8b9bb0bbf7f69ef99c341a5e62d4df4))
+* **deps:** bump oxlint from 1.98.0 to 1.99.0 ([#425](https://github.com/SherRao/Tab/issues/425)) ([43a6e91](https://github.com/SherRao/Tab/commit/43a6e91716d2a484782b88245513e3eabee70205))
+* **deps:** bump resend from 6.50.0 to 6.50.1 ([#424](https://github.com/SherRao/Tab/issues/424)) ([305dc15](https://github.com/SherRao/Tab/commit/305dc15523007fa488df76ff69374751e20090e1))
+
 ## [0.19.1](https://github.com/SherRao/Tab/compare/v0.19.0...v0.19.1) (2026-12-25)
 
 
