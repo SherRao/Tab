@@ -50,15 +50,29 @@ export type OverviewInput = AdminOverviewCounts & { scans: { used: number; limit
 const newHint = ({ week, month }: { week: number; month: number }) =>
   fill(admin.overview.newHint, { week: n(week), month: n(month) });
 
-/** Figures only, no table: counts with thousands separators, and no names, money, or links. */
+/**
+ * Figures only, no table: counts with thousands separators, and no names, money,
+ * or URLs. The accounts and tabs figures name their report, which the panel
+ * opens from them.
+ */
 export function overviewReport(counts: OverviewInput): ReportPage {
   const copy = admin.overview;
   const { linked, invited, guest } = counts.people;
   const stats: ReportStat[] = [
-    { label: copy.accounts, value: n(counts.accounts.total), hint: newHint(counts.accounts) },
+    {
+      label: copy.accounts,
+      value: n(counts.accounts.total),
+      hint: newHint(counts.accounts),
+      report: "accounts" satisfies ReportKey,
+    },
     { label: copy.active.label, value: n(counts.activeAccounts), hint: copy.active.hint },
     { label: copy.google, value: n(counts.googleConnections) },
-    { label: copy.tabs, value: n(counts.tabs.total), hint: newHint(counts.tabs) },
+    {
+      label: copy.tabs,
+      value: n(counts.tabs.total),
+      hint: newHint(counts.tabs),
+      report: "tabs" satisfies ReportKey,
+    },
     {
       label: copy.people.label,
       value: n(linked + invited + guest),

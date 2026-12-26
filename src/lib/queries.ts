@@ -836,7 +836,7 @@ const countWhere = (condition: SQL | undefined) =>
 
 export interface AdminOverviewCounts {
   accounts: { total: number; week: number; month: number };
-  /** Accounts with an unexpired session: signed in within the session's 30 days. */
+  /** Accounts signed in on any device: those with an unexpired session. */
   activeAccounts: number;
   googleConnections: number;
   tabs: { total: number; week: number; month: number };
