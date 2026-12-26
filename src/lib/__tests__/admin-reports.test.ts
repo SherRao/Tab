@@ -57,6 +57,7 @@ describe("overviewReport", () => {
       label: "Accounts",
       value: "1,204",
       hint: "+3 in 7 days · +5 in 30 days",
+      report: "accounts",
     });
     expect(stat(page, "People on tabs")).toEqual({
       label: "People on tabs",
@@ -64,6 +65,18 @@ describe("overviewReport", () => {
       hint: "4 linked · 1 invited · 2 guest",
     });
     expect(stat(page, "Receipt scans this month")?.value).toBe("42 of 500");
+  });
+
+  it("names the accounts and tabs reports on their figures, and on no others", () => {
+    const linked = overviewReport(ZERO).stats.filter((s) => s.report !== undefined);
+    expect(linked.map((s) => [s.label, s.report])).toEqual([
+      ["Accounts", "accounts"],
+      ["Tabs", "tabs"],
+    ]);
+  });
+
+  it("says what an active account is", () => {
+    expect(stat(overviewReport(ZERO), "Active accounts")?.hint).toBe("Signed in on any device");
   });
 
   it("answers zeros on an empty platform", () => {

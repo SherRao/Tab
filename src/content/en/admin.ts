@@ -22,7 +22,7 @@ export const admin = {
     accounts: "Accounts",
     active: {
       label: "Active accounts",
-      hint: "Signed in within 30 days",
+      hint: "Signed in on any device",
     },
     google: "Google connections",
     tabs: "Tabs",

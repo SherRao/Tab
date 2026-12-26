@@ -51,21 +51,23 @@ anything, be cached, or log or return a secret.
 ### Requirement: The manifest declares reports and nothing to edit
 
 `GET /api/admin/v1/manifest` SHALL answer contract version 1, the project name "Tab", the app's public origin, an
-Overview report and an All tabs report, no sections, no flags, no upload kinds, uploads off, and saving disabled with
-a reason saying Tab has no content to edit here.
+Overview report, an Accounts report and an All tabs report, no sections, no flags, no upload kinds, uploads off, and
+saving disabled with a reason saying Tab has no content to edit here.
 
 #### Scenario: Reading the manifest
 
 - **WHEN** the panel requests the manifest with a valid signature
-- **THEN** it lists the reports `overview` and `tabs` with their titles and descriptions, and an empty list of
-  sections
+- **THEN** it lists the reports `overview`, `accounts` and `tabs` with their titles and descriptions, and an empty list
+  of sections
 
 ### Requirement: Overview report
 
 `GET /api/admin/v1/reports/overview` SHALL answer figures and no table, counted at request time: accounts and tabs
-(each with how many are new in 7 and 30 days), accounts active in 30 days (with an unexpired session), Google
-connections, people on tabs by state (linked, invited, guest), receipts, payments, and this UTC month's receipt scans
-against the cap in force. Counts SHALL use thousands separators. No name, email, money or link SHALL appear.
+(each with how many are new in 7 and 30 days), active accounts (signed in on any device, meaning they have an
+unexpired session), Google connections, people on tabs by state (linked, invited, guest), receipts, payments, and this
+UTC month's receipt scans against the cap in force. The accounts figure SHALL name the `accounts` report and the tabs
+figure the `tabs` report, so the panel can open them. Counts SHALL use thousands separators. No name, email, money or
+URL SHALL appear.
 
 #### Scenario: Counting new accounts
 
@@ -78,6 +80,11 @@ against the cap in force. Counts SHALL use thousands separators. No name, email,
 - **GIVEN** an account whose only session expired yesterday and one whose session is still valid
 - **WHEN** the overview is requested
 - **THEN** only the second counts as active
+
+#### Scenario: Figures that open a report
+
+- **WHEN** the overview is requested
+- **THEN** the accounts figure names `accounts`, the tabs figure names `tabs`, and no other figure names a report
 
 #### Scenario: Scan usage
 
@@ -147,4 +154,55 @@ request.
 #### Scenario: Bad paging values
 
 - **WHEN** the report is requested with `limit=-1` or `offset=abc`
+- **THEN** it responds bad request
+
+### Requirement: Accounts report
+
+`GET /api/admin/v1/reports/accounts` SHALL answer a figure with the number of accounts and a table of accounts, newest
+first (ties by newest id): display name, username, email, joined date, whether the account is active (signed in on any
+device), whether Google is connected, and how many tabs it owns or is linked to, each tab counted once.
+
+#### Scenario: Newest first
+
+- **GIVEN** an account created yesterday and one created today
+- **WHEN** the first page is requested
+- **THEN** today's account is the first row, with its display name, username, and email
+
+#### Scenario: Active agrees with the overview
+
+- **GIVEN** an account whose only session expired yesterday and one with a session that is still valid
+- **WHEN** the report is requested
+- **THEN** only the second reads "Yes" under Active
+
+#### Scenario: Owned and joined tabs
+
+- **GIVEN** an account that owns one tab it is also linked to, owns another it isn't on, and is linked to a third
+- **WHEN** the report is requested
+- **THEN** its tabs count is 3
+
+### Requirement: Account emails appear only in the accounts report
+
+No other admin API answer SHALL include an email. The accounts report SHALL NOT include the emails of invited people
+who have no account, an account's Google email, or its payment handles.
+
+#### Scenario: Invited person without an account
+
+- **GIVEN** a tab with a person invited by email who has no account
+- **WHEN** the accounts report is requested
+- **THEN** that email doesn't appear and the person isn't counted
+
+### Requirement: Accounts is paged
+
+The accounts report SHALL take `limit` and `offset` with the same defaults, range, refusals, and `hasMore` meaning as
+All tabs.
+
+#### Scenario: Paging
+
+- **GIVEN** 45 accounts
+- **WHEN** the report is requested with `limit=20&offset=40`
+- **THEN** it answers the 5 oldest accounts and `hasMore` is false
+
+#### Scenario: Bad paging values
+
+- **WHEN** the report is requested with `limit=0`
 - **THEN** it responds bad request
