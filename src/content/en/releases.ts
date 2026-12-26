@@ -8,6 +8,13 @@ import type { ReleaseNote } from "@/lib/release-note-rules";
  * Every entry must pass `validateReleaseNote` (see the content test).
  */
 export const releaseNotes: Record<string, ReleaseNote | null> = {
+  "0.20.0": {
+    headline: "A simpler way to add receipts",
+    items: [
+      "You can now start a receipt by entering the total, then add items only if you want to split things line by line.",
+      "You no longer have to pick a split mode before adding a receipt, so sharing a bill takes fewer steps.",
+    ],
+  },
   "0.19.0": {
     headline: "Draft tabs, live updates, and payment help",
     items: [
