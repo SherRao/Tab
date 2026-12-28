@@ -102,9 +102,10 @@ export function EventHeader({
         </Notice>
       )}
 
-      {viewerSignedIn && !canEdit && (
+      {/* An invitee is told why by the invitation card. */}
+      {viewerSignedIn && !canEdit && !invited && (
         <Notice tone="neutral" className="mt-4">
-          {invited ? copy.invited : claimPending ? copy.claimPending : copy.notOnTab}
+          {claimPending ? copy.claimPending : copy.notOnTab}
         </Notice>
       )}
 
