@@ -6,6 +6,8 @@
 
 **Split expenses, not friendships.**
 
+**[tab.sherrao.tech](https://tab.sherrao.tech)**
+
 A shared expense ledger for trips and events. Add itemized receipts (or scan
 a photo of one), tag who got what, and Tab works out who owes whom in as few
 transfers as possible.
@@ -34,7 +36,7 @@ transfers as possible.
 | | |
 | --- | --- |
 | 🧾 **Itemized to the line** | Assign each line item to the people who had it, or split a whole receipt. Splits can be equal, by percentage, or by amount, between people or groups. Tax and tip follow what each person had. |
-| 📷 **Scan, don't type** | Photograph a paper receipt and Tab fills in the items, tax, tip, and total for you to check. Azure reads the photo, and Tab never stores it. |
+| 📷 **Scan, don't type** | Photograph a paper receipt and Tab fills in the items, tax, tip, and total for you to check. The photo is sent to Microsoft Azure to be read, and Tab never stores it ([privacy](https://tab.sherrao.tech/privacy)). |
 | 🔁 **Fewer payments** | Tab nets balances and suggests a short list of transfers to settle up. A tab's owner can turn this off so people only pay back those who paid for them. |
 | 💸 **Settle up** | Record payments, and see how the person you owe likes to be paid. A draft tab holds off on payments until its receipts are in. |
 | 💱 **Pick a currency** | Each tab has its own currency. Nothing is converted between currencies. |
