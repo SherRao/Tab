@@ -84,7 +84,7 @@ The account page SHALL offer to sign out of every other session. Doing so SHALL 
 
 ### Requirement: Planned account settings are shown disabled
 
-The account page SHALL show controls for uploading a picture, changing email, payment handles, exporting data, and deleting the account. Each SHALL be disabled, SHALL be marked as coming later, and SHALL never be submitted or change anything.
+The account page SHALL show controls for uploading a picture, changing email, exporting data, and deleting the account. Each SHALL be disabled, SHALL be marked as coming later, and SHALL never be submitted or change anything.
 
 #### Scenario: Planned controls
 
