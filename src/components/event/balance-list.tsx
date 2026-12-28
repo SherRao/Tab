@@ -20,6 +20,7 @@ export interface BalancePerson {
   name: string;
   displayName: string;
   userId: number | null;
+  invitedUserId: number | null;
   email: string | null;
   invitedAt: Date | null;
 }

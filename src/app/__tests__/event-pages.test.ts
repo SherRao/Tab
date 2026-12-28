@@ -48,6 +48,7 @@ const person = (id: number, name: string, userDisplayName: string | null) => ({
   userDisplayName,
   userId: userDisplayName ? id * 10 : null,
   userAvatar: null,
+  invitedUserId: null,
   email: null,
   invitedAt: null,
 });

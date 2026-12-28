@@ -349,6 +349,7 @@ describe("BalanceList claims", () => {
     name,
     displayName: name,
     userId: null,
+    invitedUserId: null,
     email: null,
     invitedAt: null,
   });

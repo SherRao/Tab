@@ -203,6 +203,7 @@ export default async function EventPage({
     name: p.name,
     displayName: nameOf.get(p.id) ?? p.name,
     userId: p.userId,
+    invitedUserId: p.invitedUserId,
     email: p.email,
     invitedAt: p.invitedAt,
   }));

@@ -128,7 +128,7 @@ describe.skipIf(!hasDb)("linking invitations by email", () => {
   it("signs in someone already on the tab without linking them twice", async () => {
     const tab = await newTab("Twice");
     const gil = await seedUser("gil");
-    await people.addParticipant(tab.id, { mode: "account", userId: gil });
+    await people.addCreator(tab.id, { id: gil, displayName: "gil" });
     await invite(tab.id, "gil");
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 

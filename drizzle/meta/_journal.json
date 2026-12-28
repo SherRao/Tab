@@ -176,6 +176,13 @@
       "when": 1798230210011,
       "tag": "0024_drop_ignored_leftover_shares",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798492953292,
+      "tag": "0025_steady_triton",
+      "breakpoints": true
     }
   ]
 }

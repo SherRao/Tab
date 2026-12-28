@@ -37,6 +37,7 @@ import {
 } from "./auth";
 import { sendEmail } from "./email";
 import {
+  addCreator,
   addParticipant as addParticipantRow,
   findLinkedParticipant,
   getEventOwnerId,
@@ -228,7 +229,7 @@ export async function createEventAction(formData: FormData) {
   }
 
   try {
-    await addParticipantRow(event.id, { mode: "account", userId: user.id });
+    await addCreator(event.id, user);
   } catch {
     await addParticipantRow(event.id, {
       mode: "guest",
@@ -241,21 +242,7 @@ export async function createEventAction(formData: FormData) {
   for (const person of created) {
     if (!(await sendInvitation(person, event))) inviteFailed = true;
   }
-  // Accounts picked from search are on the tab now; `notify` skips the creator.
-  await notify(
-    created.flatMap((person) =>
-      person.userId == null
-        ? []
-        : [
-            {
-              type: "added_to_tab" as const,
-              recipientUserId: person.userId,
-              actorUserId: user.id,
-              eventId: event.id,
-            },
-          ],
-    ),
-  );
+  await notifyInvited(created, user.id, event.id);
 
   revalidatePath("/");
   revalidatePath("/tabs");
@@ -266,8 +253,19 @@ export async function createEventAction(formData: FormData) {
   );
 }
 
+/** Tell each invited account. An invited email address only gets the invitation email. */
+async function notifyInvited(people: ParticipantRow[], actorUserId: number, eventId: number) {
+  await notify(
+    people.flatMap(({ invitedUserId }) =>
+      invitedUserId == null
+        ? []
+        : [{ type: "added_to_tab" as const, recipientUserId: invitedUserId, actorUserId, eventId }],
+    ),
+  );
+}
+
 /**
- * Email someone who was added as invited. Anyone else, and anyone over the
+ * Email someone who was invited by email. Anyone else, and anyone over the
  * email rate limit, is skipped. Returns false only when a send failed.
  */
 async function sendInvitation(
@@ -324,21 +322,7 @@ export async function addParticipantsAction(formData: FormData) {
     for (const row of rows) {
       if (!(await sendInvitation(row, detail.event))) inviteFailed = true;
     }
-    // An invited email only gets the invitation; an account gets a notification.
-    await notify(
-      rows.flatMap((row) =>
-        row.userId == null
-          ? []
-          : [
-              {
-                type: "added_to_tab" as const,
-                recipientUserId: row.userId,
-                actorUserId: user.id,
-                eventId: detail.event.id,
-              },
-            ],
-      ),
-    );
+    await notifyInvited(rows, user.id, detail.event.id);
   } catch (e) {
     if (!(e instanceof ParticipantError)) throw e;
     redirect(eventErrorPath(token, "add", e.code));

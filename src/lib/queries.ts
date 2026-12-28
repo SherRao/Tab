@@ -527,7 +527,10 @@ export async function createEventRecord(
     for (const entry of entries) {
       const normalized: CreateParticipantEntry =
         typeof entry === "string" ? { mode: "guest", name: entry } : entry;
-      created.push(await addParticipant(event.id, toAddParticipantInput(normalized), tx));
+      const input = toAddParticipantInput(normalized);
+      // The creator is linked separately, not invited to their own tab.
+      if (input.mode === "account" && input.userId === ownerId) continue;
+      created.push(await addParticipant(event.id, input, tx));
     }
     return { event, participants: created };
   });
@@ -858,8 +861,10 @@ export async function getAdminOverviewCounts(now = new Date()): Promise<AdminOve
   // Mirrors `participantState` in src/lib/participants.ts.
   const invited = and(
     isNull(participants.userId),
-    isNotNull(participants.email),
-    isNotNull(participants.invitedAt),
+    or(
+      isNotNull(participants.invitedUserId),
+      and(isNotNull(participants.email), isNotNull(participants.invitedAt)),
+    ),
   );
 
   const [[accounts], [active], [google], [tabs], [people], [receipts], [paid]] = await Promise.all([

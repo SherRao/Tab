@@ -1,4 +1,4 @@
-import { and, count, desc, eq, ilike, max, ne, or, sql } from "drizzle-orm";
+import { and, count, desc, eq, ilike, isNotNull, isNull, max, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db";
 import { events, participants, users } from "@/db/schema";
@@ -26,14 +26,42 @@ export interface CreateParticipantEntry {
   email?: string;
 }
 
-export function participantState(p: {
-  userId: number | null;
-  email: string | null;
-  invitedAt: Date | null;
-}): ParticipantState {
+type InvitationFields = Pick<ParticipantRow, "userId" | "invitedUserId" | "email" | "invitedAt">;
+
+export function participantState(p: InvitationFields): ParticipantState {
   if (p.userId != null) return "linked";
-  if (p.email != null && p.invitedAt != null) return "invited";
+  if (p.invitedUserId != null || (p.email != null && p.invitedAt != null)) return "invited";
   return "guest";
+}
+
+/** An account as invitations address it: by id, or by its email. */
+export interface Invitee {
+  id: number;
+  email: string;
+}
+
+/**
+ * Whether a participant is an invitation this account may answer. Every way of
+ * creating an account proves its email, so matching on it is safe. A guest who
+ * only has an email on file was never invited. `invitationFor` is the same rule
+ * in SQL.
+ */
+export function isInvitationFor(p: InvitationFields, account: Invitee): boolean {
+  return (
+    p.userId == null &&
+    (p.invitedUserId === account.id || (p.invitedAt != null && p.email === account.email))
+  );
+}
+
+/** `isInvitationFor` as a condition on `participants`. */
+export function invitationFor(account: Invitee) {
+  return and(
+    isNull(participants.userId),
+    or(
+      eq(participants.invitedUserId, account.id),
+      and(eq(participants.email, account.email), isNotNull(participants.invitedAt)),
+    ),
+  );
 }
 
 export interface AccountSuggestion {
@@ -161,7 +189,11 @@ export class ParticipantError extends Error {
   }
 }
 
-/** Pass the transaction as `conn` when the event is created in one. */
+/**
+ * Add a guest, or invite an account or an email address. Nobody is linked: an
+ * invited person joins by accepting. Pass the transaction as `conn` when the
+ * event is created in one.
+ */
 export async function addParticipant(
   eventId: number,
   input: AddParticipantInput,
@@ -170,11 +202,19 @@ export async function addParticipant(
   if (input.mode === "account") {
     const [user] = await conn.select().from(users).where(eq(users.id, input.userId));
     if (!user) throw new ParticipantError("account_not_found");
-    const existing = await findLinkedParticipant(eventId, user.id, conn);
+    const [existing] = await conn
+      .select({ id: participants.id })
+      .from(participants)
+      .where(
+        and(
+          eq(participants.eventId, eventId),
+          or(eq(participants.userId, user.id), invitationFor(user)),
+        ),
+      );
     if (existing) throw new ParticipantError("account_already_in_event");
     const [row] = await conn
       .insert(participants)
-      .values({ eventId, name: user.displayName, userId: user.id })
+      .values({ eventId, name: user.displayName, invitedUserId: user.id, invitedAt: new Date() })
       .returning();
     return row;
   }
@@ -194,11 +234,26 @@ export async function addParticipant(
 
   const email = input.email.trim().toLowerCase();
   await assertUsableEmail(eventId, email, conn);
+  // Only invited accounts: refusing a linked one would tell whose address it is.
+  const [invited] = await conn
+    .select({ id: participants.id })
+    .from(participants)
+    .innerJoin(users, eq(users.id, participants.invitedUserId))
+    .where(and(eq(participants.eventId, eventId), eq(users.email, email)));
+  if (invited) throw new ParticipantError("account_already_in_event");
   const [row] = await conn
     .insert(participants)
     .values({ eventId, name, email, invitedAt: new Date() })
     .returning();
   return row;
+}
+
+/** Put a tab's creator on it, linked at once. Anyone else is invited: see `addParticipant`. */
+export async function addCreator(
+  eventId: number,
+  creator: { id: number; displayName: string },
+): Promise<void> {
+  await db.insert(participants).values({ eventId, name: creator.displayName, userId: creator.id });
 }
 
 export async function findLinkedParticipant(
@@ -247,7 +302,7 @@ export async function linkAccountToParticipant(
 
   await conn
     .update(participants)
-    .set({ userId, email: null, invitedAt: null })
+    .set({ userId, invitedUserId: null, email: null, invitedAt: null })
     .where(eq(participants.id, participantId));
 }
 
