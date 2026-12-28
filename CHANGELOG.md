@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.21.1](https://github.com/SherRao/Tab/compare/v0.21.0...v0.21.1) (2026-12-28)
+
+
+### Documentation
+
+* bring the readme up to date ([#439](https://github.com/SherRao/Tab/issues/439)) ([f2b0d2b](https://github.com/SherRao/Tab/commit/f2b0d2beee6d47cb8ffef4204a632aa757772c94))
+
+
+### Miscellaneous Chores
+
+* **deps:** bump resend from 6.50.1 to 6.51.2 ([#438](https://github.com/SherRao/Tab/issues/438)) ([4c25836](https://github.com/SherRao/Tab/commit/4c25836868a3249e6b28818b89304467fb9a16fe))
+
 ## [0.21.0](https://github.com/SherRao/Tab/compare/v0.20.0...v0.21.0) (2026-12-28)
 
 
