@@ -17,14 +17,6 @@ export const event = {
     receiptCount: { one: "{count} receipt on file", other: "{count} receipts on file" },
   },
 
-  /** Shown after signing in from an invite that couldn't be linked. */
-  linkNotice: {
-    alreadyLinked:
-      "You're signed in, but your account wasn't linked: that invite already belongs to another account.",
-    alreadyParticipate:
-      "You're signed in, but your account wasn't linked: you're already in this tab as someone else.",
-  },
-
   /** Shown for a moment when the page picks up a change made elsewhere. */
   updated: "Tab updated with the latest changes",
 
@@ -272,6 +264,7 @@ export const event = {
     participantNotFound: "Participant not found",
     alreadyLinked: "That participant is already linked to an account",
     alreadyParticipate: "You already participate in this event",
+    invitationClosed: "That invitation is no longer open",
     cannotClaim: "That participant cannot be claimed",
     claimPending:
       "You already asked to claim someone on this tab. Wait for the owner to decide first",

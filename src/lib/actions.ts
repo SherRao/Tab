@@ -41,12 +41,14 @@ import {
   addParticipant as addParticipantRow,
   findLinkedParticipant,
   getEventOwnerId,
-  linkAccountToParticipant,
+  linkClaimedGuest,
   ParticipantError,
+  participantState,
   toAddParticipantInput,
   type CreateParticipantEntry,
   type ParticipantRow,
 } from "./participants";
+import { acceptInvitation, declineInvitation } from "./invite-claim";
 import { eventErrorPath } from "./event-errors";
 import { canEditEvent } from "./event-access";
 import { isTransferCandidate } from "./ownership";
@@ -792,6 +794,40 @@ export async function setDraftAction(formData: FormData) {
   revalidatePath("/tabs");
 }
 
+/** The person invited joins the tab as the participant they were added as. */
+export async function acceptInviteAction(formData: FormData) {
+  const { user, token, eventId, participantId } = await requireInvitation(formData);
+  try {
+    await acceptInvitation(eventId, participantId, user.id);
+  } catch (e) {
+    if (!(e instanceof ParticipantError)) throw e;
+    redirect(eventErrorPath(token, "invite", e.code));
+  }
+  revalidatePath(`/e/${token}`);
+  revalidatePath("/tabs");
+}
+
+/** The person invited turns the tab down, which leaves a guest. */
+export async function declineInviteAction(formData: FormData) {
+  const { user, token, eventId, participantId } = await requireInvitation(formData);
+  await declineInvitation(eventId, participantId, user);
+  revalidatePath(`/e/${token}`);
+  revalidatePath("/tabs");
+}
+
+/**
+ * The invitation a form names, not yet checked to be the signed-in user's.
+ * Answering doesn't need `canEditEvent`, since an invitee isn't on the tab.
+ */
+async function requireInvitation(formData: FormData) {
+  const token = String(formData.get("token") ?? "");
+  const user = await requireSession(`/e/${token}`);
+  const participantId = Number(formData.get("participantId"));
+  const detail = await getEventByToken(token);
+  if (!detail || !Number.isInteger(participantId)) redirect("/");
+  return { user, token, eventId: detail.event.id, participantId };
+}
+
 /**
  * A signed-in user asks to claim a bare-name guest as themselves. They get one
  * pending claim per event; a denied claim frees them to ask for someone else.
@@ -804,7 +840,7 @@ export async function requestClaimAction(formData: FormData) {
   if (!detail || !Number.isFinite(participantId)) redirect("/");
 
   const participant = detail.participants.find((p) => p.id === participantId);
-  if (!participant || participant.userId != null) {
+  if (!participant || participantState(participant) !== "guest") {
     redirect(eventErrorPath(token, "claim", "cannot_claim"));
   }
   if (await findLinkedParticipant(detail.event.id, user.id)) {
@@ -890,7 +926,7 @@ export async function decideClaimAction(formData: FormData) {
     try {
       // Linking and approving land together or not at all.
       await db.transaction(async (tx) => {
-        await linkAccountToParticipant(claim.participantId, claim.requesterUserId, tx);
+        await linkClaimedGuest(claim.participantId, claim.requesterUserId, tx);
         await tx
           .update(participantClaims)
           .set({ status: "approved", decidedAt: new Date() })

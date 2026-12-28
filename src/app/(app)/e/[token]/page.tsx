@@ -25,7 +25,6 @@ import {
 import { getSessionUser } from "@/lib/auth";
 import { signInPath } from "@/lib/sign-in-path";
 import { canEditEvent } from "@/lib/event-access";
-import { linkInvitesByEmail } from "@/lib/invite-claim";
 import { notFound } from "next/navigation";
 import { EventHeader } from "@/components/event/event-header";
 import { EventTabs } from "@/components/event/event-tabs";
@@ -42,7 +41,7 @@ import { YourMove } from "@/components/event/your-move";
 import { ErrorNote } from "@/components/ui/error-note";
 import { Notice } from "@/components/ui/notice";
 import AppFrame from "@/components/layout/app-frame";
-import { resolveEventError, resolveLinkNotice } from "@/lib/event-errors";
+import { resolveEventError } from "@/lib/event-errors";
 import { groupMemberLookupFor, tabTransfers, toLedgerExpenses } from "@/lib/ledger-input";
 import { unassignedItemWarnings } from "@/lib/warnings";
 import { isViewerPaid, payableRecipientIds } from "@/lib/viewer-transfers";
@@ -65,13 +64,13 @@ export default async function EventPage({
     claimError?: string;
     deleteError?: string;
     settingsError?: string;
-    linkError?: string;
+    inviteError?: string;
     claim?: string;
   }>;
 }) {
-  const [{ token }, { addError, claimError, deleteError, settingsError, linkError, claim }] =
+  const [{ token }, { addError, claimError, deleteError, settingsError, inviteError, claim }] =
     await Promise.all([params, searchParams]);
-  let snapshot = await getTabSnapshot(token);
+  const snapshot = await getTabSnapshot(token);
   if (!snapshot) {
     const error = resolveEventError(deleteError);
     if (error) {
@@ -84,18 +83,16 @@ export default async function EventPage({
     notFound();
   }
 
-  const errorMessage = resolveEventError(addError, claimError, deleteError, settingsError);
+  const errorMessage = resolveEventError(
+    addError,
+    claimError,
+    deleteError,
+    settingsError,
+    inviteError,
+  );
 
   const viewer = await getSessionUser();
   const isOwner = viewer != null && snapshot.event.ownerId === viewer.id;
-  const linkNotice = viewer ? resolveLinkNotice(linkError) : undefined;
-
-  // Someone invited after they signed in would otherwise wait for their next sign-in.
-  if (viewer && !snapshot.participants.some((p) => p.userId === viewer.id)) {
-    if (await linkInvitesByEmail(viewer.id, snapshot.event.id)) {
-      snapshot = (await getTabSnapshot(token)) ?? notFound();
-    }
-  }
 
   const {
     event,
@@ -301,12 +298,6 @@ export default async function EventPage({
       />
 
       {errorMessage && <ErrorNote variant="page">{errorMessage}</ErrorNote>}
-
-      {linkNotice && (
-        <Notice tone="warning" role="status" className="mt-6">
-          {linkNotice}
-        </Notice>
-      )}
 
       <UnassignedWarnings warnings={warnings} />
 

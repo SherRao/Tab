@@ -34,7 +34,6 @@ import {
   type PaymentHandle,
   type PaymentHandleError,
 } from "./payment-handle-rules";
-import { claimInvite } from "./invite-claim";
 import { startGoogleRequest } from "./google-oauth";
 import { insertIdentity } from "./oauth";
 import { sendEmail } from "./email";
@@ -105,9 +104,9 @@ export interface SignUpRejection {
  * Complete signup after a magic link or a first Google sign-in, for an email
  * without an account. Consumes the token atomically, creates the user with the
  * picture they chose (or the generated one) and the payment handle they
- * entered, if any, connects the Google account or honors the invite the token
- * carries, and signs them in. A rejected field is returned with everything that
- * was entered, never put in a URL.
+ * entered, if any, connects the Google account the token names, and signs them
+ * in. A rejected field is returned with everything that was entered, never put
+ * in a URL.
  */
 export async function completeSignUpAction(
   previous: SignUpRejection | null,
@@ -207,13 +206,8 @@ export async function completeSignUpAction(
 
   await createSession(user.id);
 
-  const notLinked =
-    consumed.participantId != null
-      ? await claimInvite(consumed.participantId, user.id, next)
-      : null;
-
   revalidatePath("/", "layout");
-  redirect(notLinked ?? (next || "/tabs"));
+  redirect(next || "/tabs");
 }
 
 export async function signOutAction(): Promise<void> {
