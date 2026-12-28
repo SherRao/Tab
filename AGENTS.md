@@ -589,6 +589,8 @@ database are `*.integration.test.ts` and use `src/lib/__tests__/test-db.ts`.
   `<db>_releases` database instead.
 - Anything that changes money math (`ledger.ts`, splitting, payments) needs a
   test that asserts exact cent amounts, including the rounding remainder.
+- Before adding a test, check whether the module's own test file already covers
+  that input; content tests shouldn't repeat rule tests from `src/lib/`.
 - New pure logic in `src/lib/` gets unit tests. UI-only changes don't need
   tests, but describe how you checked them in the PR.
 
