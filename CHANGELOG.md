@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.21.0](https://github.com/SherRao/Tab/compare/v0.20.0...v0.21.0) (2026-12-28)
+
+
+### Features
+
+* **auth:** offer a payment handle at signup and prompt for one when owed ([#432](https://github.com/SherRao/Tab/issues/432)) ([3bb8701](https://github.com/SherRao/Tab/commit/3bb87017f82b2b7d4b2d142369583bf85a1dd11e))
+* **auth:** split signup into three steps ([#437](https://github.com/SherRao/Tab/issues/437)) ([bc735f9](https://github.com/SherRao/Tab/commit/bc735f904c8a5854b6f4aeb1097e178e66ee0d3d))
+
+
+### Documentation
+
+* **openspec:** archive payment handle and signup picture changes ([#433](https://github.com/SherRao/Tab/issues/433)) ([55bcb1b](https://github.com/SherRao/Tab/commit/55bcb1be56fe01b5748b0e8922562c211266401f))
+
+
+### Styles
+
+* **event:** make the payment handle prompt a button ([#435](https://github.com/SherRao/Tab/issues/435)) ([4f76fac](https://github.com/SherRao/Tab/commit/4f76fac454d52ba5c6516366be13afdf65a664aa))
+
+
+### Tests
+
+* prune redundant tests and add the test-audit skill ([#436](https://github.com/SherRao/Tab/issues/436)) ([9e20018](https://github.com/SherRao/Tab/commit/9e200185da16e95b8a3e6de20b53658b78bf629c))
+
 ## [0.20.0](https://github.com/SherRao/Tab/compare/v0.19.1...v0.20.0) (2026-12-26)
 
 
