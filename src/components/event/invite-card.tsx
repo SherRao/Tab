@@ -18,7 +18,7 @@ export function InviteCard({
   name: string;
 }) {
   return (
-    <section className="paper-card mb-6 p-4 sm:p-5">
+    <section className="paper-card mb-6 p-4 last:mb-0 sm:p-5">
       <h2 className="font-medium">{copy.heading}</h2>
       <p className="mt-2 text-sm leading-relaxed text-stone-600">{fill(copy.body, { name })}</p>
       <p className="mt-2 text-sm leading-relaxed text-stone-600">{copy.handles}</p>
@@ -56,7 +56,7 @@ function AnswerForm({
   className: string;
 }) {
   return (
-    <form action={action}>
+    <form action={action} className="flex">
       <input type="hidden" name="token" value={token} />
       <input type="hidden" name="participantId" value={participantId} />
       <SubmitButton className={className} pendingText={common.pending.ellipsis}>
