@@ -33,15 +33,18 @@ transfers as possible.
 
 | | |
 | --- | --- |
-| 🧾 **Itemized to the line** | Assign each line item to the people who actually had it. Tax and tip split proportionally. |
+| 🧾 **Itemized to the line** | Assign each line item to the people who had it, or split a whole receipt. Splits can be equal, by percentage, or by amount, between people or groups. Tax and tip follow what each person had. |
 | 📷 **Scan, don't type** | Photograph a paper receipt and Tab fills in the items, tax, tip, and total for you to check. Azure reads the photo, and Tab never stores it. |
-| 🔁 **Fewest payments possible** | The ledger nets every balance and suggests the minimum set of transfers to settle up. |
-| 🔗 **Share with a link** | Every tab gets a shareable link. Anyone with it can view, and people on the tab can add receipts. |
-| ✉️ **Magic-link or Google sign-in** | No passwords. Signing in links you to your participant so you can record payments. |
+| 🔁 **Fewer payments** | Tab nets balances and suggests a short list of transfers to settle up. A tab's owner can turn this off so people only pay back those who paid for them. |
+| 💸 **Settle up** | Record payments, and see how the person you owe likes to be paid. A draft tab holds off on payments until its receipts are in. |
+| 💱 **Pick a currency** | Each tab has its own currency. Nothing is converted between currencies. |
+| 🔗 **Share with a link** | Every tab has a link. Anyone with it can view; making changes takes signing in and being on the tab. |
+| 🔔 **Notifications** | Hear in the app or by email when you're added to a tab, paid, or a tab is ready. |
+| ✉️ **Magic-link or Google sign-in** | No passwords. Invite people by email, or let them claim their name on a tab for the owner to approve. |
 
 ## 🚀 Getting started
 
-**Prerequisites:** Node.js, [pnpm](https://pnpm.io), and Docker (for the local PostgreSQL database).
+**Prerequisites:** Node.js 22, [pnpm](https://pnpm.io), and Docker (for the local PostgreSQL database).
 
 ```bash
 pnpm install
@@ -53,22 +56,27 @@ pnpm dev
 the Next.js dev server. Open <http://localhost:3000> and start a new tab. The
 database is stopped again when you exit the dev server.
 
-Without `RESEND_API_KEY`, sign-in emails aren't sent. They're printed to the
-dev server's console, so copy the magic link from there.
+The script can only start Docker itself on macOS (Docker Desktop). On other
+systems, start Docker before running it.
+
+Without `RESEND_API_KEY`, emails aren't sent. They're printed to the dev
+server's console, so copy the magic link from there.
 
 <details>
 <summary><b>Environment variables</b></summary>
 
 | Variable | Required | Description |
 | --- | --- | --- |
-| `POSTGRES_URL` | Yes | PostgreSQL connection string. `scripts/dev.sh` sets it for local Docker. |
+| `POSTGRES_URL` | Yes | PostgreSQL connection string (`DATABASE_URL` also works). `scripts/dev.sh` sets it for local Docker. |
 | `NEXT_APP_URL` | Production | Public base URL used in emailed links and the Google redirect. |
-| `RESEND_API_KEY` | For email | [Resend](https://resend.com) API key for magic-link emails. |
+| `RESEND_API_KEY` | For email | [Resend](https://resend.com) API key for sign-in, invitation, notification, and release emails. |
 | `EMAIL_FROM` | Production | Sender address on a domain verified in Resend. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | For Google sign-in | Google OAuth client. The button is hidden unless both are set; see `.env.example`. |
 | `AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT`, `AZURE_DOCUMENT_INTELLIGENCE_KEY` | For receipt scanning | [Azure Document Intelligence](https://learn.microsoft.com/azure/ai-services/document-intelligence/) resource. Scanning is hidden unless both are set. |
 | `RECEIPT_SCAN_DAILY_LIMIT` | No | Scans per person in any 24 hours: a whole number, or `off`. Default 20. |
 | `RECEIPT_SCAN_MONTHLY_LIMIT` | No | Scans per calendar month across everyone. Default 500, the free tier's allowance. |
+| `RELEASE_ANNOUNCE_SECRET` | For release announcements | Shared with GitHub Actions. Set only in Vercel Production; without it the endpoint answers 404. |
+| `ADMIN_API_SECRETS` | For the admin panel | Comma-separated secrets for the signed, read-only reports. Set only in Vercel Production; without it the routes answer 404. |
 
 </details>
 
@@ -103,10 +111,14 @@ All money is stored and computed as integer cents, never floats.
 
 ```text
 src/
-├── app/          # App Router pages: landing, /e/[token] dashboard, expense editor
+├── app/          # App Router pages and API routes
 ├── components/   # UI, grouped by domain (event, expense, payment, people, ui, …)
+├── content/      # All user-visible copy
 ├── db/           # Drizzle schema and migrations runner
 └── lib/          # Ledger math, queries, server actions, receipt scanning
+drizzle/          # Generated SQL migrations
+openspec/         # Specs for shipped behavior and changes in progress
+scripts/          # Local dev and release-note scripts
 ```
 
 ## 📦 Releasing
@@ -115,8 +127,11 @@ src/
 
 1. Merge PRs into `main`. [release-please](https://github.com/googleapis/release-please)
    keeps a release PR open with the next version and changelog.
-2. When you're ready to ship, merge the release PR. This tags the release and
-   merges it into `live`.
+2. When you're ready to ship, comment `/release-notes` on the release PR. This
+   drafts the plain-language release note and sets the `Release note` status.
+   Review the note in the PR's diff.
+3. Merge the release PR. This tags the release, merges it into `live` (which
+   Vercel deploys), and announces it once production is running it.
 
 Version bumps follow [Conventional Commits](https://www.conventionalcommits.org):
 
