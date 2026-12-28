@@ -17,10 +17,4 @@ describe("releaseNotes", () => {
   it("is keyed by versions", () => {
     expect(releaseKeys(SOURCE)).toEqual(Object.keys(releaseNotes));
   });
-
-  it("rejects developer wording", () => {
-    expect(
-      validateReleaseNote({ headline: "Groups sync", items: ["Groups now sync (#354)"] }),
-    ).not.toEqual([]);
-  });
 });

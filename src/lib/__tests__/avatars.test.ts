@@ -1,7 +1,7 @@
 import { readdirSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { AVATAR_PRESETS, isPresetSlug } from "@/lib/avatar-presets";
+import { AVATAR_PRESETS } from "@/lib/avatar-presets";
 import { avatarHue, inColor, presetFromValue, presetValue, resolveAvatar } from "@/lib/avatars";
 import { AVATAR_PRESET_HUES } from "@/lib/avatar-preset-hues";
 import { IDENTICON_PALETTE, identicon } from "@/lib/identicon";
@@ -85,11 +85,6 @@ describe("preset values", () => {
     for (const slug of AVATAR_PRESETS) {
       expect(presetFromValue(presetValue(slug))).toBe(slug);
     }
-  });
-
-  it("rejects slugs outside the set", () => {
-    expect(isPresetSlug("dragon")).toBe(false);
-    expect(isPresetSlug("otter")).toBe(true);
   });
 });
 

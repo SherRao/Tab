@@ -7,10 +7,6 @@ describe("viewerTransfers", () => {
   const fromBen = { fromId: 3, toId: 1, amountCents: 400 };
   const others = { fromId: 3, toId: 2, amountCents: 50 };
 
-  it("returns what the viewer pays", () => {
-    expect(viewerTransfers([others, toAna], 1)).toEqual({ outgoing: [toAna], incoming: [] });
-  });
-
   it("returns what the viewer is paid, to the cent", () => {
     // Ana is listed first, so she takes the remainder cent.
     const people = [

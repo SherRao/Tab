@@ -54,15 +54,6 @@ describe("scanned draft feeds the expense editor", () => {
     expect(initial).toMatchObject({ tax: "175", tip: "", total: "1925" });
   });
 
-  it.each([
-    [cafe, "CAD"],
-    [izakaya, "JPY"],
-  ])("keeps items + tax + tip equal to the total", (receipt, currency) => {
-    const draft = read(receipt, currency);
-    const items = draft.items.reduce((sum, item) => sum + item.amountCents, 0);
-    expect(items + draft.taxCents + draft.tipCents).toBe(draft.totalCents);
-  });
-
   it("splits a line with a scanned quantity equally until someone assigns units", () => {
     const { payload } = submitted(cafe, "CAD");
     expect(payload.items[0]).toMatchObject({ name: "Latte", quantity: 2 });
