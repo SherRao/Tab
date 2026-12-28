@@ -12,6 +12,8 @@ export const event = {
     notOnTab:
       "Only people on this tab can make changes. If that's you, claim your name under Balances or ask someone on the tab to add you.",
     claimPending: "You can make changes once the tab's owner approves your claim.",
+    /** Signed in and invited; the invitation is further down the page. */
+    invited: "You can make changes once you accept your invitation.",
     /** Accessible name for the date line under the tab name. */
     dates: "When it took place",
     receiptCount: { one: "{count} receipt on file", other: "{count} receipts on file" },
@@ -19,6 +21,15 @@ export const event = {
 
   /** Shown for a moment when the page picks up a change made elsewhere. */
   updated: "Tab updated with the latest changes",
+
+  /** Shown to someone invited to the tab, above their summary. */
+  invitation: {
+    heading: "You're invited to this tab",
+    body: 'You were added as "{name}". If you decline, that name stays here without your account.',
+    handles: "Once you join, people who owe you money here can see your payment handles.",
+    accept: "Accept",
+    decline: "Decline",
+  },
 
   yourMove: {
     /** On a draft tab: a running total, and the owner's switch. */

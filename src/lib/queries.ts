@@ -37,7 +37,13 @@ import {
   type SQL,
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { addParticipant, toAddParticipantInput, type CreateParticipantEntry } from "./participants";
+import {
+  addParticipant,
+  invitationFor,
+  toAddParticipantInput,
+  type CreateParticipantEntry,
+  type Invitee,
+} from "./participants";
 import type { EventDates } from "./event-dates";
 import { summarizeTab, type TabSummary } from "./tab-summary";
 import { DEFAULT_CURRENCY, type CurrencyCode } from "./currency";
@@ -253,6 +259,19 @@ export async function getOwnedEvents(ownerId: number) {
     .select()
     .from(events)
     .where(eq(events.ownerId, ownerId))
+    .orderBy(desc(events.createdAt));
+}
+
+/** Tabs where the account has an unanswered invitation, newest first. */
+export async function getPendingInvitations(account: Invitee) {
+  const invited = db
+    .select({ eventId: participants.eventId })
+    .from(participants)
+    .where(invitationFor(account));
+  return db
+    .select({ name: events.name, shareToken: events.shareToken })
+    .from(events)
+    .where(inArray(events.id, invited))
     .orderBy(desc(events.createdAt));
 }
 

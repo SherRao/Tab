@@ -12,11 +12,11 @@
 
 ## 3. Pages and copy
 
-- [ ] 3.1 Add `event/invite-card.tsx`, hide claims and the "not in this tab" line for an invitee, and pass invited ids to the add-people control (`balance-list.tsx`, event page, `your-move.tsx`), with copy in `content/en/event.ts`. Verify: in the running app, accept and decline work, and the page source holds no handle of a pending invitee.
-- [ ] 3.2 Add `tabs/invitation-list.tsx`, its query, and copy in `content/en/tabs.ts`. Verify: an invitee with notifications off finds the tab on `/tabs`, with no amounts.
-- [ ] 3.3 Update copy in `content/en/notifications.ts`, `email.ts`, `account.ts`, `auth.ts`, and `privacy.ts` (with its "last updated" date); the invitation email says accept (not just join) and who can see handles; fix `privacy.ts`'s "when they sign in with that address" and "adds you to a tab" lines; say "a tab you've joined" in the signup hint (`auth.ts`) and saved notice (`account.ts`). Verify: `pnpm test` passes and `/privacy` and a dev-logged email read correctly.
-- [ ] 3.4 Update `AGENTS.md` (invitation rule in the access tiers, `invite-claim.ts`, schema, new components). Verify: no remaining text says sign-in or a link connects a participant.
+- [x] 3.1 Add `event/invite-card.tsx`, hide claims and the "not in this tab" line for an invitee, and pass invited ids to the add-people control (`balance-list.tsx`, event page, `your-move.tsx`), with copy in `content/en/event.ts`. Verify: in the running app, accept and decline work, and the page source holds no handle of a pending invitee.
+- [x] 3.2 Add `tabs/invitation-list.tsx`, its query, and copy in `content/en/tabs.ts`. Verify: an invitee with notifications off finds the tab on `/tabs`, with no amounts.
+- [x] 3.3 Update copy in `content/en/notifications.ts`, `email.ts`, `account.ts`, `auth.ts`, and `privacy.ts` (with its "last updated" date); the invitation email says accept (not just join) and who can see handles; fix `privacy.ts`'s "when they sign in with that address" and "adds you to a tab" lines; say "a tab you've joined" in the signup hint (`auth.ts`) and saved notice (`account.ts`). Verify: `pnpm test` passes and `/privacy` and a dev-logged email read correctly.
+- [x] 3.4 Update `AGENTS.md` (invitation rule in the access tiers, `invite-claim.ts`, schema, new components). Verify: no remaining text says sign-in or a link connects a participant.
 
 ## 4. Integration
 
-- [ ] 4.1 Run `pnpm lint:ox && pnpm lint:format && pnpm test && pnpm build` with `POSTGRES_URL` set. Verify: all pass and integration tests are not skipped.
+- [x] 4.1 Run `pnpm lint:ox && pnpm lint:format && pnpm test && pnpm build` with `POSTGRES_URL` set. Verify: all pass and integration tests are not skipped.

@@ -39,6 +39,7 @@ export function BalanceList({
   signedIn,
   canEdit,
   viewerParticipantId,
+  viewerInvited,
   claimOnLoad,
   addAction,
   breakdowns,
@@ -55,6 +56,8 @@ export function BalanceList({
   canEdit: boolean;
   /** The viewer's own participant; someone already on the tab can't claim a guest. */
   viewerParticipantId: number | null;
+  /** The viewer has an invitation here; they answer it before claiming anyone. */
+  viewerInvited: boolean;
   /** `?claim=`: the id of the guest a viewer chose before signing in; opens its confirmation. */
   claimOnLoad: string | undefined;
   addAction: (formData: FormData) => void | Promise<void>;
@@ -64,7 +67,10 @@ export function BalanceList({
 }) {
   // Every bar is scaled to the largest balance, either way, so lengths compare.
   const peakCents = Math.max(0, ...people.map((p) => Math.abs(nets.get(p.id) ?? 0)));
-  const canClaim = viewerParticipantId == null && ![...viewerClaims.values()].includes("pending");
+  const canClaim =
+    viewerParticipantId == null &&
+    !viewerInvited &&
+    ![...viewerClaims.values()].includes("pending");
 
   return (
     <>
@@ -131,7 +137,7 @@ export function BalanceList({
       {canEdit && (
         <AddSomeoneControl
           token={token}
-          addedUserIds={people.map((p) => p.userId).filter((id): id is number => id != null)}
+          addedUserIds={people.flatMap((p) => p.userId ?? p.invitedUserId ?? [])}
           addAction={addAction}
         />
       )}

@@ -1,6 +1,11 @@
 /** My tabs page (`/tabs`). */
 export const tabs = {
   heading: "My tabs",
+  /** Tabs the viewer was invited to and hasn't answered. */
+  invitations: {
+    heading: "Invitations",
+    hint: "Open a tab to accept or decline.",
+  },
   owned: {
     heading: "Tabs you own",
     empty: "No tabs yet.",

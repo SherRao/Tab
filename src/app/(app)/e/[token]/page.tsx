@@ -37,6 +37,7 @@ import { ReceiptList, type ReceiptCardData } from "@/components/event/receipt-li
 import { GroupManager } from "@/components/event/group-manager";
 import { TabWatcher } from "@/components/event/tab-watcher";
 import { UnassignedWarnings } from "@/components/event/unassigned-warnings";
+import { InviteCard } from "@/components/event/invite-card";
 import { YourMove } from "@/components/event/your-move";
 import { ErrorNote } from "@/components/ui/error-note";
 import { Notice } from "@/components/ui/notice";
@@ -44,6 +45,7 @@ import AppFrame from "@/components/layout/app-frame";
 import { resolveEventError } from "@/lib/event-errors";
 import { groupMemberLookupFor, tabTransfers, toLedgerExpenses } from "@/lib/ledger-input";
 import { unassignedItemWarnings } from "@/lib/warnings";
+import { isInvitationFor } from "@/lib/participants";
 import { isViewerPaid, payableRecipientIds } from "@/lib/viewer-transfers";
 import { resolveAvatar } from "@/lib/avatars";
 import { tabPeople } from "@/lib/tab-people";
@@ -135,6 +137,7 @@ export default async function EventPage({
   const viewerParticipantId = viewer
     ? (people.find((p) => p.userId === viewer.id)?.id ?? null)
     : null;
+  const invitation = viewer ? people.find((p) => isInvitationFor(p, viewer)) : undefined;
   const canEdit = viewer != null && canEditEvent(viewer.id, snapshot);
   const nameOf = new Map(ledgerParticipants.map((p) => [p.id, p.name]));
   const colorOf = new Map(shown.flatMap((p) => (p.color == null ? [] : [[p.id, p.color]])));
@@ -287,6 +290,7 @@ export default async function EventPage({
         description={event.description}
         viewerSignedIn={viewer != null}
         canEdit={canEdit}
+        invited={invitation != null}
         claimPending={[...viewerClaims.values()].includes("pending")}
         isOwner={isOwner}
         receiptCount={expenseRows.length}
@@ -303,9 +307,13 @@ export default async function EventPage({
 
       <div className="mt-8 lg:grid lg:grid-cols-[1fr_minmax(340px,420px)] lg:grid-rows-[auto_1fr] lg:gap-x-10">
         <div className="mb-10 empty:hidden lg:col-start-2 lg:mb-0">
+          {invitation && (
+            <InviteCard token={token} participantId={invitation.id} name={invitation.name} />
+          )}
           <YourMove
             viewer={viewer ? { id: viewer.id } : null}
             viewerParticipantId={viewerParticipantId}
+            invited={invitation != null}
             nets={nets}
             transfers={transfers}
             pendingClaimCount={claimRows.length}
@@ -356,6 +364,7 @@ export default async function EventPage({
                   signedIn={viewer != null}
                   canEdit={canEdit}
                   viewerParticipantId={viewerParticipantId}
+                  viewerInvited={invitation != null}
                   claimOnLoad={claim}
                   addAction={addParticipantsAction}
                   breakdowns={breakdowns}

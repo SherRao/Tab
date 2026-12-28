@@ -29,14 +29,15 @@ const signIn = {
 };
 
 const invitation = {
-  subject: 'You\'re on the "{eventName}" tab',
-  added: 'You\'ve been added to "{eventName}" on Tab.',
-  join: "Open this link to join (it signs you in or creates your account):",
+  subject: 'You\'re invited to the "{eventName}" tab',
+  invited: 'You\'ve been invited to "{eventName}" on Tab.',
+  open: "Open this link and accept to join (it signs you in or creates your account):",
+  handles: "Once you accept, people who owe you money on that tab can see your payment handles.",
   fallback:
-    "The link expires in 15 minutes. After that, sign in with this email address to join. The tab is here:",
+    "The link expires in 15 minutes. After that, sign in with this email address and accept on the tab:",
   html: {
-    body: "Join to add receipts and see who owes what. The button signs you in or creates your account.",
-    button: "Join the tab",
+    body: "Accept on the tab to add receipts and settle up. The button signs you in or creates your account.",
+    button: "See the invitation",
   },
 };
 
@@ -57,7 +58,7 @@ export function signInEmail({ url, next }: { url: string; next: string | null })
   };
 }
 
-/** Invitation for someone added to a tab by email. */
+/** For someone invited to a tab by email. The link leads to the invitation; it accepts nothing. */
 export function invitationEmail({
   eventName,
   verifyUrl,
@@ -71,10 +72,12 @@ export function invitationEmail({
   return {
     subject,
     text: [
-      fill(invitation.added, { eventName }),
+      fill(invitation.invited, { eventName }),
       "",
-      invitation.join,
+      invitation.open,
       verifyUrl,
+      "",
+      invitation.handles,
       "",
       invitation.fallback,
       eventUrl,
@@ -82,7 +85,7 @@ export function invitationEmail({
     html: renderEmailHtml({
       wordmark: common.brand.wordmark,
       heading: subject,
-      body: invitation.html.body,
+      body: `${invitation.html.body} ${invitation.handles}`,
       button: { label: invitation.html.button, url: verifyUrl },
       notes: [
         { text: buttonFallback, url: verifyUrl },
@@ -95,7 +98,7 @@ export function invitationEmail({
 const notification = {
   /** One subject per notification sentence in `notifications.lines`. */
   subjects: {
-    added_to_tab: '{actor} added you to "{eventName}"',
+    added_to_tab: '{actor} invited you to "{eventName}"',
     claim_requested: '{actor} asked to join "{eventName}" as "{guest}"',
     claim_approved: 'You\'re in "{eventName}" as "{guest}"',
     claim_denied: 'Your request to join "{eventName}" was declined',

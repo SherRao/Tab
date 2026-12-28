@@ -1,10 +1,16 @@
 import { redirect } from "next/navigation";
-import { getOwnedEvents, getParticipatingEvents, getTabSummaries } from "@/lib/queries";
+import {
+  getOwnedEvents,
+  getParticipatingEvents,
+  getPendingInvitations,
+  getTabSummaries,
+} from "@/lib/queries";
 import { getSessionUser } from "@/lib/auth";
 import { signInPath } from "@/lib/sign-in-path";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SectionHeading } from "@/components/ui/section-heading";
 import AppFrame from "@/components/layout/app-frame";
+import { InvitationList } from "@/components/tabs/invitation-list";
 import { TabList } from "@/components/tabs/tab-list";
 import type { Metadata } from "next";
 import { meta } from "@/content/en/meta";
@@ -16,9 +22,10 @@ export default async function TabsPage() {
   const viewer = await getSessionUser();
   if (!viewer) redirect(signInPath("/tabs"));
 
-  const [owned, participating] = await Promise.all([
+  const [owned, participating, invitations] = await Promise.all([
     getOwnedEvents(viewer.id),
     getParticipatingEvents(viewer.id),
+    getPendingInvitations(viewer),
   ]);
   const ownedIds = new Set(owned.map((e) => e.id));
   const shared = participating.filter((e) => !ownedIds.has(e.id));
@@ -31,6 +38,8 @@ export default async function TabsPage() {
   return (
     <AppFrame className="pb-20">
       <h1 className="display text-5xl sm:text-6xl">{tabs.heading}</h1>
+
+      <InvitationList invitations={invitations} />
 
       <section className="mt-12">
         <SectionHeading>{tabs.owned.heading}</SectionHeading>

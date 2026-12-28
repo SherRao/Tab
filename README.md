@@ -41,8 +41,8 @@ transfers as possible.
 | 💸 **Settle up** | Record payments, and see how the person you owe likes to be paid. A draft tab holds off on payments until its receipts are in. |
 | 💱 **Pick a currency** | Each tab has its own currency. Nothing is converted between currencies. |
 | 🔗 **Share with a link** | Every tab has a link. Anyone with it can view; making changes takes signing in and being on the tab. |
-| 🔔 **Notifications** | Hear in the app or by email when you're added to a tab, paid, or a tab is ready. |
-| ✉️ **Magic-link or Google sign-in** | No passwords. Invite people by email, or let them claim their name on a tab for the owner to approve. |
+| 🔔 **Notifications** | Hear in the app or by email when you're invited to a tab, paid, or a tab is ready. |
+| ✉️ **Magic-link or Google sign-in** | No passwords. Invite people by email or account for them to accept, or let them claim their name on a tab for the owner to approve. |
 
 ## 🚀 Getting started
 

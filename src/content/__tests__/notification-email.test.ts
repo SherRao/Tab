@@ -95,7 +95,7 @@ describe("notificationEmail", () => {
 
   it("names a deleted actor with the fallback", () => {
     expect(notificationEmail({ ...views.added_to_tab, actorName: null }, links).subject).toBe(
-      'Someone added you to "Tofino weekend"',
+      'Someone invited you to "Tofino weekend"',
     );
   });
 

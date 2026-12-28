@@ -133,7 +133,7 @@ on **Node 22**.
   `/signin?next=` by hand.
   `src/lib/email.ts` sends via Resend.
 - Notifications: `src/lib/notifications.ts` — `notify(drafts)`, which the
-  actions in `actions.ts` call after their write succeeds (an account added
+  actions in `actions.ts` call after their write succeeds (an account invited
   to a tab, a claim requested or decided, a payment recorded, a draft marked
   ready). It writes a `notifications` row and sends `notificationEmail` as the
   recipient's settings allow, never to the actor, and logs a failure without
@@ -181,15 +181,16 @@ on **Node 22**.
 - `src/lib/participants.ts` — participant states (`linked` / `invited` /
   `guest`), adding people, account search (`searchAccounts`) and suggestions
   (`suggestAccounts`, the people the viewer shares tabs with; neither ever
-  returns an email), linking an account to a participant.
+  returns an email), linking an account to a participant, and
+  `isInvitationFor` / `invitationFor`, the one rule for whose invitation a
+  participant is, in code and in SQL.
   `src/lib/people-match.ts` — how search reads what was typed and matches and
   ranks accounts: typo-tolerant for people who share a tab, while strangers
   match only by the strict SQL in `participants.ts`. `src/lib/ownership.ts` —
-  `isTransferCandidate`, who may receive a tab (linked to an account, not the current owner). `src/lib/invite-claim.ts` — links an invited participant at
-  sign-in, through the invite link or the account's email (every account
-  creation path must keep proving the email, or matching on it is unsafe); a
-  conflict is logged, and an invite link's is shown on the event page
-  (`?linkError=`).
+  `isTransferCandidate`, who may receive a tab (linked to an account, not the current owner). `src/lib/invite-claim.ts` — `acceptInvitation` and
+  `declineInvitation`. An email invitation matches the account's email, so every
+  account creation path must keep proving the email. A refused acceptance is
+  shown on the event page (`?inviteError=`).
   `src/lib/warnings.ts` — unassigned-item warnings.
   `src/lib/viewer-transfers.ts` — `viewerTransfers`, the suggested transfers one
   participant pays or is paid, `payableRecipientIds`, whose payment handles
@@ -271,8 +272,9 @@ on **Node 22**.
     a `simplifyDebts` setting, default on, a `draft` flag (no suggested
     transfers and no new payments; default off), and a
     `currency` every amount on it is in),
-    `participants` (optional `userId`
-    link and `email`), `participant_claims` (a signed-in user asks to be
+    `participants` (optional `userId`, the account on the tab;
+    `invitedUserId` or `email` with `invitedAt` is an invitation not accepted
+    yet, and grants nothing), `participant_claims` (a signed-in user asks to be
     linked to an existing participant; the owner approves or denies),
     `groups` + `participantGroup` (named sets of participants);
   - money: `expenses` (`splitMode` `itemized` or `even`, which people never
@@ -330,7 +332,8 @@ on **Node 22**.
     (both footers' link to `/privacy`),
     `submit-button` and `confirm-delete-button` (pending-aware form buttons),
     `smooth-scroll` (Lenis)). If a pattern repeats, it goes here.
-  - `event/` — dashboard sections (`event-header`, `your-move` (the viewer's
+  - `event/` — dashboard sections (`event-header`, `invite-card` (the viewer's
+    own invitation, to accept or decline), `your-move` (the viewer's
     balance, the transfers they're part of, and a link to `/account` when
     they're owed money and have no payment handle), `event-tabs` (the card that
     switches between balances, settle-up, and groups), `person-name` (a picture
@@ -384,7 +387,8 @@ on **Node 22**.
   - `releases/` — `release-list` (the `/whats-new` list: day, headline, and
     sentences per announced release with notes).
   - `tabs/` — `tab-list` (the `/tabs` rows: name, date, total, and the
-    viewer's balance).
+    viewer's balance), `invitation-list` (the viewer's unanswered invitations,
+    with no amounts).
   - `auth/` — `sign-in-form`, `sign-up-form` (client component: one form in three
     steps, username and display name, the `PicturePicker`, then an optional
     payment handle; every step stays mounted and is only hidden, and with
@@ -489,8 +493,13 @@ on **Node 22**.
   - **Writes** (people, expenses, groups) need a session
     (`requireSession()`), the token, and `canEditEvent`
     (`src/lib/event-access.ts`): the owner, or an account linked to a
-    participant. A pending claim doesn't count. Creating an event and asking
-    to claim a guest need only a session (plus the token for a claim).
+    participant. A pending claim or invitation doesn't count. Creating an
+    event, asking to claim a guest, and answering an invitation
+    (`acceptInviteAction`, `declineInviteAction`, only for the account or email
+    invited) need only a session (plus the token, except to create).
+    An account joins a tab only by creating it, accepting an invitation, or
+    having its claim approved. Never set `participants.userId` for someone
+    another person added, or on sign-in or a page view.
     `/create` redirects signed-out viewers to `/signin`.
   - **Restricted writes:** deleting an event, changing its settings
     (`updateEventSettingsAction`: name, date, currency, simplified payments),

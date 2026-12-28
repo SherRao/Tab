@@ -43,7 +43,7 @@ export const notifications = {
 
   /** One sentence per notification; the tab's name is shown with it (a release has none). */
   lines: {
-    added_to_tab: "{actor} added you to this tab",
+    added_to_tab: "{actor} invited you to this tab",
     claim_requested: "{actor} asked to join as {guest}",
     claim_approved: "{actor} let you in as {guest}",
     claim_denied: "{actor} declined your request to join as {guest}",

@@ -23,6 +23,7 @@ const copy = event.yourMove;
 export function YourMove({
   viewer,
   viewerParticipantId,
+  invited = false,
   nets,
   transfers,
   pendingClaimCount,
@@ -36,6 +37,8 @@ export function YourMove({
 }: {
   viewer: { id: number } | null;
   viewerParticipantId: number | null;
+  /** The viewer has an invitation here, shown above in place of "not in this tab". */
+  invited?: boolean;
   nets: Map<number, number>;
   transfers: Transfer[];
   /** Claims waiting for the viewer to decide; zero unless they own the tab. */
@@ -51,6 +54,9 @@ export function YourMove({
   isOwner?: boolean;
 }) {
   if (!viewer) return null;
+  const waiting = invited && viewerParticipantId == null;
+  // The owner still needs the draft switch and their claims.
+  if (waiting && !isOwner) return null;
 
   const { outgoing, incoming } =
     viewerParticipantId == null || draft
@@ -61,27 +67,31 @@ export function YourMove({
   return (
     <div className="paper-card p-4 sm:p-5">
       <h2 className="label-mono text-stone-500">{copy.heading}</h2>
-      <p className="mt-2 text-base text-foreground">
-        {viewerParticipantId == null ? (
-          copy.notInTab
-        ) : (
-          <Fill
-            template={draft ? draftSentence(net) : sentence(net, outgoing.length, incoming.length)}
-            values={{
-              count: outgoing.length || incoming.length,
-              amount: (
-                <span
-                  className={`font-mono font-semibold tabular-nums ${
-                    net > 0 ? "text-accent-strong" : "text-debit"
-                  }`}
-                >
-                  {formatCents(Math.abs(net), editor.currency)}
-                </span>
-              ),
-            }}
-          />
-        )}
-      </p>
+      {!waiting && (
+        <p className="mt-2 text-base text-foreground">
+          {viewerParticipantId == null ? (
+            copy.notInTab
+          ) : (
+            <Fill
+              template={
+                draft ? draftSentence(net) : sentence(net, outgoing.length, incoming.length)
+              }
+              values={{
+                count: outgoing.length || incoming.length,
+                amount: (
+                  <span
+                    className={`font-mono font-semibold tabular-nums ${
+                      net > 0 ? "text-accent-strong" : "text-debit"
+                    }`}
+                  >
+                    {formatCents(Math.abs(net), editor.currency)}
+                  </span>
+                ),
+              }}
+            />
+          )}
+        </p>
+      )}
       {draft && <p className="mt-2 text-sm text-stone-500">{copy.draft.notReady}</p>}
 
       {outgoing.length + incoming.length > 0 && (

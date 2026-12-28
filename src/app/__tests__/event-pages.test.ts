@@ -177,6 +177,31 @@ describe("who is offered changes", () => {
     expect(await offered()).toEqual([true, true, true, true]);
   });
 
+  it("offers an invitee their invitation, and no changes or claims", async () => {
+    queries.getClaimStatusesForUser.mockResolvedValue(new Map());
+    const snapshot = await queries.getTabSnapshot("t");
+    const viewer = { id: 99, email: "cy@test.dev", displayName: "Cy" };
+    auth.getSessionUser.mockResolvedValue(viewer);
+    const invitedAt = new Date();
+    for (const invitation of [{ invitedUserId: 99 }, { email: viewer.email }]) {
+      queries.getTabSnapshot.mockResolvedValue({
+        ...snapshot,
+        participants: [
+          ...snapshot.participants,
+          { ...person(3, "Cy", null), invitedAt, ...invitation },
+        ],
+      });
+      const tree = await open();
+      expect(propsOf(tree, "InviteCard")).toMatchObject({ participantId: 3, name: "Cy" });
+      expect(propsOf(tree, "EventHeader")).toMatchObject({ canEdit: false, invited: true });
+      expect(propsOf(tree, "BalanceList").viewerInvited).toBe(true);
+      expect(propsOf(tree, "YourMove").invited).toBe(true);
+    }
+
+    auth.getSessionUser.mockResolvedValue({ ...viewer, id: 98, email: "eve@test.dev" });
+    expect(elements(await open()).some((e) => e.name === "InviteCard")).toBe(false);
+  });
+
   it("tells someone with a pending claim that they're waiting", async () => {
     auth.getSessionUser.mockResolvedValue({ id: 99, displayName: "Stranger" });
     queries.getClaimStatusesForUser.mockResolvedValue(new Map([[2, "pending"]]));

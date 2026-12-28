@@ -174,6 +174,42 @@ describe.skipIf(!hasDb)("inviting an account", () => {
   });
 });
 
+describe.skipIf(!hasDb)("finding a person's invitations", () => {
+  it("lists their unanswered ones by account and by email, newest first", async () => {
+    const [first, second, guestOnly] = [await newTab(), await newTab(), await newTab()];
+    await add(maya, first.token, asAccount(sam));
+    await add(maya, second.token, byEmail(sam));
+    await add(maya, guestOnly.token, { ...byEmail(sam), mode: "guest" });
+
+    expect(await queries.getPendingInvitations(sam)).toEqual([
+      { name: "Tofino weekend", shareToken: second.token },
+      { name: "Tofino weekend", shareToken: first.token },
+    ]);
+    expect(await queries.getPendingInvitations(maya)).toEqual([]);
+
+    await answer(sam, first.token, (await everyone(first.token))[1].id);
+    await answer(sam, second.token, (await everyone(second.token))[1].id, "decline");
+    expect(await queries.getPendingInvitations(sam)).toEqual([]);
+  });
+
+  it("matches the same participants in SQL and in code", async () => {
+    const tab = await newTab(["Gus"]);
+    const priya = await seedUser("Priya");
+    await add(maya, tab.token, asAccount(sam));
+    await add(maya, tab.token, byEmail(priya));
+    const all = await everyone(tab.token);
+    for (const user of [maya, sam, priya]) {
+      const inSql = await db
+        .select({ id: schema.participants.id })
+        .from(schema.participants)
+        .where(and(eq(schema.participants.eventId, tab.id), people.invitationFor(user)));
+      const inCode = all.filter((p) => people.isInvitationFor(p, user)).map(({ id }) => ({ id }));
+      expect(inSql).toEqual(inCode);
+      expect(inCode).toHaveLength(user === maya ? 0 : 1);
+    }
+  });
+});
+
 type Answer = "accept" | "decline";
 
 function answer(as: User, token: string, participantId: number, how: Answer = "accept") {
