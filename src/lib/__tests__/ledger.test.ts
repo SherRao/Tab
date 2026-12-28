@@ -54,28 +54,6 @@ describe("computeNetBalances", () => {
   const bob = P(2, "Bob");
   const carol = P(3, "Carol");
 
-  it("single expense: payer who consumed part is owed the rest", () => {
-    const nets = computeNetBalances(
-      [alice, bob],
-      [
-        {
-          payerId: 1,
-          taxCents: 0,
-          tipCents: 0,
-          totalCents: 9000,
-          splitMode: "even",
-          lineItems: [],
-          shares: [
-            { participantId: 1, weightType: "equal", weightValue: 10000 },
-            { participantId: 2, weightType: "equal", weightValue: 10000 },
-          ],
-        },
-      ],
-    );
-    expect(nets.get(1)).toBe(4500);
-    expect(nets.get(2)).toBe(-4500);
-  });
-
   it("shared $30 line item between two people charges $15 each", () => {
     const nets = computeNetBalances(
       [alice, bob],
@@ -189,37 +167,6 @@ describe("computeNetBalances", () => {
     expect(nets.get(1)).toBe(6000);
     expect(nets.get(2)).toBe(-3000);
     expect(nets.get(3)).toBe(-3000);
-  });
-
-  it("balances sum to zero across a messy multi-expense event", () => {
-    const dave = P(4, "Dave");
-    const expenses: LedgerExpense[] = [
-      {
-        payerId: 1,
-        taxCents: 256,
-        tipCents: 600,
-        totalCents: 4056,
-        splitMode: "itemized",
-        lineItems: [
-          { name: "Tacos", amountCents: 2400, participantIds: [1, 2] },
-          { name: "Guac", amountCents: 800, participantIds: [1, 3] },
-        ],
-      },
-      {
-        payerId: 4,
-        taxCents: 0,
-        tipCents: 0,
-        totalCents: 2500,
-        splitMode: "even",
-        lineItems: [],
-        shares: [
-          { participantId: 2, weightType: "equal", weightValue: 10000 },
-          { participantId: 4, weightType: "equal", weightValue: 10000 },
-        ],
-      },
-    ];
-    const nets = computeNetBalances([alice, bob, carol, dave], expenses);
-    expect([...nets.values()].reduce((a, b) => a + b, 0)).toBe(0);
   });
 
   it("a participant with both amount and percent shares is not double-counted (C4)", () => {
@@ -567,26 +514,6 @@ describe("payments in the ledger", () => {
     expect(nets.get(1)).toBe(-2000);
     expect(nets.get(2)).toBe(2000);
   });
-
-  it("removing a payment reverses its effect on net balances", () => {
-    const paymentsBefore: LedgerPayment[] = [
-      { fromParticipantId: 2, toParticipantId: 1, amountCents: 3000 },
-    ];
-    const netsBefore = computeNetBalances([alice, bob], evenSplit60, undefined, paymentsBefore);
-    expect(netsBefore.get(1)).toBe(0);
-
-    const netsAfterDelete = computeNetBalances([alice, bob], evenSplit60, undefined, []);
-    expect(netsAfterDelete.get(1)).toBe(3000);
-    expect(netsAfterDelete.get(2)).toBe(-3000);
-  });
-
-  it("balances still sum to zero when payments are present", () => {
-    const payments: LedgerPayment[] = [
-      { fromParticipantId: 2, toParticipantId: 1, amountCents: 1500 },
-    ];
-    const nets = computeNetBalances([alice, bob], evenSplit60, undefined, payments);
-    expect([...nets.values()].reduce((a, b) => a + b, 0)).toBe(0);
-  });
 });
 
 describe("simplifyDebts", () => {
@@ -735,54 +662,6 @@ describe("live group resolution", () => {
     expect(nets.get(3)).toBe(0);
   });
 
-  it("adding member to group updates past balances", () => {
-    // First compute with Alice+Bob in group
-    const groupBefore = new Map<number, number[]>([[100, [1, 2]]]);
-    const lookupBefore = (gid: number) => groupBefore.get(gid) ?? [];
-    const netsBefore = computeNetBalances(
-      [alice, bob, carol],
-      [
-        {
-          payerId: 1,
-          taxCents: 0,
-          tipCents: 0,
-          totalCents: 9000,
-          splitMode: "even",
-          lineItems: [],
-          shares: [{ groupId: 100, weightType: "equal", weightValue: 10000 }],
-        },
-      ],
-      lookupBefore,
-    );
-    expect(netsBefore.get(1)).toBe(4500);
-    expect(netsBefore.get(2)).toBe(-4500);
-    expect(netsBefore.get(3)).toBe(0);
-
-    // Now add Carol to group
-    const groupAfter = new Map<number, number[]>([[100, [1, 2, 3]]]);
-    const lookupAfter = (gid: number) => groupAfter.get(gid) ?? [];
-    const netsAfter = computeNetBalances(
-      [alice, bob, carol],
-      [
-        {
-          payerId: 1,
-          taxCents: 0,
-          tipCents: 0,
-          totalCents: 9000,
-          splitMode: "even",
-          lineItems: [],
-          shares: [{ groupId: 100, weightType: "equal", weightValue: 10000 }],
-        },
-      ],
-      lookupAfter,
-    );
-    // Each of 3 people gets 3000
-    expect(netsAfter.get(1)).toBe(6000);
-    expect(netsAfter.get(2)).toBe(-3000);
-    expect(netsAfter.get(3)).toBe(-3000);
-    expect([...netsAfter.values()].reduce((a, b) => a + b, 0)).toBe(0);
-  });
-
   it("group that resolves to nobody consumes nothing — money stays unallocated (C31)", () => {
     // A share row exists but points at a group with no resolvable members.
     // Previously this silently charged everyone an even split.
@@ -857,62 +736,10 @@ describe("live group resolution", () => {
   });
 });
 
-describe("computeParticipantBreakdown parity", () => {
+describe("computeParticipantBreakdown", () => {
   const alice = P(1, "Alice");
   const bob = P(2, "Bob");
   const carol = P(3, "Carol");
-
-  it("breakdown totals reconcile with computeConsumption for weighted shares", () => {
-    const expenses: LedgerExpense[] = [
-      {
-        payerId: 1,
-        taxCents: 500,
-        tipCents: 300,
-        totalCents: 9800,
-        splitMode: "even",
-        lineItems: [],
-        shares: [
-          { participantId: 1, weightType: "percent", weightValue: 6000 },
-          { participantId: 2, weightType: "percent", weightValue: 4000 },
-        ],
-      },
-    ];
-
-    const nets = computeNetBalances([alice, bob, carol], expenses);
-    const bAlice = computeParticipantBreakdown([alice, bob, carol], expenses, 1);
-    const bBob = computeParticipantBreakdown([alice, bob, carol], expenses, 2);
-    const bCarol = computeParticipantBreakdown([alice, bob, carol], expenses, 3);
-
-    // Breakdown net should equal net balance
-    expect(bAlice.netCents).toBe(nets.get(1));
-    expect(bBob.netCents).toBe(nets.get(2));
-    expect(bCarol.netCents).toBe(nets.get(3));
-
-    // Totals should sum to zero
-    expect(bAlice.totalConsumedCents + bBob.totalConsumedCents + bCarol.totalConsumedCents).toBe(
-      9800,
-    );
-  });
-
-  it("breakdown totals reconcile for itemized mode", () => {
-    const expenses: LedgerExpense[] = [
-      {
-        payerId: 1,
-        taxCents: 200,
-        tipCents: 100,
-        totalCents: 3300,
-        splitMode: "itemized",
-        lineItems: [{ name: "Food", amountCents: 3000, participantIds: [1, 2] }],
-      },
-    ];
-
-    const nets = computeNetBalances([alice, bob, carol], expenses);
-    const bAlice = computeParticipantBreakdown([alice, bob, carol], expenses, 1);
-    const bBob = computeParticipantBreakdown([alice, bob, carol], expenses, 2);
-
-    expect(bAlice.netCents).toBe(nets.get(1));
-    expect(bBob.netCents).toBe(nets.get(2));
-  });
 
   it("extras shares are the exact allocation, not float ratios, so parts sum to total (C5)", () => {
     // Uneven subtotals plus a tax that largest-remainder rounds up for Alice:

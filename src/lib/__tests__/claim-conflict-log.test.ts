@@ -93,12 +93,8 @@ describe.each([
     },
   );
 
-  it("adds no notice when the link succeeds", async () => {
+  it("adds no notice and logs nothing when the link succeeds", async () => {
     await expect(run("/e/evt")).rejects.toThrow(/^NEXT_REDIRECT:\/e\/evt$/);
-  });
-
-  it("logs nothing when the link succeeds", async () => {
-    await expect(run()).rejects.toThrow("NEXT_REDIRECT:/tabs");
     expect(warn).not.toHaveBeenCalled();
   });
 });

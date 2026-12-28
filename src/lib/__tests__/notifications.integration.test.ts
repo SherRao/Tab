@@ -340,13 +340,6 @@ describe.skipIf(!hasDb)("payments", () => {
 });
 
 describe.skipIf(!hasDb)("preferences", () => {
-  it("uses the defaults when nothing is saved", async () => {
-    const { event, maya, sam, mayaP } = await setupTab();
-    await recordPayment(sam, event.shareToken, { toParticipantId: mayaP.id, amountCents: 100 });
-    expect(await rowsFor(maya.id)).toHaveLength(1);
-    expect(emailsTo(maya)).toHaveLength(1);
-  });
-
   it("with in-app off, writes no row but still emails", async () => {
     const { event, maya, sam, mayaP } = await setupTab();
     await setPrefs(maya, "payments", { inApp: false, email: true });

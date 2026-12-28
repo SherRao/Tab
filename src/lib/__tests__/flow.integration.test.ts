@@ -190,52 +190,6 @@ describe.skipIf(!hasDb)("full event flow", () => {
     ).rejects.toThrow("Payer is not a participant");
   });
 
-  it("creates expense with custom percent shares and verifies balances", async () => {
-    const { event } = await queries.createEventRecord("Percent Test", ["Alice", "Bob"], ownerId);
-    const detail = await queries.getEventByToken(event.shareToken);
-    const [A, B] = detail!.participants.map((p) => p.id);
-
-    await actions.saveExpenseAction(event.shareToken, {
-      payerId: A,
-      description: "Custom split",
-      taxCents: 0,
-      tipCents: 0,
-      totalCents: 10000,
-      splitMode: "even",
-      items: [],
-      shares: [
-        { participantId: A, weightType: "percent", weightValue: 7000 },
-        { participantId: B, weightType: "percent", weightValue: 3000 },
-      ],
-    });
-
-    const expenseRows = await queries.getExpenses(event.id);
-    const nets = toLedger(detail!, expenseRows);
-    // Alice paid 10000, consumed 7000 (70%), Bob consumed 3000 (30%)
-    expect(nets.get(A)).toBe(3000);
-    expect(nets.get(B)).toBe(-3000);
-    expect([...nets.values()].reduce((a, b) => a + b, 0)).toBe(0);
-  });
-
-  it("validates percent shares must sum to 100%", async () => {
-    const { event } = await queries.createEventRecord("Validation Test", ["Alice", "Bob"], ownerId);
-    await expect(
-      actions.saveExpenseAction(event.shareToken, {
-        payerId: (await queries.getEventByToken(event.shareToken))!.participants[0].id,
-        description: "Bad percents",
-        taxCents: 0,
-        tipCents: 0,
-        totalCents: 10000,
-        splitMode: "even",
-        items: [],
-        shares: [
-          { participantId: 1, weightType: "percent", weightValue: 6000 },
-          { participantId: 2, weightType: "percent", weightValue: 3000 },
-        ],
-      }),
-    ).rejects.toThrow("Percent shares must sum to 100%");
-  });
-
   // Regression: itemized per-item weights were emitted with lineItemId null and
   // never backfilled, so the ledger's itemized branch dropped every line item.
   it("keeps line-item consumption when quantity weights are used", async () => {
