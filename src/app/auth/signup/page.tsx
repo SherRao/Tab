@@ -12,9 +12,9 @@ export const metadata: Metadata = meta.signUp;
 export default async function SignUpPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; next?: string }>;
+  searchParams: Promise<{ next?: string }>;
 }) {
-  const { error, next } = await searchParams;
+  const { next } = await searchParams;
   const token = await readSignupToken();
   const peeked = token ? await peekLoginToken(token, SIGNUP_TOKEN_PURPOSES) : null;
   if (!peeked) redirect("/signin?error=expired");
@@ -30,7 +30,6 @@ export default async function SignUpPage({
       </p>
 
       <SignUpForm
-        error={error}
         next={next}
         // No account (and so no id to draw from) exists yet, so the generated
         // choice previews as an initial.

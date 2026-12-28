@@ -1,5 +1,6 @@
 import {
   getTabSnapshot,
+  getPaymentHandles,
   getPaymentHandlesFor,
   getPendingClaims,
   getClaimStatusesForUser,
@@ -44,7 +45,7 @@ import AppFrame from "@/components/layout/app-frame";
 import { resolveEventError, resolveLinkNotice } from "@/lib/event-errors";
 import { groupMemberLookupFor, tabTransfers, toLedgerExpenses } from "@/lib/ledger-input";
 import { unassignedItemWarnings } from "@/lib/warnings";
-import { payableRecipientIds } from "@/lib/viewer-transfers";
+import { isViewerPaid, payableRecipientIds } from "@/lib/viewer-transfers";
 import { resolveAvatar } from "@/lib/avatars";
 import { tabPeople } from "@/lib/tab-people";
 import type { ClaimStatus } from "@/db/schema";
@@ -176,6 +177,10 @@ export default async function EventPage({
   });
   const handlesByUser = await getPaymentHandlesFor(payable.map((p) => p.userId));
   const handlesOf = new Map(payable.map((p) => [p.id, handlesByUser.get(p.userId) ?? []]));
+  const needsPaymentHandle =
+    viewer != null &&
+    isViewerPaid(transfers, viewerParticipantId, event.draft) &&
+    (await getPaymentHandles(viewer.id)).length === 0;
   const paymentHistory = paymentRows.map((row) => ({
     id: row.id,
     fromParticipantId: row.fromParticipantId,
@@ -315,6 +320,7 @@ export default async function EventPage({
             nameOf={nameOf}
             avatarOf={avatarOf}
             handlesOf={handlesOf}
+            needsPaymentHandle={needsPaymentHandle}
             editor={paymentEditor}
             draft={event.draft}
             isOwner={isOwner}

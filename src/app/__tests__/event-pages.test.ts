@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const queries = vi.hoisted(() => ({
   getEventByToken: vi.fn(),
   getTabSnapshot: vi.fn(),
+  getPaymentHandles: vi.fn(),
   getPaymentHandlesFor: vi.fn(),
   getPendingClaims: vi.fn(),
   getClaimStatusesForUser: vi.fn(),
@@ -67,6 +68,7 @@ beforeEach(() => {
     participants: [person(1, "ana", "Ana A"), person(2, "Bo", null)],
   };
   queries.getEventByToken.mockResolvedValue(detail);
+  queries.getPaymentHandles.mockResolvedValue([]);
   queries.getPaymentHandlesFor.mockResolvedValue(new Map());
   queries.eventHasMoney.mockResolvedValue(false);
   const expenses = [
@@ -247,6 +249,44 @@ describe("whose payment handles the page loads", () => {
     ["the payer on a draft", 20, true],
   ])("gives %s nobody's", async (_, viewerId, draft) => {
     expect(await open(viewerId, draft)).toEqual({ asked: [], summary: new Map() });
+  });
+});
+
+describe("the prompt for a missing payment handle", () => {
+  // Bo owes Ana 500 cents.
+  const prompted = async (viewerId: number | null, draft = false) => {
+    const snapshot = await queries.getTabSnapshot("t");
+    queries.getTabSnapshot.mockResolvedValue({
+      ...snapshot,
+      event: { ...snapshot.event, draft },
+      participants: [person(1, "ana", "Ana A"), person(2, "Bo", "Bo B")],
+    });
+    queries.getPendingClaims.mockResolvedValue([]);
+    queries.getClaimStatusesForUser.mockResolvedValue(new Map());
+    auth.getSessionUser.mockResolvedValue(viewerId && { id: viewerId, displayName: "V" });
+    const tree = await EventPage({
+      params: Promise.resolve({ token: "t" }),
+      searchParams: Promise.resolve({}),
+    });
+    return propsOf(tree, "YourMove").needsPaymentHandle;
+  };
+
+  it("shows to the person owed, until they save a handle", async () => {
+    expect(await prompted(10)).toBe(true);
+    expect(queries.getPaymentHandles).toHaveBeenLastCalledWith(10);
+    queries.getPaymentHandles.mockResolvedValue([
+      { service: "interac", label: null, handle: "ana@example.com" },
+    ]);
+    expect(await prompted(10)).toBe(false);
+  });
+
+  it.each([
+    ["the payer", 20, false],
+    ["someone who isn't on the tab", 99, false],
+    ["an anonymous viewer", null, false],
+    ["the person owed on a draft", 10, true],
+  ])("doesn't show to %s", async (_, viewerId, draft) => {
+    expect(await prompted(viewerId, draft)).toBe(false);
   });
 });
 

@@ -9,8 +9,8 @@ vi.mock("next/navigation", () => ({
 
 // Records what the account insert was given; the username check finds nobody.
 const inserted: Record<string, unknown>[] = [];
-vi.mock("@/db", () => ({
-  db: {
+vi.mock("@/db", () => {
+  const db = {
     select: () => ({ from: () => ({ where: async () => [] }) }),
     insert: () => ({
       values: (row: Record<string, unknown>) => {
@@ -20,8 +20,10 @@ vi.mock("@/db", () => ({
         };
       },
     }),
-  },
-}));
+    transaction: (run: (tx: unknown) => unknown) => run(db),
+  };
+  return { db };
+});
 
 const createSession = vi.fn();
 vi.mock("@/lib/auth", async (importOriginal) => {
@@ -54,25 +56,28 @@ describe("completeSignUpAction picture choice", () => {
   });
 
   it("creates the account with the chosen preset and goes to the destination", async () => {
-    await expect(completeSignUpAction(form("fox"))).rejects.toThrow(/^NEXT_REDIRECT:\/e\/abc$/);
+    await expect(completeSignUpAction(null, form("fox"))).rejects.toThrow(
+      /^NEXT_REDIRECT:\/e\/abc$/,
+    );
     expect(inserted[0]).toMatchObject({ username: "newbie", avatar: "preset:fox" });
     expect(createSession).toHaveBeenCalledWith(42);
   });
 
   it("creates the account with the generated picture when none is chosen", async () => {
-    await expect(completeSignUpAction(form(""))).rejects.toThrow(/^NEXT_REDIRECT:\/e\/abc$/);
+    await expect(completeSignUpAction(null, form(""))).rejects.toThrow(/^NEXT_REDIRECT:\/e\/abc$/);
     expect(inserted[0].avatar).toBeNull();
   });
 
   it("treats a missing picture field as the generated picture", async () => {
-    await expect(completeSignUpAction(form())).rejects.toThrow(/^NEXT_REDIRECT:\/e\/abc$/);
+    await expect(completeSignUpAction(null, form())).rejects.toThrow(/^NEXT_REDIRECT:\/e\/abc$/);
     expect(inserted[0].avatar).toBeNull();
   });
 
   it("refuses a preset outside the set and creates nothing", async () => {
-    await expect(completeSignUpAction(form("not-a-preset"))).rejects.toThrow(
-      /^NEXT_REDIRECT:\/auth\/signup\?error=picture&next=%2Fe%2Fabc$/,
-    );
+    expect(await completeSignUpAction(null, form("not-a-preset"))).toMatchObject({
+      error: "picture",
+      values: { username: "newbie", displayName: "Newbie", avatar: "not-a-preset" },
+    });
     expect(inserted).toHaveLength(0);
     expect(createSession).not.toHaveBeenCalled();
   });

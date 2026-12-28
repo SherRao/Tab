@@ -51,7 +51,7 @@ function signUp(next: string | null = "/tabs") {
   if (next) data.set("next", next);
   data.set("username", "someone");
   data.set("displayName", "Someone");
-  return completeSignUpAction(data);
+  return completeSignUpAction(null, data);
 }
 
 describe.each([

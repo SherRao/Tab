@@ -17,6 +17,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // `next dev` would print action arguments, and a rejected signup's hold a payment handle.
+  logging: { serverFunctions: false },
   experimental: {
     // Room for a receipt photo (`MAX_PHOTO_BYTES`). It applies to every action, so keep it low.
     serverActions: { bodySizeLimit: "2mb" },
