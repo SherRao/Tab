@@ -109,12 +109,13 @@ export function YourMove({
       )}
 
       {needsPaymentHandle && (
-        <Link
-          href="/account#payment-handles"
-          className="label-mono mt-3 block text-accent-strong underline-offset-4 transition-colors hover:underline"
-        >
-          {copy.addPaymentHandle}
-        </Link>
+        <div className="mt-4">
+          <p className="text-sm text-stone-500">{copy.paymentHandle.hint}</p>
+          <Link href="/account#payment-handles" className="btn-ghost btn-sm mt-2">
+            {copy.paymentHandle.add}
+            <span aria-hidden="true">→</span>
+          </Link>
+        </div>
       )}
 
       {pendingClaimCount > 0 && (

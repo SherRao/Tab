@@ -626,7 +626,10 @@ describe("YourMove", () => {
     ];
     const html = render(666, owed, { needsPaymentHandle: true });
     expect(count(html, 'href="/account#payment-handles"')).toBe(1);
-    expect(text(html).at(-1)).toBe("Add a payment handle to show how you like to be paid");
+    expect(text(html).slice(-2)).toEqual([
+      "Let people know how you like to be paid.",
+      "Add payment handle→",
+    ]);
     expect(render(666, owed, { needsPaymentHandle: false })).not.toContain("/account");
     expect(render(666, owed)).not.toContain("/account");
   });
