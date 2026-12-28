@@ -8,8 +8,8 @@ vi.mock("next/navigation", () => ({
 }));
 
 let insertError: unknown;
-vi.mock("@/db", () => ({
-  db: {
+vi.mock("@/db", () => {
+  const db = {
     // The username availability check finds nobody.
     select: () => ({ from: () => ({ where: async () => [] }) }),
     insert: () => ({
@@ -19,8 +19,10 @@ vi.mock("@/db", () => ({
         },
       }),
     }),
-  },
-}));
+    transaction: (run: (tx: unknown) => unknown) => run(db),
+  };
+  return { db };
+});
 
 const findUserByEmail = vi.fn();
 const createSession = vi.fn();
@@ -64,13 +66,13 @@ describe("completeSignUpAction when the user insert fails", () => {
   it("signs in to the account that registered the email mid-flight", async () => {
     insertError = uniqueViolation("users_email_unique");
     findUserByEmail.mockResolvedValueOnce(null).mockResolvedValueOnce({ id: 7 });
-    await expect(completeSignUpAction(form())).rejects.toThrow(/^NEXT_REDIRECT:\/tabs$/);
+    await expect(completeSignUpAction(null, form())).rejects.toThrow(/^NEXT_REDIRECT:\/tabs$/);
     expect(createSession).toHaveBeenCalledWith(7);
   });
 
   it("asks for a new link when the username was taken mid-flight", async () => {
     insertError = uniqueViolation("users_username_unique");
-    await expect(completeSignUpAction(form())).rejects.toThrow(
+    await expect(completeSignUpAction(null, form())).rejects.toThrow(
       /^NEXT_REDIRECT:\/signin\?error=expired$/,
     );
     expect(createSession).not.toHaveBeenCalled();
@@ -78,7 +80,7 @@ describe("completeSignUpAction when the user insert fails", () => {
 
   it("rethrows any other database error", async () => {
     insertError = new Error("connection refused");
-    await expect(completeSignUpAction(form())).rejects.toBe(insertError);
+    await expect(completeSignUpAction(null, form())).rejects.toBe(insertError);
     expect(createSession).not.toHaveBeenCalled();
   });
 });

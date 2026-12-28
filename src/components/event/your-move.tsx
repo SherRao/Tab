@@ -29,6 +29,7 @@ export function YourMove({
   nameOf,
   avatarOf,
   handlesOf,
+  needsPaymentHandle = false,
   editor,
   draft = false,
   isOwner = false,
@@ -43,6 +44,8 @@ export function YourMove({
   avatarOf: Map<number, AvatarSource>;
   /** Payment handles by participant id, only of the people the viewer pays. */
   handlesOf: Map<number, PaymentHandle[]>;
+  /** Someone is suggested to pay the viewer, who has saved no payment handle. */
+  needsPaymentHandle?: boolean;
   editor: PaymentEditorSetup;
   draft?: boolean;
   isOwner?: boolean;
@@ -103,6 +106,15 @@ export function YourMove({
             />
           ))}
         </ul>
+      )}
+
+      {needsPaymentHandle && (
+        <Link
+          href="/account#payment-handles"
+          className="label-mono mt-3 block text-accent-strong underline-offset-4 transition-colors hover:underline"
+        >
+          {copy.addPaymentHandle}
+        </Link>
       )}
 
       {pendingClaimCount > 0 && (

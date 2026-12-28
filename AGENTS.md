@@ -43,8 +43,8 @@ on **Node 22**.
   Auth:
   `/signin`, `/auth/verify` (magic-link route handler),
   `/auth/oauth/google/callback` (where Google sends people back), `/auth/signup`
-  (a new account picks a username, display name, and picture on one form,
-  and the account is created with them).
+  (a new account picks a username, display name, picture, and optionally a
+  payment handle on one form, and the account is created with them).
   `/privacy` (public,
   signed-out readable; what Tab stores and which companies handle it: update
   it when data, cookies, or outside services change). `(app)/whats-new`
@@ -105,7 +105,10 @@ on **Node 22**.
   (event create/delete, participants, expenses, claims, groups, payments, and
   `setDraftAction`, which moves a tab in and out of draft).
   `src/lib/auth-actions.ts` — sign-in request, Google sign-in start, sign-up
-  completion, sign-out.
+  completion (a rejected field comes back as `useActionState` state with every
+  value entered, never in the URL; those values hold a payment handle, so don't
+  log them, which is why `next.config.ts` turns off `logging.serverFunctions`),
+  sign-out.
   `src/lib/account.ts` — `updateProfile`, `updateDefaultCurrency`,
   `updateNotificationPreferences`, `savePaymentHandle`, `removePaymentHandle`,
   `disconnectGoogle`, `signOutOtherSessions`;
@@ -186,8 +189,8 @@ on **Node 22**.
   (`?linkError=`).
   `src/lib/warnings.ts` — unassigned-item warnings.
   `src/lib/viewer-transfers.ts` — `viewerTransfers`, the suggested transfers one
-  participant pays or is paid, and `payableRecipientIds`, whose payment handles
-  a viewer may see.
+  participant pays or is paid, `payableRecipientIds`, whose payment handles
+  a viewer may see, and `isViewerPaid`, whether to ask the viewer for one.
   `src/lib/tab-version.ts` — `tabVersion`, the hash of a `getTabSnapshot`
   that the event page and its version endpoint share. `src/lib/tab-watch.ts` —
   `watchTab`, the browser's polling: when to check, back off, pause, and
@@ -306,7 +309,9 @@ on **Node 22**.
     pickers; decorative unless given a `label`), `person-chip` (a name on that
     person's color for the tab), `picture-picker` (the chosen picture and a
     searchable dialog of every preset, plus the planned upload control; its
-    copy is `account.picture`),
+    copy is `account.picture`), `payment-handle-fields` (service, service
+    name, and handle inputs, for signup and the account page; its copy is
+    `account.preferences.paymentHandles`),
     `back-link` (the link above a page's heading, back to its tab),
     `empty-state`, `money-input` (takes the tab's `currency`),
     `currency-select` (the one currency picker),
@@ -323,7 +328,8 @@ on **Node 22**.
     `submit-button` and `confirm-delete-button` (pending-aware form buttons),
     `smooth-scroll` (Lenis)). If a pattern repeats, it goes here.
   - `event/` — dashboard sections (`event-header`, `your-move` (the viewer's
-    balance and the transfers they're part of), `event-tabs` (the card that
+    balance, the transfers they're part of, and a link to `/account` when
+    they're owed money and have no payment handle), `event-tabs` (the card that
     switches between balances, settle-up, and groups), `person-name` (a picture
     and bold name),
     `payment-handles` (a recipient's handles with copy buttons, under each
@@ -362,7 +368,8 @@ on **Node 22**.
     two add-people controls (create-event input, event-page control).
   - `account/` — the account page's cards: `profile-form` (name, username,
     picture), `sign-in-card`, `preferences-card`, `payment-handles-form` (saved
-    handles and the add-or-replace form, inside `preferences-card`),
+    handles and the add-or-replace form, inside `preferences-card`,
+    `#payment-handles`),
     `notifications-card` (the
     in-app and email boxes per category, `#notifications`), `data-card`, and
     `saved-notice` (the page's success banner).
@@ -375,8 +382,8 @@ on **Node 22**.
     sentences per announced release with notes).
   - `tabs/` — `tab-list` (the `/tabs` rows: name, date, total, and the
     viewer's balance).
-  - `auth/` — `sign-in-form`, `sign-up-form` (username, display name, and the
-    `PicturePicker`), `google-mark`. `marketing/` — landing blocks
+  - `auth/` — `sign-in-form`, `sign-up-form` (client component: username, display
+    name, the `PicturePicker`, and an optional payment handle), `google-mark`. `marketing/` — landing blocks
     (`comparison-scroller` is the compare table's sideways scroll box: column
     snapping, a next-column arrow, and a one-time `swipe-nudge`).
     `layout/` — `app-frame` (renders the header, a page's `<main>` at its
