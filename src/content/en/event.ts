@@ -58,6 +58,11 @@ export const event = {
     },
     pay: "Pay {name}",
     paysYou: "{name} pays you",
+    /** Links to the account page, for a viewer who is owed money and has no handle. */
+    paymentHandle: {
+      hint: "Let people know how you like to be paid.",
+      add: "Add payment handle",
+    },
     claims: {
       one: "{count} claim request to review",
       other: "{count} claim requests to review",

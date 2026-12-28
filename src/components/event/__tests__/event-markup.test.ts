@@ -517,6 +517,7 @@ describe("YourMove", () => {
       viewer = { id: 9 } as { id: number } | null,
       viewerParticipantId = 1 as number | null,
       pendingClaimCount = 0,
+      needsPaymentHandle = undefined as boolean | undefined,
     } = {},
   ) =>
     renderToStaticMarkup(
@@ -534,6 +535,7 @@ describe("YourMove", () => {
         ]),
         avatarOf: new Map(),
         handlesOf: new Map(),
+        needsPaymentHandle,
         editor: {
           token: "tok",
           participants: [],
@@ -615,6 +617,21 @@ describe("YourMove", () => {
 
   it("says settled, and lists nothing, when no transfer involves the viewer", () => {
     expect(text(render(0, [[2, 3, 500]]))).toEqual(["Your summary", "You&#x27;re all settled"]);
+  });
+
+  it("links to the payment handles once, only when told the viewer needs one", () => {
+    const owed: [number, number, number][] = [
+      [2, 1, 333],
+      [3, 1, 333],
+    ];
+    const html = render(666, owed, { needsPaymentHandle: true });
+    expect(count(html, 'href="/account#payment-handles"')).toBe(1);
+    expect(text(html).slice(-2)).toEqual([
+      "Let people know how you like to be paid.",
+      "Add payment handle→",
+    ]);
+    expect(render(666, owed, { needsPaymentHandle: false })).not.toContain("/account");
+    expect(render(666, owed)).not.toContain("/account");
   });
 
   it("links to pending claims, including for an owner who isn't on the tab", () => {

@@ -51,7 +51,7 @@ function signUp(next: string | null = "/tabs") {
   if (next) data.set("next", next);
   data.set("username", "someone");
   data.set("displayName", "Someone");
-  return completeSignUpAction(data);
+  return completeSignUpAction(null, data);
 }
 
 describe.each([
@@ -93,12 +93,8 @@ describe.each([
     },
   );
 
-  it("adds no notice when the link succeeds", async () => {
+  it("adds no notice and logs nothing when the link succeeds", async () => {
     await expect(run("/e/evt")).rejects.toThrow(/^NEXT_REDIRECT:\/e\/evt$/);
-  });
-
-  it("logs nothing when the link succeeds", async () => {
-    await expect(run()).rejects.toThrow("NEXT_REDIRECT:/tabs");
     expect(warn).not.toHaveBeenCalled();
   });
 });

@@ -1,3 +1,8 @@
+## RENAMED Requirements
+
+- FROM: `### Requirement: A new account chooses a username`
+- TO: `### Requirement: A new account chooses a username and picture`
+
 ## MODIFIED Requirements
 
 ### Requirement: A new account chooses a username and picture

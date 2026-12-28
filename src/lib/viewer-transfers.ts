@@ -24,3 +24,16 @@ export function payableRecipientIds(
   if (viewerParticipantId == null || draft) return [];
   return viewerTransfers(transfers, viewerParticipantId).outgoing.map((t) => t.toId);
 }
+
+/**
+ * Whether any suggested transfer pays the viewer. Never on a draft, which
+ * suggests no payments, or for a viewer who isn't on the tab.
+ */
+export function isViewerPaid(
+  transfers: Transfer[],
+  viewerParticipantId: number | null,
+  draft: boolean,
+): boolean {
+  if (viewerParticipantId == null || draft) return false;
+  return viewerTransfers(transfers, viewerParticipantId).incoming.length > 0;
+}

@@ -41,6 +41,12 @@ export const auth = {
       signingUpAs: "Signing up as {email}",
     },
     form: {
+      /** The heading above the current step. */
+      step: "Step {step} of {total}",
+      next: "Next →",
+      back: "← Back",
+      /** Creates the account without a payment handle. */
+      skip: "Skip",
       usernameLabel: "Username",
       usernamePlaceholder: "lowercase, no spaces",
       displayNameLabel: "Display name",
@@ -48,10 +54,13 @@ export const auth = {
       pictureLabel: "Picture",
       pictureHint:
         "Shown next to your name in every tab. You can change it later from your account.",
+      paymentHandleHeading: "Payment handle (optional)",
+      paymentHandleHint:
+        "How you like to be paid. Anyone who owes you money on a tab can see it. You can add it later from your account.",
       submit: "Create account →",
       pending: "Creating…",
     },
-    /** Keyed by the `?error=` value the sign-up redirects use. */
+    /** Keyed by the error a rejected signup returns; a payment handle's are in `account.errors`. */
     errors: {
       username:
         "That username is taken or not allowed. Use 2 to 24 letters, numbers, or underscores.",

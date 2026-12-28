@@ -44,7 +44,7 @@ function signUp(username: string) {
   const form = new FormData();
   form.set("username", username);
   form.set("displayName", "Sam");
-  return authActions.completeSignUpAction(form);
+  return authActions.completeSignUpAction(null, form);
 }
 
 const usersWith = (email: string) =>

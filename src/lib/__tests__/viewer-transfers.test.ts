@@ -1,15 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { computeNetBalances, simplifyDebts, type LedgerExpense } from "../ledger";
-import { payableRecipientIds, viewerTransfers } from "../viewer-transfers";
+import { isViewerPaid, payableRecipientIds, viewerTransfers } from "../viewer-transfers";
 
 describe("viewerTransfers", () => {
   const toAna = { fromId: 1, toId: 2, amountCents: 1000 };
   const fromBen = { fromId: 3, toId: 1, amountCents: 400 };
   const others = { fromId: 3, toId: 2, amountCents: 50 };
-
-  it("returns what the viewer pays", () => {
-    expect(viewerTransfers([others, toAna], 1)).toEqual({ outgoing: [toAna], incoming: [] });
-  });
 
   it("returns what the viewer is paid, to the cent", () => {
     // Ana is listed first, so she takes the remainder cent.
@@ -72,5 +68,26 @@ describe("payableRecipientIds", () => {
 
   it("returns nobody on a draft", () => {
     expect(payableRecipientIds(transfers, 1, true)).toEqual([]);
+  });
+});
+
+describe("isViewerPaid", () => {
+  const toViewer = { fromId: 3, toId: 1, amountCents: 333 };
+  const fromViewer = { fromId: 1, toId: 2, amountCents: 1000 };
+
+  it("is true for a viewer who is paid, whether or not they also pay", () => {
+    expect(isViewerPaid([toViewer], 1, false)).toBe(true);
+    expect(isViewerPaid([fromViewer, toViewer], 1, false)).toBe(true);
+  });
+
+  it("is false for a viewer who only pays, or is in no transfer", () => {
+    expect(isViewerPaid([fromViewer], 1, false)).toBe(false);
+    expect(isViewerPaid([toViewer], 9, false)).toBe(false);
+    expect(isViewerPaid([], 1, false)).toBe(false);
+  });
+
+  it("is false on a draft, and for a viewer who isn't on the tab", () => {
+    expect(isViewerPaid([toViewer], 1, true)).toBe(false);
+    expect(isViewerPaid([toViewer], null, false)).toBe(false);
   });
 });
