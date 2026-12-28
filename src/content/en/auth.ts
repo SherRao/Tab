@@ -41,6 +41,12 @@ export const auth = {
       signingUpAs: "Signing up as {email}",
     },
     form: {
+      /** The heading above the current step. */
+      step: "Step {step} of {total}",
+      next: "Next →",
+      back: "← Back",
+      /** Creates the account without a payment handle. */
+      skip: "Skip",
       usernameLabel: "Username",
       usernamePlaceholder: "lowercase, no spaces",
       displayNameLabel: "Display name",

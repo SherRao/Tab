@@ -44,7 +44,8 @@ on **Node 22**.
   `/signin`, `/auth/verify` (magic-link route handler),
   `/auth/oauth/google/callback` (where Google sends people back), `/auth/signup`
   (a new account picks a username, display name, picture, and optionally a
-  payment handle on one form, and the account is created with them).
+  payment handle on one form shown in three steps, and the account is created
+  with them on the last).
   `/privacy` (public,
   signed-out readable; what Tab stores and which companies handle it: update
   it when data, cookies, or outside services change). `(app)/whats-new`
@@ -116,6 +117,8 @@ on **Node 22**.
   `updateNotificationPreferencesAction` (errors travel as
   `/account?error=<code>`). `src/lib/account-rules.ts` — the username and
   display-name rules shared by signup and the account page.
+  `src/lib/signup-steps.ts` (client-safe) — `stepOfError`, the signup step a
+  rejection opens.
   `src/lib/payment-handle-rules.ts` (client-safe) — `PAYMENT_SERVICES`,
   `parsePaymentHandle` (each service's format), and `containsCardNumber`. A
   new service goes in that list, with labels in `content/en`, and needs no
@@ -382,8 +385,10 @@ on **Node 22**.
     sentences per announced release with notes).
   - `tabs/` — `tab-list` (the `/tabs` rows: name, date, total, and the
     viewer's balance).
-  - `auth/` — `sign-in-form`, `sign-up-form` (client component: username, display
-    name, the `PicturePicker`, and an optional payment handle), `google-mark`. `marketing/` — landing blocks
+  - `auth/` — `sign-in-form`, `sign-up-form` (client component: one form in three
+    steps, username and display name, the `PicturePicker`, then an optional
+    payment handle; every step stays mounted and is only hidden, and with
+    JavaScript off a `<noscript>` style shows them all), `google-mark`. `marketing/` — landing blocks
     (`comparison-scroller` is the compare table's sideways scroll box: column
     snapping, a next-column arrow, and a one-time `swipe-nudge`).
     `layout/` — `app-frame` (renders the header, a page's `<main>` at its
