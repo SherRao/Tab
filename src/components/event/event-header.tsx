@@ -16,6 +16,7 @@ export function EventHeader({
   description,
   viewerSignedIn,
   canEdit,
+  invited,
   claimPending,
   isOwner,
   receiptCount,
@@ -32,6 +33,8 @@ export function EventHeader({
   viewerSignedIn: boolean;
   /** The viewer is the owner or on the tab, so may add and change things. */
   canEdit: boolean;
+  /** The viewer has an invitation here to answer. */
+  invited: boolean;
   claimPending: boolean;
   isOwner: boolean;
   receiptCount: number;
@@ -101,7 +104,7 @@ export function EventHeader({
 
       {viewerSignedIn && !canEdit && (
         <Notice tone="neutral" className="mt-4">
-          {claimPending ? copy.claimPending : copy.notOnTab}
+          {invited ? copy.invited : claimPending ? copy.claimPending : copy.notOnTab}
         </Notice>
       )}
 

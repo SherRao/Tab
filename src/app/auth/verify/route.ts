@@ -8,7 +8,7 @@ import {
   safeNextPath,
   setSignupToken,
 } from "@/lib/auth";
-import { claimInvite, invitedEventPath } from "@/lib/invite-claim";
+import { invitedEventPath } from "@/lib/invite-claim";
 
 export async function GET(request: Request): Promise<Response> {
   const url = new URL(request.url);
@@ -31,12 +31,8 @@ export async function GET(request: Request): Promise<Response> {
     const user = await findUserByEmail(consumed.email);
     if (!user) redirect("/signin?error=expired");
     await createSession(user.id);
-    const notLinked =
-      consumed.participantId != null
-        ? await claimInvite(consumed.participantId, user.id, next)
-        : null;
     revalidatePath("/", "layout");
-    redirect(notLinked ?? target);
+    redirect(target);
   }
 
   // No account yet: send to signup completion. The token stays unconsumed so

@@ -102,12 +102,15 @@ describe.skipIf(!hasDb)("accounts and participants flow", () => {
   it("adds an account-backed participant only via explicit selection", async () => {
     const { event } = await queries.createEventRecord("Search Event", ["A", "B"], currentUser.id);
 
-    // Explicit selection links the account.
+    // Explicit selection invites the account.
     await actions.addParticipantsAction(
       addForm(event.shareToken, { mode: "account", userId: currentUser.id }),
     );
     let detail = await queries.getEventByToken(event.shareToken);
-    expect(detail!.participants.find((p) => p.userId === currentUser.id)).toBeTruthy();
+    expect(detail!.participants.at(-1)).toMatchObject({
+      userId: null,
+      invitedUserId: currentUser.id,
+    });
 
     // Re-adding the same account is refused.
     redirectMock.mockClear();
@@ -117,7 +120,7 @@ describe.skipIf(!hasDb)("accounts and participants flow", () => {
       ),
     ).rejects.toThrow(/addError=/);
 
-    // Typed-but-unselected text never links silently.
+    // Typed-but-unselected text never names an account.
     await actions.addParticipantsAction(
       addForm(event.shareToken, {
         mode: "guest",
@@ -125,7 +128,9 @@ describe.skipIf(!hasDb)("accounts and participants flow", () => {
       }),
     );
     detail = await queries.getEventByToken(event.shareToken);
-    const ghosts = detail!.participants.filter((p) => p.name === "ownertest" && p.userId == null);
+    const ghosts = detail!.participants.filter(
+      (p) => p.name === "ownertest" && p.invitedUserId == null,
+    );
     expect(ghosts).toHaveLength(1);
   });
 
@@ -150,12 +155,12 @@ describe.skipIf(!hasDb)("accounts and participants flow", () => {
       const { event, participants } = await queries.createEventRecord(
         "Search Tab",
         [
-          ...people.map((p) => ({ mode: "account" as const, userId: p.id })),
           { mode: "guest", name: "Zorblax Guest" },
           { mode: "invite", name: "Zorblax Invited", email: `zorblax${day}@srch-mail.dev` },
         ],
         people[0].id,
       );
+      for (const person of people) await participantsLib.addCreator(event.id, person);
       await dbModule.db
         .update(events)
         .set({ createdAt: new Date(Date.UTC(2020, 0, day)) })

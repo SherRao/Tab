@@ -12,21 +12,24 @@ export const event = {
     notOnTab:
       "Only people on this tab can make changes. If that's you, claim your name under Balances or ask someone on the tab to add you.",
     claimPending: "You can make changes once the tab's owner approves your claim.",
+    /** Signed in and invited; the invitation is further down the page. */
+    invited: "You can make changes once you accept your invitation.",
     /** Accessible name for the date line under the tab name. */
     dates: "When it took place",
     receiptCount: { one: "{count} receipt on file", other: "{count} receipts on file" },
   },
 
-  /** Shown after signing in from an invite that couldn't be linked. */
-  linkNotice: {
-    alreadyLinked:
-      "You're signed in, but your account wasn't linked: that invite already belongs to another account.",
-    alreadyParticipate:
-      "You're signed in, but your account wasn't linked: you're already in this tab as someone else.",
-  },
-
   /** Shown for a moment when the page picks up a change made elsewhere. */
   updated: "Tab updated with the latest changes",
+
+  /** Shown to someone invited to the tab, above their summary. */
+  invitation: {
+    heading: "You're invited to this tab",
+    body: 'You were added as "{name}". If you decline, that name stays here without your account.',
+    handles: "Once you join, people who owe you money here can see your payment handles.",
+    accept: "Accept",
+    decline: "Decline",
+  },
 
   yourMove: {
     /** On a draft tab: a running total, and the owner's switch. */
@@ -272,6 +275,7 @@ export const event = {
     participantNotFound: "Participant not found",
     alreadyLinked: "That participant is already linked to an account",
     alreadyParticipate: "You already participate in this event",
+    invitationClosed: "That invitation is no longer open",
     cannotClaim: "That participant cannot be claimed",
     claimPending:
       "You already asked to claim someone on this tab. Wait for the owner to decide first",

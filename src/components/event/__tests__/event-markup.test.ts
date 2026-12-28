@@ -46,6 +46,7 @@ describe("EventHeader", () => {
         description,
         viewerSignedIn: true,
         canEdit,
+        invited: false,
         claimPending: false,
         isOwner,
         receiptCount: 0,
@@ -349,13 +350,18 @@ describe("BalanceList claims", () => {
     name,
     displayName: name,
     userId: null,
+    invitedUserId: null,
     email: null,
     invitedAt: null,
   });
   const render = (
     claims: [number, ClaimStatus][],
     viewerParticipantId: number | null = null,
-    { signedIn = true, claimOnLoad }: { signedIn?: boolean; claimOnLoad?: string } = {},
+    {
+      signedIn = true,
+      viewerInvited = false,
+      claimOnLoad,
+    }: { signedIn?: boolean; viewerInvited?: boolean; claimOnLoad?: string } = {},
   ) =>
     renderToStaticMarkup(
       createElement(BalanceList, {
@@ -366,6 +372,7 @@ describe("BalanceList claims", () => {
         signedIn,
         canEdit: false,
         viewerParticipantId,
+        viewerInvited,
         claimOnLoad,
         addAction: () => {},
         breakdowns: new Map(),
@@ -388,6 +395,10 @@ describe("BalanceList claims", () => {
     const joined = render([[1, "denied"]], 5);
     expect(joined).not.toContain("as me<");
     expect(joined).not.toContain("turned down your claim");
+  });
+
+  it("offers nobody to a viewer with an invitation to answer", () => {
+    expect(render([], null, { viewerInvited: true, claimOnLoad: "1" })).not.toContain("as me<");
   });
 
   it("sends a signed-out viewer to sign in and back to the guest they chose", () => {
@@ -516,6 +527,8 @@ describe("YourMove", () => {
     {
       viewer = { id: 9 } as { id: number } | null,
       viewerParticipantId = 1 as number | null,
+      invited = false,
+      isOwner = false,
       pendingClaimCount = 0,
       needsPaymentHandle = undefined as boolean | undefined,
     } = {},
@@ -524,6 +537,8 @@ describe("YourMove", () => {
       createElement(YourMove, {
         viewer,
         viewerParticipantId,
+        invited,
+        isOwner,
         nets: new Map([[1, net]]),
         transfers: transfers.map(([fromId, toId, amountCents]) => ({ fromId, toId, amountCents })),
         pendingClaimCount,
@@ -553,6 +568,16 @@ describe("YourMove", () => {
       .split(/(?=<button)|<\/(?:h2|p|div|li|a)>/)
       .map((block) => block.split(/<[^>]*>/).join(""))
       .filter(Boolean);
+
+  it("leaves an invitee to their invitation, but keeps the owner's controls", () => {
+    const notInTab = "not in this tab yet";
+    expect(render(0, [], { viewerParticipantId: null })).toContain(notInTab);
+    const invited = { viewerParticipantId: null, invited: true };
+    expect(render(0, [], invited)).toBe("");
+    const owner = render(0, [], { ...invited, isOwner: true });
+    expect(owner).toContain("<form");
+    expect(owner).not.toContain(notInTab);
+  });
 
   it("lists who pays the viewer, to the cent", () => {
     const html = render(667, [
@@ -740,6 +765,7 @@ describe("draft tab", () => {
           description: null,
           viewerSignedIn: false,
           canEdit: false,
+          invited: false,
           claimPending: false,
           isOwner: false,
           receiptCount: 0,

@@ -25,7 +25,6 @@ import {
 import { getSessionUser } from "@/lib/auth";
 import { signInPath } from "@/lib/sign-in-path";
 import { canEditEvent } from "@/lib/event-access";
-import { linkInvitesByEmail } from "@/lib/invite-claim";
 import { notFound } from "next/navigation";
 import { EventHeader } from "@/components/event/event-header";
 import { EventTabs } from "@/components/event/event-tabs";
@@ -38,13 +37,15 @@ import { ReceiptList, type ReceiptCardData } from "@/components/event/receipt-li
 import { GroupManager } from "@/components/event/group-manager";
 import { TabWatcher } from "@/components/event/tab-watcher";
 import { UnassignedWarnings } from "@/components/event/unassigned-warnings";
+import { InviteCard } from "@/components/event/invite-card";
 import { YourMove } from "@/components/event/your-move";
 import { ErrorNote } from "@/components/ui/error-note";
 import { Notice } from "@/components/ui/notice";
 import AppFrame from "@/components/layout/app-frame";
-import { resolveEventError, resolveLinkNotice } from "@/lib/event-errors";
+import { resolveEventError } from "@/lib/event-errors";
 import { groupMemberLookupFor, tabTransfers, toLedgerExpenses } from "@/lib/ledger-input";
 import { unassignedItemWarnings } from "@/lib/warnings";
+import { isInvitationFor } from "@/lib/participants";
 import { isViewerPaid, payableRecipientIds } from "@/lib/viewer-transfers";
 import { resolveAvatar } from "@/lib/avatars";
 import { tabPeople } from "@/lib/tab-people";
@@ -65,13 +66,13 @@ export default async function EventPage({
     claimError?: string;
     deleteError?: string;
     settingsError?: string;
-    linkError?: string;
+    inviteError?: string;
     claim?: string;
   }>;
 }) {
-  const [{ token }, { addError, claimError, deleteError, settingsError, linkError, claim }] =
+  const [{ token }, { addError, claimError, deleteError, settingsError, inviteError, claim }] =
     await Promise.all([params, searchParams]);
-  let snapshot = await getTabSnapshot(token);
+  const snapshot = await getTabSnapshot(token);
   if (!snapshot) {
     const error = resolveEventError(deleteError);
     if (error) {
@@ -84,18 +85,16 @@ export default async function EventPage({
     notFound();
   }
 
-  const errorMessage = resolveEventError(addError, claimError, deleteError, settingsError);
+  const errorMessage = resolveEventError(
+    addError,
+    claimError,
+    deleteError,
+    settingsError,
+    inviteError,
+  );
 
   const viewer = await getSessionUser();
   const isOwner = viewer != null && snapshot.event.ownerId === viewer.id;
-  const linkNotice = viewer ? resolveLinkNotice(linkError) : undefined;
-
-  // Someone invited after they signed in would otherwise wait for their next sign-in.
-  if (viewer && !snapshot.participants.some((p) => p.userId === viewer.id)) {
-    if (await linkInvitesByEmail(viewer.id, snapshot.event.id)) {
-      snapshot = (await getTabSnapshot(token)) ?? notFound();
-    }
-  }
 
   const {
     event,
@@ -138,6 +137,7 @@ export default async function EventPage({
   const viewerParticipantId = viewer
     ? (people.find((p) => p.userId === viewer.id)?.id ?? null)
     : null;
+  const invitation = viewer ? people.find((p) => isInvitationFor(p, viewer)) : undefined;
   const canEdit = viewer != null && canEditEvent(viewer.id, snapshot);
   const nameOf = new Map(ledgerParticipants.map((p) => [p.id, p.name]));
   const colorOf = new Map(shown.flatMap((p) => (p.color == null ? [] : [[p.id, p.color]])));
@@ -203,6 +203,7 @@ export default async function EventPage({
     name: p.name,
     displayName: nameOf.get(p.id) ?? p.name,
     userId: p.userId,
+    invitedUserId: p.invitedUserId,
     email: p.email,
     invitedAt: p.invitedAt,
   }));
@@ -289,6 +290,7 @@ export default async function EventPage({
         description={event.description}
         viewerSignedIn={viewer != null}
         canEdit={canEdit}
+        invited={invitation != null}
         claimPending={[...viewerClaims.values()].includes("pending")}
         isOwner={isOwner}
         receiptCount={expenseRows.length}
@@ -301,19 +303,17 @@ export default async function EventPage({
 
       {errorMessage && <ErrorNote variant="page">{errorMessage}</ErrorNote>}
 
-      {linkNotice && (
-        <Notice tone="warning" role="status" className="mt-6">
-          {linkNotice}
-        </Notice>
-      )}
-
       <UnassignedWarnings warnings={warnings} />
 
       <div className="mt-8 lg:grid lg:grid-cols-[1fr_minmax(340px,420px)] lg:grid-rows-[auto_1fr] lg:gap-x-10">
         <div className="mb-10 empty:hidden lg:col-start-2 lg:mb-0">
+          {invitation && (
+            <InviteCard token={token} participantId={invitation.id} name={invitation.name} />
+          )}
           <YourMove
             viewer={viewer ? { id: viewer.id } : null}
             viewerParticipantId={viewerParticipantId}
+            invited={invitation != null}
             nets={nets}
             transfers={transfers}
             pendingClaimCount={claimRows.length}
@@ -364,6 +364,7 @@ export default async function EventPage({
                   signedIn={viewer != null}
                   canEdit={canEdit}
                   viewerParticipantId={viewerParticipantId}
+                  viewerInvited={invitation != null}
                   claimOnLoad={claim}
                   addAction={addParticipantsAction}
                   breakdowns={breakdowns}

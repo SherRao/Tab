@@ -146,6 +146,13 @@ export const participants = pgTable(
     userId: integer("user_id").references(() => users.id, {
       onDelete: "set null",
     }),
+    /**
+     * The account that was added and hasn't accepted yet. It grants nothing:
+     * only `userId` puts an account on the tab.
+     */
+    invitedUserId: integer("invited_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
     email: text("email"),
     invitedAt: timestamp("invited_at"),
     addedAt: timestamp("added_at")
@@ -157,6 +164,11 @@ export const participants = pgTable(
     uniqueIndex("participants_user_unique")
       .on(t.eventId, t.userId)
       .where(sql`user_id is not null`),
+    uniqueIndex("participants_invited_user_unique")
+      .on(t.eventId, t.invitedUserId)
+      .where(sql`invited_user_id is not null`),
+    index("participants_invited_user_idx").on(t.invitedUserId),
+    index("participants_email_idx").on(t.email),
   ],
 );
 

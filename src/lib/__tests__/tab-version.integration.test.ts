@@ -52,8 +52,8 @@ describe.skipIf(!hasDb)("tab version", () => {
   async function seed() {
     const [owner, member] = [await seedUser("owner"), await seedUser("member")];
     const { event } = await queries.createEventRecord("Banff", ["Guest"], owner.id);
-    await people.addParticipant(event.id, { mode: "account", userId: owner.id });
-    await people.addParticipant(event.id, { mode: "account", userId: member.id });
+    await people.addCreator(event.id, owner);
+    await people.addCreator(event.id, member);
     sessionUserId = owner.id;
     const token = event.shareToken;
     const rows = (await queries.getEventByToken(token))!.participants;

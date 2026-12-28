@@ -56,7 +56,7 @@ export const auth = {
         "Shown next to your name in every tab. You can change it later from your account.",
       paymentHandleHeading: "Payment handle (optional)",
       paymentHandleHint:
-        "How you like to be paid. Anyone who owes you money on a tab can see it. You can add it later from your account.",
+        "How you like to be paid. Anyone who owes you money on a tab you've joined can see it. You can add it later from your account.",
       submit: "Create account →",
       pending: "Creating…",
     },

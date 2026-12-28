@@ -53,7 +53,7 @@ async function seedTab(opts: {
 
 async function seedPerson(
   eventId: number,
-  fields: { userId?: number; email?: string; invitedAt?: Date } = {},
+  fields: { userId?: number; invitedUserId?: number; email?: string; invitedAt?: Date } = {},
 ) {
   const [person] = await dbModule.db
     .insert(schema.participants)
@@ -174,6 +174,7 @@ describe.skipIf(!hasDb)("getAdminOverviewCounts", () => {
     await seedPerson(tab.id, { userId: ana.id });
     await seedPerson(tab.id, { userId: (await seedUser()).id, email: "x@test.dev" });
     await seedPerson(tab.id, { email: "invited@test.dev", invitedAt: daysAgo(1) });
+    await seedPerson(tab.id, { invitedUserId: (await seedUser()).id });
     await seedPerson(tab.id, { email: "not-yet@test.dev" });
     await seedPerson(tab.id, { invitedAt: daysAgo(1) });
     await seedPerson(tab.id);
@@ -181,7 +182,7 @@ describe.skipIf(!hasDb)("getAdminOverviewCounts", () => {
     const rows = await dbModule.db.select().from(schema.participants);
     const expected = { linked: 0, invited: 0, guest: 0 };
     for (const row of rows) expected[participantsLib.participantState(row)]++;
-    expect(expected).toEqual({ linked: 2, invited: 1, guest: 3 });
+    expect(expected).toEqual({ linked: 2, invited: 2, guest: 3 });
     expect((await queries.getAdminOverviewCounts(NOW)).people).toEqual(expected);
   });
 });

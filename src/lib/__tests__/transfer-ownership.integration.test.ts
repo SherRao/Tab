@@ -29,6 +29,7 @@ vi.mock("@/lib/auth", async (importOriginal) => {
 });
 
 let queries: typeof import("@/lib/queries");
+let people: typeof import("@/lib/participants");
 let actions: typeof import("@/lib/actions");
 let eventAccess: typeof import("@/lib/event-access");
 let ownerId: number;
@@ -41,6 +42,7 @@ beforeAll(async () => {
   const { db, runMigrations } = await import("@/db");
   await runMigrations();
   queries = await import("@/lib/queries");
+  people = await import("@/lib/participants");
   actions = await import("@/lib/actions");
   eventAccess = await import("@/lib/event-access");
   const { users } = await import("@/db/schema");
@@ -68,13 +70,11 @@ beforeAll(async () => {
   [ownerId, samId, strangerId] = rows.map((r) => r.id);
 });
 
-/** A tab: the owner, Sam (linked), Gus (guest), and Ivy (invited, not signed in). */
+/** A tab: the owner, Sam (linked), Gus (guest), and Ivy (invited, not accepted). */
 async function seedTab(name: string) {
   const { event, participants } = await queries.createEventRecord(
     name,
     [
-      { mode: "account", userId: ownerId },
-      { mode: "account", userId: samId },
       { mode: "guest", name: "Gus" },
       {
         mode: "invite",
@@ -84,7 +84,10 @@ async function seedTab(name: string) {
     ],
     ownerId,
   );
-  const [owner, sam, gus, ivy] = participants;
+  const [gus, ivy] = participants;
+  await people.addCreator(event.id, { id: ownerId, displayName: "Owner" });
+  await people.addCreator(event.id, { id: samId, displayName: "Sam" });
+  const [, , owner, sam] = (await queries.getEventByToken(event.shareToken))!.participants;
   return {
     eventId: event.id,
     token: event.shareToken,
@@ -155,7 +158,7 @@ describe.skipIf(!hasDb)("transferOwnershipAction", () => {
     expect(await ownerOf(tab.token)).toBe(ownerId);
   });
 
-  it("an invited participant who hasn't signed in is refused the same way", async () => {
+  it("an invited participant who hasn't accepted is refused the same way", async () => {
     const tab = await seedTab("Invited");
     session.userId = ownerId;
 
