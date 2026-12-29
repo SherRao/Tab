@@ -28,5 +28,5 @@
 
 ## 5. Wrap up
 
-- [ ] 5.1 Update `AGENTS.md` (the lock and `touchEvent` rules under access tiers, the cron route under machine calls, `setSettledAction`, `ui/status-tag`, the settings page's disabled controls). Verify: the sections name them.
-- [ ] 5.2 Run `pnpm lint:ox && pnpm lint:format && pnpm test && pnpm build` with `POSTGRES_URL` set. Verify: all pass with no skipped integration tests.
+- [x] 5.1 Update `AGENTS.md` (the lock and `touchEvent` rules under access tiers, the cron route under machine calls, `setSettledAction`, `ui/status-tag`, the settings page's disabled controls). Verify: the sections name them.
+- [x] 5.2 Run `pnpm lint:ox && pnpm lint:format && pnpm test && pnpm build` with `POSTGRES_URL` set. Verify: all pass with no skipped integration tests.

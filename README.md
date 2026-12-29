@@ -79,6 +79,7 @@ server's console, so copy the magic link from there.
 | `RECEIPT_SCAN_MONTHLY_LIMIT` | No | Scans per calendar month across everyone. Default 500, the free tier's allowance. |
 | `RELEASE_ANNOUNCE_SECRET` | For release announcements | Shared with GitHub Actions. Set only in Vercel Production; without it the endpoint answers 404. |
 | `ADMIN_API_SECRETS` | For the admin panel | Comma-separated secrets for the signed, read-only reports. Set only in Vercel Production; without it the routes answer 404. |
+| `CRON_SECRET` | For settling unused tabs | Sent by the daily Vercel cron. 16 or more random letters and numbers, set only in Vercel Production, then redeploy; without it no tab settles itself. |
 
 </details>
 

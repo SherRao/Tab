@@ -33,8 +33,8 @@ on **Node 22**.
   balances, settle-up, and groups tabs, picked by `?view=`),
   `/e/[token]/expenses/new` and `/[id]/edit` (expense editor),
   `/e/[token]/settings` (owner-only tab settings: name, date, currency,
-  simplified payments, delete; settled, regenerate link, and owner are
-  rendered disabled until built), `(app)/account` (signed-in user's own
+  simplified payments, settle or reopen, owner handover, delete; regenerate
+  link is rendered disabled until built), `(app)/account` (signed-in user's own
   account: display name, username, picture, default currency, notification
   settings, payment handles, connecting and disconnecting Google, sign out
   other sessions; upload, email change, export, and delete account are
@@ -54,7 +54,9 @@ on **Node 22**.
   (an empty `q` returns suggestions: people the caller shares tabs with).
   `api/e/[token]/version` answers a hash of the tab, which an open event page
   polls to notice changes.
-  `api/releases/announce` is the release workflow's machine call, and
+  `api/releases/announce` is the release workflow's machine call,
+  `api/tabs/auto-settle` is the daily Vercel cron's (`crons` in
+  `vercel.json`), and
   `api/admin/v1/manifest` and `api/admin/v1/reports/[key]` are the SherRao
   Admin panel's (see the access tiers).
 - Admin API: `src/lib/admin-contract.ts` is a byte-for-byte copy of
@@ -104,7 +106,8 @@ on **Node 22**.
   newly shown on that page belongs in it, or open pages won't notice it
   changing); `src/lib/actions.ts` — server actions
   (event create/delete, participants, expenses, claims, groups, payments, and
-  `setDraftAction`, which moves a tab in and out of draft).
+  `setDraftAction`, which moves a tab in and out of draft, and
+  `setSettledAction`, which settles and reopens one).
   `src/lib/auth-actions.ts` — sign-in request, Google sign-in start, sign-up
   completion (a rejected field comes back as `useActionState` state with every
   value entered, never in the URL; those values hold a payment handle, so don't
@@ -132,6 +135,13 @@ on **Node 22**.
   `/signin` that returns to a page afterwards, and `withNext`; don't write
   `/signin?next=` by hand.
   `src/lib/email.ts` sends via Resend.
+- Settling: `src/lib/settle.ts` — `settleEvent`, the one update that settles a
+  tab, for `setSettledAction` and the daily run. `src/lib/tab-activity.ts` —
+  `touchEvent`, which restarts a tab's auto-settle clock.
+  `src/lib/auto-settle-rules.ts` (client-safe) — `autoSettleStep` and the day
+  counts; `src/lib/auto-settle.ts` — `runAutoSettle`, which applies it to every
+  open tab and sends the owner's `tab_settling` warning. `getTabStanding` (in
+  `queries.ts`) says whether a tab has receipts and unpaid balances.
 - Notifications: `src/lib/notifications.ts` — `notify(drafts)`, which the
   actions in `actions.ts` call after their write succeeds (an account invited
   to a tab, a claim requested or decided, a payment recorded, a draft marked
@@ -270,7 +280,8 @@ on **Node 22**.
   - events: `events` (has an `ownerId`, optional `startsOn` / `endsOn`
     calendar dates, an optional plain-text `description` (500-character cap),
     a `simplifyDebts` setting, default on, a `draft` flag (no suggested
-    transfers and no new payments; default off), and a
+    transfers and no new payments; default off), a `settled` flag (locked, never
+    on with `draft`), `lastActivityAt` / `settleWarnedAt` (the auto-settle clock), and a
     `currency` every amount on it is in),
     `participants` (optional `userId`, the account on the tab;
     `invitedUserId` or `email` with `invitedAt` is an invitation not accepted
@@ -305,7 +316,8 @@ on **Node 22**.
     (a `notice` in the error tone), `modal` (dialog over a dimmed page; closes
     on Escape or a backdrop click, and locks the page behind it from
     scrolling; `width="lg"` for pickers with a grid), `field`,
-    `draft-tag` ("Draft" on a tab that isn't ready to pay),
+    `status-tag` ("Draft" on a tab that isn't ready to pay, "Settled" on a
+    closed one),
     `section-heading`, `section-card` (paper surface for a dashboard section;
     an optional `id` lets a link scroll to it),
     `setting-row` (label, hint, and control row for settings pages, plus the
@@ -348,7 +360,8 @@ on **Node 22**.
     `unassigned-warnings`, `tab-watcher` (refreshes the page when the tab
     changes elsewhere, then says so in a short note; it waits while a dialog
     marked `aria-modal="true"` is open), `draft-control` (the owner's
-    draft/ready button in `your-move`)), plus the settings page's `event-settings-form`
+    draft/ready button in `your-move`)), plus the settings page's `event-settings-form`,
+    `settle-tab-form` (settle, after a confirmation, or reopen) and
     `transfer-owner-form` (the Owner handover, its own form outside the save
     form), and `delete-tab-button`. `event-date-fields` is the one date picker for
     an event's day or range, shared by `/create` and settings.
@@ -487,7 +500,7 @@ on **Node 22**.
     see `/e/[token]`, and `GET /api/e/[token]/version` answers them only an
     opaque hash. Payment handles are the exception: only a signed-in
     viewer with a suggested transfer to someone gets that person's handles,
-    never on a draft. The event page filters with `payableRecipientIds` before
+    never on a draft or a settled tab. The event page filters with `payableRecipientIds` before
     loading them, because props reach the browser; the snapshot's
     `paymentHandles` are everyone's, only for the hash, and never go to a prop.
   - **Writes** (people, expenses, groups) need a session
@@ -503,7 +516,8 @@ on **Node 22**.
     `/create` redirects signed-out viewers to `/signin`.
   - **Restricted writes:** deleting an event, changing its settings
     (`updateEventSettingsAction`: name, date, currency, simplified payments),
-    moving it in and out of draft (`setDraftAction`),
+    moving it in and out of draft (`setDraftAction`), settling and reopening it
+    (`setSettledAction`),
     handing the tab to another participant (`transferOwnershipAction` takes a
     participant id, never a user id), and approving or denying claims are
     owner-only (`events.ownerId`). Payment
@@ -517,6 +531,13 @@ on **Node 22**.
     while those still fit one of those cases. A client-supplied "from" is
     always checked against these rules, never trusted. Don't widen
     payment access, or copy it to other endpoints, without a similar reason.
+  - **Every write to a tab** also follows two rules. If it can move money
+    (receipts, scans, payments, people, groups, currency), it refuses a settled
+    tab, the owner's too, with the `tab_settled` code after its access check;
+    `requireEditableEvent` does both. And it restarts the auto-settle clock:
+    `touchEvent` in the write's transaction, or `lastActivityAt` in an update to
+    the event row. `tab-settled.integration.test.ts` checks both per action, so
+    add new ones there.
   - **Account writes** (`updateProfileAction`, `updateDefaultCurrencyAction`,
     `updateNotificationPreferencesAction`, `savePaymentHandleAction`,
     `removePaymentHandleAction`, `connectGoogleAction`,
@@ -529,7 +550,9 @@ on **Node 22**.
     an id that isn't theirs changes nothing). What a notification shows is
     limited to what its recipient can already see on the tab.
   - **Machine calls** are routes under `src/app/api/` a person never reaches
-    through the UI (today `POST /api/releases/announce`). They are authorized
+    through the UI (today `POST /api/releases/announce` and
+    `GET /api/tabs/auto-settle`). They start with `refuseMachineCall`
+    (`src/lib/machine-call.ts`), so they are authorized
     only by a shared secret sent as a bearer token and compared in constant
     time, refuse previews (`VERCEL_ENV === "preview"`), use no session, take
     no user ids, copy, or audience, and are idempotent. Responses carry only
@@ -551,6 +574,8 @@ on **Node 22**.
     `ADMIN_API_SECRETS` (comma-separated, for rotation) lives only in Vercel
     Production and, as `PROJECT_TAB_SECRET`, in the Admin panel's
     Production; without it the routes answer 404, and a preview answers 403.
+    `CRON_SECRET` lives only in Vercel Production. Vercel sends the value the
+    deployment was built with, so redeploy after changing it.
 
 ## Adding code
 
@@ -598,9 +623,9 @@ database are `*.integration.test.ts` and use `src/lib/__tests__/test-db.ts`.
   Test files run in parallel against that one database, so seed users with
   emails and usernames unique to the file, use the seeded row's real `id`
   rather than assuming `1`, and scope assertions to your own rows. A test whose
-  writes reach every account (a release fan-out) can't be scoped that way, so
-  `release-announcements.integration.test.ts` creates and drops its own
-  `<db>_releases` database instead.
+  writes reach every row (a release fan-out, the auto-settle run) can't be
+  scoped that way, so it gets a database of its own from `useOwnDatabase` in
+  `test-db.ts`.
 - Anything that changes money math (`ledger.ts`, splitting, payments) needs a
   test that asserts exact cent amounts, including the rounding remainder.
 - Before adding a test, check whether the module's own test file already covers
