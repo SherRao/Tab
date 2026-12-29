@@ -8,6 +8,14 @@ import type { ReleaseNote } from "@/lib/release-note-rules";
  * Every entry must pass `validateReleaseNote` (see the content test).
  */
 export const releaseNotes: Record<string, ReleaseNote | null> = {
+  "0.23.0": {
+    headline: "Delete your account and add a profile picture",
+    items: [
+      "You can now delete your account whenever you like.",
+      "You can upload your own profile picture, so friends recognize you on every tab.",
+      "If you own a tab, you can replace its share link with a new one, which stops the old link from working.",
+    ],
+  },
   "0.22.0": {
     headline: "Tabs can now be settled, and invitations work differently",
     items: [
