@@ -78,7 +78,7 @@ export function DeleteAccountDialog({
                 </Field>
               </div>
               <div className="mt-6 flex gap-3">
-                <SubmitButton className="btn-ink flex-1 text-red-700">
+                <SubmitButton className="btn-ghost flex-1 text-red-700">
                   {copy.deleteDialog.confirm}
                 </SubmitButton>
                 <button type="button" onClick={() => setOpen(false)} className="btn-ghost">
