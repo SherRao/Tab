@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
   getOwnedEvents,
@@ -38,6 +39,12 @@ export default async function TabsPage() {
   return (
     <AppFrame className="pb-20">
       <h1 className="display text-5xl sm:text-6xl">{tabs.heading}</h1>
+      <Link
+        href="/dashboard"
+        className="label-mono mt-4 inline-block text-accent-strong underline-offset-4 hover:underline"
+      >
+        {tabs.dashboard}
+      </Link>
 
       <InvitationList invitations={invitations} />
 

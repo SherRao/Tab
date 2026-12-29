@@ -102,6 +102,9 @@ export default async function SiteHeader({
               <Link href="/tabs" className={`${MENU_ITEM} hover:text-foreground`}>
                 {common.nav.myTabs}
               </Link>
+              <Link href="/dashboard" className={`${MENU_ITEM} hover:text-foreground`}>
+                {common.nav.dashboard}
+              </Link>
               <Link href="/account" className={`${MENU_ITEM} hover:text-foreground`}>
                 {common.nav.account}
               </Link>

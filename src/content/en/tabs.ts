@@ -1,6 +1,8 @@
 /** My tabs page (`/tabs`). */
 export const tabs = {
   heading: "My tabs",
+  /** Link to `/dashboard`, the viewer's totals across these tabs. */
+  dashboard: "See your totals across tabs →",
   /** Tabs the viewer was invited to and hasn't answered. */
   invitations: {
     heading: "Invitations",
