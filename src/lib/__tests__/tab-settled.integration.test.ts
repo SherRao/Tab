@@ -177,8 +177,7 @@ describe.skipIf(!hasDb)("setSettledAction", () => {
 
 describe.skipIf(!hasDb)("the settled lock", () => {
   it("refuses every write that moves money, and allows them again once reopened", async () => {
-    const tab = await seedTab();
-    const { token, eventId, a, b, c, payload, expenseId } = tab;
+    const { token, eventId, a, b, c, payload, expenseId } = await seedTab();
     const group = await actions.createGroupAction(token, "Pair", [a, b]);
     if (!group.ok) throw new Error(group.code);
     expect(
@@ -213,10 +212,10 @@ describe.skipIf(!hasDb)("the settled lock", () => {
       actions.deleteExpenseAction(formOf({ token, expenseId: String(expenseId) }));
 
     await setSettled(token, true);
-    for (const [name, result] of Object.entries(resultWrites())) {
-      expect(await result, name).toEqual({ ok: false, code: "tab_settled" });
-    }
     const refused = { ok: false, code: "tab_settled" };
+    for (const [name, result] of Object.entries(resultWrites())) {
+      expect(await result, name).toEqual(refused);
+    }
     expect(await actions.deleteGroupAction(token, group.id)).toEqual(refused);
     expect(await actions.deletePaymentAction(token, paymentId)).toEqual(refused);
     await expect(addPerson()).rejects.toThrow(`redirect:/e/${token}?addError=tab_settled`);

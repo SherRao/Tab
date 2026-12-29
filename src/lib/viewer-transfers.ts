@@ -26,8 +26,8 @@ export function payableRecipientIds(
 }
 
 /**
- * Whether any suggested transfer pays the viewer. Never on a tab that
- * suggests nothing (a draft or a settled tab), or for a viewer who isn't on the tab.
+ * Whether any suggested transfer pays the viewer. Never on a tab that suggests
+ * nothing (a draft or a settled tab), or for a viewer who isn't on the tab.
  */
 export function isViewerPaid(
   transfers: Transfer[],

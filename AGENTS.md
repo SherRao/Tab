@@ -56,9 +56,9 @@ on **Node 22**.
   polls to notice changes.
   `api/releases/announce` is the release workflow's machine call,
   `api/tabs/auto-settle` is the daily Vercel cron's (`crons` in
-  `vercel.json`), and
-  `api/admin/v1/manifest` and `api/admin/v1/reports/[key]` are the SherRao
-  Admin panel's (see the access tiers).
+  `vercel.json`), and `api/admin/v1/manifest` and
+  `api/admin/v1/reports/[key]` are the SherRao Admin panel's (see the access
+  tiers).
 - Admin API: `src/lib/admin-contract.ts` is a byte-for-byte copy of
   SherRao/admin's shared contract (types, `sign`, `verify`); change it there,
   copy the whole file here, and update the hash pinned in
@@ -500,8 +500,8 @@ on **Node 22**.
     see `/e/[token]`, and `GET /api/e/[token]/version` answers them only an
     opaque hash. Payment handles are the exception: only a signed-in
     viewer with a suggested transfer to someone gets that person's handles,
-    never on a draft or a settled tab. The event page filters with `payableRecipientIds` before
-    loading them, because props reach the browser; the snapshot's
+    never on a draft or a settled tab. The event page filters with
+    `payableRecipientIds` before loading them, because props reach the browser; the snapshot's
     `paymentHandles` are everyone's, only for the hash, and never go to a prop.
   - **Writes** (people, expenses, groups) need a session
     (`requireSession()`), the token, and `canEditEvent`
@@ -552,8 +552,7 @@ on **Node 22**.
   - **Machine calls** are routes under `src/app/api/` a person never reaches
     through the UI (today `POST /api/releases/announce` and
     `GET /api/tabs/auto-settle`). They start with `refuseMachineCall`
-    (`src/lib/machine-call.ts`), so they are authorized
-    only by a shared secret sent as a bearer token and compared in constant
+    (`src/lib/machine-call.ts`), so they are authorized only by a shared secret sent as a bearer token and compared in constant
     time, refuse previews (`VERCEL_ENV === "preview"`), use no session, take
     no user ids, copy, or audience, and are idempotent. Responses carry only
     a status, the deployed version, and counts. `RELEASE_ANNOUNCE_SECRET`

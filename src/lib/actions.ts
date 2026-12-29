@@ -998,9 +998,10 @@ export async function decideClaimAction(formData: FormData) {
       .update(participantClaims)
       .set({ status: "denied", decidedAt: new Date() })
       .where(eq(participantClaims.id, claimId));
+    // Approving already restarted the clock, by linking the account.
+    await touchEvent(detail.event.id);
   }
   if (decision === "approve" || decision === "deny") {
-    await touchEvent(detail.event.id);
     await notify([
       {
         type: decision === "approve" ? "claim_approved" : "claim_denied",

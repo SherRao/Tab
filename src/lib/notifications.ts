@@ -63,9 +63,9 @@ export function whatsNewPath(version: string): string {
 
 /**
  * Where opening a notification lands: a release on `/whats-new`; on its tab,
- * a waiting claim request at the claim requests, a payment or a tab that's ready
- * or about to settle itself on the Settle up tab, anything else the top. A notification whose target is gone
- * opens the notifications page.
+ * a waiting claim request at the claim requests, a payment or a tab that's
+ * ready or about to settle itself on the Settle up tab, anything else the top.
+ * A notification whose target is gone opens the notifications page.
  */
 export function notificationPath(
   type: NotificationType,
