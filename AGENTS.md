@@ -428,8 +428,11 @@ on **Node 22**.
   - `releases/` — `release-list` (the `/whats-new` list: day, headline, and
     sentences per announced release with notes).
   - `dashboard/` — the `/dashboard` sections, all server components:
-    `net-position` (owed and owing, whatever the filter) and
-    `currency-groups` (one block per currency, for every section).
+    `dashboard-content` (everything below the heading; an invalid range leaves
+    only the net position), `net-position` (owed and owing, whatever the
+    filter), `filter-controls` (the tab choices as links and the date range as
+    a plain GET form), and `currency-groups` (one block per currency, for every
+    section).
   - `tabs/` — `tab-list` (the `/tabs` rows: name, date, total, and the
     viewer's balance), `invitation-list` (the viewer's unanswered invitations,
     with no amounts).

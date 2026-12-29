@@ -3,7 +3,7 @@ import { requireSession } from "@/lib/auth";
 import { buildDashboard } from "@/lib/dashboard";
 import { dashboardPath, parseDashboardView } from "@/lib/dashboard-filter";
 import { getDashboardTabs } from "@/lib/queries";
-import { NetPosition } from "@/components/dashboard/net-position";
+import { DashboardContent } from "@/components/dashboard/dashboard-content";
 import AppFrame from "@/components/layout/app-frame";
 import { EmptyState } from "@/components/ui/empty-state";
 import { dashboard as copy } from "@/content/en/dashboard";
@@ -36,7 +36,7 @@ export default async function DashboardPage({
           action={{ href: "/create", label: copy.empty.startTab }}
         />
       ) : (
-        <NetPosition positions={dashboard.net} />
+        <DashboardContent dashboard={dashboard} view={view} />
       )}
     </AppFrame>
   );

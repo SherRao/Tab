@@ -6,6 +6,23 @@ export const dashboard = {
     message: "Nothing to show yet.",
     startTab: "Start a tab →",
   },
+  filter: {
+    /** Accessible name of the three tab choices. */
+    tabsLabel: "Tabs to include",
+    last5: "Last 5 tabs",
+    last10: "Last 10 tabs",
+    all: "All tabs",
+    range: {
+      legend: "Or pick dates",
+      from: "From",
+      to: "To",
+      apply: "Show dates",
+    },
+    errors: {
+      invalid_day: "That date isn't valid. Pick a real calendar day.",
+      reversed: "The end date must not be before the start date.",
+    },
+  },
   net: {
     heading: "Where you stand",
     /** The filter below doesn't change these totals. */
