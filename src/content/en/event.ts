@@ -260,6 +260,11 @@ export const event = {
       link: "Share link",
       regenerate: "Regenerate",
       regenerateHint: "Make a new link. The old one stops working.",
+      regenerateConfirm: "Replace this tab's link?",
+      regenerateConfirmDetail:
+        "The old link stops working for everyone, including in messages and emails already sent. People on the tab still find it under their tabs.",
+      regenerateConfirmAction: "Replace link",
+      regenerated: "The link was replaced. The old one no longer works.",
       owner: "Owner",
       ownerHint: "Hand this tab to another person.",
       ownerNew: "New owner",

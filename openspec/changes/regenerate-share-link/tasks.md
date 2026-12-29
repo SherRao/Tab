@@ -19,24 +19,24 @@
 
 ## 2. Settings UI and copy
 
-- [ ] 2.1 In `src/content/en/event.ts` (`settings.sharing`), add the confirmation title, its
+- [x] 2.1 In `src/content/en/event.ts` (`settings.sharing`), add the confirmation title, its
   detail (the old link stops working for everyone, including messages already sent; people on the
   tab still find it under their tabs), the confirm button, and the success message. Verify:
   `pnpm test content` passes.
-- [ ] 2.2 Add `src/components/event/share-link-form.tsx` (design.md), and remove the Sharing card
+- [x] 2.2 Add `src/components/event/share-link-form.tsx` (design.md), and remove the Sharing card
   from `event-settings-form.tsx`. Verify: `pnpm build` passes.
-- [ ] 2.3 Render `ShareLinkForm` in `event-settings-form.tsx` between the save form and
+- [x] 2.3 Render `ShareLinkForm` in `event-settings-form.tsx` between the save form and
   `SettleTabForm`, and show the success notice for `?regenerated=1` in
   `src/app/(app)/e/[token]/settings/page.tsx`. Verify in the running app, at
   desktop and 390px widths: Cancel and Escape leave the link alone; confirming shows the new link
   and the notice; the old link shows the not-found page; Save still works.
-- [ ] 2.4 In `AGENTS.md`, drop "regenerate link is rendered disabled until built" from the
+- [x] 2.4 In `AGENTS.md`, drop "regenerate link is rendered disabled until built" from the
   settings page description, and add `share-link-form` to the `event/` components and
   regenerating to the owner-only writes. Verify: the text matches what shipped.
 
 ## 3. Integration check
 
-- [ ] 3.1 Run `pnpm lint:ox`, `pnpm lint:format`, `pnpm test` (with `POSTGRES_URL` set), and
+- [x] 3.1 Run `pnpm lint:ox`, `pnpm lint:format`, `pnpm test` (with `POSTGRES_URL` set), and
   `pnpm build`. Verify: all four pass.
 
 ## Workflow follow-up

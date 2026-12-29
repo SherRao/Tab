@@ -33,13 +33,13 @@ on **Node 22**.
   balances, settle-up, and groups tabs, picked by `?view=`),
   `/e/[token]/expenses/new` and `/[id]/edit` (expense editor),
   `/e/[token]/settings` (owner-only tab settings: name, date, currency,
-  simplified payments, settle or reopen, owner handover, delete; regenerate
-  link is rendered disabled until built), `(app)/account` (signed-in user's own
-  account: display name, username, picture, default currency, notification
-  settings, payment handles, connecting and disconnecting Google, sign out
-  other sessions, and delete the account (`account-deletion`; the dialog on the
-  Your data card is the only control that deletes one); upload, email change,
-  and export are rendered disabled until built), `(app)/notifications` (the signed-in
+  simplified payments, regenerate link, settle or reopen, owner handover,
+  delete), `(app)/account` (signed-in user's own account: display name,
+  username, picture, default currency, notification settings, payment handles,
+  connecting and disconnecting Google, sign out other sessions, and delete the
+  account (`account-deletion`; the dialog on the Your data card is the only
+  control that deletes one); upload, email change, and export are rendered
+  disabled until built), `(app)/notifications` (the signed-in
   user's 50 newest notifications; the header's bell shows the 5 newest).
   Auth:
   `/signin`, `/auth/verify` (magic-link route handler),
@@ -107,8 +107,9 @@ on **Node 22**.
   newly shown on that page belongs in it, or open pages won't notice it
   changing); `src/lib/actions.ts` — server actions
   (event create/delete, participants, expenses, claims, groups, payments, and
-  `setDraftAction`, which moves a tab in and out of draft, and
-  `setSettledAction`, which settles and reopens one).
+  `setDraftAction`, which moves a tab in and out of draft,
+  `setSettledAction`, which settles and reopens one, and
+  `regenerateShareLinkAction`, which replaces its share link).
   `src/lib/auth-actions.ts` — sign-in request, Google sign-in start, sign-up
   completion (a rejected field comes back as `useActionState` state with every
   value entered, never in the URL; those values hold a payment handle, so don't
@@ -362,7 +363,8 @@ on **Node 22**.
     changes elsewhere, then says so in a short note; it waits while a dialog
     marked `aria-modal="true"` is open), `draft-control` (the owner's
     draft/ready button in `your-move`)), plus the settings page's `event-settings-form`,
-    `settle-tab-form` (settle, after a confirmation, or reopen) and
+    `share-link-form` (the share link and its Regenerate control, after a
+    confirmation), `settle-tab-form` (settle, after a confirmation, or reopen) and
     `transfer-owner-form` (the Owner handover, its own form outside the save
     form), and `delete-tab-button`. `event-date-fields` is the one date picker for
     an event's day or range, shared by `/create` and settings.
@@ -518,9 +520,9 @@ on **Node 22**.
   - **Restricted writes:** deleting an event, changing its settings
     (`updateEventSettingsAction`: name, date, currency, simplified payments),
     moving it in and out of draft (`setDraftAction`), settling and reopening it
-    (`setSettledAction`),
-    handing the tab to another participant (`transferOwnershipAction` takes a
-    participant id, never a user id), and approving or denying claims are
+    (`setSettledAction`), replacing its share link
+    (`regenerateShareLinkAction`), handing the tab to another participant
+    (`transferOwnershipAction` takes a participant id, never a user id), and approving or denying claims are
     owner-only (`events.ownerId`). Payment
     records (`createPaymentAction`, `updatePaymentAction`,
     `deletePaymentAction`) go through
