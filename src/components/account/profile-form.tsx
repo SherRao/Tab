@@ -6,7 +6,6 @@ import {
 } from "@/lib/account-rules";
 import { KEEP_UPLOAD, presetFromValue, resolveAvatar } from "@/lib/avatars";
 import { PicturePicker } from "@/components/ui/picture-picker";
-import { Avatar } from "@/components/ui/avatar";
 import { SectionCard } from "@/components/ui/section-card";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { common } from "@/content/en/common";
@@ -39,14 +38,19 @@ export function ProfileForm({
   return (
     <form action={updateProfileAction}>
       <SectionCard heading={copy.profile.heading}>
-        <div className="flex items-center gap-4">
-          <Avatar source={current} size="lg" />
-          <div className="min-w-0">
-            <p className="truncate text-lg font-medium">{displayName}</p>
-            <p className="truncate font-mono text-sm text-stone-500">
-              {fill(copy.profile.handle, { username })}
-            </p>
-          </div>
+        <p className="truncate text-lg font-medium">{displayName}</p>
+        <p className="truncate font-mono text-sm text-stone-500">
+          {fill(copy.profile.handle, { username })}
+        </p>
+
+        <p className="mt-4 text-sm text-stone-500">{copy.picture.hint}</p>
+        <div className="mt-4">
+          <PicturePicker
+            generated={resolveAvatar({ userId, avatar: null, name: displayName })}
+            uploaded={uploaded}
+            initial={uploaded ? KEEP_UPLOAD : presetFromValue(avatar)}
+            onUpload={onUpload}
+          />
         </div>
 
         <div className="mt-6">
@@ -86,18 +90,6 @@ export function ProfileForm({
           <p id="account-username-hint" className="mt-1 text-sm text-stone-500">
             {fill(copy.profile.usernameHint, ACCOUNT_LIMITS)}
           </p>
-        </div>
-      </SectionCard>
-
-      <SectionCard heading={copy.picture.heading}>
-        <p className="text-sm text-stone-500">{copy.picture.hint}</p>
-        <div className="mt-4">
-          <PicturePicker
-            generated={resolveAvatar({ userId, avatar: null, name: displayName })}
-            uploaded={uploaded}
-            initial={uploaded ? KEEP_UPLOAD : presetFromValue(avatar)}
-            onUpload={onUpload}
-          />
         </div>
       </SectionCard>
 
