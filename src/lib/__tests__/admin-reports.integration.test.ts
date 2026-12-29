@@ -295,10 +295,15 @@ describe.skipIf(!hasDb)("getAdminTabsPage", () => {
     expect(lunch.id).toBeGreaterThan(ski.id); // same created_at: the newer id comes first
   });
 
-  it("shows no owner once the owner's account is gone", async () => {
-    const gone = await seedUser();
-    await seedTab({ name: "Orphan", ownerId: gone.id });
-    await dbModule.db.delete(schema.users).where(sql`${schema.users.id} = ${gone.id}`);
+  it("shows no owner for a tab that has none", async () => {
+    // Tabs can't lose their owner through an account deletion (RESTRICT), but
+    // rows from before that rule may have a null owner, so the report must cope.
+    const owner = await seedUser();
+    const orphan = await seedTab({ name: "Orphan", ownerId: owner.id });
+    await dbModule.db
+      .update(schema.events)
+      .set({ ownerId: null })
+      .where(sql`${schema.events.id} = ${orphan.id}`);
     const [row] = (await queries.getAdminTabsPage({ limit: 20, offset: 0 })).rows;
     expect(row).toMatchObject({ name: "Orphan", ownerUsername: null });
   });

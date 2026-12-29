@@ -77,6 +77,7 @@ export const privacy = {
         "The record of a scan is kept for one to two months, then removed the next time anyone scans a receipt.",
         "Deleting a tab removes its people, receipts, payments, groups, and notifications. Deleting a payment removes its notifications.",
         "Notifications about Tab's updates are removed with your account.",
+        "Deleting your account removes it, its sign-in links, its connected Google account, its payment handles, and its notifications. Tabs you were on keep your name as a guest, and no amounts change. Payments you recorded keep their amounts, and only the person who paid can change them.",
       ],
     },
     {
@@ -86,8 +87,8 @@ export const privacy = {
         "Choose there whether Tab tells you about each kind of activity, and about Tab's updates, in the app, by email, both, or neither. Update emails are off until you turn them on.",
         "Add, replace, or remove your payment handles there. A removed handle stops showing on every tab.",
         "Disconnect Google there, if you use it. Tab then removes the stored Google account id and email, and your Tab account and its email stay.",
-        "If you own a tab, delete it in its settings.",
-        "Deleting your account and downloading your data aren't available yet.",
+        "If you own a tab, hand it to another participant or delete it in its settings. Your account can't be deleted while you own one.",
+        "Delete your account on your account page. Downloading your data isn't available yet.",
       ],
     },
     {

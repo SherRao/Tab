@@ -2,9 +2,10 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { currentSessionTokenHash, requireSession } from "./auth";
+import { currentSessionTokenHash, destroySession, requireSession } from "./auth";
 import { signInPath } from "./sign-in-path";
 import {
+  deleteAccount,
   disconnectGoogle,
   removePaymentHandle,
   savePaymentHandle,
@@ -121,4 +122,18 @@ export async function signOutOtherSessionsAction(): Promise<void> {
   if (!tokenHash) redirect(signInPath(ACCOUNT_PATH));
   await signOutOtherSessions(user.id, tokenHash);
   redirect(`${ACCOUNT_PATH}?saved=sessions`);
+}
+
+/**
+ * Permanently delete the signed-in user's own account after they type their
+ * username. Takes no user id from the form. A refusal goes back to the
+ * account page with its error code; success ends the session and goes home.
+ */
+export async function deleteAccountAction(formData: FormData): Promise<void> {
+  const user = await requireSession(ACCOUNT_PATH);
+  const result = await deleteAccount(user.id, String(formData.get("username") ?? ""));
+  if (!result.ok) redirect(`${ACCOUNT_PATH}?error=${result.error}`);
+  // The session went with the account; clear the cookie the browser still holds.
+  await destroySession();
+  redirect("/");
 }
