@@ -2,7 +2,7 @@ import type { PrivacySection } from "../types";
 
 export const privacy = {
   heading: "Privacy",
-  updated: "Last updated December 29, 2026",
+  updated: "Last updated December 28, 2026",
   intro:
     "Tab is a shared expense tracker. Here is what it keeps, who can see it, and what you can do about it.",
   sections: [
