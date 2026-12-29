@@ -13,9 +13,9 @@ export const event = {
       "Only people on this tab can make changes. If that's you, claim your name under Balances or ask someone on the tab to add you.",
     claimPending: "You can make changes once the tab's owner approves your claim.",
     /** Shown to everyone in place of the notes above. */
-    settled: "This tab is settled, so its receipts, payments, and people can't change.",
+    settled: "This tab is settled, so its receipts, payments, people, and groups can't change.",
     settledOwner:
-      "This tab is settled, so its receipts, payments, and people can't change. You can reopen it in settings.",
+      "This tab is settled, so its receipts, payments, people, and groups can't change. You can reopen it in settings.",
     /** Accessible name for the date line under the tab name. */
     dates: "When it took place",
     receiptCount: { one: "{count} receipt on file", other: "{count} receipts on file" },
@@ -236,17 +236,17 @@ export const event = {
     /** The owner's settle or reopen control. */
     settled: {
       heading: "Settle the tab",
+      settledHeading: "Tab settled",
       hint: "Settle the tab when the group is done with it. Its receipts, payments, people, and groups lock until you reopen it.",
       /** The day counts come from `src/lib/auto-settle-rules.ts`. */
-      auto: "A tab also settles on its own once nothing on it has changed for {even} days with everyone even, or for {idle} days otherwise. If balances are unpaid, Tab tells you at least {notice} days before, as your notification settings allow.",
+      auto: "A tab also settles on its own after {even} days without changes once everyone's paid up, or {idle} days without changes otherwise. If balances are unpaid, Tab tells you at least {notice} days before, as your notification settings allow.",
       settle: "Mark as settled",
       confirm: "Mark this tab as settled?",
       confirmDetail:
         "Nobody can change its receipts, payments, people, or groups until you reopen it.",
       unpaid:
         "This tab still has unpaid balances. They stay as they are, and Tab stops suggesting payments.",
-      reopenHint:
-        "This tab is settled. Reopen it to change its receipts, payments, people, or groups.",
+      reopenHint: "Reopen it to change its receipts, payments, people, or groups.",
       reopen: "Reopen tab",
     },
     sharing: {

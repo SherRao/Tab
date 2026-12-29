@@ -32,7 +32,7 @@ export function SettleTabForm({
   const titleId = useId();
 
   return (
-    <SectionCard heading={copy.heading}>
+    <SectionCard heading={settled ? copy.settledHeading : copy.heading}>
       <p className="text-sm leading-relaxed text-stone-500">
         {settled ? copy.reopenHint : copy.hint}
       </p>
