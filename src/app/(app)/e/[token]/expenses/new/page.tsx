@@ -24,8 +24,8 @@ export default async function NewExpensePage({ params }: { params: Promise<{ tok
   if (!detail) notFound();
   // Saving needs a session, so send signed-out visitors to sign in and back.
   const viewer = await requireSession(`/e/${token}/expenses/new`);
-  // The event page says why someone who isn't on the tab can't make changes.
-  if (!canEditEvent(viewer.id, detail)) redirect(`/e/${token}`);
+  // The event page says why someone can't make changes: not on the tab, or it's settled.
+  if (!canEditEvent(viewer.id, detail) || detail.event.settled) redirect(`/e/${token}`);
 
   // The person adding a receipt is usually the one who paid; default to them when
   // they're a participant here, and leave the payer unset otherwise.

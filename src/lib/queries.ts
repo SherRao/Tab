@@ -37,9 +37,15 @@ import {
   type SQL,
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { addParticipant, toAddParticipantInput, type CreateParticipantEntry } from "./participants";
+import {
+  addParticipant,
+  invitationFor,
+  toAddParticipantInput,
+  type CreateParticipantEntry,
+  type Invitee,
+} from "./participants";
 import type { EventDates } from "./event-dates";
-import { summarizeTab, type TabSummary } from "./tab-summary";
+import { tabStanding, summarizeTab, type TabStanding, type TabSummary } from "./tab-summary";
 import { DEFAULT_CURRENCY, type CurrencyCode } from "./currency";
 import { resolvePreferences, type NotificationPrefs } from "./notification-prefs";
 import { PAYMENT_SERVICES, type PaymentHandle } from "./payment-handle-rules";
@@ -256,6 +262,19 @@ export async function getOwnedEvents(ownerId: number) {
     .orderBy(desc(events.createdAt));
 }
 
+/** Tabs where the account has an unanswered invitation, newest first. */
+export async function getPendingInvitations(account: Invitee) {
+  const invited = db
+    .select({ eventId: participants.eventId })
+    .from(participants)
+    .where(invitationFor(account));
+  return db
+    .select({ name: events.name, shareToken: events.shareToken })
+    .from(events)
+    .where(inArray(events.id, invited))
+    .orderBy(desc(events.createdAt));
+}
+
 export async function getParticipatingEvents(userId: number) {
   return db
     .select({
@@ -268,6 +287,7 @@ export async function getParticipatingEvents(userId: number) {
       ownerId: events.ownerId,
       currency: events.currency,
       draft: events.draft,
+      settled: events.settled,
     })
     .from(participants)
     .innerJoin(events, eq(participants.eventId, events.id))
@@ -497,6 +517,26 @@ export async function getTabSummaries(
   );
 }
 
+/** Whether a tab has receipts and unpaid balances, as the event page nets them. */
+export async function getTabStanding(eventId: number): Promise<TabStanding> {
+  const [people, expenseRows, groupRows, paymentRows] = await Promise.all([
+    db
+      .select({ id: participants.id, name: participants.name })
+      .from(participants)
+      .where(eq(participants.eventId, eventId))
+      .orderBy(asc(participants.id)),
+    getExpenses(eventId),
+    getGroupsForEvent(eventId),
+    getPaymentsForEvent(eventId),
+  ]);
+  return tabStanding({
+    participants: people,
+    expenses: expenseRows,
+    groups: groupRows,
+    payments: paymentRows,
+  });
+}
+
 export async function createEventRecord(
   name: string,
   entries: Array<string | CreateParticipantEntry>,
@@ -527,7 +567,10 @@ export async function createEventRecord(
     for (const entry of entries) {
       const normalized: CreateParticipantEntry =
         typeof entry === "string" ? { mode: "guest", name: entry } : entry;
-      created.push(await addParticipant(event.id, toAddParticipantInput(normalized), tx));
+      const input = toAddParticipantInput(normalized);
+      // The creator is linked separately, not invited to their own tab.
+      if (input.mode === "account" && input.userId === ownerId) continue;
+      created.push(await addParticipant(event.id, input, tx));
     }
     return { event, participants: created };
   });
@@ -858,8 +901,10 @@ export async function getAdminOverviewCounts(now = new Date()): Promise<AdminOve
   // Mirrors `participantState` in src/lib/participants.ts.
   const invited = and(
     isNull(participants.userId),
-    isNotNull(participants.email),
-    isNotNull(participants.invitedAt),
+    or(
+      isNotNull(participants.invitedUserId),
+      and(isNotNull(participants.email), isNotNull(participants.invitedAt)),
+    ),
   );
 
   const [[accounts], [active], [google], [tabs], [people], [receipts], [paid]] = await Promise.all([

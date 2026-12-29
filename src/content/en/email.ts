@@ -29,14 +29,15 @@ const signIn = {
 };
 
 const invitation = {
-  subject: 'You\'re on the "{eventName}" tab',
-  added: 'You\'ve been added to "{eventName}" on Tab.',
-  join: "Open this link to join (it signs you in or creates your account):",
+  subject: 'You\'re invited to the "{eventName}" tab',
+  invited: 'You\'ve been invited to "{eventName}" on Tab.',
+  open: "Open this link and accept to join (it signs you in or creates your account):",
+  handles: "Once you accept, people who owe you money on that tab can see your payment handles.",
   fallback:
-    "The link expires in 15 minutes. After that, sign in with this email address to join. The tab is here:",
+    "The link expires in 15 minutes. After that, sign in with this email address and accept on the tab:",
   html: {
-    body: "Join to add receipts and see who owes what. The button signs you in or creates your account.",
-    button: "Join the tab",
+    body: "Accept on the tab to add receipts and settle up. The button signs you in or creates your account.",
+    button: "See the invitation",
   },
 };
 
@@ -57,7 +58,7 @@ export function signInEmail({ url, next }: { url: string; next: string | null })
   };
 }
 
-/** Invitation for someone added to a tab by email. */
+/** For someone invited to a tab by email. The link leads to the invitation; it accepts nothing. */
 export function invitationEmail({
   eventName,
   verifyUrl,
@@ -71,10 +72,12 @@ export function invitationEmail({
   return {
     subject,
     text: [
-      fill(invitation.added, { eventName }),
+      fill(invitation.invited, { eventName }),
       "",
-      invitation.join,
+      invitation.open,
       verifyUrl,
+      "",
+      invitation.handles,
       "",
       invitation.fallback,
       eventUrl,
@@ -82,7 +85,7 @@ export function invitationEmail({
     html: renderEmailHtml({
       wordmark: common.brand.wordmark,
       heading: subject,
-      body: invitation.html.body,
+      body: `${invitation.html.body} ${invitation.handles}`,
       button: { label: invitation.html.button, url: verifyUrl },
       notes: [
         { text: buttonFallback, url: verifyUrl },
@@ -95,11 +98,12 @@ export function invitationEmail({
 const notification = {
   /** One subject per notification sentence in `notifications.lines`. */
   subjects: {
-    added_to_tab: '{actor} added you to "{eventName}"',
+    added_to_tab: '{actor} invited you to "{eventName}"',
     claim_requested: '{actor} asked to join "{eventName}" as "{guest}"',
     claim_approved: 'You\'re in "{eventName}" as "{guest}"',
     claim_denied: 'Your request to join "{eventName}" was declined',
     tab_ready: '"{eventName}" is ready to settle up',
+    tab_settling: '"{eventName}" will be marked settled soon',
     paidYou: '{from} paid you {amount} in "{eventName}"',
     youPaid: 'You paid {to} {amount} in "{eventName}"',
   } satisfies Record<Exclude<LineKey, "release">, string>,
@@ -107,6 +111,11 @@ const notification = {
   sentence: "{text}.",
   /** Names the tab after the notification's own sentence. */
   tab: 'In "{eventName}" on Tab.',
+  /** After the sentence that a tab is about to settle itself: what that means, and how to stop it. */
+  settling: [
+    "Some balances on it are still unpaid. Once it's settled, nobody can change its receipts or payments until you reopen it.",
+    "To keep it open, change anything on the tab, or open its settings and save them as they are.",
+  ],
   button: "Open the tab",
   settings: "Change which emails you get:",
 };
@@ -127,6 +136,7 @@ export function notificationEmail(
     fill(notification.sentence, { text: fill(part.template, part.values) }),
   );
   sentences.push(fill(notification.tab, { eventName }));
+  if (key === "tab_settling") sentences.push(...notification.settling);
   return {
     subject,
     text: [...sentences, "", eventUrl, "", notification.settings, settingsUrl].join("\n"),

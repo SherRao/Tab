@@ -43,11 +43,14 @@ export const notifications = {
 
   /** One sentence per notification; the tab's name is shown with it (a release has none). */
   lines: {
-    added_to_tab: "{actor} added you to this tab",
+    added_to_tab: "{actor} invited you to this tab",
     claim_requested: "{actor} asked to join as {guest}",
     claim_approved: "{actor} let you in as {guest}",
     claim_denied: "{actor} declined your request to join as {guest}",
     tab_ready: "{actor} marked this tab ready to settle up",
+    /** To the owner of a tab with unpaid balances, 3 days or more before it settles itself. */
+    tab_settling:
+      "Nothing has changed on this tab in a while, so it will be marked settled in about 3 days",
     paidYou: "{from} paid you {amount}",
     youPaid: "You paid {to} {amount}",
     release: "What's new in Tab: {headline}",
@@ -108,6 +111,13 @@ export function notificationLine(
     return {
       key: "tab_ready",
       line: { template: lines.tab_ready, values: { actor } },
+      recordedBy: null,
+    };
+  }
+  if (view.type === "tab_settling") {
+    return {
+      key: "tab_settling",
+      line: { template: lines.tab_settling, values: {} },
       recordedBy: null,
     };
   }

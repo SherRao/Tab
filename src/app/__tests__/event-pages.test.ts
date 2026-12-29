@@ -9,21 +9,18 @@ const queries = vi.hoisted(() => ({
   getPendingClaims: vi.fn(),
   getClaimStatusesForUser: vi.fn(),
   eventHasMoney: vi.fn(),
+  getTabStanding: vi.fn(),
   getEventPreviewByToken: vi.fn(),
 }));
 const auth = vi.hoisted(() => ({ getSessionUser: vi.fn(), requireSession: vi.fn() }));
 
-const invites = vi.hoisted(() => ({ linkInvitesByEmail: vi.fn(async () => 0) }));
-
 vi.mock("@/lib/queries", () => queries);
-vi.mock("@/lib/invite-claim", () => invites);
 vi.mock("@/lib/auth", () => auth);
 vi.mock("@/lib/actions", () => ({ addParticipantsAction: vi.fn() }));
 vi.mock("@/lib/auth-actions", () => ({}));
 
 import EventPage from "../(app)/e/[token]/page";
 import SettingsPage from "../(app)/e/[token]/settings/page";
-import { tabVersion } from "@/lib/tab-version";
 import { event as copy } from "@/content/en/event";
 
 type Props = Record<string, unknown>;
@@ -48,6 +45,7 @@ const person = (id: number, name: string, userDisplayName: string | null) => ({
   userDisplayName,
   userId: userDisplayName ? id * 10 : null,
   userAvatar: null,
+  invitedUserId: null,
   email: null,
   invitedAt: null,
 });
@@ -71,6 +69,7 @@ beforeEach(() => {
   queries.getPaymentHandles.mockResolvedValue([]);
   queries.getPaymentHandlesFor.mockResolvedValue(new Map());
   queries.eventHasMoney.mockResolvedValue(false);
+  queries.getTabStanding.mockResolvedValue({ hasReceipts: true, hasUnpaid: true });
   const expenses = [
     {
       expense: {
@@ -101,19 +100,12 @@ beforeEach(() => {
 });
 
 describe("event page", () => {
-  it("shows why an invite wasn't linked, only to a signed-in viewer", async () => {
-    const open = () =>
-      EventPage({
-        params: Promise.resolve({ token: "t" }),
-        searchParams: Promise.resolve({ linkError: "already_participate" }),
-      });
-
-    expect(elements(await open()).some((e) => e.name === "Notice")).toBe(false);
-
-    auth.getSessionUser.mockResolvedValue({ id: 10, displayName: "Ana A" });
-    queries.getPendingClaims.mockResolvedValue([]);
-    queries.getClaimStatusesForUser.mockResolvedValue(new Map());
-    expect(propsOf(await open(), "Notice").children).toBe(copy.linkNotice.alreadyParticipate);
+  it("shows why accepting an invitation was refused", async () => {
+    const tree = await EventPage({
+      params: Promise.resolve({ token: "t" }),
+      searchParams: Promise.resolve({ inviteError: "already_participate" }),
+    });
+    expect(propsOf(tree, "ErrorNote").children).toBe(copy.errors.alreadyParticipate);
   });
 
   it("passes display names, receipts, and cent breakdowns to its sections", async () => {
@@ -187,21 +179,61 @@ describe("who is offered changes", () => {
     expect(await offered()).toEqual([true, true, true, true]);
   });
 
-  it("links a signed-in invitee before deciding what to offer them", async () => {
-    auth.getSessionUser.mockResolvedValue({ id: 99, displayName: "Cy" });
+  it("offers nobody any on a settled tab, nor suggested payments", async () => {
+    const snapshot = await queries.getTabSnapshot("t");
+    queries.getTabSnapshot.mockResolvedValue({
+      ...snapshot,
+      event: { ...snapshot.event, settled: true },
+      payments: [
+        {
+          id: 1,
+          fromParticipantId: 2,
+          toParticipantId: 1,
+          amountCents: 100,
+          recordedByUserId: 10,
+        },
+      ],
+    });
+    queries.getPendingClaims.mockResolvedValue([]);
     queries.getClaimStatusesForUser.mockResolvedValue(new Map());
-    const before = await queries.getTabSnapshot("t");
-    const after = {
-      ...before,
-      participants: [...before.participants, { ...person(3, "cy", "Cy"), userId: 99 }],
-    };
-    queries.getTabSnapshot.mockResolvedValueOnce(before).mockResolvedValueOnce(after);
-    invites.linkInvitesByEmail.mockResolvedValueOnce(1);
+    // The owner, who could otherwise edit the guest's payment.
+    auth.getSessionUser.mockResolvedValue({ id: 10, displayName: "Ana A" });
 
     const tree = await open();
-    expect(propsOf(tree, "EventHeader").canEdit).toBe(true);
-    expect(propsOf(tree, "TabWatcher").version).toBe(tabVersion(after));
-    expect(invites.linkInvitesByEmail).toHaveBeenLastCalledWith(99, 1);
+    for (const name of ["ReceiptList", "BalanceList", "GroupManager"]) {
+      expect(propsOf(tree, name).canEdit, name).toBe(false);
+    }
+    for (const name of ["EventHeader", "YourMove", "BalanceList", "PaymentsPanel"]) {
+      expect(propsOf(tree, name).settled, name).toBe(true);
+    }
+    expect(propsOf(tree, "PaymentsPanel").history).toMatchObject([{ id: 1, editable: false }]);
+    expect(propsOf(tree, "YourMove").needsPaymentHandle).toBe(false);
+    expect(propsOf(tree, "EventTabs").settleCount).toBe(0);
+  });
+
+  it("offers an invitee their invitation, and no changes or claims", async () => {
+    queries.getClaimStatusesForUser.mockResolvedValue(new Map());
+    const snapshot = await queries.getTabSnapshot("t");
+    const viewer = { id: 99, email: "cy@test.dev", displayName: "Cy" };
+    auth.getSessionUser.mockResolvedValue(viewer);
+    const invitedAt = new Date();
+    for (const invitation of [{ invitedUserId: 99 }, { email: viewer.email }]) {
+      queries.getTabSnapshot.mockResolvedValue({
+        ...snapshot,
+        participants: [
+          ...snapshot.participants,
+          { ...person(3, "Cy", null), invitedAt, ...invitation },
+        ],
+      });
+      const tree = await open();
+      expect(propsOf(tree, "InviteCard")).toMatchObject({ participantId: 3, name: "Cy" });
+      expect(propsOf(tree, "EventHeader")).toMatchObject({ canEdit: false, invited: true });
+      expect(propsOf(tree, "BalanceList").viewerInvited).toBe(true);
+      expect(propsOf(tree, "YourMove").invited).toBe(true);
+    }
+
+    auth.getSessionUser.mockResolvedValue({ ...viewer, id: 98, email: "eve@test.dev" });
+    expect(elements(await open()).some((e) => e.name === "InviteCard")).toBe(false);
   });
 
   it("tells someone with a pending claim that they're waiting", async () => {
@@ -215,11 +247,15 @@ describe("whose payment handles the page loads", () => {
   // Bo owes Ana 500 cents.
   const handles = [{ service: "interac", label: null, handle: "ana@example.com" }];
   const people = [person(1, "ana", "Ana A"), person(2, "Bo", "Bo B")];
-  const open = async (viewerId: number | null, draft = false) => {
+  const open = async (
+    viewerId: number | null,
+    state: object = {},
+    participants: object[] = people,
+  ) => {
     queries.getTabSnapshot.mockResolvedValue({
       ...(await queries.getTabSnapshot("t")),
-      event: { id: 1, ownerId: 99, name: "Trip", currency: "CAD", simplifyDebts: true, draft },
-      participants: people,
+      event: { id: 1, ownerId: 99, name: "Trip", currency: "CAD", simplifyDebts: true, ...state },
+      participants,
     });
     queries.getPendingClaims.mockResolvedValue([]);
     queries.getClaimStatusesForUser.mockResolvedValue(new Map());
@@ -242,13 +278,19 @@ describe("whose payment handles the page loads", () => {
     expect(await open(20)).toEqual({ asked: [10], summary: new Map([[1, handles]]) });
   });
 
+  it("gives the payer nothing while the recipient hasn't accepted", async () => {
+    const invited = { ...person(1, "ana", null), invitedUserId: 10 };
+    expect(await open(20, {}, [invited, people[1]])).toEqual({ asked: [], summary: new Map() });
+  });
+
   it.each([
-    ["the recipient", 10, false],
-    ["an owner who owes nothing", 99, false],
-    ["an anonymous viewer", null, false],
-    ["the payer on a draft", 20, true],
-  ])("gives %s nobody's", async (_, viewerId, draft) => {
-    expect(await open(viewerId, draft)).toEqual({ asked: [], summary: new Map() });
+    ["the recipient", 10, {}],
+    ["an owner who owes nothing", 99, {}],
+    ["an anonymous viewer", null, {}],
+    ["the payer on a draft", 20, { draft: true }],
+    ["the payer on a settled tab", 20, { settled: true }],
+  ])("gives %s nobody's", async (_, viewerId, state) => {
+    expect(await open(viewerId, state)).toEqual({ asked: [], summary: new Map() });
   });
 });
 

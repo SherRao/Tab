@@ -18,11 +18,13 @@ const copy = event.yourMove;
 
 /**
  * The viewer's balance, and every suggested transfer they pay or are paid. On a
- * draft the balance is a running total with nobody to settle with.
+ * draft the balance is a running total with nobody to settle with, and on a
+ * settled tab it's only what was left.
  */
 export function YourMove({
   viewer,
   viewerParticipantId,
+  invited = false,
   nets,
   transfers,
   pendingClaimCount,
@@ -32,10 +34,13 @@ export function YourMove({
   needsPaymentHandle = false,
   editor,
   draft = false,
+  settled = false,
   isOwner = false,
 }: {
   viewer: { id: number } | null;
   viewerParticipantId: number | null;
+  /** The viewer has an invitation here, shown above in place of "not in this tab". */
+  invited?: boolean;
   nets: Map<number, number>;
   transfers: Transfer[];
   /** Claims waiting for the viewer to decide; zero unless they own the tab. */
@@ -48,12 +53,16 @@ export function YourMove({
   needsPaymentHandle?: boolean;
   editor: PaymentEditorSetup;
   draft?: boolean;
+  settled?: boolean;
   isOwner?: boolean;
 }) {
   if (!viewer) return null;
+  const waiting = invited && viewerParticipantId == null;
+  // The owner still needs the draft switch and their claims.
+  if (waiting && !isOwner) return null;
 
   const { outgoing, incoming } =
-    viewerParticipantId == null || draft
+    viewerParticipantId == null || draft || settled
       ? { outgoing: [], incoming: [] }
       : viewerTransfers(transfers, viewerParticipantId);
   const net = viewerParticipantId == null ? 0 : (nets.get(viewerParticipantId) ?? 0);
@@ -61,27 +70,35 @@ export function YourMove({
   return (
     <div className="paper-card p-4 sm:p-5">
       <h2 className="label-mono text-stone-500">{copy.heading}</h2>
-      <p className="mt-2 text-base text-foreground">
-        {viewerParticipantId == null ? (
-          copy.notInTab
-        ) : (
-          <Fill
-            template={draft ? draftSentence(net) : sentence(net, outgoing.length, incoming.length)}
-            values={{
-              count: outgoing.length || incoming.length,
-              amount: (
-                <span
-                  className={`font-mono font-semibold tabular-nums ${
-                    net > 0 ? "text-accent-strong" : "text-debit"
-                  }`}
-                >
-                  {formatCents(Math.abs(net), editor.currency)}
-                </span>
-              ),
-            }}
-          />
-        )}
-      </p>
+      {!waiting && (
+        <p className="mt-2 text-base text-foreground">
+          {viewerParticipantId == null ? (
+            copy.notInTab
+          ) : (
+            <Fill
+              template={
+                settled
+                  ? settledSentence(net)
+                  : draft
+                    ? draftSentence(net)
+                    : sentence(net, outgoing.length, incoming.length)
+              }
+              values={{
+                count: outgoing.length || incoming.length,
+                amount: (
+                  <span
+                    className={`font-mono font-semibold tabular-nums ${
+                      net > 0 ? "text-accent-strong" : "text-debit"
+                    }`}
+                  >
+                    {formatCents(Math.abs(net), editor.currency)}
+                  </span>
+                ),
+              }}
+            />
+          )}
+        </p>
+      )}
       {draft && <p className="mt-2 text-sm text-stone-500">{copy.draft.notReady}</p>}
 
       {outgoing.length + incoming.length > 0 && (
@@ -127,7 +144,7 @@ export function YourMove({
         </Link>
       )}
 
-      {isOwner && <DraftControl token={editor.token} draft={draft} />}
+      {isOwner && !settled && <DraftControl token={editor.token} draft={draft} />}
     </div>
   );
 }
@@ -135,6 +152,11 @@ export function YourMove({
 function draftSentence(net: number): string {
   if (net === 0) return copy.draft.even;
   return net > 0 ? copy.draft.getBack : copy.draft.owe;
+}
+
+function settledSentence(net: number): string {
+  if (net === 0) return copy.settled;
+  return net > 0 ? copy.settledTab.getBack : copy.settledTab.owe;
 }
 
 /** With transfers both ways, the net isn't owed to a number of people. */

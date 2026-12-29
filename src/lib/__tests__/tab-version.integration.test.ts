@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { AVATAR_PRESETS } from "../avatar-presets";
 import { hasDb } from "./test-db";
@@ -52,8 +53,8 @@ describe.skipIf(!hasDb)("tab version", () => {
   async function seed() {
     const [owner, member] = [await seedUser("owner"), await seedUser("member")];
     const { event } = await queries.createEventRecord("Banff", ["Guest"], owner.id);
-    await people.addParticipant(event.id, { mode: "account", userId: owner.id });
-    await people.addParticipant(event.id, { mode: "account", userId: member.id });
+    await people.addCreator(event.id, owner);
+    await people.addCreator(event.id, member);
     sessionUserId = owner.id;
     const token = event.shareToken;
     const rows = (await queries.getEventByToken(token))!.participants;
@@ -111,6 +112,16 @@ describe.skipIf(!hasDb)("tab version", () => {
       people.addParticipant(other.eventId, { mode: "guest", name: "Zoe" }),
     );
     expect(await versionOf(tab.token)).toBe(before);
+  });
+
+  it("ignores the auto-settle clock, which the page doesn't show", async () => {
+    const { token, eventId } = await seed();
+    const before = await versionOf(token);
+    await db
+      .update(schema.events)
+      .set({ lastActivityAt: new Date(0), settleWarnedAt: new Date() })
+      .where(eq(schema.events.id, eventId));
+    expect(await versionOf(token)).toBe(before);
   });
 
   it("changes with people and with a linked account's name and picture", async () => {

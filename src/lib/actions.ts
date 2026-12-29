@@ -37,15 +37,18 @@ import {
 } from "./auth";
 import { sendEmail } from "./email";
 import {
+  addCreator,
   addParticipant as addParticipantRow,
   findLinkedParticipant,
   getEventOwnerId,
-  linkAccountToParticipant,
+  linkClaimedGuest,
   ParticipantError,
+  participantState,
   toAddParticipantInput,
   type CreateParticipantEntry,
   type ParticipantRow,
 } from "./participants";
+import { acceptInvitation, declineInvitation } from "./invite-claim";
 import { eventErrorPath } from "./event-errors";
 import { canEditEvent } from "./event-access";
 import { isTransferCandidate } from "./ownership";
@@ -83,6 +86,8 @@ import {
   tabReadyRecipients,
 } from "./notifications";
 import { groupMemberLookupFor, tabTransfers, toLedgerExpenses } from "./ledger-input";
+import { settleEvent } from "./settle";
+import { touchEvent } from "./tab-activity";
 import { event as eventCopy } from "@/content/en/event";
 import { invitationEmail } from "@/content/en/email";
 
@@ -228,7 +233,7 @@ export async function createEventAction(formData: FormData) {
   }
 
   try {
-    await addParticipantRow(event.id, { mode: "account", userId: user.id });
+    await addCreator(event.id, user);
   } catch {
     await addParticipantRow(event.id, {
       mode: "guest",
@@ -241,21 +246,7 @@ export async function createEventAction(formData: FormData) {
   for (const person of created) {
     if (!(await sendInvitation(person, event))) inviteFailed = true;
   }
-  // Accounts picked from search are on the tab now; `notify` skips the creator.
-  await notify(
-    created.flatMap((person) =>
-      person.userId == null
-        ? []
-        : [
-            {
-              type: "added_to_tab" as const,
-              recipientUserId: person.userId,
-              actorUserId: user.id,
-              eventId: event.id,
-            },
-          ],
-    ),
-  );
+  await notifyInvited(created, user.id, event.id);
 
   revalidatePath("/");
   revalidatePath("/tabs");
@@ -266,8 +257,19 @@ export async function createEventAction(formData: FormData) {
   );
 }
 
+/** Tell each invited account. An invited email address only gets the invitation email. */
+async function notifyInvited(people: ParticipantRow[], actorUserId: number, eventId: number) {
+  await notify(
+    people.flatMap(({ invitedUserId }) =>
+      invitedUserId == null
+        ? []
+        : [{ type: "added_to_tab" as const, recipientUserId: invitedUserId, actorUserId, eventId }],
+    ),
+  );
+}
+
 /**
- * Email someone who was added as invited. Anyone else, and anyone over the
+ * Email someone who was invited by email. Anyone else, and anyone over the
  * email rate limit, is skipped. Returns false only when a send failed.
  */
 async function sendInvitation(
@@ -302,6 +304,7 @@ export async function addParticipantsAction(formData: FormData) {
   if (!canEditEvent(user.id, detail)) {
     redirect(eventErrorPath(token, "add", "not_on_tab"));
   }
+  if (detail.event.settled) redirect(eventErrorPath(token, "add", "tab_settled"));
 
   let entries: unknown;
   try {
@@ -319,26 +322,13 @@ export async function addParticipantsAction(formData: FormData) {
     const rows = await db.transaction(async (tx) => {
       const added: ParticipantRow[] = [];
       for (const input of inputs) added.push(await addParticipantRow(detail.event.id, input, tx));
+      await touchEvent(detail.event.id, tx);
       return added;
     });
     for (const row of rows) {
       if (!(await sendInvitation(row, detail.event))) inviteFailed = true;
     }
-    // An invited email only gets the invitation; an account gets a notification.
-    await notify(
-      rows.flatMap((row) =>
-        row.userId == null
-          ? []
-          : [
-              {
-                type: "added_to_tab" as const,
-                recipientUserId: row.userId,
-                actorUserId: user.id,
-                eventId: detail.event.id,
-              },
-            ],
-      ),
-    );
+    await notifyInvited(rows, user.id, detail.event.id);
   } catch (e) {
     if (!(e instanceof ParticipantError)) throw e;
     redirect(eventErrorPath(token, "add", e.code));
@@ -436,7 +426,7 @@ export async function saveExpenseAction(
   return toActionResult(() => saveExpense(token, payload));
 }
 
-/** Load an event for a write that only people on the tab may make. */
+/** Load an event for a write that only people on the tab may make, and only until it's settled. */
 async function requireEditableEvent(token: string) {
   const user = await requireSession();
   const detail = await getEventByToken(token);
@@ -444,6 +434,7 @@ async function requireEditableEvent(token: string) {
   if (!canEditEvent(user.id, detail)) {
     throw new ActionError("not_on_tab");
   }
+  if (detail.event.settled) throw new ActionError("tab_settled");
   return detail;
 }
 
@@ -537,6 +528,7 @@ async function saveExpense(token: string, payload: ExpensePayload) {
       .values({ eventId: detail.event.id, ...prepared.columns })
       .returning();
     await insertLineItemsAndShares(tx, expense.id, prepared);
+    await touchEvent(detail.event.id, tx);
   });
 
   revalidatePath(`/e/${token}`);
@@ -564,6 +556,7 @@ async function updateExpense(token: string, expenseId: number, payload: ExpenseP
     await tx.delete(expenseShares).where(eq(expenseShares.expenseId, expenseId));
     await tx.delete(lineItems).where(eq(lineItems.expenseId, expenseId));
     await insertLineItemsAndShares(tx, expenseId, prepared);
+    await touchEvent(detail.event.id, tx);
   });
 
   revalidatePath(`/e/${token}`);
@@ -610,10 +603,12 @@ export async function deleteExpenseAction(formData: FormData) {
   const detail = await getEventByToken(token);
   if (!detail) return;
   if (!canEditEvent(user.id, detail)) redirect(eventErrorPath(token, "delete", "not_on_tab"));
+  if (detail.event.settled) redirect(eventErrorPath(token, "delete", "tab_settled"));
   if (Number.isFinite(expenseId)) {
     await db
       .delete(expenses)
       .where(and(eq(expenses.id, expenseId), eq(expenses.eventId, detail.event.id)));
+    await touchEvent(detail.event.id);
     revalidatePath(`/e/${token}`);
   }
 }
@@ -645,8 +640,8 @@ export async function deleteEventAction(token: string) {
  * simplified-payments setting from `/e/[token]/settings`. Reads only those
  * fields; anything else in the form (the disabled planned settings, a forged
  * owner or token) is ignored. A currency with different decimals is refused
- * once the tab has money, checked in the same statement as the write so a
- * concurrent expense can't land at the wrong scale.
+ * once the tab has money, and any other currency once it's settled, both checked
+ * in the same statement as the write so a concurrent change can't slip past.
  */
 export async function updateEventSettingsAction(formData: FormData) {
   const token = String(formData.get("token") ?? "");
@@ -674,6 +669,7 @@ export async function updateEventSettingsAction(formData: FormData) {
   const description = parseEventDescription(String(formData.get("description") ?? ""));
   if (!description.ok) redirect(`${settingsPath}?error=description`);
 
+  const currencyChange = currency !== detail.event.currency;
   const decimalsChange = currencyDecimals(currency) !== currencyDecimals(detail.event.currency);
 
   const saved = await db
@@ -685,14 +681,21 @@ export async function updateEventSettingsAction(formData: FormData) {
       currency,
       description: description.description,
       simplifyDebts: formData.get("simplifyDebts") != null,
+      // Even with nothing else changed: saving is how a warned owner keeps a tab open.
+      lastActivityAt: new Date(),
     })
     .where(
-      decimalsChange
-        ? and(eq(events.id, detail.event.id), not(hasMoneySql(detail.event.id)))
-        : eq(events.id, detail.event.id),
+      and(
+        eq(events.id, detail.event.id),
+        currencyChange ? eq(events.settled, false) : undefined,
+        decimalsChange ? not(hasMoneySql(detail.event.id)) : undefined,
+      ),
     )
     .returning({ id: events.id });
-  if (saved.length === 0) redirect(`${settingsPath}?error=currency_decimals`);
+  if (saved.length === 0) {
+    const settled = detail.event.settled || !decimalsChange;
+    redirect(`${settingsPath}?error=${settled ? "currency_settled" : "currency_decimals"}`);
+  }
 
   revalidatePath(`/e/${token}`);
   revalidatePath(settingsPath);
@@ -728,7 +731,7 @@ export async function transferOwnershipAction(formData: FormData) {
   // The ownerId guard keeps a concurrent transfer from being overwritten.
   const moved = await db
     .update(events)
-    .set({ ownerId: chosen.userId })
+    .set({ ownerId: chosen.userId, lastActivityAt: new Date() })
     .where(and(eq(events.id, detail.event.id), eq(events.ownerId, user.id)))
     .returning({ id: events.id });
   if (moved.length === 0) {
@@ -778,6 +781,7 @@ async function notifyTabReady(detail: EventDetail, actorUserId: number) {
 /**
  * Owner-only: move the tab to draft or mark it ready to settle up. The form
  * sends the wanted state, so a stale page or a double submit changes nothing.
+ * A settled tab is never a draft.
  */
 export async function setDraftAction(formData: FormData) {
   const token = String(formData.get("token") ?? "");
@@ -794,9 +798,14 @@ export async function setDraftAction(formData: FormData) {
 
   const changed = await db
     .update(events)
-    .set({ draft })
+    .set({ draft, lastActivityAt: new Date() })
     .where(
-      and(eq(events.id, detail.event.id), eq(events.ownerId, user.id), eq(events.draft, !draft)),
+      and(
+        eq(events.id, detail.event.id),
+        eq(events.ownerId, user.id),
+        eq(events.draft, !draft),
+        eq(events.settled, false),
+      ),
     )
     .returning({ id: events.id });
   if (changed.length > 0) {
@@ -806,6 +815,73 @@ export async function setDraftAction(formData: FormData) {
 
   revalidatePath(`/e/${token}`);
   revalidatePath("/tabs");
+}
+
+/** The person invited joins the tab as the participant they were added as. */
+export async function acceptInviteAction(formData: FormData) {
+  const { user, token, eventId, participantId } = await requireInvitation(formData);
+  try {
+    await acceptInvitation(eventId, participantId, user.id);
+  } catch (e) {
+    if (!(e instanceof ParticipantError)) throw e;
+    redirect(eventErrorPath(token, "invite", e.code));
+  }
+  revalidatePath(`/e/${token}`);
+  revalidatePath("/tabs");
+}
+
+/** The person invited turns the tab down, which leaves a guest. */
+export async function declineInviteAction(formData: FormData) {
+  const { user, token, eventId, participantId } = await requireInvitation(formData);
+  await declineInvitation(eventId, participantId, user);
+  revalidatePath(`/e/${token}`);
+  revalidatePath("/tabs");
+}
+
+/**
+ * The invitation a form names, not yet checked to be the signed-in user's.
+ * Answering doesn't need `canEditEvent`, since an invitee isn't on the tab.
+ */
+async function requireInvitation(formData: FormData) {
+  const token = String(formData.get("token") ?? "");
+  const user = await requireSession(`/e/${token}`);
+  const participantId = Number(formData.get("participantId"));
+  const detail = await getEventByToken(token);
+  if (!detail || !Number.isInteger(participantId)) redirect("/");
+  return { user, token, eventId: detail.event.id, participantId };
+}
+
+/**
+ * Owner-only: mark the tab settled, which locks it, or reopen it. The form
+ * sends the wanted state, so a stale page or a double submit changes nothing.
+ */
+export async function setSettledAction(formData: FormData) {
+  const token = String(formData.get("token") ?? "");
+  const settingsPath = `/e/${token}/settings`;
+  const user = await requireSession(settingsPath);
+  const detail = await getEventByToken(token);
+  if (!detail) redirect("/");
+
+  if (detail.event.ownerId !== user.id) {
+    redirect(eventErrorPath(token, "settings", "only_owner_can_change_settings"));
+  }
+  const wanted = formData.get("settled");
+  if (wanted !== "true" && wanted !== "false") return;
+
+  const owned = eq(events.ownerId, user.id);
+  if (wanted === "true") {
+    await settleEvent(detail.event.id, owned);
+  } else {
+    await db
+      .update(events)
+      .set({ settled: false, lastActivityAt: new Date() })
+      .where(and(eq(events.id, detail.event.id), owned, eq(events.settled, true)));
+  }
+
+  revalidatePath(`/e/${token}`);
+  revalidatePath(settingsPath);
+  revalidatePath("/tabs");
+  redirect(`/e/${token}`);
 }
 
 /**
@@ -820,7 +896,7 @@ export async function requestClaimAction(formData: FormData) {
   if (!detail || !Number.isFinite(participantId)) redirect("/");
 
   const participant = detail.participants.find((p) => p.id === participantId);
-  if (!participant || participant.userId != null) {
+  if (!participant || participantState(participant) !== "guest") {
     redirect(eventErrorPath(token, "claim", "cannot_claim"));
   }
   if (await findLinkedParticipant(detail.event.id, user.id)) {
@@ -848,6 +924,7 @@ export async function requestClaimAction(formData: FormData) {
       .insert(participantClaims)
       .values({ participantId, requesterUserId: user.id })
       .returning({ id: participantClaims.id });
+    await touchEvent(detail.event.id, tx);
     return { participantId, claimId: claim.id };
   });
   // Asking again for the same person is a harmless repeat.
@@ -906,7 +983,7 @@ export async function decideClaimAction(formData: FormData) {
     try {
       // Linking and approving land together or not at all.
       await db.transaction(async (tx) => {
-        await linkAccountToParticipant(claim.participantId, claim.requesterUserId, tx);
+        await linkClaimedGuest(claim.participantId, claim.requesterUserId, tx);
         await tx
           .update(participantClaims)
           .set({ status: "approved", decidedAt: new Date() })
@@ -921,6 +998,8 @@ export async function decideClaimAction(formData: FormData) {
       .update(participantClaims)
       .set({ status: "denied", decidedAt: new Date() })
       .where(eq(participantClaims.id, claimId));
+    // Approving already restarted the clock, by linking the account.
+    await touchEvent(detail.event.id);
   }
   if (decision === "approve" || decision === "deny") {
     await notify([
@@ -970,6 +1049,7 @@ async function createGroup(token: string, name: string, memberIds: number[]) {
     await tx
       .insert(participantGroup)
       .values(members.map((participantId) => ({ groupId: created.id, participantId })));
+    await touchEvent(detail.event.id, tx);
     return created;
   });
 
@@ -1001,6 +1081,7 @@ async function updateGroup(token: string, groupId: number, name: string, memberI
     await tx
       .insert(participantGroup)
       .values(members.map((participantId) => ({ groupId, participantId })));
+    await touchEvent(detail.event.id, tx);
   });
 
   revalidatePath(`/e/${token}`);
@@ -1032,6 +1113,7 @@ async function deleteGroup(token: string, groupId: number) {
   }
 
   await db.delete(groups).where(eq(groups.id, groupId));
+  await touchEvent(detail.event.id);
   revalidatePath(`/e/${token}`);
 }
 
@@ -1113,6 +1195,7 @@ async function createPayment(token: string, input: PaymentInput) {
     if (recordableSenders(ctx).length === 0) throw new ActionError("payment_needs_claim");
     throw new ActionError("payment_cannot_record");
   }
+  if (detail.event.settled) throw new ActionError("tab_settled");
   if (detail.event.draft) throw new ActionError("payment_tab_draft");
   assertPositiveCents(input.amountCents, "Amount");
   const note = normalizePaymentNote(input.note);
@@ -1128,6 +1211,7 @@ async function createPayment(token: string, input: PaymentInput) {
       recordedByUserId: user.id,
     })
     .returning({ id: payments.id });
+  await touchEvent(detail.event.id);
 
   const userIdOf = (id: number) => ctx.participants.find((p) => p.id === id)?.userId ?? null;
   await notify(
@@ -1168,6 +1252,7 @@ async function updatePayment(token: string, paymentId: number, input: PaymentUpd
   if (!canModifyPayment(ctx, row)) {
     throw new ActionError("payment_cannot_edit");
   }
+  if (detail.event.settled) throw new ActionError("tab_settled");
 
   const patch: Partial<typeof payments.$inferInsert> = {};
   if (input.amountCents != null) {
@@ -1187,6 +1272,7 @@ async function updatePayment(token: string, paymentId: number, input: PaymentUpd
   if (Object.keys(patch).length === 0) return;
 
   await db.update(payments).set(patch).where(eq(payments.id, paymentId));
+  await touchEvent(detail.event.id);
   revalidatePath(`/e/${token}`);
 }
 
@@ -1201,6 +1287,8 @@ async function deletePayment(token: string, paymentId: number) {
   if (!canModifyPayment(ctx, row)) {
     throw new ActionError("payment_cannot_delete");
   }
+  if (detail.event.settled) throw new ActionError("tab_settled");
   await db.delete(payments).where(eq(payments.id, paymentId));
+  await touchEvent(detail.event.id);
   revalidatePath(`/e/${token}`);
 }

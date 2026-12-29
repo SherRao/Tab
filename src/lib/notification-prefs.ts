@@ -19,6 +19,7 @@ const CATEGORY_OF: Record<NotificationType, NotificationCategory> = {
   claim_denied: "claim_answers",
   payment_recorded: "payments",
   tab_ready: "payments",
+  tab_settling: "payments",
   release: "releases",
 };
 

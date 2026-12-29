@@ -8,6 +8,14 @@ import type { ReleaseNote } from "@/lib/release-note-rules";
  * Every entry must pass `validateReleaseNote` (see the content test).
  */
 export const releaseNotes: Record<string, ReleaseNote | null> = {
+  "0.22.0": {
+    headline: "Tabs can now be settled, and invitations work differently",
+    items: [
+      "You can mark a tab as settled once everyone has paid up, and reopen it later if something changes.",
+      "Open tabs now settle on their own after a stretch with no activity, and the owner gets a heads-up first.",
+      "You now join a tab only by accepting an invitation, so nobody is added to a tab without saying yes.",
+    ],
+  },
   "0.20.0": {
     headline: "A simpler way to add receipts",
     items: [

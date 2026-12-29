@@ -1,5 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "crons": [
+    {
+      "path": "/api/tabs/auto-settle",
+      "schedule": "0 15 * * *"
+    }
+  ],
   "git": {
     "deploymentEnabled": {
       "**": false,

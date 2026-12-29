@@ -1,17 +1,11 @@
-import { createHash, timingSafeEqual } from "node:crypto";
 import { appBaseUrl } from "@/lib/auth";
+import { refuseMachineCall } from "@/lib/machine-call";
 import { whatsNewPath } from "@/lib/notifications";
 import { release } from "@/lib/release";
 import { announceRelease } from "@/lib/release-announcements";
 import { SEMVER } from "@/lib/release-note-rules";
 import { releaseEmail } from "@/content/en/email";
 import { releaseNotes } from "@/content/en/releases";
-
-/** Compares two secrets in constant time, on equal-length digests. */
-function sameSecret(given: string, expected: string): boolean {
-  const digest = (value: string) => createHash("sha256").update(value).digest();
-  return timingSafeEqual(digest(given), digest(expected));
-}
 
 /**
  * A machine call from the release workflow: announce the release this
@@ -21,17 +15,8 @@ function sameSecret(given: string, expected: string): boolean {
  * deployed version, and counts, never names or addresses.
  */
 export async function POST(request: Request): Promise<Response> {
-  const secret = process.env.RELEASE_ANNOUNCE_SECRET;
-  if (!secret) return new Response(null, { status: 404 });
-  if (process.env.VERCEL_ENV === "preview") {
-    return Response.json({ error: "preview" }, { status: 403 });
-  }
-
-  const header = request.headers.get("authorization") ?? "";
-  const token = header.startsWith("Bearer ") ? header.slice("Bearer ".length) : "";
-  if (!token || !sameSecret(token, secret)) {
-    return Response.json({ error: "unauthorized" }, { status: 401 });
-  }
+  const refused = refuseMachineCall(request, process.env.RELEASE_ANNOUNCE_SECRET);
+  if (refused) return refused;
 
   const body = (await request.json().catch(() => null)) as { version?: unknown } | null;
   const version = body?.version;

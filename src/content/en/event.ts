@@ -12,21 +12,26 @@ export const event = {
     notOnTab:
       "Only people on this tab can make changes. If that's you, claim your name under Balances or ask someone on the tab to add you.",
     claimPending: "You can make changes once the tab's owner approves your claim.",
+    /** Shown to everyone in place of the notes above. */
+    settled: "This tab is settled, so its receipts, payments, people, and groups can't change.",
+    settledOwner:
+      "This tab is settled, so its receipts, payments, people, and groups can't change. You can reopen it in settings.",
     /** Accessible name for the date line under the tab name. */
     dates: "When it took place",
     receiptCount: { one: "{count} receipt on file", other: "{count} receipts on file" },
   },
 
-  /** Shown after signing in from an invite that couldn't be linked. */
-  linkNotice: {
-    alreadyLinked:
-      "You're signed in, but your account wasn't linked: that invite already belongs to another account.",
-    alreadyParticipate:
-      "You're signed in, but your account wasn't linked: you're already in this tab as someone else.",
-  },
-
   /** Shown for a moment when the page picks up a change made elsewhere. */
   updated: "Tab updated with the latest changes",
+
+  /** Shown to someone invited to the tab, above their summary. */
+  invitation: {
+    heading: "You're invited to this tab",
+    body: 'You were invited as "{name}". Accept to make changes here. If you decline, that name stays without your account.',
+    handles: "Once you join, people who owe you money here can see your payment handles.",
+    accept: "Accept",
+    decline: "Decline",
+  },
 
   yourMove: {
     /** On a draft tab: a running total, and the owner's switch. */
@@ -38,6 +43,11 @@ export const event = {
       markReady: "Ready to settle up",
       markReadyHint: "Everyone with a payment to make or receive is notified.",
       backToDraft: "Back to draft",
+    },
+    /** On a settled tab: what's left, with nobody suggested to pay. */
+    settledTab: {
+      owe: "You owe {amount}",
+      getBack: "You get back {amount}",
     },
     heading: "Your summary",
     notInTab: "You're not in this tab yet",
@@ -178,6 +188,7 @@ export const event = {
   payments: {
     heading: "Settle up",
     draft: "This tab isn't ready to pay yet.",
+    settled: "This tab is settled, so it doesn't suggest payments.",
     allSettled: "All settled ✓",
     nothingToTransfer: "Nothing to transfer right now",
     markAsPaid: "Mark as paid",
@@ -214,14 +225,29 @@ export const event = {
       currency: "Currency",
       currencyLockedHint:
         "This tab has expenses or payments, so only currencies with the same number of decimals are available.",
+      currencySettledHint: "The currency can't change while the tab is settled.",
     },
     settleUp: {
       heading: "Settle up",
       simplify: "Simplify payments",
       simplifyHint:
         "Fewest transfers. Turn off to have everyone pay back the people who covered them, directly.",
-      settled: "Mark as settled",
-      settledHint: "Lock the tab once everyone's paid up.",
+    },
+    /** The owner's settle or reopen control. */
+    settled: {
+      heading: "Settle the tab",
+      settledHeading: "Tab settled",
+      hint: "Settle the tab when the group is done with it. Its receipts, payments, people, and groups lock until you reopen it.",
+      /** The day counts come from `src/lib/auto-settle-rules.ts`. */
+      auto: "A tab also settles on its own after {even} days without changes once everyone's paid up, or {idle} days without changes otherwise. If balances are unpaid, Tab tells you at least {notice} days before, as your notification settings allow.",
+      settle: "Mark as settled",
+      confirm: "Mark this tab as settled?",
+      confirmDetail:
+        "Nobody can change its receipts, payments, people, or groups until you reopen it.",
+      unpaid:
+        "This tab still has unpaid balances. They stay as they are, and Tab stops suggesting payments.",
+      reopenHint: "Reopen it to change its receipts, payments, people, or groups.",
+      reopen: "Reopen tab",
     },
     sharing: {
       heading: "Sharing",
@@ -256,6 +282,7 @@ export const event = {
       currency: "Pick a currency from the list.",
       currency_decimals:
         "This tab already has expenses or payments, so its currency can only change to one with the same number of decimals.",
+      currency_settled: "The currency can't change while the tab is settled. Reopen it first.",
     },
   },
 
@@ -272,12 +299,14 @@ export const event = {
     participantNotFound: "Participant not found",
     alreadyLinked: "That participant is already linked to an account",
     alreadyParticipate: "You already participate in this event",
+    invitationClosed: "That invitation is no longer open",
     cannotClaim: "That participant cannot be claimed",
     claimPending:
       "You already asked to claim someone on this tab. Wait for the owner to decide first",
     onlyOwnerCanDecideClaims: "Only the event owner can decide claims",
     inviteEmailFailed: "Couldn't send the invite email. Share the tab link with them instead",
     notOnTab: common.errors.notOnTab,
+    tabSettled: common.errors.tabSettled,
     deleteOnlyOwner: "Only the event owner can delete this event",
     settingsOnlyOwner: "Only the event owner can change this setting",
     ownerTransferNeedsAccount: "The tab can only go to someone with an account on it",

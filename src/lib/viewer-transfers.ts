@@ -13,27 +13,27 @@ export function viewerTransfers(
 
 /**
  * The participants whose payment handles the viewer may see: only those the
- * viewer has a suggested transfer to. Nobody on a draft, which suggests no
- * payments, and nobody for a viewer who isn't on the tab.
+ * viewer has a suggested transfer to. Nobody on a tab that suggests nothing (a
+ * draft or a settled tab), and nobody for a viewer who isn't on the tab.
  */
 export function payableRecipientIds(
   transfers: Transfer[],
   viewerParticipantId: number | null,
-  draft: boolean,
+  suggestsNothing: boolean,
 ): number[] {
-  if (viewerParticipantId == null || draft) return [];
+  if (viewerParticipantId == null || suggestsNothing) return [];
   return viewerTransfers(transfers, viewerParticipantId).outgoing.map((t) => t.toId);
 }
 
 /**
- * Whether any suggested transfer pays the viewer. Never on a draft, which
- * suggests no payments, or for a viewer who isn't on the tab.
+ * Whether any suggested transfer pays the viewer. Never on a tab that suggests
+ * nothing (a draft or a settled tab), or for a viewer who isn't on the tab.
  */
 export function isViewerPaid(
   transfers: Transfer[],
   viewerParticipantId: number | null,
-  draft: boolean,
+  suggestsNothing: boolean,
 ): boolean {
-  if (viewerParticipantId == null || draft) return false;
+  if (viewerParticipantId == null || suggestsNothing) return false;
   return viewerTransfers(transfers, viewerParticipantId).incoming.length > 0;
 }

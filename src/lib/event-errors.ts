@@ -1,6 +1,6 @@
 /**
  * Errors shown on /e/[token]. URLs carry a stable code (`?addError=`,
- * `?claimError=`, `?deleteError=`, `?settingsError=`, `?linkError=`); the display text lives in
+ * `?claimError=`, `?deleteError=`, `?settingsError=`, `?inviteError=`); the display text lives in
  * `content/en/event.ts` and can change without touching URLs.
  */
 import { event } from "@/content/en/event";
@@ -15,11 +15,13 @@ const MESSAGE_KEY = {
   participant_not_found: "participantNotFound",
   already_linked: "alreadyLinked",
   already_participate: "alreadyParticipate",
+  invitation_closed: "invitationClosed",
   cannot_claim: "cannotClaim",
   claim_pending: "claimPending",
   only_owner_can_decide_claims: "onlyOwnerCanDecideClaims",
   invite_email_failed: "inviteEmailFailed",
   not_on_tab: "notOnTab",
+  tab_settled: "tabSettled",
   only_owner: "deleteOnlyOwner",
   only_owner_can_change_settings: "settingsOnlyOwner",
   owner_transfer_needs_account: "ownerTransferNeedsAccount",
@@ -36,21 +38,10 @@ export function resolveEventError(...codes: Array<string | undefined>): string |
   return undefined;
 }
 
-const LINK_NOTICE_KEY = {
-  already_linked: "alreadyLinked",
-  already_participate: "alreadyParticipate",
-} as const satisfies Partial<Record<EventErrorCode, keyof typeof event.linkNotice>>;
-
-/** Why sign-in didn't link the invited participant; unknown values show nothing. */
-export function resolveLinkNotice(code: string | undefined): string | undefined {
-  const key = ownValue(LINK_NOTICE_KEY, code);
-  return key && event.linkNotice[key];
-}
-
-/** The event page URL that shows `code` (add, claim, delete, settings, or link slot). */
+/** The event page URL that shows `code` (add, claim, delete, settings, or invite slot). */
 export function eventErrorPath(
   token: string,
-  slot: "add" | "claim" | "delete" | "settings" | "link",
+  slot: "add" | "claim" | "delete" | "settings" | "invite",
   code: EventErrorCode,
 ): string {
   return `/e/${token}?${slot}Error=${code}`;

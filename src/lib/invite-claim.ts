@@ -1,13 +1,20 @@
 /**
- * Linking an account to the participant it was invited as, through the invite
- * link or by the invited email. A conflict never blocks sign-in: it is logged,
- * and an invite link also reports it on the event page.
+ * Answering an invitation. Only the person invited can, on the tab: neither
+ * signing in, nor following an emailed link, nor opening the tab accepts one.
  */
-import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { events, participants, users } from "@/db/schema";
-import { eventErrorPath, type EventErrorCode } from "./event-errors";
-import { linkAccountToParticipant, ParticipantError } from "./participants";
+import { events, participants } from "@/db/schema";
+import {
+  findLinkedParticipant,
+  invitationFor,
+  linkAccount,
+  lockAccount,
+  NO_INVITATION,
+  ParticipantError,
+  type Invitee,
+} from "./participants";
+import { touchEvent } from "./tab-activity";
 
 /** The dashboard of the event a participant belongs to. */
 export async function invitedEventPath(participantId: number): Promise<string | null> {
@@ -19,63 +26,38 @@ export async function invitedEventPath(participantId: number): Promise<string | 
   return row ? `/e/${row.shareToken}` : null;
 }
 
-/** Link, or log why not. Returns the reason for a conflict, which is never thrown. */
-async function tryLink(participantId: number, userId: number): Promise<EventErrorCode | null> {
-  try {
-    await linkAccountToParticipant(participantId, userId);
-    return null;
-  } catch (e) {
-    if (!(e instanceof ParticipantError)) throw e;
-    console.warn(
-      `[auth] participant not linked: participant=${participantId} user=${userId} reason=${e.code}`,
-    );
-    return e.code;
-  }
-}
-
-/**
- * Link the account. If that fails and the person is headed to the invited
- * event (no `next`, or a `next` naming its dashboard), returns the URL that
- * shows why; otherwise null, and the caller redirects as usual. `next` must
- * already have been through `safeNextPath`.
- */
-export async function claimInvite(
+/** Put the invited account on the tab. Accepting twice is a harmless repeat. */
+export async function acceptInvitation(
+  eventId: number,
   participantId: number,
   userId: number,
-  next: string | null,
-): Promise<string | null> {
-  const refused = await tryLink(participantId, userId);
-  if (!refused) return null;
-  const path = await invitedEventPath(participantId);
-  if (!path || (next && next.split(/[?#]/)[0] !== path)) return null;
-  // Built from the stored token, not from `next`.
-  return eventErrorPath(path.slice("/e/".length), "link", refused);
+): Promise<void> {
+  await db.transaction(async (tx) => {
+    const account = await lockAccount(userId, tx);
+    const invitation = and(eq(participants.id, participantId), invitationFor(account));
+    if (await linkAccount(eventId, account, invitation, tx)) return;
+    const linked = await findLinkedParticipant(eventId, userId, tx);
+    if (linked?.id === participantId) return;
+    throw new ParticipantError(linked ? "already_participate" : "invitation_closed");
+  });
 }
 
-/**
- * Link every invitation sent to the account's email, on one event or on all of
- * them. Every way of creating an account proves its email, so matching on it is
- * as good as the emailed link. Guests who only have an email on file were never
- * invited and stay as they are. Returns how many were linked.
- */
-export async function linkInvitesByEmail(userId: number, eventId?: number): Promise<number> {
-  const invites = await db
-    .select({ id: participants.id })
-    .from(participants)
-    .innerJoin(users, eq(users.email, participants.email))
+/** Turn the invitation into a guest with the same name and money. */
+export async function declineInvitation(
+  eventId: number,
+  participantId: number,
+  account: Invitee,
+): Promise<void> {
+  const declined = await db
+    .update(participants)
+    .set(NO_INVITATION)
     .where(
       and(
-        eq(users.id, userId),
-        isNull(participants.userId),
-        isNotNull(participants.invitedAt),
-        eventId == null ? undefined : eq(participants.eventId, eventId),
+        eq(participants.eventId, eventId),
+        eq(participants.id, participantId),
+        invitationFor(account),
       ),
     )
-    .orderBy(asc(participants.id));
-
-  let linked = 0;
-  for (const { id } of invites) {
-    if (!(await tryLink(id, userId))) linked += 1;
-  }
-  return linked;
+    .returning({ id: participants.id });
+  if (declined.length > 0) await touchEvent(eventId);
 }

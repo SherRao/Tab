@@ -46,6 +46,7 @@ describe("EventHeader", () => {
         description,
         viewerSignedIn: true,
         canEdit,
+        invited: false,
         claimPending: false,
         isOwner,
         receiptCount: 0,
@@ -349,13 +350,18 @@ describe("BalanceList claims", () => {
     name,
     displayName: name,
     userId: null,
+    invitedUserId: null,
     email: null,
     invitedAt: null,
   });
   const render = (
     claims: [number, ClaimStatus][],
     viewerParticipantId: number | null = null,
-    { signedIn = true, claimOnLoad }: { signedIn?: boolean; claimOnLoad?: string } = {},
+    {
+      signedIn = true,
+      viewerInvited = false,
+      claimOnLoad,
+    }: { signedIn?: boolean; viewerInvited?: boolean; claimOnLoad?: string } = {},
   ) =>
     renderToStaticMarkup(
       createElement(BalanceList, {
@@ -366,6 +372,7 @@ describe("BalanceList claims", () => {
         signedIn,
         canEdit: false,
         viewerParticipantId,
+        viewerInvited,
         claimOnLoad,
         addAction: () => {},
         breakdowns: new Map(),
@@ -388,6 +395,10 @@ describe("BalanceList claims", () => {
     const joined = render([[1, "denied"]], 5);
     expect(joined).not.toContain("as me<");
     expect(joined).not.toContain("turned down your claim");
+  });
+
+  it("offers nobody to a viewer with an invitation to answer", () => {
+    expect(render([], null, { viewerInvited: true, claimOnLoad: "1" })).not.toContain("as me<");
   });
 
   it("sends a signed-out viewer to sign in and back to the guest they chose", () => {
@@ -516,6 +527,8 @@ describe("YourMove", () => {
     {
       viewer = { id: 9 } as { id: number } | null,
       viewerParticipantId = 1 as number | null,
+      invited = false,
+      isOwner = false,
       pendingClaimCount = 0,
       needsPaymentHandle = undefined as boolean | undefined,
     } = {},
@@ -524,6 +537,8 @@ describe("YourMove", () => {
       createElement(YourMove, {
         viewer,
         viewerParticipantId,
+        invited,
+        isOwner,
         nets: new Map([[1, net]]),
         transfers: transfers.map(([fromId, toId, amountCents]) => ({ fromId, toId, amountCents })),
         pendingClaimCount,
@@ -553,6 +568,16 @@ describe("YourMove", () => {
       .split(/(?=<button)|<\/(?:h2|p|div|li|a)>/)
       .map((block) => block.split(/<[^>]*>/).join(""))
       .filter(Boolean);
+
+  it("leaves an invitee to their invitation, but keeps the owner's controls", () => {
+    const notInTab = "not in this tab yet";
+    expect(render(0, [], { viewerParticipantId: null })).toContain(notInTab);
+    const invited = { viewerParticipantId: null, invited: true };
+    expect(render(0, [], invited)).toBe("");
+    const owner = render(0, [], { ...invited, isOwner: true });
+    expect(owner).toContain("<form");
+    expect(owner).not.toContain(notInTab);
+  });
 
   it("lists who pays the viewer, to the cent", () => {
     const html = render(667, [
@@ -740,6 +765,7 @@ describe("draft tab", () => {
           description: null,
           viewerSignedIn: false,
           canEdit: false,
+          invited: false,
           claimPending: false,
           isOwner: false,
           receiptCount: 0,
@@ -752,6 +778,93 @@ describe("draft tab", () => {
       );
     expect(header(true)).toContain(">Draft<");
     expect(header(false)).not.toContain(">Draft<");
+  });
+});
+
+describe("settled tab", () => {
+  const editor = {
+    token: "tok",
+    participants: [],
+    recordableSenderIds: [1],
+    recipientsBySender: { 1: [2] },
+    defaultSenderId: 1,
+    claimHref: "/signin",
+    currency: "CAD",
+  };
+  const transfers = [{ fromId: 1, toId: 2, amountCents: 1234 }];
+  const summary = (net: number) =>
+    renderToStaticMarkup(
+      createElement(YourMove, {
+        viewer: { id: 9 },
+        viewerParticipantId: 1,
+        nets: new Map([[1, net]]),
+        transfers,
+        pendingClaimCount: 0,
+        nameOf: new Map(),
+        avatarOf: new Map(),
+        handlesOf: new Map(),
+        editor,
+        settled: true,
+        isOwner: true,
+      }),
+    );
+
+  it("gives the balance that was left, with nothing to pay or switch", () => {
+    expect(summary(-333)).toContain("You owe ");
+    expect(summary(-333)).toContain("CA$3.33");
+    expect(summary(333)).toContain("You get back ");
+    for (const html of [summary(-333), summary(333)]) {
+      expect(html).not.toMatch(/all settled|CA\$12\.34|Mark as paid|<form/);
+    }
+    expect(summary(0)).toContain("You&#x27;re all settled");
+  });
+
+  it("offers no payment and no all-settled stamp on the Settle up tab", () => {
+    for (const suggested of [transfers, []]) {
+      const html = renderToStaticMarkup(
+        createElement(PaymentsPanel, {
+          ...editor,
+          settled: true,
+          transfers: suggested,
+          history: [],
+          nameOf: new Map(),
+          avatarOf: new Map(),
+          viewerParticipantId: 1,
+          handlesOf: new Map(),
+        }),
+      );
+      expect(html).toContain("This tab is settled");
+      expect(html).not.toMatch(/All settled|CA\$12\.34|Mark as paid|Record a payment/);
+    }
+  });
+
+  it("is tagged and explained in the header, which drops the add and sign-in links", () => {
+    const header = (isOwner: boolean, viewerSignedIn = true) =>
+      renderToStaticMarkup(
+        createElement(EventHeader, {
+          token: "tok",
+          eventName: "Cabin",
+          description: null,
+          viewerSignedIn,
+          canEdit: isOwner,
+          invited: false,
+          claimPending: false,
+          isOwner,
+          receiptCount: 0,
+          grandTotalCents: 0,
+          currency: "CAD",
+          startsOn: null,
+          endsOn: null,
+          settled: true,
+        }),
+      );
+    for (const html of [header(true), header(false), header(false, false)]) {
+      expect(html).toContain(">Settled<");
+      expect(html).toContain("This tab is settled");
+      expect(html).not.toMatch(/expenses\/new|Only people on this tab|Sign in to edit/);
+    }
+    expect(header(true)).toContain("You can reopen it in settings.");
+    expect(header(false)).not.toContain("You can reopen");
   });
 });
 

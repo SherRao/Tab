@@ -69,6 +69,21 @@ describe("notificationEmail", () => {
     expect(email.html).not.toContain("<b>Trip");
   });
 
+  it("warns that a tab will settle and how to keep it open, naming no one and no amount", () => {
+    const email = notificationEmail(
+      { type: "tab_settling", tab: { ...tab, name: "<b>Trip</b>" }, actorName: null },
+      links,
+    );
+    expect(email.subject).toBe('"<b>Trip</b>" will be marked settled soon');
+    for (const body of [email.text, email.html]) {
+      expect(body).toContain("in about 3 days.");
+      expect(body).toContain("To keep it open, change anything on the tab");
+      expect(body).toContain("save them as they are");
+      expect(body).not.toMatch(/CA\$|Someone/);
+    }
+    expect(email.html).not.toContain("<b>Trip");
+  });
+
   it("shows a JPY amount in whole yen", () => {
     const email = notificationEmail(
       {
@@ -95,7 +110,7 @@ describe("notificationEmail", () => {
 
   it("names a deleted actor with the fallback", () => {
     expect(notificationEmail({ ...views.added_to_tab, actorName: null }, links).subject).toBe(
-      'Someone added you to "Tofino weekend"',
+      'Someone invited you to "Tofino weekend"',
     );
   });
 

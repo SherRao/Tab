@@ -13,7 +13,7 @@ export const account = {
     sessions: "Signed out of your other sessions.",
     currency: "Saved. New tabs start in this currency.",
     notifications: "Saved. Tab tells you about your tabs the way you chose.",
-    payment_handle: "Saved. Anyone who owes you money on a tab can see it.",
+    payment_handle: "Saved. Anyone who owes you money on a tab you've joined can see it.",
     payment_handle_removed: "Removed. It no longer shows on any tab.",
     google_connected: "Google is connected. You can sign in with it from now on.",
     google_disconnected: "Google is disconnected. You can still sign in with a link to your email.",
@@ -247,7 +247,7 @@ export const account = {
     heading: "Preferences",
     paymentHandles: {
       heading: "Payment handles",
-      hint: "How you like to be paid. Anyone who owes you money on a tab can see these.",
+      hint: "How you like to be paid. Anyone who owes you money on a tab you've joined can see these.",
       remove: "Remove",
       /** Accessible name of each remove button. */
       removeService: "Remove {service}",
@@ -282,8 +282,8 @@ export const account = {
     emailLabel: "{category}, by email",
     categories: {
       added: {
-        label: "Added to a tab",
-        hint: "Someone adds you to a tab.",
+        label: "Invited to a tab",
+        hint: "Someone invites you to a tab.",
       },
       claim_requests: {
         label: "Claim requests",
@@ -295,7 +295,7 @@ export const account = {
       },
       payments: {
         label: "Payments",
-        hint: "Someone else records a payment to or from you, or a tab you pay or are paid on is ready.",
+        hint: "Someone else records a payment to or from you, a tab you pay or are paid on is ready, or a tab you own with unpaid balances is about to be marked settled.",
       },
       releases: {
         label: "Tab updates",

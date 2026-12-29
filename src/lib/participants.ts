@@ -1,7 +1,21 @@
-import { and, count, desc, eq, ilike, max, ne, or, sql } from "drizzle-orm";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  ilike,
+  isNotNull,
+  isNull,
+  max,
+  ne,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db";
 import { events, participants, users } from "@/db/schema";
+import { isUniqueViolation } from "./account";
 import { isValidEmail } from "./account-rules";
 import type { EventErrorCode } from "./event-errors";
 import {
@@ -10,6 +24,7 @@ import {
   rankMatches,
   type PeopleQuery,
 } from "./people-match";
+import { touchEvent } from "./tab-activity";
 
 export type ParticipantRow = typeof participants.$inferSelect;
 
@@ -26,14 +41,42 @@ export interface CreateParticipantEntry {
   email?: string;
 }
 
-export function participantState(p: {
-  userId: number | null;
-  email: string | null;
-  invitedAt: Date | null;
-}): ParticipantState {
+type InvitationFields = Pick<ParticipantRow, "userId" | "invitedUserId" | "email" | "invitedAt">;
+
+export function participantState(p: InvitationFields): ParticipantState {
   if (p.userId != null) return "linked";
-  if (p.email != null && p.invitedAt != null) return "invited";
+  if (p.invitedUserId != null || (p.email != null && p.invitedAt != null)) return "invited";
   return "guest";
+}
+
+/** An account as invitations address it: by id, or by its email. */
+export interface Invitee {
+  id: number;
+  email: string;
+}
+
+/**
+ * Whether a participant is an invitation this account may answer. Every way of
+ * creating an account proves its email, so matching on it is safe. A guest who
+ * only has an email on file was never invited. `invitationFor` is the same rule
+ * in SQL.
+ */
+export function isInvitationFor(p: InvitationFields, account: Invitee): boolean {
+  return (
+    p.userId == null &&
+    (p.invitedUserId === account.id || (p.invitedAt != null && p.email === account.email))
+  );
+}
+
+/** `isInvitationFor` as a condition on `participants`. */
+export function invitationFor(account: Invitee) {
+  return and(
+    isNull(participants.userId),
+    or(
+      eq(participants.invitedUserId, account.id),
+      and(eq(participants.email, account.email), isNotNull(participants.invitedAt)),
+    ),
+  );
 }
 
 export interface AccountSuggestion {
@@ -161,7 +204,11 @@ export class ParticipantError extends Error {
   }
 }
 
-/** Pass the transaction as `conn` when the event is created in one. */
+/**
+ * Add a guest, or invite an account or an email address. Nobody is linked: an
+ * invited person joins by accepting. Pass the transaction as `conn` when the
+ * event is created in one.
+ */
 export async function addParticipant(
   eventId: number,
   input: AddParticipantInput,
@@ -170,11 +217,19 @@ export async function addParticipant(
   if (input.mode === "account") {
     const [user] = await conn.select().from(users).where(eq(users.id, input.userId));
     if (!user) throw new ParticipantError("account_not_found");
-    const existing = await findLinkedParticipant(eventId, user.id, conn);
+    const [existing] = await conn
+      .select({ id: participants.id })
+      .from(participants)
+      .where(
+        and(
+          eq(participants.eventId, eventId),
+          or(eq(participants.userId, user.id), invitationFor(user)),
+        ),
+      );
     if (existing) throw new ParticipantError("account_already_in_event");
     const [row] = await conn
       .insert(participants)
-      .values({ eventId, name: user.displayName, userId: user.id })
+      .values({ eventId, name: user.displayName, invitedUserId: user.id, invitedAt: new Date() })
       .returning();
     return row;
   }
@@ -194,11 +249,26 @@ export async function addParticipant(
 
   const email = input.email.trim().toLowerCase();
   await assertUsableEmail(eventId, email, conn);
+  // Only invited accounts: refusing a linked one would tell whose address it is.
+  const [invited] = await conn
+    .select({ id: participants.id })
+    .from(participants)
+    .innerJoin(users, eq(users.id, participants.invitedUserId))
+    .where(and(eq(participants.eventId, eventId), eq(users.email, email)));
+  if (invited) throw new ParticipantError("account_already_in_event");
   const [row] = await conn
     .insert(participants)
     .values({ eventId, name, email, invitedAt: new Date() })
     .returning();
   return row;
+}
+
+/** Put a tab's creator on it, linked at once. Anyone else is invited: see `addParticipant`. */
+export async function addCreator(
+  eventId: number,
+  creator: { id: number; displayName: string },
+): Promise<void> {
+  await db.insert(participants).values({ eventId, name: creator.displayName, userId: creator.id });
 }
 
 export async function findLinkedParticipant(
@@ -223,32 +293,80 @@ async function assertUsableEmail(eventId: number, email: string, conn: Connectio
   if (dupe) throw new ParticipantError("email_already_invited");
 }
 
+/** An open transaction. */
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** What an invitation leaves behind once it is accepted, declined, or retired. */
+export const NO_INVITATION = { invitedUserId: null, email: null, invitedAt: null };
+
 /**
- * Link an account to a participant ("merge"/claim primitive).
- * Idempotent for the same pairing; enforces one-account-per-event.
+ * The account, locked until the transaction ends. Whatever links an account
+ * takes this first, so two links at once can't deadlock over each other's rows.
  */
-export async function linkAccountToParticipant(
+export async function lockAccount(userId: number, tx: Transaction): Promise<Invitee> {
+  const [account] = await tx
+    .select({ id: users.id, email: users.email })
+    .from(users)
+    .where(eq(users.id, userId))
+    .for("no key update");
+  if (!account) throw new ParticipantError("account_not_found");
+  return account;
+}
+
+/**
+ * Link a locked account to the unlinked participant matching `condition`, and
+ * turn its other invitations on the tab into guests. Returns false when
+ * nothing matched.
+ */
+export async function linkAccount(
+  eventId: number,
+  account: Invitee,
+  condition: SQL | undefined,
+  tx: Transaction,
+): Promise<boolean> {
+  let linked;
+  try {
+    linked = await tx
+      .update(participants)
+      .set({ userId: account.id, ...NO_INVITATION })
+      .where(and(eq(participants.eventId, eventId), isNull(participants.userId), condition))
+      .returning({ id: participants.id });
+  } catch (e) {
+    if (isUniqueViolation(e, "participants_user_unique")) {
+      throw new ParticipantError("already_participate");
+    }
+    throw e;
+  }
+  if (linked.length === 0) return false;
+  await tx
+    .update(participants)
+    .set(NO_INVITATION)
+    .where(and(eq(participants.eventId, eventId), invitationFor(account)));
+  await touchEvent(eventId, tx);
+  return true;
+}
+
+/**
+ * Link the account whose claim on a guest was approved. An invited participant
+ * can't be claimed: only the person invited may join as them.
+ */
+export async function linkClaimedGuest(
   participantId: number,
   userId: number,
-  conn: Connection = db,
+  tx: Transaction,
 ): Promise<void> {
-  const [participant] = await conn
+  const account = await lockAccount(userId, tx);
+  // Locked, so the guest can't change state before the link below.
+  const [participant] = await tx
     .select()
     .from(participants)
-    .where(eq(participants.id, participantId));
+    .where(eq(participants.id, participantId))
+    .for("update");
   if (!participant) throw new ParticipantError("participant_not_found");
   if (participant.userId === userId) return;
-
-  if (participant.userId != null) {
-    throw new ParticipantError("already_linked");
-  }
-  const existing = await findLinkedParticipant(participant.eventId, userId, conn);
-  if (existing) throw new ParticipantError("already_participate");
-
-  await conn
-    .update(participants)
-    .set({ userId, email: null, invitedAt: null })
-    .where(eq(participants.id, participantId));
+  if (participant.userId != null) throw new ParticipantError("already_linked");
+  if (participantState(participant) === "invited") throw new ParticipantError("cannot_claim");
+  await linkAccount(participant.eventId, account, eq(participants.id, participantId), tx);
 }
 
 export async function getEventOwnerId(eventId: number): Promise<number | null> {

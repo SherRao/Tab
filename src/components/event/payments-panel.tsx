@@ -59,6 +59,8 @@ interface PaymentsPanelProps {
   currency: string;
   /** A draft suggests nothing and records nothing new; history stays. */
   draft?: boolean;
+  /** So does a settled tab. */
+  settled?: boolean;
 }
 
 const CLOSED: PaymentEditorState = { open: false };
@@ -88,6 +90,7 @@ export function PaymentsPanel({
   modeControl,
   currency,
   draft = false,
+  settled = false,
 }: PaymentsPanelProps) {
   const [state, setState] = useState<PaymentEditorState>(CLOSED);
   const timeZone = useViewerTimeZone();
@@ -116,9 +119,9 @@ export function PaymentsPanel({
     <>
       {modeControl}
 
-      {draft ? (
+      {draft || settled ? (
         <p className="mt-4 rounded-md border border-dashed border-foreground/20 px-4 py-8 text-center text-sm text-stone-500">
-          {copy.draft}
+          {settled ? copy.settled : copy.draft}
         </p>
       ) : transfers.length === 0 ? (
         <div className="mt-4 rounded-md border border-dashed border-foreground/20 px-4 py-8 text-center">
@@ -164,7 +167,7 @@ export function PaymentsPanel({
       )}
 
       {/* Always rendered: the editor opens as a modal, so the card never reflows. */}
-      {!draft && (
+      {!draft && !settled && (
         <div className="mt-4">
           <button
             type="button"

@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.22.0](https://github.com/SherRao/Tab/compare/v0.21.1...v0.22.0) (2026-12-29)
+
+
+### Features
+
+* **event:** mark tabs as settled, by hand or automatically ([#444](https://github.com/SherRao/Tab/issues/444)) ([a8adb5a](https://github.com/SherRao/Tab/commit/a8adb5a09d58f07a08c918947c948c98c9037b40))
+* **participants:** join a tab only by accepting an invitation ([#441](https://github.com/SherRao/Tab/issues/441)) ([3303513](https://github.com/SherRao/Tab/commit/3303513e17282d026aa67be5a9648e8cff0017d7))
+
+
+### Styles
+
+* **event:** say invited, and explain it only in the invitation card ([#443](https://github.com/SherRao/Tab/issues/443)) ([c59e6cd](https://github.com/SherRao/Tab/commit/c59e6cdcc3fb72d3d04061eac1323d99731c630e))
+
 ## [0.21.1](https://github.com/SherRao/Tab/compare/v0.21.0...v0.21.1) (2026-12-28)
 
 

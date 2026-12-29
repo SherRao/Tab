@@ -193,11 +193,13 @@ describe.skipIf(!hasDb)("being added to a tab", () => {
       readAt: null,
     });
     expect(emailsTo(priya)).toHaveLength(1);
-    expect(emailsTo(priya)[0].subject).toBe('Maya added you to "Tofino weekend"');
+    expect(emailsTo(priya)[0].subject).toBe('Maya invited you to "Tofino weekend"');
 
     // The invited address gets only the invitation, and no notification exists for Lee.
     expect(await rowsFor(lee.id)).toHaveLength(0);
-    expect(emailsTo(lee).map((m) => m.subject)).toEqual(['You\'re on the "Tofino weekend" tab']);
+    expect(emailsTo(lee).map((m) => m.subject)).toEqual([
+      'You\'re invited to the "Tofino weekend" tab',
+    ]);
     const forEvent = await dbModule.db
       .select()
       .from(schema.notifications)
@@ -228,7 +230,7 @@ describe.skipIf(!hasDb)("being added to a tab", () => {
     expect(samRows[0]).toMatchObject({ type: "added_to_tab", actorUserId: maya.id });
     expect(await rowsFor(maya.id)).toHaveLength(0);
     expect(emailsTo(maya)).toHaveLength(0);
-    expect(emailsTo(sam)[0].subject).toBe('Maya added you to "Thursday dinner club"');
+    expect(emailsTo(sam)[0].subject).toBe('Maya invited you to "Thursday dinner club"');
   });
 });
 
