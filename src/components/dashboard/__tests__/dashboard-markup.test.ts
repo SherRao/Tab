@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import type { Dashboard } from "@/lib/dashboard";
+import type { Dashboard, DashboardPerson } from "@/lib/dashboard";
 import { parseDashboardView } from "@/lib/dashboard-filter";
 import { DashboardContent } from "../dashboard-content";
 
@@ -112,6 +112,74 @@ describe("spending", () => {
 
   it("says when there's nothing to show", () => {
     expect(render("").match(/No spending to show\./g)).toHaveLength(2);
+  });
+});
+
+describe("payments", () => {
+  const person = (name: string, rest: Partial<DashboardPerson> = {}): DashboardPerson => ({
+    name,
+    avatar: { kind: "initial", letter: name[0] },
+    username: null,
+    tabName: null,
+    ...rest,
+  });
+  const guest = person("Gus", { tabName: "Cabin" });
+  const sam = person("Sam", { username: "sam_one" });
+  const text = textOf(
+    render("", {
+      net: [],
+      sections: {
+        spending: [],
+        people: [
+          {
+            currency: "CAD",
+            rows: [
+              { person: sam, paidViewerCents: 1000, viewerPaidCents: 250 },
+              { person: guest, paidViewerCents: 0, viewerPaidCents: 40 },
+              { person: person("Kit"), paidViewerCents: 5, viewerPaidCents: 0 },
+            ],
+          },
+        ],
+        history: [
+          {
+            currency: "CAD",
+            payments: [
+              {
+                person: sam,
+                sentByViewer: false,
+                amountCents: 1000,
+                tabName: "Trip",
+                shareToken: "tok",
+                recordedAt: new Date("2026-12-03T23:30:00Z"),
+              },
+              {
+                person: guest,
+                sentByViewer: true,
+                amountCents: 40,
+                tabName: "Cabin",
+                shareToken: "tok2",
+                recordedAt: new Date("2026-12-01T00:30:00Z"),
+              },
+            ],
+          },
+        ],
+      },
+    }),
+  );
+
+  it("labels guests with their tab and namesakes with their username", () => {
+    expect(text).toContain("|Sam|@sam_one|Paid you|CA$10.00|You paid|CA$2.50|");
+    expect(text).toContain("|Gus|on Cabin|Paid you|CA$0.00|You paid|CA$0.40|");
+    expect(text).toContain("|Kit|Paid you|CA$0.05|");
+  });
+
+  it("lists who paid whom, the tab, the UTC day, and the amount", () => {
+    expect(text).toContain("|Sam| @sam_one| paid you|Trip| · Dec 3, 2026|CA$10.00|");
+    expect(text).toContain("|You paid |Gus|Cabin| · Dec 1, 2026|CA$0.40|");
+  });
+
+  it("says when there's nothing to show", () => {
+    expect(render("").match(/No payments to show\./g)).toHaveLength(2);
   });
 });
 

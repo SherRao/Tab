@@ -31,6 +31,15 @@ export const dashboard = {
     owe: "You owe",
     settledUp: "You're settled up.",
   },
+  people: {
+    heading: "By person",
+    hint: "Payments recorded between you and each person. Drafts count.",
+    empty: "No payments to show.",
+    paidYou: "Paid you",
+    youPaid: "You paid",
+    /** Tells apart people without an account, who are listed once per tab. */
+    onTab: "on {tab}",
+  },
   months: {
     heading: "Spending by month",
     hint: "Your own share of receipts, by purchase date. Drafts count.",
@@ -46,5 +55,15 @@ export const dashboard = {
     heading: "Spending by tab",
     hint: "Your own share of each tab. Drafts count.",
     empty: "No spending to show.",
+  },
+  history: {
+    heading: "Payment history",
+    /** Matches the date filter, which also goes by the UTC day. */
+    hint: "Payments you sent or received, by the day they were recorded (UTC).",
+    empty: "No payments to show.",
+    received: "{person} paid you",
+    sent: "You paid {person}",
+    /** Under each payment: its tab and the day it was recorded. */
+    where: "{tab} · {date}",
   },
 };
