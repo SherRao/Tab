@@ -1,7 +1,8 @@
 name: Release
 
 # On every push to main, release-please keeps a release PR up to date (version bump + changelog).
-# Merging that PR tags a release, and this workflow then merges the tag into "live", which is production.
+# Merging that PR tags a release. This workflow then checks the release commit's note (apply.ts gate)
+# and merges the tag into "live", which is production.
 # announce tells people about a release once production runs it. release-note-status sets the
 # release PR's "Release note" status after release-please has rewritten it (the rewrite drops any
 # drafted note, and a push made with GITHUB_TOKEN starts no other workflow), so the PR waits until
@@ -34,6 +35,36 @@ jobs:
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+
+      # The live merge below waits for the release's note: the release commit on main must
+      # pass the same rules as the "Release note" status. A bypassed ruleset can't skip it.
+      - name: Check out main
+        if: steps.release.outputs.release_created == 'true'
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Setup Node.js
+        if: steps.release.outputs.release_created == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Install pnpm
+        if: steps.release.outputs.release_created == 'true'
+        run: npm install -g pnpm
+
+      - name: Install dependencies
+        if: steps.release.outputs.release_created == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Check the release note
+        if: steps.release.outputs.release_created == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_SHA: ${{ steps.release.outputs.sha }}
+        run: pnpm exec tsx scripts/release-notes/apply.ts gate
 
       - name: Merge release into live
         if: steps.release.outputs.release_created == 'true'
