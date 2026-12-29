@@ -48,16 +48,14 @@ the settings page, shown for `?regenerated=1`.
 
 ### Invitation emails are not rewritten
 
-Invitations keep their sign-in flow unchanged. An invitation email sent before a regenerate still
-carries the old path, so following it, inside or after its 15 minutes, lands on the not-found page.
-The invitation remains on `/tabs` once the invited account signs in. No change to `/auth/verify`
-or signup.
+The invitation flow, `/auth/verify`, and signup don't change. An old invitation email's link lands
+on the not-found page, inside or after its 15 minutes; the invitation remains on `/tabs` once the
+invited account signs in.
 
 ## Risks / Trade-offs
 
 - [Invitation emails sent before a regenerate lead to the not-found page] → Accepted, by owner
-  decision: the old link is meant to stop working. The invitation stays on `/tabs`, and the owner
-  can send the new link.
+  decision: the old link is meant to stop working. The owner can send the new link.
 - [Old notification emails lead to the not-found page] → Intended; in-app notifications and
   `/tabs` use the new link.
 - [People on the tab with it open see the not-found page] → Intended; `/tabs` has the new link.
