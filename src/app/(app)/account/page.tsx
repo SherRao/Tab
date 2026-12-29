@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { requireSession } from "@/lib/auth";
+import { ownedTabsFor } from "@/lib/account";
 import { googleEnabled } from "@/lib/google-oauth";
 import { getGoogleEmail, getNotificationPreferences, getPaymentHandles } from "@/lib/queries";
 import AppFrame from "@/components/layout/app-frame";
@@ -28,10 +29,11 @@ export default async function AccountPage({
   const errorMessage = errorTemplate && fill(errorTemplate, ACCOUNT_LIMITS);
   const savedMessage = errorMessage ? undefined : ownValue(copy.saved, saved);
 
-  const [googleEmail, notificationPrefs, paymentHandles] = await Promise.all([
+  const [googleEmail, notificationPrefs, paymentHandles, ownedTabs] = await Promise.all([
     googleEnabled() ? getGoogleEmail(user.id) : null,
     getNotificationPreferences(user.id),
     getPaymentHandles(user.id),
+    ownedTabsFor(user.id),
   ]);
   const google = googleEnabled() ? { email: googleEmail } : null;
 
@@ -67,7 +69,7 @@ export default async function AccountPage({
         key={JSON.stringify(notificationPrefs)}
         prefs={notificationPrefs}
       />
-      <DataCard />
+      <DataCard ownedTabs={ownedTabs} />
     </AppFrame>
   );
 }

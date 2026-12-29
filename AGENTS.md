@@ -37,8 +37,9 @@ on **Node 22**.
   link is rendered disabled until built), `(app)/account` (signed-in user's own
   account: display name, username, picture, default currency, notification
   settings, payment handles, connecting and disconnecting Google, sign out
-  other sessions; upload, email change, export, and delete account are
-  rendered disabled until built), `(app)/notifications` (the signed-in
+  other sessions, and delete the account (`account-deletion`; the dialog on the
+  Your data card is the only control that deletes one); upload, email change,
+  and export are rendered disabled until built), `(app)/notifications` (the signed-in
   user's 50 newest notifications; the header's bell shows the 5 newest).
   Auth:
   `/signin`, `/auth/verify` (magic-link route handler),
@@ -537,13 +538,19 @@ on **Node 22**.
     `requireEditableEvent` does both. And it restarts the auto-settle clock:
     `touchEvent` in the write's transaction, or `lastActivityAt` in an update to
     the event row. `tab-settled.integration.test.ts` checks both per action, so
-    add new ones there.
+    add new ones there. Account deletion is the exception to the clock rule: it
+    rewrites the tabs the account leaves without calling `touchEvent`, since it
+    isn't activity on them, and it's allowed on a settled tab because it moves no
+    money (`deleteAccount` in `src/lib/account.ts`).
   - **Account writes** (`updateProfileAction`, `updateDefaultCurrencyAction`,
     `updateNotificationPreferencesAction`, `savePaymentHandleAction`,
     `removePaymentHandleAction`, `connectGoogleAction`,
-    `disconnectGoogleAction`, `signOutOtherSessionsAction`)
+    `disconnectGoogleAction`, `signOutOtherSessionsAction`, `deleteAccountAction`)
     act only on the signed-in user's own row from `requireSession()`; they
-    never take a user id from the form.
+    never take a user id from the form. `events.owner_id` is `ON DELETE RESTRICT`,
+    so an account that still owns a tab can't be deleted: the owner check in
+    `deleteAccount` returns `owns_tabs`, and the foreign key backs it up against
+    a tab created mid-delete (`events_owner_id_users_id_fk`, code `23503`).
   - **Notifications** are read, opened, and marked read only for the
     session user (`openNotificationAction` and
     `markAllNotificationsReadAction` filter on `requireSession()`'s id, and
