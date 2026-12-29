@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.24.0](https://github.com/SherRao/Tab/compare/v0.23.1...v0.24.0) (2026-12-29)
+
+
+### Features
+
+* **dashboard:** add a personal dashboard across your tabs ([#459](https://github.com/SherRao/Tab/issues/459)) ([c861302](https://github.com/SherRao/Tab/commit/c861302a191dec6733120b378d4221c135bc8e23))
+
+
+### Bug Fixes
+
+* **layout:** send the header's tab mark to the landing page ([#458](https://github.com/SherRao/Tab/issues/458)) ([8d53667](https://github.com/SherRao/Tab/commit/8d536670cc5c7571aa81d5e1e906ea39219a25dc))
+
 ## [0.23.1](https://github.com/SherRao/Tab/compare/v0.23.0...v0.23.1) (2026-12-29)
 
 
