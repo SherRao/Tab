@@ -700,12 +700,15 @@ A change is done when:
   with eyes), or runs `gh workflow run draft-release-notes.yml`. Until the
   release PR's branch has an entry for its version, its `Release note` commit
   status is pending, so a ruleset requiring that status blocks the merge.
-  `.github/workflows/release-note-status.yml` (`pull_request_target`, reads
+  `.github/workflows/release-note-status.yml` (`pull_request`, reads
   files through the API and never checks out the PR) passes every other PR;
   `release.yml` resets the release PR's status after each release-please run,
   since release-please's pushes start no workflow; the draft's `publish` job
   passes it on the note commit, or fails it with how to retry. All three run
-  `apply.ts status`. A release with no Features or Bug Fixes passes without a
+  `apply.ts status`. Before merging into `live`, `release.yml` runs
+  `apply.ts gate` on the release commit, which fails the release unless the
+  same rules pass there, so a bypassed ruleset can't ship a release without its
+  note. A release with no Features or Bug Fixes passes without a
   draft. The `draft` job runs the model with a read-only `GITHUB_TOKEN`,
   passed as the action's `github_token` so it never fetches its GitHub App's
   token. No job checks out the release branch: `verify` (read-only) reads its

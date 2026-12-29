@@ -8,6 +8,7 @@ import {
   comment,
   draftCommentBody,
   formatOutput,
+  gate,
   hasWriteAccess,
   input,
   type Io,
@@ -778,6 +779,40 @@ describe("releaseNoteStatus", () => {
   it("ignores another version's entry", () => {
     expect(releaseNoteStatus({ ...files, version: "0.16.1", releases: WITH_NOTE }).state).toBe(
       "pending",
+    );
+  });
+});
+
+describe("gate", () => {
+  const SHA_A = "a".repeat(40);
+  const files = { "package.json": PACKAGE, [RELEASES_FILE]: RELEASES, "CHANGELOG.md": CHANGELOG };
+  const read = (path: string) => [
+    "gh",
+    "api",
+    "-H",
+    "Accept: application/vnd.github.raw",
+    `repos/SherRao/Tab/contents/${path}?ref=${SHA_A}`,
+  ];
+
+  it("passes a release whose note is on main", () => {
+    const io = fakeIo({
+      env: { RELEASE_SHA: SHA_A },
+      contents: { ...files, [RELEASES_FILE]: WITH_NOTE },
+    });
+    expect(() => gate(io)).not.toThrow();
+    expect(io.calls).toEqual([read("package.json"), read(RELEASES_FILE), read("CHANGELOG.md")]);
+  });
+
+  it("stops a release with no note, before the live merge", () => {
+    const io = fakeIo({ env: { RELEASE_SHA: SHA_A }, contents: files });
+    expect(() => gate(io)).toThrow(
+      "Not released: Comment /release-notes when you are ready to merge.",
+    );
+  });
+
+  it("requires a release commit to judge", () => {
+    expect(() => gate(fakeIo({ env: { RELEASE_SHA: "" }, contents: files }))).toThrow(
+      "RELEASE_SHA is missing or malformed.",
     );
   });
 });
