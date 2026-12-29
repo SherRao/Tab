@@ -10,14 +10,14 @@ name: Release note status
 # status after each release-please run and draft-release-notes.yml after it pushes a note. This
 # workflow covers every other push, including a person editing the note on the release branch.
 #
-# pull_request_target, because a fork's or Dependabot's pull_request run gets a read-only token
-# and couldn't set the status, leaving the PR stuck. It is safe here because nothing from the PR
-# is checked out or run: the job checks out main, and the release PR's files are read through the
-# contents API as text. The PR's branch name, repository, author, and commit reach the script
-# only through the environment. No secret but GITHUB_TOKEN is used.
+# pull_request, like ci.yml. The job checks out main and reads the release PR's files through the
+# contents API, so it runs no code from the PR. The workflow file itself is the PR's version, so a
+# same-repository PR can change this check (only people with write access can open one). A fork's
+# PR gets a read-only token that can't set a status, so its "Release note" status stays pending
+# and needs an admin merge.
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
     branches: [main]
 

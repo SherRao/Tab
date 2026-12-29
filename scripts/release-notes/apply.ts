@@ -9,7 +9,8 @@
  * `release-note-status.yml` and `release.yml`. No model code: the model runs
  * in the workflow's claude-code-action step, and its structured output
  * reaches `check` only through `STRUCTURED_OUTPUT`. Child processes other than
- * `gh` and `git` get no GitHub token (`childEnv`).
+ * `gh` and `git` get no GitHub token (`childEnv`). `gate` runs in `release.yml`
+ * before the merge into `live`.
  */
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -19,6 +20,7 @@ import {
   childEnv,
   comment,
   formatOutput,
+  gate,
   input,
   type Io,
   prepare,
@@ -53,6 +55,7 @@ const steps: Record<string, (io: Io) => void> = {
   write,
   comment,
   status,
+  gate,
 };
 const step = steps[process.argv[2] ?? ""];
 if (!step) {

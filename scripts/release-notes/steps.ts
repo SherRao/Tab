@@ -756,3 +756,18 @@ export function status(io: Io): void {
   if (!SHA.test(sha)) throw new Error("The release branch has no valid head commit.");
   postStatus(io, sha, releaseNoteStatus(releaseFilesAt(io, sha), draftFailed));
 }
+
+/**
+ * Stops the release before it reaches `live`: `RELEASE_SHA` (the release commit on
+ * main) must pass the `Release note` rules, read at that commit. A ruleset can be
+ * bypassed by an admin, so this is the check that keeps a note-less release off
+ * production.
+ */
+export function gate(io: Io): void {
+  const sha = requireEnv(io, "RELEASE_SHA", SHA);
+  const result = releaseNoteStatus(releaseFilesAt(io, sha));
+  if (result.state !== "success") {
+    throw new Error(`Not released: ${result.description}.`);
+  }
+  io.log(`Release note gate passed on ${sha}: ${result.description}.`);
+}
