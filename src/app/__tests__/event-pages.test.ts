@@ -218,23 +218,25 @@ describe("who is offered changes", () => {
     auth.getSessionUser.mockResolvedValue(viewer);
     const invitedAt = new Date();
     for (const invitation of [{ invitedUserId: 99 }, { email: viewer.email }]) {
-      queries.getTabSnapshot.mockResolvedValue({
+      const invited = {
         ...snapshot,
         participants: [
           ...snapshot.participants,
           { ...person(3, "Cy", null), invitedAt, ...invitation },
         ],
-      });
+      };
+      queries.getTabSnapshot.mockResolvedValue(invited);
       const tree = await open();
       expect(propsOf(tree, "InviteCard")).toMatchObject({ participantId: 3, name: "Cy" });
-      queries.getTabSnapshot.mockResolvedValue({
-        ...(await queries.getTabSnapshot("t")),
-        event: { ...snapshot.event, settled: true },
-      });
-      expect(propsOf(await open(), "InviteCard").settled).toBe(true);
       expect(propsOf(tree, "EventHeader")).toMatchObject({ canEdit: false, invited: true });
       expect(propsOf(tree, "BalanceList").viewerInvited).toBe(true);
       expect(propsOf(tree, "YourMove").invited).toBe(true);
+
+      queries.getTabSnapshot.mockResolvedValue({
+        ...invited,
+        event: { ...snapshot.event, settled: true },
+      });
+      expect(propsOf(await open(), "InviteCard").settled).toBe(true);
     }
 
     auth.getSessionUser.mockResolvedValue({ ...viewer, id: 98, email: "eve@test.dev" });
