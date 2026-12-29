@@ -67,11 +67,6 @@ export function uploadFromValue(avatar: string | null | undefined): string | nul
   return isUploadKey(key) ? key : null;
 }
 
-/** What to draw for an upload, served by `api/avatars/[key]` on the app's own origin. */
-export function uploadSource(key: string): AvatarSource {
-  return { kind: "upload", src: `/api/avatars/${key}` };
-}
-
 const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
 /** The first user-perceived character of `text`, so emoji sequences and flags stay whole. */
@@ -106,7 +101,7 @@ export function resolveAvatar({
   const slug = presetFromValue(avatar);
   if (slug) return presetSource(slug);
   const key = uploadFromValue(avatar);
-  if (key) return uploadSource(key);
+  if (key) return { kind: "upload", src: `/api/avatars/${key}` };
   return { kind: "identicon", ...identicon(userId) };
 }
 

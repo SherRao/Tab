@@ -15,7 +15,7 @@ import { fill } from "@/content/format";
 const copy = account.picture;
 
 /** A preset, the account's stored upload, or null for the generated picture. */
-export type PictureValue = AvatarPreset | typeof KEEP_UPLOAD | null;
+type PictureValue = AvatarPreset | typeof KEEP_UPLOAD | null;
 
 /** Stores the `picture` file in the form as the account's picture, at once. */
 type UploadAction = (formData: FormData) => Promise<ActionResult<object, PictureErrorCode>>;

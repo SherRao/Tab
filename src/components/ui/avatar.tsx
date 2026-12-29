@@ -70,11 +70,16 @@ export function Avatar({
   }
   return (
     <span {...a11y} className={`${base} ${className}`}>
-      {source.kind === "preset" ? (
-        <Image src={source.src} alt="" width={px} height={px} className="size-full" />
-      ) : source.kind === "upload" ? (
-        // Unoptimized, so the image optimizer keeps no copy that outlives a deletion.
-        <Image src={source.src} alt="" width={px} height={px} unoptimized className="size-full" />
+      {source.kind === "preset" || source.kind === "upload" ? (
+        <Image
+          src={source.src}
+          alt=""
+          width={px}
+          height={px}
+          // So the image optimizer keeps no copy of an upload that outlives its deletion.
+          unoptimized={source.kind === "upload"}
+          className="size-full"
+        />
       ) : (
         <IdenticonSvg color={source.color} cells={source.cells} />
       )}

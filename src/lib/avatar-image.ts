@@ -11,9 +11,9 @@ const SIZE = 256;
 const MAX_PIXELS = 50_000_000;
 const FORMATS = new Set(["jpeg", "png", "webp"]);
 
-export type AvatarImageError = "picture_type" | "picture_too_large" | "picture_unreadable";
+type AvatarImageError = "picture_type" | "picture_too_large" | "picture_unreadable";
 
-export type AvatarImageResult =
+type AvatarImageResult =
   /** `hue` is the picture's main color, or null when it has none. */
   { ok: true; webp: Buffer; hue: number | null } | { ok: false; code: AvatarImageError };
 
