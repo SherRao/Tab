@@ -21,6 +21,7 @@ const MESSAGE_KEY = {
   only_owner_can_decide_claims: "onlyOwnerCanDecideClaims",
   invite_email_failed: "inviteEmailFailed",
   not_on_tab: "notOnTab",
+  tab_settled: "tabSettled",
   only_owner: "deleteOnlyOwner",
   only_owner_can_change_settings: "settingsOnlyOwner",
   owner_transfer_needs_account: "ownerTransferNeedsAccount",

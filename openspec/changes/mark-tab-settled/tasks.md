@@ -2,9 +2,9 @@
 
 ## 1. State and lock
 
-- [ ] 1.1 Add `events.settled` in `src/db/schema.ts` and generate the migration in `drizzle/`. Verify: `pnpm db:migrate` applies it and existing rows read `false`.
-- [ ] 1.2 Add `setSettledAction` to `src/lib/actions.ts` and make `setDraftAction` skip settled tabs. Verify: integration tests for owner, non-owner, double submit, settling a draft, reopening, and `tab_ready` rows marked read pass.
-- [ ] 1.3 Add the `tab_settled` lock to every write in the design (`src/lib/actions.ts`, `action-errors.ts`, `event-errors.ts`, copy in `src/content/en/`), including currency. Verify: integration tests show each write refused on a settled tab and working after reopen, claim approval and a settings save that keeps the currency still working, and a 1000-cent three-way receipt still netting +666/-333/-333.
+- [x] 1.1 Add `events.settled` in `src/db/schema.ts` and generate the migration in `drizzle/`. Verify: `pnpm db:migrate` applies it and existing rows read `false`.
+- [x] 1.2 Add `setSettledAction` to `src/lib/actions.ts` and make `setDraftAction` skip settled tabs. Verify: integration tests for owner, non-owner, double submit, settling a draft, reopening, and `tab_ready` rows marked read pass.
+- [x] 1.3 Add the `tab_settled` lock to every write in the design (`src/lib/actions.ts`, `action-errors.ts`, `event-errors.ts`, copy in `src/content/en/`), including currency. Verify: integration tests show each write refused on a settled tab and working after reopen, claim approval and a settings save that keeps the currency still working, and a 1000-cent three-way receipt still netting +666/-333/-333.
 
 ## 2. Settings control
 

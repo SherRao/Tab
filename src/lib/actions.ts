@@ -86,6 +86,7 @@ import {
   tabReadyRecipients,
 } from "./notifications";
 import { groupMemberLookupFor, tabTransfers, toLedgerExpenses } from "./ledger-input";
+import { settleEvent } from "./settle";
 import { event as eventCopy } from "@/content/en/event";
 import { invitationEmail } from "@/content/en/email";
 
@@ -302,6 +303,7 @@ export async function addParticipantsAction(formData: FormData) {
   if (!canEditEvent(user.id, detail)) {
     redirect(eventErrorPath(token, "add", "not_on_tab"));
   }
+  if (detail.event.settled) redirect(eventErrorPath(token, "add", "tab_settled"));
 
   let entries: unknown;
   try {
@@ -422,7 +424,7 @@ export async function saveExpenseAction(
   return toActionResult(() => saveExpense(token, payload));
 }
 
-/** Load an event for a write that only people on the tab may make. */
+/** Load an event for a write that only people on the tab may make, and only until it's settled. */
 async function requireEditableEvent(token: string) {
   const user = await requireSession();
   const detail = await getEventByToken(token);
@@ -430,6 +432,7 @@ async function requireEditableEvent(token: string) {
   if (!canEditEvent(user.id, detail)) {
     throw new ActionError("not_on_tab");
   }
+  if (detail.event.settled) throw new ActionError("tab_settled");
   return detail;
 }
 
@@ -596,6 +599,7 @@ export async function deleteExpenseAction(formData: FormData) {
   const detail = await getEventByToken(token);
   if (!detail) return;
   if (!canEditEvent(user.id, detail)) redirect(eventErrorPath(token, "delete", "not_on_tab"));
+  if (detail.event.settled) redirect(eventErrorPath(token, "delete", "tab_settled"));
   if (Number.isFinite(expenseId)) {
     await db
       .delete(expenses)
@@ -631,8 +635,8 @@ export async function deleteEventAction(token: string) {
  * simplified-payments setting from `/e/[token]/settings`. Reads only those
  * fields; anything else in the form (the disabled planned settings, a forged
  * owner or token) is ignored. A currency with different decimals is refused
- * once the tab has money, checked in the same statement as the write so a
- * concurrent expense can't land at the wrong scale.
+ * once the tab has money, and any other currency once it's settled, both checked
+ * in the same statement as the write so a concurrent change can't slip past.
  */
 export async function updateEventSettingsAction(formData: FormData) {
   const token = String(formData.get("token") ?? "");
@@ -660,6 +664,7 @@ export async function updateEventSettingsAction(formData: FormData) {
   const description = parseEventDescription(String(formData.get("description") ?? ""));
   if (!description.ok) redirect(`${settingsPath}?error=description`);
 
+  const currencyChange = currency !== detail.event.currency;
   const decimalsChange = currencyDecimals(currency) !== currencyDecimals(detail.event.currency);
 
   const saved = await db
@@ -673,12 +678,17 @@ export async function updateEventSettingsAction(formData: FormData) {
       simplifyDebts: formData.get("simplifyDebts") != null,
     })
     .where(
-      decimalsChange
-        ? and(eq(events.id, detail.event.id), not(hasMoneySql(detail.event.id)))
-        : eq(events.id, detail.event.id),
+      and(
+        eq(events.id, detail.event.id),
+        currencyChange ? eq(events.settled, false) : undefined,
+        decimalsChange ? not(hasMoneySql(detail.event.id)) : undefined,
+      ),
     )
     .returning({ id: events.id });
-  if (saved.length === 0) redirect(`${settingsPath}?error=currency_decimals`);
+  if (saved.length === 0) {
+    const settled = detail.event.settled || !decimalsChange;
+    redirect(`${settingsPath}?error=${settled ? "currency_settled" : "currency_decimals"}`);
+  }
 
   revalidatePath(`/e/${token}`);
   revalidatePath(settingsPath);
@@ -764,6 +774,7 @@ async function notifyTabReady(detail: EventDetail, actorUserId: number) {
 /**
  * Owner-only: move the tab to draft or mark it ready to settle up. The form
  * sends the wanted state, so a stale page or a double submit changes nothing.
+ * A settled tab is never a draft.
  */
 export async function setDraftAction(formData: FormData) {
   const token = String(formData.get("token") ?? "");
@@ -782,7 +793,12 @@ export async function setDraftAction(formData: FormData) {
     .update(events)
     .set({ draft })
     .where(
-      and(eq(events.id, detail.event.id), eq(events.ownerId, user.id), eq(events.draft, !draft)),
+      and(
+        eq(events.id, detail.event.id),
+        eq(events.ownerId, user.id),
+        eq(events.draft, !draft),
+        eq(events.settled, false),
+      ),
     )
     .returning({ id: events.id });
   if (changed.length > 0) {
@@ -826,6 +842,39 @@ async function requireInvitation(formData: FormData) {
   const detail = await getEventByToken(token);
   if (!detail || !Number.isInteger(participantId)) redirect("/");
   return { user, token, eventId: detail.event.id, participantId };
+}
+
+/**
+ * Owner-only: mark the tab settled, which locks it, or reopen it. The form
+ * sends the wanted state, so a stale page or a double submit changes nothing.
+ */
+export async function setSettledAction(formData: FormData) {
+  const token = String(formData.get("token") ?? "");
+  const settingsPath = `/e/${token}/settings`;
+  const user = await requireSession(settingsPath);
+  const detail = await getEventByToken(token);
+  if (!detail) redirect("/");
+
+  if (detail.event.ownerId !== user.id) {
+    redirect(eventErrorPath(token, "settings", "only_owner_can_change_settings"));
+  }
+  const wanted = formData.get("settled");
+  if (wanted !== "true" && wanted !== "false") return;
+
+  const owned = eq(events.ownerId, user.id);
+  if (wanted === "true") {
+    await settleEvent(detail.event.id, owned);
+  } else {
+    await db
+      .update(events)
+      .set({ settled: false })
+      .where(and(eq(events.id, detail.event.id), owned, eq(events.settled, true)));
+  }
+
+  revalidatePath(`/e/${token}`);
+  revalidatePath(settingsPath);
+  revalidatePath("/tabs");
+  redirect(`/e/${token}`);
 }
 
 /**
@@ -1133,6 +1182,7 @@ async function createPayment(token: string, input: PaymentInput) {
     if (recordableSenders(ctx).length === 0) throw new ActionError("payment_needs_claim");
     throw new ActionError("payment_cannot_record");
   }
+  if (detail.event.settled) throw new ActionError("tab_settled");
   if (detail.event.draft) throw new ActionError("payment_tab_draft");
   assertPositiveCents(input.amountCents, "Amount");
   const note = normalizePaymentNote(input.note);
@@ -1188,6 +1238,7 @@ async function updatePayment(token: string, paymentId: number, input: PaymentUpd
   if (!canModifyPayment(ctx, row)) {
     throw new ActionError("payment_cannot_edit");
   }
+  if (detail.event.settled) throw new ActionError("tab_settled");
 
   const patch: Partial<typeof payments.$inferInsert> = {};
   if (input.amountCents != null) {
@@ -1221,6 +1272,7 @@ async function deletePayment(token: string, paymentId: number) {
   if (!canModifyPayment(ctx, row)) {
     throw new ActionError("payment_cannot_delete");
   }
+  if (detail.event.settled) throw new ActionError("tab_settled");
   await db.delete(payments).where(eq(payments.id, paymentId));
   revalidatePath(`/e/${token}`);
 }

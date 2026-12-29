@@ -48,6 +48,7 @@ export const common = {
     generic: "Something went wrong.",
     eventNotFound: "This tab no longer exists.",
     notOnTab: "Only people on this tab can make changes.",
+    tabSettled: "This tab is settled, so it can't be changed. Its owner can reopen it in settings.",
   },
   /** Beside a setting that's shown but not built yet. */
   comingLater: "Coming later",

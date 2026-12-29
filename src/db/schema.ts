@@ -115,6 +115,8 @@ export const events = pgTable(
     currency: text("currency").notNull().default("CAD"),
     /** Not ready to pay: no suggested transfers and no new payments. Set by the owner. */
     draft: boolean("draft").notNull().default(false),
+    /** Closed: nothing that moves money changes until the owner reopens it. Never on with `draft`. */
+    settled: boolean("settled").notNull().default(false),
     createdAt: timestamp("created_at")
       .notNull()
       .$defaultFn(() => new Date()),

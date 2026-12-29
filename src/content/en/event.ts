@@ -257,6 +257,7 @@ export const event = {
       currency: "Pick a currency from the list.",
       currency_decimals:
         "This tab already has expenses or payments, so its currency can only change to one with the same number of decimals.",
+      currency_settled: "The currency can't change while the tab is settled. Reopen it first.",
     },
   },
 
@@ -280,6 +281,7 @@ export const event = {
     onlyOwnerCanDecideClaims: "Only the event owner can decide claims",
     inviteEmailFailed: "Couldn't send the invite email. Share the tab link with them instead",
     notOnTab: common.errors.notOnTab,
+    tabSettled: common.errors.tabSettled,
     deleteOnlyOwner: "Only the event owner can delete this event",
     settingsOnlyOwner: "Only the event owner can change this setting",
     ownerTransferNeedsAccount: "The tab can only go to someone with an account on it",
