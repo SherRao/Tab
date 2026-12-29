@@ -803,6 +803,20 @@ The template mentions Playwright and axe checks, but Playwright isn't set up
 in this repo yet. Don't claim Playwright coverage. List the manual checks you
 did in Testing Notes instead.
 
+**Visual changes need before and after pictures.** If a PR changes anything a
+person can see (markup, styles, copy shown on screen, layout, or a state such
+as a dialog or error), its description must include a before and an after
+screenshot of each changed screen or state, in the description itself, not
+only in a comment. Add them with the GitHub CLI's attach flag: `gh pr create`
+or `gh pr edit` with `--attach <file>#<alt text>`, so the images are uploaded
+and embedded inline. Don't link local paths, and don't
+use a gist or a committed image file: gists reject binaries, and committed
+images clutter the repo. Capture the "before" from the base branch (for
+example, a detached worktree of `origin/main`) and the "after" from the PR
+branch, with the same viewport and a synthetic account, never real names or
+emails. If a screen can't be captured, say so in Testing Notes and name the
+state that wasn't shown; don't leave the section empty.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
