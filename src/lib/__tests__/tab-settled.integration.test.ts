@@ -357,9 +357,9 @@ describe.skipIf(!hasDb)("the auto-settle clock", () => {
 
   it("restarts when settings are saved with nothing changed", async () => {
     const { token, eventId } = await seedTab();
-    const { settled: _, lastActivityAt: __, ...before } = await eventOf(token);
+    const before = await eventOf(token);
     expect(await restarts(eventId, () => saveSettings(token))).toBe(true);
-    expect(await eventOf(token)).toMatchObject(before);
+    expect(await eventOf(token)).toEqual({ ...before, lastActivityAt: expect.any(Date) });
   });
 
   it("restarts when an invitation is accepted or declined, even on a settled tab", async () => {
