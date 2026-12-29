@@ -5,15 +5,14 @@
 - `events.shareToken` is unique and is the only key to `/e/[token]`. Everything that builds a tab
   link from the database (`/tabs`, invitations list, notifications, admin reports,
   `invitedEventPath`) reads it live. Links already sent out are the only stored copies.
-- `sendInvitation` (`src/lib/actions.ts`) emails
-  `/auth/verify?token=…&next=/e/<token>`, and the verify route prefers `next` over
-  `invitedEventPath`. Its sign-in token lasts 15 minutes (`LOGIN_TOKEN_TTL_MS`).
+- `sendInvitation` (`src/lib/actions.ts`) emails a sign-in link with `next=/e/<token>`, so an
+  invitation keeps the old link. Its sign-in token lasts 15 minutes (`LOGIN_TOKEN_TTL_MS`), and
+  the invitation itself is listed on `/tabs` by the live join.
 - The Sharing card in `event-settings-form.tsx` is inside the settings save `<form>`.
 
 ## Goals / Non-Goals
 
-**Goals:** one owner-only write on the event row; old invitations that can still sign someone in
-keep landing on the tab.
+**Goals:** one owner-only write on the event row.
 
 **Non-Goals:** see proposal.md. No schema change or migration.
 
@@ -47,26 +46,21 @@ Confirmation follows `settle-tab-form.tsx` (`ui/modal`, `SubmitButton`, autofocu
 rather than `delete-tab-button.tsx`'s `window.confirm`. The success message is a `ui/notice` on
 the settings page, shown for `?regenerated=1`.
 
-### Invitation links use the invited tab's current path
+### Invitation emails are not rewritten
 
-In the verify route, for a token with a `participantId`, `invitedEventPath` wins over `next`; the
-same value is passed on as `next` to `/auth/signup`, or a new account would still be sent to the
-old link. Tokens without a `participantId` are unchanged.
-
-Alternative: stop putting `next` in invitation emails. That wouldn't fix emails already sent.
+Invitations keep their sign-in flow unchanged. An invitation email sent before a regenerate still
+carries the old path, so following it, inside or after its 15 minutes, lands on the not-found page.
+The invitation remains on `/tabs` once the invited account signs in. No change to `/auth/verify`
+or signup.
 
 ## Risks / Trade-offs
 
-- [An unexpired invitation gives its holder the new link, even if the invitation was since
-  declined or retired] → Accepted: it needs the invited mailbox and lasts at most 15 minutes.
-- [After 15 minutes an invitation email has no working link: its sign-in link is expired, and the
-  plain fallback link is the old one] → Accepted: the invitation stays on `/tabs`. A person with
-  no account has to sign up with the invited address. Longer-lived invitations are out of scope.
+- [Invitation emails sent before a regenerate lead to the not-found page] → Accepted, by owner
+  decision: the old link is meant to stop working. The invitation stays on `/tabs`, and the owner
+  can send the new link.
 - [Old notification emails lead to the not-found page] → Intended; in-app notifications and
   `/tabs` use the new link.
 - [People on the tab with it open see the not-found page] → Intended; `/tabs` has the new link.
-- [Regenerating between following an invitation and finishing signup sends the new account to
-  the old link] → Accepted: a seconds-wide window, and `/tabs` lists the invitation.
 - [Unarchived `mark-tab-settled` also modifies "Planned settings appear disabled", which this
   change removes] → Archive `mark-tab-settled` before this change.
 

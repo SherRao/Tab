@@ -15,8 +15,8 @@ tab. (GitHub issue #207.)
 - It works on draft and settled tabs, and restarts the auto-settle clock.
 - People on the tab still reach it from `/tabs`. Notifications, admin reports, and invitations use
   the new link from then on.
-- An emailed invitation link sent before the change, and still within its 15 minutes, lands on the
-  tab at its current link.
+- Invitation emails sent before the change still carry the old link, so following one shows the
+  not-found page. The invitation stays listed on `/tabs` for the invited account.
 
 ## Capabilities
 
@@ -29,7 +29,6 @@ None.
 - `events`: the owner can replace a tab's share link.
 - `event-settings`: the regenerate control becomes a working, confirmed action; the "planned
   settings" requirement goes, as nothing on the page is planned any more.
-- `authentication`: an invitation link lands on the invited tab's current link.
 
 ## Non-goals
 
@@ -42,7 +41,6 @@ None.
 
 - `src/lib/actions.ts` (new owner-only action), `src/lib/queries.ts` (token generator shared with
   create).
-- `src/app/auth/verify/route.ts` (where an invitation link lands).
 - `src/components/event/` (the Sharing card gets its own form), the settings page.
 - `src/content/en/event.ts`, `AGENTS.md`, integration tests.
 - No schema change, migration, new dependency, or change to what is stored about anyone.
