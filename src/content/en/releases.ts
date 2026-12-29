@@ -8,6 +8,13 @@ import type { ReleaseNote } from "@/lib/release-note-rules";
  * Every entry must pass `validateReleaseNote` (see the content test).
  */
 export const releaseNotes: Record<string, ReleaseNote | null> = {
+  "0.24.0": {
+    headline: "A new dashboard for your money across tabs",
+    items: [
+      "You now have a personal dashboard that shows your own money across all the tabs you're on.",
+      "Clicking the tab mark in the header now takes you to the landing page.",
+    ],
+  },
   "0.23.0": {
     headline: "Delete your account and add a profile picture",
     items: [

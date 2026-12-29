@@ -45,6 +45,7 @@ import {
   type CreateParticipantEntry,
   type Invitee,
 } from "./participants";
+import type { DashboardTab } from "./dashboard";
 import type { EventDates } from "./event-dates";
 import { tabStanding, summarizeTab, type TabStanding, type TabSummary } from "./tab-summary";
 import { DEFAULT_CURRENCY, type CurrencyCode } from "./currency";
@@ -516,6 +517,45 @@ export async function getTabSummaries(
       }),
     ]),
   );
+}
+
+/**
+ * The tabs the account is on, with everything `buildDashboard` needs, in a
+ * fixed number of queries. Participants come in id order, like on the event
+ * page, since that order decides who gets a spare cent.
+ */
+export async function getDashboardTabs(userId: number): Promise<DashboardTab[]> {
+  const tabs = await getParticipatingEvents(userId);
+  if (tabs.length === 0) return [];
+  const eventIds = tabs.map((tab) => tab.id);
+  const [participantRows, expensesByEvent, groupsByEvent, paymentsByEvent] = await Promise.all([
+    db
+      .select({
+        id: participants.id,
+        eventId: participants.eventId,
+        name: participants.name,
+        userId: participants.userId,
+        displayName: users.displayName,
+        username: users.username,
+        avatar: users.avatar,
+      })
+      .from(participants)
+      .leftJoin(users, eq(participants.userId, users.id))
+      .where(inArray(participants.eventId, eventIds))
+      .orderBy(asc(participants.id)),
+    getExpensesForEvents(eventIds),
+    getGroupsForEvents(eventIds),
+    getPaymentsForEvents(eventIds),
+  ]);
+  const peopleByEvent = Map.groupBy(participantRows, (p) => p.eventId);
+
+  return tabs.map((tab) => ({
+    ...tab,
+    participants: peopleByEvent.get(tab.id) ?? [],
+    expenses: expensesByEvent.get(tab.id) ?? [],
+    groups: groupsByEvent.get(tab.id) ?? [],
+    payments: paymentsByEvent.get(tab.id) ?? [],
+  }));
 }
 
 /** Whether a tab has receipts and unpaid balances, as the event page nets them. */

@@ -5,6 +5,7 @@ import { account } from "@/content/en/account";
 import { auth } from "@/content/en/auth";
 import { common } from "@/content/en/common";
 import { create } from "@/content/en/create";
+import { dashboard } from "@/content/en/dashboard";
 import { event } from "@/content/en/event";
 import { expense } from "@/content/en/expense";
 import { landing } from "@/content/en/landing";
@@ -50,6 +51,7 @@ const content = {
   auth,
   create,
   tabs,
+  dashboard,
   event,
   expense,
   payment,
