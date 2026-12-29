@@ -781,6 +781,93 @@ describe("draft tab", () => {
   });
 });
 
+describe("settled tab", () => {
+  const editor = {
+    token: "tok",
+    participants: [],
+    recordableSenderIds: [1],
+    recipientsBySender: { 1: [2] },
+    defaultSenderId: 1,
+    claimHref: "/signin",
+    currency: "CAD",
+  };
+  const transfers = [{ fromId: 1, toId: 2, amountCents: 1234 }];
+  const summary = (net: number) =>
+    renderToStaticMarkup(
+      createElement(YourMove, {
+        viewer: { id: 9 },
+        viewerParticipantId: 1,
+        nets: new Map([[1, net]]),
+        transfers,
+        pendingClaimCount: 0,
+        nameOf: new Map(),
+        avatarOf: new Map(),
+        handlesOf: new Map(),
+        editor,
+        settled: true,
+        isOwner: true,
+      }),
+    );
+
+  it("gives the balance that was left, with nothing to pay or switch", () => {
+    expect(summary(-333)).toContain("You owe ");
+    expect(summary(-333)).toContain("CA$3.33");
+    expect(summary(333)).toContain("You get back ");
+    for (const html of [summary(-333), summary(333)]) {
+      expect(html).not.toMatch(/all settled|CA\$12\.34|Mark as paid|<form/);
+    }
+    expect(summary(0)).toContain("You&#x27;re all settled");
+  });
+
+  it("offers no payment and no all-settled stamp on the Settle up tab", () => {
+    for (const suggested of [transfers, []]) {
+      const html = renderToStaticMarkup(
+        createElement(PaymentsPanel, {
+          ...editor,
+          settled: true,
+          transfers: suggested,
+          history: [],
+          nameOf: new Map(),
+          avatarOf: new Map(),
+          viewerParticipantId: 1,
+          handlesOf: new Map(),
+        }),
+      );
+      expect(html).toContain("This tab is settled");
+      expect(html).not.toMatch(/All settled|CA\$12\.34|Mark as paid|Record a payment/);
+    }
+  });
+
+  it("is tagged and explained in the header, which drops the add and sign-in links", () => {
+    const header = (isOwner: boolean, viewerSignedIn = true) =>
+      renderToStaticMarkup(
+        createElement(EventHeader, {
+          token: "tok",
+          eventName: "Cabin",
+          description: null,
+          viewerSignedIn,
+          canEdit: isOwner,
+          invited: false,
+          claimPending: false,
+          isOwner,
+          receiptCount: 0,
+          grandTotalCents: 0,
+          currency: "CAD",
+          startsOn: null,
+          endsOn: null,
+          settled: true,
+        }),
+      );
+    for (const html of [header(true), header(false), header(false, false)]) {
+      expect(html).toContain(">Settled<");
+      expect(html).toContain("This tab is settled");
+      expect(html).not.toMatch(/expenses\/new|Only people on this tab|Sign in to edit/);
+    }
+    expect(header(true)).toContain("You can reopen it in settings.");
+    expect(header(false)).not.toContain("You can reopen");
+  });
+});
+
 describe("EventTabs", () => {
   const render = (query: string, settleCount = 3, groupsCount = 0) => {
     search = query;

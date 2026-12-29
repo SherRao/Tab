@@ -115,6 +115,15 @@ export const events = pgTable(
     currency: text("currency").notNull().default("CAD"),
     /** Not ready to pay: no suggested transfers and no new payments. Set by the owner. */
     draft: boolean("draft").notNull().default(false),
+    /** Closed: nothing that moves money changes until the owner reopens it. Never on with `draft`. */
+    settled: boolean("settled").notNull().default(false),
+    /** When anything on the tab last changed (`touchEvent`). Milliseconds, to compare as a JS date. */
+    lastActivityAt: timestamp("last_activity_at", { precision: 3 })
+      .notNull()
+      .defaultNow()
+      .$defaultFn(() => new Date()),
+    /** When its owner was told it will settle itself; void once `lastActivityAt` is later. */
+    settleWarnedAt: timestamp("settle_warned_at", { precision: 3 }),
     createdAt: timestamp("created_at")
       .notNull()
       .$defaultFn(() => new Date()),
@@ -370,6 +379,7 @@ export const NOTIFICATION_TYPES = [
   "claim_denied",
   "payment_recorded",
   "tab_ready",
+  "tab_settling",
   "release",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];

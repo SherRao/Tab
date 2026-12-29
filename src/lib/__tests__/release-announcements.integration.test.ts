@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import postgres from "postgres";
 import { and, eq } from "drizzle-orm";
-import { hasDb } from "./test-db";
+import { hasDb, useOwnDatabase } from "./test-db";
 
 const sendEmailBatchMock = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/email", async (importOriginal) => ({
@@ -14,8 +13,7 @@ vi.mock("@/lib/email", async (importOriginal) => ({
  * its own database (`<test db>_releases`), created and migrated here, instead
  * of the shared test database other files assert notification counts in.
  */
-let dbName = "";
-let adminUrl = "";
+let dropDatabase = async () => {};
 
 let dbModule: typeof import("@/db");
 let schema: typeof import("@/db/schema");
@@ -71,37 +69,13 @@ async function clearUsers() {
 
 beforeAll(async () => {
   if (!hasDb) return;
-  const url = new URL(process.env.POSTGRES_URL!);
-  dbName = `${decodeURIComponent(url.pathname.slice(1))}_releases`;
-  if (!/^[A-Za-z0-9_]+$/.test(dbName)) throw new Error(`Unexpected database name ${dbName}`);
-  const admin = new URL(url);
-  admin.pathname = "/postgres";
-  adminUrl = admin.toString();
-  const sql = postgres(adminUrl, { max: 1, onnotice: () => {} });
-  try {
-    await sql.unsafe(`DROP DATABASE IF EXISTS "${dbName}" WITH (FORCE)`);
-    await sql.unsafe(`CREATE DATABASE "${dbName}"`);
-  } finally {
-    await sql.end();
-  }
-  url.pathname = `/${dbName}`;
-  process.env.POSTGRES_URL = url.toString();
-
+  dropDatabase = await useOwnDatabase("releases");
   dbModule = await import("@/db");
-  await dbModule.runMigrations();
   schema = await import("@/db/schema");
   lib = await import("@/lib/release-announcements");
 }, 60_000);
 
-afterAll(async () => {
-  if (!hasDb) return;
-  const sql = postgres(adminUrl, { max: 1, onnotice: () => {} });
-  try {
-    await sql.unsafe(`DROP DATABASE IF EXISTS "${dbName}" WITH (FORCE)`);
-  } finally {
-    await sql.end();
-  }
-});
+afterAll(() => dropDatabase());
 
 beforeEach(async () => {
   sendEmailBatchMock.mockReset();

@@ -10,7 +10,7 @@ export const privacy = {
       heading: "What Tab keeps",
       items: [
         "Your account: email address, username, display name, picture choice, and default currency.",
-        "Your tabs: the name, the description, optional dates, currency, the people on it or invited to it, receipts with their items, tax, tip, and optional date and time, payments and their notes, groups, and requests to be linked to a person.",
+        "Your tabs: the name, the description, optional dates, currency, the people on it or invited to it, receipts with their items, tax, tip, and optional date and time, payments and their notes, groups, requests to be linked to a person, and when something on it last changed.",
         "Emails of people you add by email, so Tab can invite them, and show them the invitation when they sign in with that address. They don't need an account yet. If you enter only an email, the part before the @ becomes their name on the tab.",
         "Sign-in links and sessions, which keep you signed in.",
         "Notifications: which tab each is about, who did what, when, and whether you've read it. Notifications about Tab's own updates say only which update. Also your notification settings.",
@@ -33,7 +33,7 @@ export const privacy = {
         "Signed-in people can find your account by part of your username, the start of a word in your display name, or your exact email address. People who share a tab with you can also find you by any part of your name, or with a typo in it, and when either of you adds people, Tab can suggest the other. Results and suggestions show the username, display name, and picture, never the email. An exact email match does reveal that an account exists.",
         "Tab doesn't show your email address to other people who use Tab, unless you add it as a payment handle.",
         "Adding you to a tab only invites you. You join it when you accept, and if you decline, your name stays there without your account.",
-        "Your payment handles show only to a signed-in person who owes you money on a tab you've joined, beside the payment they'd make to you. Tabs still marked as a draft don't show them.",
+        "Your payment handles show only to a signed-in person who owes you money on a tab you've joined, beside the payment they'd make to you. Tabs marked as a draft or settled don't show them.",
         "Whoever runs Tab has a private admin view that only they can reach. It lists every tab with its name, its owner's username, its link, how many people and receipts it has, and its total, and they can open any tab from it. It also lists every account with its display name, username, email address, the day it joined, whether it's signed in on any device, whether Google is connected, and how many tabs it's on. And it shows overall counts, such as how many accounts and tabs there are.",
         "Whoever runs Tab can reach the stored data. The companies below handle only the parts described there.",
       ],
@@ -43,7 +43,7 @@ export const privacy = {
       items: [
         "Vercel hosts Tab and counts page views with Vercel Analytics.",
         "Resend delivers the emails Tab sends. It gets the recipient's address and the message, which includes the sign-in link.",
-        "Resend also delivers notification emails, which Tab sends to your account's email address when someone invites you to a tab, asks to join or answers a request to join, records a payment with you, or marks a tab you pay or are paid on ready to settle up, unless you turn them off. They include the tab's name, the other person's display name, and for a payment its amount.",
+        "Resend also delivers notification emails, which Tab sends to your account's email address when someone invites you to a tab, asks to join or answers a request to join, records a payment with you, or marks a tab you pay or are paid on ready to settle up, and when a tab you own with unpaid balances is about to be marked settled, unless you turn them off. They include the tab's name, the other person's display name if someone did it, and for a payment its amount.",
         "Resend also delivers update emails about new features and improvements in Tab, only to people who turn them on in their notification settings. They go to your account's email address and carry nothing about anyone's tabs.",
         "Google, only if you choose Google sign-in. Tab asks Google for your account id and email address and nothing else. It uses them to sign you in, and a new account uses that email as its Tab email. Tab keeps no Google access tokens. Google knows you signed in to Tab, and its own privacy policy covers that.",
         "Microsoft Azure, only if you scan a receipt. It gets the photo, and nothing about your account. See the next section.",
@@ -71,6 +71,7 @@ export const privacy = {
       heading: "How long",
       items: [
         "Accounts and tabs stay until they are deleted. Tab doesn't delete old ones on a schedule.",
+        "A tab nobody changes for a while is marked settled, which locks it but deletes nothing. Its owner can reopen it.",
         "Sign-in links expire after 15 minutes.",
         "A session stops working after 30 days without use, or when you sign out.",
         "The record of a scan is kept for one to two months, then removed the next time anyone scans a receipt.",

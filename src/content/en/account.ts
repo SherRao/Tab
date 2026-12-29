@@ -295,7 +295,7 @@ export const account = {
       },
       payments: {
         label: "Payments",
-        hint: "Someone else records a payment to or from you, or a tab you pay or are paid on is ready.",
+        hint: "Someone else records a payment to or from you, a tab you pay or are paid on is ready, or a tab you own with unpaid balances is about to be marked settled.",
       },
       releases: {
         label: "Tab updates",

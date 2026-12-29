@@ -196,6 +196,7 @@ describe.skipIf(!hasDb)("updateEventSettingsAction", () => {
     const saved = await eventFor(token);
     expect(saved.ownerId).toBe(ownerId);
     expect(saved.shareToken).toBe(token);
+    expect(saved.settled).toBe(false);
   });
 
   describe("currency", () => {

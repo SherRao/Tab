@@ -24,6 +24,7 @@ import {
   rankMatches,
   type PeopleQuery,
 } from "./people-match";
+import { touchEvent } from "./tab-activity";
 
 export type ParticipantRow = typeof participants.$inferSelect;
 
@@ -341,6 +342,7 @@ export async function linkAccount(
     .update(participants)
     .set(NO_INVITATION)
     .where(and(eq(participants.eventId, eventId), invitationFor(account)));
+  await touchEvent(eventId, tx);
   return true;
 }
 

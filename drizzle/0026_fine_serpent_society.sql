@@ -1,0 +1,1 @@
+ALTER TABLE "events" ADD COLUMN "settled" boolean DEFAULT false NOT NULL;

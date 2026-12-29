@@ -2,8 +2,8 @@ import Link from "next/link";
 import { formatEventDates } from "@/lib/event-dates";
 import { formatCents } from "@/lib/format";
 import type { TabSummary } from "@/lib/tab-summary";
-import { DraftTag } from "@/components/ui/draft-tag";
 import { Fill } from "@/components/ui/fill";
+import { StatusTag } from "@/components/ui/status-tag";
 import { tabs } from "@/content/en/tabs";
 
 const copy = tabs.row;
@@ -17,6 +17,7 @@ export interface TabListEvent {
   endsOn: string | null;
   currency: string;
   draft: boolean;
+  settled: boolean;
 }
 
 function ViewerBalance({ netCents, currency }: { netCents: number; currency: string }) {
@@ -68,7 +69,7 @@ export function TabList({
                   {event.name}
                 </span>
                 <span className="label-mono flex flex-wrap items-baseline gap-x-4 gap-y-1 text-stone-500 sm:shrink-0 sm:justify-end">
-                  {event.draft && <DraftTag />}
+                  <StatusTag draft={event.draft} settled={event.settled} />
                   <span>
                     {formatEventDates(event, { withYear: false }) ??
                       event.createdAt.toLocaleDateString("en-US", {

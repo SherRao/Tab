@@ -8,6 +8,7 @@ import NewExpensePage from "../page";
 const state = vi.hoisted(() => ({
   viewerId: 7,
   ownerId: 7,
+  settled: false,
   participants: [] as Array<{
     id: number;
     name: string;
@@ -22,7 +23,7 @@ vi.mock("@/lib/actions", () => ({}));
 vi.mock("@/lib/auth", () => ({ requireSession: async () => ({ id: state.viewerId }) }));
 vi.mock("@/lib/queries", () => ({
   getEventByToken: async () => ({
-    event: { id: 1, ownerId: state.ownerId, name: "Trip", currency: "CAD" },
+    event: { id: 1, ownerId: state.ownerId, name: "Trip", currency: "CAD", settled: state.settled },
     participants: state.participants,
   }),
   getExpenses: async () => [],
@@ -53,6 +54,7 @@ describe("NewExpensePage", () => {
     redirect.mockClear();
     state.viewerId = 7;
     state.ownerId = 7;
+    state.settled = false;
     state.participants = [
       { id: 1, name: "Ana", userId: 7, userDisplayName: null },
       { id: 2, name: "Ben", userId: 8, userDisplayName: null },
@@ -108,6 +110,12 @@ describe("NewExpensePage", () => {
 
   it("sends someone who isn't on the tab back to it", async () => {
     state.viewerId = 99;
+    await NewExpensePage({ params: Promise.resolve({ token: "t" }) });
+    expect(redirect).toHaveBeenCalledWith("/e/t");
+  });
+
+  it("sends everyone back from a settled tab, the owner included", async () => {
+    state.settled = true;
     await NewExpensePage({ params: Promise.resolve({ token: "t" }) });
     expect(redirect).toHaveBeenCalledWith("/e/t");
   });

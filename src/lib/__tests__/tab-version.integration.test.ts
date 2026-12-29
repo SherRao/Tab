@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { AVATAR_PRESETS } from "../avatar-presets";
 import { hasDb } from "./test-db";
@@ -111,6 +112,16 @@ describe.skipIf(!hasDb)("tab version", () => {
       people.addParticipant(other.eventId, { mode: "guest", name: "Zoe" }),
     );
     expect(await versionOf(tab.token)).toBe(before);
+  });
+
+  it("ignores the auto-settle clock, which the page doesn't show", async () => {
+    const { token, eventId } = await seed();
+    const before = await versionOf(token);
+    await db
+      .update(schema.events)
+      .set({ lastActivityAt: new Date(0), settleWarnedAt: new Date() })
+      .where(eq(schema.events.id, eventId));
+    expect(await versionOf(token)).toBe(before);
   });
 
   it("changes with people and with a linked account's name and picture", async () => {

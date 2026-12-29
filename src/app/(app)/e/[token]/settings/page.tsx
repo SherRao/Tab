@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { eventHasMoney, getEventByToken } from "@/lib/queries";
+import { eventHasMoney, getEventByToken, getTabStanding } from "@/lib/queries";
 import { requireSession } from "@/lib/auth";
 import { eventErrorPath } from "@/lib/event-errors";
 import AppFrame from "@/components/layout/app-frame";
@@ -35,7 +35,10 @@ export default async function EventSettingsPage({
     redirect(eventErrorPath(token, "settings", "only_owner_can_change_settings"));
   }
 
-  const hasMoney = await eventHasMoney(event.id);
+  const [hasMoney, { hasUnpaid }] = await Promise.all([
+    eventHasMoney(event.id),
+    getTabStanding(event.id),
+  ]);
 
   const errorMessage = ownValue(copy.errors, error);
 
@@ -52,7 +55,7 @@ export default async function EventSettingsPage({
 
       <EventSettingsForm
         // Remount after a save so the form shows the stored values.
-        key={`${event.name}|${event.description}|${event.startsOn}|${event.endsOn}|${event.simplifyDebts}|${event.currency}`}
+        key={`${event.name}|${event.description}|${event.startsOn}|${event.endsOn}|${event.simplifyDebts}|${event.currency}|${event.settled}`}
         token={token}
         eventName={event.name}
         description={event.description}
@@ -61,6 +64,8 @@ export default async function EventSettingsPage({
         simplifyDebts={event.simplifyDebts}
         currency={event.currency}
         hasMoney={hasMoney}
+        settled={event.settled}
+        hasUnpaid={hasUnpaid}
         ownerName={viewer.displayName}
         ownerCandidates={transferCandidates(detail.participants, event.ownerId).map((p) => ({
           id: p.id,

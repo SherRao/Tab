@@ -12,6 +12,35 @@ export interface TabSummary {
   viewerNetCents: number | null;
 }
 
+export interface TabStanding {
+  hasReceipts: boolean;
+  /** Someone's balance isn't zero, by even one cent. */
+  hasUnpaid: boolean;
+}
+
+interface TabMoney {
+  participants: { id: number; name: string }[];
+  expenses: ExpenseWithItems[];
+  groups: GroupView[];
+  payments: LedgerPayment[];
+}
+
+const netsOf = ({ participants, expenses, groups, payments }: TabMoney) =>
+  computeNetBalances(
+    participants,
+    toLedgerExpenses(expenses),
+    groupMemberLookupFor(groups),
+    payments,
+  );
+
+/** Whether a tab still has anything to pay, for settling it. */
+export function tabStanding(money: TabMoney): TabStanding {
+  return {
+    hasReceipts: money.expenses.length > 0,
+    hasUnpaid: [...netsOf(money).values()].some((net) => net !== 0),
+  };
+}
+
 /**
  * A tab's receipts total and the viewer's net balance, computed the way the
  * event page computes them: the viewer is the first participant linked to
@@ -34,11 +63,6 @@ export function summarizeTab({
   const totalCents = expenses.reduce((sum, r) => sum + r.expense.totalCents, 0);
   const viewer = participants.find((p) => p.userId === viewerUserId);
   if (!viewer) return { totalCents, viewerNetCents: null };
-  const nets = computeNetBalances(
-    participants,
-    toLedgerExpenses(expenses),
-    groupMemberLookupFor(groups),
-    payments,
-  );
+  const nets = netsOf({ participants, expenses, groups, payments });
   return { totalCents, viewerNetCents: nets.get(viewer.id) ?? 0 };
 }

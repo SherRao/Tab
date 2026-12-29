@@ -21,6 +21,7 @@ export const MAX_LINE_ITEMS = 200;
 const MESSAGES = {
   event_not_found: common.errors.eventNotFound,
   not_on_tab: common.errors.notOnTab,
+  tab_settled: common.errors.tabSettled,
   expense_not_found: expense.editor.errors.notFound,
   expense_amount_out_of_range: expense.editor.errors.amountOutOfRange,
   description_too_long: expense.editor.errors.descriptionTooLong,
@@ -49,7 +50,12 @@ const MESSAGES = {
 
 export type ActionErrorCode = keyof typeof MESSAGES;
 
-export type GroupErrorCode = "event_not_found" | "not_on_tab" | "group_not_found" | "group_in_use";
+export type GroupErrorCode =
+  | "event_not_found"
+  | "not_on_tab"
+  | "tab_settled"
+  | "group_not_found"
+  | "group_in_use";
 
 /** What a message needs filled in that only the server knows. */
 type ErrorValues = Record<string, TemplateValue>;

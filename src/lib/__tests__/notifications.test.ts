@@ -54,6 +54,15 @@ describe("notificationPath", () => {
   });
 });
 
+describe("tab settling", () => {
+  it("is a payments notification that opens Settle up", () => {
+    expect(categoryOf("tab_settling")).toBe("payments");
+    expect(notificationPath("tab_settling", { shareToken: "tok" }, false)).toBe(
+      "/e/tok?view=settle",
+    );
+  });
+});
+
 describe("releaseAnchor", () => {
   it("writes the version with dashes", () => {
     expect(releaseAnchor("0.16.0")).toBe("release-0-16-0");
