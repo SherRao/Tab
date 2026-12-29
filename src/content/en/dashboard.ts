@@ -33,7 +33,7 @@ export const dashboard = {
   },
   people: {
     heading: "By person",
-    hint: "Payments recorded between you and each person. Drafts count.",
+    hint: "Payments recorded between you and each person.",
     empty: "No payments to show.",
     paidYou: "Paid you",
     youPaid: "You paid",
@@ -42,7 +42,7 @@ export const dashboard = {
   },
   months: {
     heading: "Spending by month",
-    hint: "Your own share of receipts, by purchase date. Drafts count.",
+    hint: "Your own share of receipts, by purchase date.",
     empty: "No spending to show.",
     split: "Split by tab",
     unsplit: "Stop splitting by tab",
@@ -53,7 +53,7 @@ export const dashboard = {
   },
   tabs: {
     heading: "Spending by tab",
-    hint: "Your own share of each tab. Drafts count.",
+    hint: "Your own share of each tab.",
     empty: "No spending to show.",
   },
   history: {

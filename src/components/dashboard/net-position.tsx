@@ -10,7 +10,9 @@ function Total({ label, amount, tone }: { label: string; amount: string; tone: s
   return (
     <div className="min-w-0">
       <dt className="label-mono text-stone-500">{label}</dt>
-      <dd className={`mt-1 font-mono text-xl font-semibold break-words tabular-nums ${tone}`}>
+      <dd
+        className={`mt-1 font-mono text-xl font-semibold break-words sm:text-3xl tabular-nums ${tone}`}
+      >
         {amount}
       </dd>
     </div>

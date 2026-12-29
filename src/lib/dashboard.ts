@@ -16,6 +16,7 @@ export interface DashboardTab {
   shareToken: string;
   createdAt: Date;
   startsOn: string | null;
+  endsOn: string | null;
   currency: string;
   draft: boolean;
   settled: boolean;
@@ -65,6 +66,9 @@ export interface SpendingTab {
   shareToken: string;
   draft: boolean;
   settled: boolean;
+  createdAt: Date;
+  startsOn: string | null;
+  endsOn: string | null;
   cents: number;
 }
 
@@ -248,6 +252,9 @@ function currencySpending(
       shareToken: tab.shareToken,
       draft: tab.draft,
       settled: tab.settled,
+      createdAt: tab.createdAt,
+      startsOn: tab.startsOn,
+      endsOn: tab.endsOn,
       cents,
     })),
   };

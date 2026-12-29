@@ -66,6 +66,7 @@ function makeTab(
     shareToken: `token-${id}`,
     createdAt: new Date(createdAt),
     startsOn: null,
+    endsOn: null,
     currency: "CAD",
     draft: false,
     settled: false,

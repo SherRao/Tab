@@ -295,12 +295,17 @@ The viewer SHALL be able to turn splitting the monthly chart by tab on and off, 
 
 ### Requirement: Spending by tab
 
-For each currency, the dashboard SHALL list the viewer's share of each tab within the filter, most recent tab first in the same order as the recent-tabs filter, each linking to its event page. Tabs where that share is zero SHALL be left out.
+For each currency, the dashboard SHALL list the viewer's share of each tab within the filter, most recent tab first in the same order as the recent-tabs filter, each linking to its event page. Each row SHALL show the tab's date as `/tabs` does: its event date or range, else the day it was created (UTC). Tabs where that share is zero SHALL be left out.
 
 #### Scenario: Share instead of total
 
 - **WHEN** a tab's only receipt is 1000 cents split evenly three ways and the viewer takes the remainder cent
 - **THEN** its row shows $3.34, not $10.00
+
+#### Scenario: Tab without a date
+
+- **WHEN** a tab has no event date and was created on November 30, 2026 (UTC)
+- **THEN** its row shows Nov 30
 
 #### Scenario: Range covers part of a tab
 

@@ -76,7 +76,28 @@ const SPENDING: Dashboard = {
           },
           { month: "2025-12", cents: 50, parts: [{ legendIndex: null, cents: 50 }] },
         ],
-        tabs: [{ name: "Trip", shareToken: "tok", draft: true, settled: false, cents: 334 }],
+        tabs: [
+          {
+            name: "Trip",
+            shareToken: "tok",
+            draft: true,
+            settled: false,
+            createdAt: new Date("2026-12-09T12:00:00Z"),
+            startsOn: "2026-12-04",
+            endsOn: null,
+            cents: 334,
+          },
+          {
+            name: "Lunch",
+            shareToken: "tok3",
+            draft: false,
+            settled: false,
+            createdAt: new Date("2026-11-30T23:30:00Z"),
+            startsOn: null,
+            endsOn: null,
+            cents: 100,
+          },
+        ],
       },
     ],
     people: [],
@@ -104,10 +125,12 @@ describe("spending", () => {
     );
   });
 
-  it("links each tab to its page with the viewer's share", () => {
+  it("links each tab to its page with its date and the viewer's share", () => {
     const html = render("", SPENDING);
     expect(html).toContain('href="/e/tok"');
-    expect(textOf(html)).toContain("|Trip|Draft|CA$3.34|");
+    expect(textOf(html)).toContain("|Trip|Dec 4|Draft|CA$3.34|");
+    // Undated: the UTC day it was made.
+    expect(textOf(html)).toContain("|Lunch|Nov 30|CA$1.00|");
   });
 
   it("says when there's nothing to show", () => {
