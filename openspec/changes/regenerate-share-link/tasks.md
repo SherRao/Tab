@@ -33,6 +33,10 @@
 - [x] 2.4 In `AGENTS.md`, drop "regenerate link is rendered disabled until built" from the
   settings page description, and add `share-link-form` to the `event/` components and
   regenerating to the owner-only writes. Verify: the text matches what shipped.
+- [x] 2.5 Hold back replacing while the settings form has unsaved edits: `edited` in
+  `event-settings-form.tsx`, `unsaved` in `share-link-form.tsx`, and `regenerateUnsaved` in
+  `src/content/en/event.ts` (commit `0a6a3e1`). Verify: at 1280px, with an edit, the confirmation
+  shows the warning and no Replace button; with no edit, Replace is shown.
 
 ## 3. Integration check
 

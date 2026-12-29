@@ -46,6 +46,11 @@ Confirmation follows `settle-tab-form.tsx` (`ui/modal`, `SubmitButton`, autofocu
 rather than `delete-tab-button.tsx`'s `window.confirm`. The success message is a `ui/notice` on
 the settings page, shown for `?regenerated=1`.
 
+Unsaved edits: `EventSettingsForm` sets an `edited` flag on its first change (`onChange`), and passes
+it to `ShareLinkForm` as `unsaved`. While it's set, the confirmation shows `regenerateUnsaved` in a
+warning `Notice` and renders no submit button. Nothing is tracked after a successful save, since
+that navigates away from the page.
+
 ### Invitation emails are not rewritten
 
 The invitation flow, `/auth/verify`, and signup don't change. An old invitation email's link lands

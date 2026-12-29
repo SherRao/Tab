@@ -12,6 +12,8 @@ tab. (GitHub issue #207.)
   After a confirmation, the tab gets a new link and the old one stops working for everyone,
   bookmarks and already-sent messages included.
 - The owner lands on the settings page at the new link and is told the link was replaced.
+- While the settings form has unsaved edits, the confirmation holds back replacing, so those edits
+  aren't lost when the page moves to the new link.
 - It works on draft and settled tabs, and restarts the auto-settle clock.
 - People on the tab still reach it from `/tabs`. Notifications, admin reports, and invitations use
   the new link from then on.

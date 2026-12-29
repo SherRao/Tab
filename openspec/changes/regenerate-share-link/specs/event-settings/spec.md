@@ -7,12 +7,19 @@
 The settings page SHALL show the current share link with a working "Regenerate" control, separate
 from the save form. It SHALL replace the link only after the owner confirms a warning that the old
 link stops working. Afterward the owner SHALL be on the settings page at the new link, told that
-the link was replaced.
+the link was replaced. While the settings form has unsaved edits, the confirmation SHALL NOT offer
+to replace the link; it SHALL say the edits must be saved or discarded first.
 
 #### Scenario: Confirm
 
-- **WHEN** the owner chooses "Regenerate" and confirms
+- **WHEN** the owner chooses "Regenerate" with no unsaved edits in the settings form, and confirms
 - **THEN** they are on the new link's settings page, which shows the new link and says it was replaced
+
+#### Scenario: Unsaved settings edits
+
+- **WHEN** the owner has changed the settings form and not saved it, then chooses "Regenerate"
+- **THEN** the confirmation explains that unsaved changes will be lost, and offers no "Replace link"
+  action; Cancel still closes it, and the link is unchanged
 
 #### Scenario: Confirmation required
 
