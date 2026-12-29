@@ -9,12 +9,17 @@ they owe and are owed, who they settle up with, and what they spend over time.
 
 ### Requirement: Dashboard is the signed-in viewer's own page
 
-The system SHALL serve a personal dashboard at `/dashboard` to signed-in users only. It SHALL cover the tabs where the viewer's account is linked to a participant, and no others. A signed-out visitor SHALL be sent to sign in and returned to the page afterward.
+The system SHALL serve a personal dashboard at `/dashboard` to signed-in users only. It SHALL cover the tabs where the viewer's account is linked to a participant, and no others. A signed-out visitor SHALL be sent to sign in and returned to the page afterward, with any filter in the address kept.
 
 #### Scenario: Signed-out visitor
 
 - **WHEN** a signed-out visitor opens `/dashboard`
 - **THEN** they are sent to sign in, and after signing in they return to `/dashboard`
+
+#### Scenario: Signed-out visitor with a filter
+
+- **WHEN** a signed-out visitor opens the dashboard's address with the last 5 tabs selected and signs in
+- **THEN** they return to the dashboard with the last 5 tabs selected
 
 #### Scenario: Tab the viewer owns but isn't on
 
@@ -49,6 +54,16 @@ Every total, list, and chart on the dashboard SHALL be grouped by the tabs' curr
 - **WHEN** the viewer is owed 1000 cents on a CAD tab and 500 cents on a USD tab
 - **THEN** the net position shows CA$10.00 and $5.00 as separate totals, and no combined figure
 
+#### Scenario: Order of currencies
+
+- **WHEN** the viewer's default currency is USD and they have amounts in CAD, EUR, and USD
+- **THEN** USD comes first, then CAD, then EUR
+
+#### Scenario: No amounts in the default currency
+
+- **WHEN** the viewer's default currency is USD and they have amounts only in EUR and CAD
+- **THEN** CAD comes first, then EUR, and USD isn't shown
+
 #### Scenario: Currency without decimals
 
 - **WHEN** the viewer's share on a JPY tab is 1000 yen
@@ -73,9 +88,28 @@ For each currency, the dashboard SHALL show the total the viewer is owed (the su
 - **WHEN** the viewer owes 500 cents on a tab marked as a draft
 - **THEN** those 500 cents don't count toward the net position
 
+### Requirement: Net position shows only currencies with a balance
+
+A currency SHALL appear in the net position when the viewer's balance is not zero on at least one of its tabs that isn't a draft. It SHALL then show both totals, a zero one included. When no currency appears, the net position SHALL say the viewer is settled up.
+
+#### Scenario: Only owing
+
+- **WHEN** the viewer owes 334 cents on their only CAD tab
+- **THEN** CAD shows CA$0.00 owed to them and CA$3.34 they owe
+
+#### Scenario: One currency settled
+
+- **WHEN** the viewer owes 500 cents on a CAD tab and their balance is zero on every USD tab
+- **THEN** the net position shows CAD and leaves USD out
+
 #### Scenario: Nothing outstanding
 
 - **WHEN** the viewer's balance is zero on every tab that isn't a draft
+- **THEN** the net position says they're settled up
+
+#### Scenario: Only draft tabs
+
+- **WHEN** every tab the viewer is on is a draft, and they owe 500 cents on one
 - **THEN** the net position says they're settled up
 
 ### Requirement: Net position ignores filters
@@ -89,7 +123,7 @@ The net position SHALL always cover all the viewer's tabs as they stand now, wha
 
 ### Requirement: One filter at a time
 
-The dashboard SHALL offer the last 5 tabs, the last 10 tabs, all tabs, or a date range, one at a time, with all tabs as the default. The filter SHALL apply to every section except the net position, SHALL show which choice is active, and SHALL be part of the page's address so a reload keeps it.
+The dashboard SHALL offer the last 5 tabs, the last 10 tabs, all tabs, or a date range, one at a time, with all tabs as the default. The filter SHALL apply to every section except the net position, and SHALL be part of the page's address so a reload keeps it.
 
 #### Scenario: Default
 
@@ -99,7 +133,7 @@ The dashboard SHALL offer the last 5 tabs, the last 10 tabs, all tabs, or a date
 #### Scenario: Switching from a range to recent tabs
 
 - **WHEN** a date range is active and the viewer selects the last 5 tabs
-- **THEN** the range is cleared and the sections cover the last 5 tabs
+- **THEN** the range is cleared, its date fields are empty, and the sections cover the last 5 tabs
 
 #### Scenario: Reload
 
@@ -115,6 +149,25 @@ The dashboard SHALL offer the last 5 tabs, the last 10 tabs, all tabs, or a date
 
 - **WHEN** the selected filter leaves a section with nothing to show
 - **THEN** that section says so instead of showing an empty chart or list
+
+### Requirement: The active filter is marked
+
+The dashboard SHALL mark the selected choice among the last 5, last 10, and all tabs, both visibly and to assistive technology. While a date range is in the address, valid or not, none of those choices SHALL be marked. A valid range's days SHALL show in the date fields.
+
+#### Scenario: Recent tabs selected
+
+- **WHEN** the viewer selects the last 5 tabs
+- **THEN** that choice looks selected and is announced as the current one, and the other two aren't
+
+#### Scenario: Valid range
+
+- **WHEN** a range from 2026-11-01 to 2026-11-30 is active
+- **THEN** both days show in the date fields and no choice is marked
+
+#### Scenario: Invalid range
+
+- **WHEN** the address carries a rejected range
+- **THEN** no choice is marked
 
 ### Requirement: Recent tabs are ordered by the tab's date
 
@@ -161,7 +214,7 @@ When a range's day isn't a real calendar day, or its end is before its start, th
 #### Scenario: Impossible day
 
 - **WHEN** the address carries 2026-02-30 as the start
-- **THEN** an error says the date isn't valid
+- **THEN** an error says the date isn't valid, and that date field is empty
 
 #### Scenario: Single day
 
@@ -174,7 +227,7 @@ Spending figures SHALL be the viewer's own share of receipts, never the receipts
 
 #### Scenario: Remainder cent with a filter
 
-- **WHEN** a tab has two 1000-cent receipts split evenly among the viewer and two others, dated in November and December, whose shares for the viewer are 334 and 333 cents, and the range covers only December
+- **WHEN** a tab has two 1000-cent receipts split evenly among the viewer, who was added to the tab first, and two others, the November receipt was entered first and the December one second, so the viewer's shares are 334 and 333 cents, and the range covers only December
 - **THEN** spending shows 333 cents, not the 334 that splitting the December receipt on its own would give
 
 #### Scenario: Whole tab
@@ -213,7 +266,7 @@ For each currency, the dashboard SHALL show a bar chart of the viewer's spending
 
 ### Requirement: Monthly spending can be split by tab
 
-The viewer SHALL be able to turn splitting the monthly chart by tab on and off, and the choice SHALL survive a change of filter. It is off by default. When on, the five tabs they spent most on in that currency within the filter SHALL each get a color, named in a legend, and the rest SHALL be grouped as "Other". Each part's amount SHALL also be available as text.
+The viewer SHALL be able to turn splitting the monthly chart by tab on and off, and the choice SHALL survive a change of filter. It is off by default. When on, the five tabs they spent most on in that currency within the filter SHALL each get a color, named in a legend, and the rest SHALL be grouped as "Other". Each part's amount SHALL also be shown as text.
 
 #### Scenario: Seven tabs
 
@@ -229,6 +282,11 @@ The viewer SHALL be able to turn splitting the monthly chart by tab on and off, 
 
 - **WHEN** a month has shares of 334 cents on one tab and 333 cents on another
 - **THEN** the parts show 334 and 333 cents and the month shows 667
+
+#### Scenario: Order of parts
+
+- **WHEN** a month has spending on several of the legend's tabs
+- **THEN** its colored parts and their amounts follow the legend's order, with "Other" last
 
 #### Scenario: Screen reader
 
@@ -251,12 +309,22 @@ For each currency, the dashboard SHALL list the viewer's share of each tab withi
 
 ### Requirement: Payments by person
 
-For each currency, the dashboard SHALL list each person with what they paid the viewer and what the viewer paid them within the filter. People with no payments either way SHALL be left out. These figures SHALL come from recorded payments, not from receipts.
+For each currency, the dashboard SHALL list each person with what they paid the viewer and what the viewer paid them within the filter. People with no payments either way SHALL be left out. These figures SHALL come from recorded payments, not from receipts, and SHALL include payments on draft and settled tabs. Rows SHALL be ordered by the two amounts added together, highest first, then by name.
 
 #### Scenario: Payments both ways
 
 - **WHEN** Sam paid the viewer 1000 cents on one tab and the viewer paid Sam 250 cents on another in the same currency
 - **THEN** Sam's row shows that Sam paid them $10.00 and they paid Sam $2.50
+
+#### Scenario: Order of people
+
+- **WHEN** Sam paid the viewer 1000 cents and was paid 250, and the viewer paid Alex 1100 cents
+- **THEN** Sam's row (1250 cents in all) comes before Alex's (1100)
+
+#### Scenario: Payment on a draft tab
+
+- **WHEN** Sam paid the viewer 400 cents on a tab that is now a draft
+- **THEN** Sam's row includes those 400 cents
 
 #### Scenario: Shared receipts only
 
@@ -282,14 +350,38 @@ A person linked to the same account on several tabs SHALL appear once per curren
 - **WHEN** Sam is linked on one tab and has an unanswered invitation on another, with payments on both
 - **THEN** the second tab's payments are in their own row labelled with that tab, and nothing shows that both are the same account
 
+### Requirement: Linked people with the same name are told apart
+
+When two or more linked accounts on the dashboard have the same display name, each SHALL be shown with their @username. Guests with the same name on one tab, and tabs with the same name, SHALL be shown as they are.
+
+#### Scenario: Two accounts called Sam
+
+- **WHEN** two different linked accounts, both with the display name "Sam", have paid the viewer
+- **THEN** there are two rows, each showing its own @username
+
+#### Scenario: One account with that name
+
+- **WHEN** only one linked account on the dashboard is called "Sam"
+- **THEN** its row shows no @username
+
 ### Requirement: Payment history
 
-The dashboard SHALL list the payments within the filter that the viewer sent or received, newest recorded first, each with who paid whom, the amount, the tab, and the day it was recorded (UTC). Payments between other people SHALL NOT be shown.
+The dashboard SHALL list the payments within the filter that the viewer sent or received, newest recorded first across all their tabs in a currency, each with who paid whom, the amount, the tab, and the day it was recorded (UTC). Payments on draft and settled tabs SHALL be included. Payments between other people SHALL NOT be shown.
 
 #### Scenario: Someone else's payment
 
 - **WHEN** a tab has a payment from Alex to the viewer and one from Alex to Sam
 - **THEN** only the payment from Alex to the viewer is listed
+
+#### Scenario: Payments on several tabs
+
+- **WHEN** the viewer has payments recorded on December 1 and 3 on one tab and on December 2 on another, in the same currency
+- **THEN** they are listed as December 3, 2, 1, not tab by tab
+
+#### Scenario: Payment on a draft tab
+
+- **WHEN** Sam paid the viewer 400 cents on a tab that is now a draft
+- **THEN** the payment is listed
 
 #### Scenario: Payment on a settled tab
 
@@ -305,7 +397,7 @@ The dashboard SHALL show only what the viewer can already see on tabs they are o
 - **WHEN** a signed-in user adds another account's or person's id to the dashboard's address
 - **THEN** the page still shows only their own figures
 
-#### Scenario: Viewer is no longer on a tab
+#### Scenario: Deleted tab
 
-- **WHEN** a tab the viewer was on is deleted, or their participant is removed from it
+- **WHEN** a tab the viewer was on is deleted
 - **THEN** its figures are gone the next time they open the dashboard
