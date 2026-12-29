@@ -9,8 +9,8 @@
 
 ## 2. Storage and serving
 
-- [ ] 2.1 Add `src/lib/avatar-storage.ts` (the only `@vercel/blob` import; `avatarStorageEnabled`, private put, get, best-effort delete that logs without the key) and document `BLOB_READ_WRITE_TOKEN` / `BLOB_STORE_ID` in `.env.example`. Verify: a unit test covers the enabled check for each variable and neither.
-- [ ] 2.2 Add `src/app/api/avatars/[key]/route.ts` with a test that mocks storage: 200 with `image/webp`, the immutable cache header, and `nosniff`; 404 with `no-store` for a missing blob, a malformed key (storage not called), and unconfigured storage; no blob URL in any header or body. Verify: the test passes. Read the route handler guide in `node_modules/next/dist/docs/` first.
+- [x] 2.1 Add `src/lib/avatar-storage.ts` (the only `@vercel/blob` import; `avatarStorageEnabled`, private put, get, best-effort delete that logs without the key) and document `BLOB_READ_WRITE_TOKEN` / `BLOB_STORE_ID` in `.env.example`. Verify: a unit test covers the enabled check for each variable and neither.
+- [x] 2.2 Add `src/app/api/avatars/[key]/route.ts` with a test that mocks storage: 200 with `image/webp`, the immutable cache header, and `nosniff`; 404 with `no-store` for a missing blob, a malformed key (storage not called), and unconfigured storage; no blob URL in any header or body. Verify: the test passes. Read the route handler guide in `node_modules/next/dist/docs/` first.
 
 ## 3. Writes
 
