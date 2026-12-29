@@ -18,8 +18,8 @@
 
 ## 4. Auto-settle
 
-- [ ] 4.1 Add `events.last_activity_at` and `events.settle_warned_at` (`src/db/schema.ts`, `drizzle/` with the backfill). Verify: on a database with older rows, `pnpm db:migrate` sets each tab's value to its latest addition.
-- [ ] 4.2 Add `touchEvent` and call it from every write in `src/lib/actions.ts` and from `linkAccountToParticipant` (`src/lib/participants.ts`). Verify: integration tests show each write and account link moves the clock, and a view that links nobody doesn't.
+- [x] 4.1 Add `events.last_activity_at` and `events.settle_warned_at` (`src/db/schema.ts`, `drizzle/` with the backfill). Verify: on a database with older rows, `pnpm db:migrate` sets each tab's value to its latest addition.
+- [x] 4.2 Add `touchEvent` and call it from every write in `src/lib/actions.ts` and from `linkAccount` (`src/lib/participants.ts`) and `declineInvitation` (`src/lib/invite-claim.ts`). Verify: integration tests show each write and account link moves the clock, and a view that links nobody doesn't.
 - [ ] 4.3 Add the pure auto-settle rules in `src/lib/`. Verify: unit tests cover 7, 27, and 30 days, the 3-day gap, activity after a warning, drafts, empty and ownerless tabs, and one cent outstanding.
 - [ ] 4.4 Add the `tab_settling` type (`schema.ts`, `notification-prefs.ts`, `notificationPath`, copy in `content/en/notifications.ts`, `email.ts`, and the Payments hint in `account.ts`). Verify: unit tests for category, path, line, and email (escaped tab name, no amount) pass.
 - [ ] 4.5 Add `src/app/api/tabs/auto-settle/route.ts`, the `crons` entry in `vercel.json`, and `CRON_SECRET` in `.env.example`. Verify: integration tests cover missing and wrong secret, preview, warn, settle, and a repeated run.

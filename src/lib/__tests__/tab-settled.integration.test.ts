@@ -11,10 +11,15 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-const session = vi.hoisted(() => ({ userId: 0 }));
+const session = vi.hoisted(() => ({ userId: 0, emails: new Map<number, string>() }));
 vi.mock("@/lib/auth", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/auth")>();
-  const user = () => ({ id: session.userId, displayName: "Viewer", username: "viewer" });
+  const user = () => ({
+    id: session.userId,
+    email: session.emails.get(session.userId) ?? "",
+    displayName: "Viewer",
+    username: "viewer",
+  });
   return { ...actual, requireSession: async () => user(), getSessionUser: async () => user() };
 });
 
@@ -43,6 +48,7 @@ beforeAll(async () => {
     )
     .returning();
   [ownerId, friendId, strangerId] = rows.map((r) => r.id);
+  for (const r of rows) session.emails.set(r.id, r.email);
 });
 
 /** A 1000-cent receipt the owner paid, split evenly with a friend and the guest Cy. */
@@ -268,5 +274,130 @@ describe.skipIf(!hasDb)("the settled lock", () => {
     const { participants } = (await queries.getEventByToken(token))!;
     expect(participants.find((p) => p.id === c)!.userId).toBe(strangerId);
     expect(await netsOf(token)).toEqual([666, -333, -333]);
+  });
+});
+
+describe.skipIf(!hasDb)("the auto-settle clock", () => {
+  const LONG_AGO = new Date("2026-01-01T00:00:00Z");
+
+  /** Runs a write on an old tab and says whether its clock restarted. */
+  async function restarts(eventId: number, write: () => Promise<unknown>): Promise<boolean> {
+    const clock = eq(schema.events.id, eventId);
+    await db.update(schema.events).set({ lastActivityAt: LONG_AGO }).where(clock);
+    const start = Date.now();
+    try {
+      await write();
+    } catch (e) {
+      // A form action ends by redirecting to the tab; anything else is a failure.
+      if (!/^redirect:\/e\/[^?]+$/.test((e as Error).message)) throw e;
+    }
+    const [{ at }] = await db
+      .select({ at: schema.events.lastActivityAt })
+      .from(schema.events)
+      .where(clock);
+    if (at.getTime() === LONG_AGO.getTime()) return false;
+    expect(at.getTime()).toBeGreaterThanOrEqual(start);
+    return true;
+  }
+
+  it("restarts on every kind of change", async () => {
+    const { token, eventId, a, b, c, payload, expenseId } = await seedTab();
+    const check = async (name: string, write: () => Promise<unknown>) =>
+      expect(await restarts(eventId, write), name).toBe(true);
+
+    await check("add receipt", () => actions.saveExpenseAction(token, payload));
+    await check("edit receipt", () => actions.updateExpenseAction(token, expenseId, payload));
+    await check("delete receipt", () =>
+      actions.deleteExpenseAction(formOf({ token, expenseId: String(expenseId) })),
+    );
+    await check("add person", () =>
+      actions.addParticipantsAction(
+        formOf({ token, entries: JSON.stringify([{ mode: "guest", name: "Di" }]) }),
+      ),
+    );
+
+    let groupId = 0;
+    await check("add group", async () => {
+      const group = await actions.createGroupAction(token, "Pair", [a, b]);
+      if (group.ok) groupId = group.id;
+    });
+    await check("edit group", () => actions.updateGroupAction(token, groupId, "Pair", [a]));
+    await check("delete group", () => actions.deleteGroupAction(token, groupId));
+
+    await check("add payment", () =>
+      actions.createPaymentAction(token, { toParticipantId: b, amountCents: 100 }),
+    );
+    const paymentId = (await queries.getPaymentsForEvent(eventId))[0].id;
+    await check("edit payment", () =>
+      actions.updatePaymentAction(token, paymentId, { amountCents: 90 }),
+    );
+    await check("delete payment", () => actions.deletePaymentAction(token, paymentId));
+
+    await check("draft", () => actions.setDraftAction(formOf({ token, draft: "true" })));
+    await check("ready", () => actions.setDraftAction(formOf({ token, draft: "false" })));
+    await setSettled(token, true);
+    await check("reopen", () => actions.setSettledAction(formOf({ token, settled: "false" })));
+
+    const claim = () => actions.requestClaimAction(formOf({ token, participantId: String(c) }));
+    const decide = async (decision: string) => {
+      const [{ id }] = await queries.getPendingClaims(eventId);
+      await actions.decideClaimAction(formOf({ token, claimId: String(id), decision }));
+    };
+    for (const decision of ["deny", "approve"]) {
+      session.userId = strangerId;
+      await check(`request before ${decision}`, claim);
+      session.userId = ownerId;
+      await check(decision, () => decide(decision));
+    }
+
+    await check("transfer", () =>
+      actions.transferOwnershipAction(formOf({ token, participantId: String(b) })),
+    );
+  });
+
+  it("restarts when settings are saved with nothing changed", async () => {
+    const { token, eventId } = await seedTab();
+    const { settled: _, lastActivityAt: __, ...before } = await eventOf(token);
+    expect(await restarts(eventId, () => saveSettings(token))).toBe(true);
+    expect(await eventOf(token)).toMatchObject(before);
+  });
+
+  it("restarts when an invitation is accepted or declined, even on a settled tab", async () => {
+    for (const answer of ["acceptInviteAction", "declineInviteAction"] as const) {
+      const { token, eventId } = await seedTab();
+      await actions.addParticipantsAction(
+        formOf({
+          token,
+          entries: JSON.stringify([
+            { mode: "invite", name: "Stranger", email: "settled-stranger@test.dev" },
+          ]),
+        }),
+      );
+      const { participants: people } = (await queries.getEventByToken(token))!;
+      const participantId = String(people.find((p) => p.invitedAt != null)!.id);
+      await setSettled(token, true);
+      session.userId = strangerId;
+      const reply = () => actions[answer](formOf({ token, participantId }));
+      expect(await restarts(eventId, reply), answer).toBe(true);
+      expect(await restarts(eventId, reply), `${answer} again`).toBe(false);
+      session.userId = ownerId;
+    }
+  });
+
+  it("isn't restarted by reading a tab, a scan, or a refused change", async () => {
+    const { token, eventId, expenseId } = await seedTab();
+    expect(await restarts(eventId, () => queries.getTabSnapshot(token))).toBe(false);
+    expect(await restarts(eventId, () => actions.scanReceiptAction(token, new FormData()))).toBe(
+      false,
+    );
+    session.userId = strangerId;
+    expect(
+      await restarts(eventId, () =>
+        actions
+          .deleteExpenseAction(formOf({ token, expenseId: String(expenseId) }))
+          .catch((e: Error) => expect(e.message).toContain("not_on_tab")),
+      ),
+    ).toBe(false);
+    session.userId = ownerId;
   });
 });

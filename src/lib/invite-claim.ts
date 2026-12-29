@@ -14,6 +14,7 @@ import {
   ParticipantError,
   type Invitee,
 } from "./participants";
+import { touchEvent } from "./tab-activity";
 
 /** The dashboard of the event a participant belongs to. */
 export async function invitedEventPath(participantId: number): Promise<string | null> {
@@ -47,7 +48,7 @@ export async function declineInvitation(
   participantId: number,
   account: Invitee,
 ): Promise<void> {
-  await db
+  const declined = await db
     .update(participants)
     .set(NO_INVITATION)
     .where(
@@ -56,5 +57,7 @@ export async function declineInvitation(
         eq(participants.id, participantId),
         invitationFor(account),
       ),
-    );
+    )
+    .returning({ id: participants.id });
+  if (declined.length > 0) await touchEvent(eventId);
 }

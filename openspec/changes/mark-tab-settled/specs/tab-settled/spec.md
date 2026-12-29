@@ -54,7 +54,7 @@ On a settled tab the server SHALL refuse, for every user including the owner: ad
 - **THEN** the same people can make the same changes as before it was settled
 
 ### Requirement: Some things still work on a settled tab
-A settled tab SHALL stay viewable through its link. The owner SHALL still be able to change its name, date, description, and simplified payments, transfer it, and delete it. Claims and invitations SHALL still link accounts to participants.
+A settled tab SHALL stay viewable through its link. The owner SHALL still be able to change its name, date, description, and simplified payments, transfer it, and delete it. Claims SHALL still be decided, and invitations accepted or declined.
 
 #### Scenario: Settings saved
 - **WHEN** the owner renames a settled tab and saves without changing the currency

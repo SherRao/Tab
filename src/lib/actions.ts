@@ -87,6 +87,7 @@ import {
 } from "./notifications";
 import { groupMemberLookupFor, tabTransfers, toLedgerExpenses } from "./ledger-input";
 import { settleEvent } from "./settle";
+import { touchEvent } from "./tab-activity";
 import { event as eventCopy } from "@/content/en/event";
 import { invitationEmail } from "@/content/en/email";
 
@@ -321,6 +322,7 @@ export async function addParticipantsAction(formData: FormData) {
     const rows = await db.transaction(async (tx) => {
       const added: ParticipantRow[] = [];
       for (const input of inputs) added.push(await addParticipantRow(detail.event.id, input, tx));
+      await touchEvent(detail.event.id, tx);
       return added;
     });
     for (const row of rows) {
@@ -526,6 +528,7 @@ async function saveExpense(token: string, payload: ExpensePayload) {
       .values({ eventId: detail.event.id, ...prepared.columns })
       .returning();
     await insertLineItemsAndShares(tx, expense.id, prepared);
+    await touchEvent(detail.event.id, tx);
   });
 
   revalidatePath(`/e/${token}`);
@@ -553,6 +556,7 @@ async function updateExpense(token: string, expenseId: number, payload: ExpenseP
     await tx.delete(expenseShares).where(eq(expenseShares.expenseId, expenseId));
     await tx.delete(lineItems).where(eq(lineItems.expenseId, expenseId));
     await insertLineItemsAndShares(tx, expenseId, prepared);
+    await touchEvent(detail.event.id, tx);
   });
 
   revalidatePath(`/e/${token}`);
@@ -604,6 +608,7 @@ export async function deleteExpenseAction(formData: FormData) {
     await db
       .delete(expenses)
       .where(and(eq(expenses.id, expenseId), eq(expenses.eventId, detail.event.id)));
+    await touchEvent(detail.event.id);
     revalidatePath(`/e/${token}`);
   }
 }
@@ -676,6 +681,8 @@ export async function updateEventSettingsAction(formData: FormData) {
       currency,
       description: description.description,
       simplifyDebts: formData.get("simplifyDebts") != null,
+      // Even with nothing else changed: saving is how a warned owner keeps a tab open.
+      lastActivityAt: new Date(),
     })
     .where(
       and(
@@ -724,7 +731,7 @@ export async function transferOwnershipAction(formData: FormData) {
   // The ownerId guard keeps a concurrent transfer from being overwritten.
   const moved = await db
     .update(events)
-    .set({ ownerId: chosen.userId })
+    .set({ ownerId: chosen.userId, lastActivityAt: new Date() })
     .where(and(eq(events.id, detail.event.id), eq(events.ownerId, user.id)))
     .returning({ id: events.id });
   if (moved.length === 0) {
@@ -791,7 +798,7 @@ export async function setDraftAction(formData: FormData) {
 
   const changed = await db
     .update(events)
-    .set({ draft })
+    .set({ draft, lastActivityAt: new Date() })
     .where(
       and(
         eq(events.id, detail.event.id),
@@ -867,7 +874,7 @@ export async function setSettledAction(formData: FormData) {
   } else {
     await db
       .update(events)
-      .set({ settled: false })
+      .set({ settled: false, lastActivityAt: new Date() })
       .where(and(eq(events.id, detail.event.id), owned, eq(events.settled, true)));
   }
 
@@ -917,6 +924,7 @@ export async function requestClaimAction(formData: FormData) {
       .insert(participantClaims)
       .values({ participantId, requesterUserId: user.id })
       .returning({ id: participantClaims.id });
+    await touchEvent(detail.event.id, tx);
     return { participantId, claimId: claim.id };
   });
   // Asking again for the same person is a harmless repeat.
@@ -992,6 +1000,7 @@ export async function decideClaimAction(formData: FormData) {
       .where(eq(participantClaims.id, claimId));
   }
   if (decision === "approve" || decision === "deny") {
+    await touchEvent(detail.event.id);
     await notify([
       {
         type: decision === "approve" ? "claim_approved" : "claim_denied",
@@ -1039,6 +1048,7 @@ async function createGroup(token: string, name: string, memberIds: number[]) {
     await tx
       .insert(participantGroup)
       .values(members.map((participantId) => ({ groupId: created.id, participantId })));
+    await touchEvent(detail.event.id, tx);
     return created;
   });
 
@@ -1070,6 +1080,7 @@ async function updateGroup(token: string, groupId: number, name: string, memberI
     await tx
       .insert(participantGroup)
       .values(members.map((participantId) => ({ groupId, participantId })));
+    await touchEvent(detail.event.id, tx);
   });
 
   revalidatePath(`/e/${token}`);
@@ -1101,6 +1112,7 @@ async function deleteGroup(token: string, groupId: number) {
   }
 
   await db.delete(groups).where(eq(groups.id, groupId));
+  await touchEvent(detail.event.id);
   revalidatePath(`/e/${token}`);
 }
 
@@ -1198,6 +1210,7 @@ async function createPayment(token: string, input: PaymentInput) {
       recordedByUserId: user.id,
     })
     .returning({ id: payments.id });
+  await touchEvent(detail.event.id);
 
   const userIdOf = (id: number) => ctx.participants.find((p) => p.id === id)?.userId ?? null;
   await notify(
@@ -1258,6 +1271,7 @@ async function updatePayment(token: string, paymentId: number, input: PaymentUpd
   if (Object.keys(patch).length === 0) return;
 
   await db.update(payments).set(patch).where(eq(payments.id, paymentId));
+  await touchEvent(detail.event.id);
   revalidatePath(`/e/${token}`);
 }
 
@@ -1274,5 +1288,6 @@ async function deletePayment(token: string, paymentId: number) {
   }
   if (detail.event.settled) throw new ActionError("tab_settled");
   await db.delete(payments).where(eq(payments.id, paymentId));
+  await touchEvent(detail.event.id);
   revalidatePath(`/e/${token}`);
 }
