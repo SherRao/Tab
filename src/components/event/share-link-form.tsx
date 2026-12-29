@@ -22,15 +22,22 @@ export function ShareLinkForm({ token }: { token: string }) {
   return (
     <SectionCard heading={copy.heading}>
       <form action={regenerateShareLinkAction}>
-        <SettingRow label={copy.link} hint={copy.regenerateHint}>
-          <div className="flex flex-wrap items-center gap-3">
-            <input type="hidden" name="token" value={token} />
-            <code className="font-mono text-sm text-stone-600">/e/{token}</code>
-            <button type="button" onClick={() => setConfirming(true)} className="btn-ghost btn-sm">
-              {copy.regenerate}
-            </button>
-          </div>
-        </SettingRow>
+        {/* React puts a hidden field first in the form; this keeps the row the first child. */}
+        <div>
+          <SettingRow label={copy.link} hint={copy.regenerateHint}>
+            <div className="flex flex-wrap items-center gap-3">
+              <input type="hidden" name="token" value={token} />
+              <code className="font-mono text-sm text-stone-600">/e/{token}</code>
+              <button
+                type="button"
+                onClick={() => setConfirming(true)}
+                className="btn-ghost btn-sm"
+              >
+                {copy.regenerate}
+              </button>
+            </div>
+          </SettingRow>
+        </div>
         {confirming && (
           <Modal titleId={titleId} onClose={() => setConfirming(false)}>
             <h3 id={titleId} className="text-lg font-medium">
