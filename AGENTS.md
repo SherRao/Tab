@@ -38,7 +38,7 @@ on **Node 22**.
   username, picture, default currency, notification settings, payment handles,
   connecting and disconnecting Google, sign out other sessions, and delete the
   account (`account-deletion`; the dialog on the Your data card is the only
-  control that deletes one); upload, email change, and export are rendered
+  control that deletes one); email change and export are rendered
   disabled until built), `(app)/notifications` (the signed-in
   user's 50 newest notifications; the header's bell shows the 5 newest).
   Auth:
@@ -54,7 +54,8 @@ on **Node 22**.
   anchor). `api/accounts/search` backs the add-people search
   (an empty `q` returns suggestions: people the caller shares tabs with).
   `api/e/[token]/version` answers a hash of the tab, which an open event page
-  polls to notice changes.
+  polls to notice changes. `api/avatars/[key]` serves an uploaded profile
+  picture.
   `api/releases/announce` is the release workflow's machine call,
   `api/tabs/auto-settle` is the daily Vercel cron's (`crons` in
   `vercel.json`), and `api/admin/v1/manifest` and
@@ -247,7 +248,7 @@ on **Node 22**.
   Never call `toLocale*` on a timestamp during a client component's render.
 - Profile pictures: `src/lib/avatars.ts` — `resolveAvatar` turns an account's
   stored `users.avatar` (or no account) into a serializable `AvatarSource`
-  (`initial`, `preset`, or `identicon`); `src/lib/avatar-presets.ts` — the
+  (`initial`, `preset`, `upload`, or `identicon`); `src/lib/avatar-presets.ts` — the
   ordered preset slugs; `src/lib/identicon.ts` — the generated picture, pure
   and client-safe; its `IDENTICON_PALETTE` (sixteen evenly spaced colors,
   each with `fg`, `bg`, and `text`) is also every person's color on a tab.
@@ -260,9 +261,23 @@ on **Node 22**.
   Preset files live in `public/avatars/<slug>.webp` with
   credits in `public/avatars/CREDITS.md`; a test keeps files and slugs in
   step, and `content/en/account.ts` labels each slug.
+- Uploaded pictures: stored as `upload:<key>`, where the key is 32 random hex
+  digits plus `-<hue>` when the picture has a main color; `isUploadKey` in
+  `avatars.ts` is the one check of a key, and nothing else may reach storage.
+  `src/lib/avatar-image.ts` — `processAvatar`, which judges a file by its
+  content and turns it into a 256px WebP with no metadata; never store what the
+  browser sent. `src/lib/avatar-storage.ts` — the private Vercel Blob store
+  (`avatarStorageEnabled`: `BLOB_STORE_ID` or `BLOB_READ_WRITE_TOKEN` set;
+  uploading is hidden otherwise). It's the only file that imports
+  `@vercel/blob`; keep it that way, and never log a key or a blob's address.
+  `uploadAvatar` in `account.ts` saves an upload at once, apart from the
+  profile form, which sends `KEEP_UPLOAD` to keep the stored one and never a
+  key. Any write that replaces or removes `users.avatar` reads the old value
+  under a row lock, and deletes its picture only after the write commits.
+  Environments that share a database must share the store.
 - `src/db/schema.ts` — drizzle schema, PostgreSQL via postgres.js:
-  - accounts: `users` (`avatar` is null for the generated picture or
-    `preset:<slug>`; `currency` is the default for new tabs), `sessions`, `auth_tokens` (purpose `signin`,
+  - accounts: `users` (`avatar` is null for the generated picture,
+    `preset:<slug>`, or `upload:<key>`; `currency` is the default for new tabs), `sessions`, `auth_tokens` (purpose `signin`,
     `invite`, or `google_signup`, which only `/auth/signup` accepts),
     `user_identities` (a connected Google account, keyed by provider and the
     provider's account id, never by email; at most one per user and provider),
@@ -327,8 +342,9 @@ on **Node 22**.
     isn't built yet, or use its `SettingNote` tag outside a row), `avatar` (a person's picture at `sm`/`md`/`lg`, or `grid` in
     pickers; decorative unless given a `label`), `person-chip` (a name on that
     person's color for the tab), `picture-picker` (the chosen picture and a
-    searchable dialog of every preset, plus the planned upload control; its
-    copy is `account.picture`), `payment-handle-fields` (service, service
+    searchable dialog of the account's upload, the generated picture, and every
+    preset, plus the upload control when given `onUpload`; its copy is
+    `account.picture`), `payment-handle-fields` (service, service
     name, and handle inputs, for signup and the account page; its copy is
     `account.preferences.paymentHandles`),
     `back-link` (the link above a page's heading, back to its tab),
@@ -506,6 +522,9 @@ on **Node 22**.
     never on a draft or a settled tab. The event page filters with
     `payableRecipientIds` before loading them, because props reach the browser; the snapshot's
     `paymentHandles` are everyone's, only for the hash, and never go to a prop.
+    `GET /api/avatars/[key]` needs only the picture's unguessable key, since tabs
+    show pictures to signed-out viewers. It answers the picture or an uncached
+    404, and never a redirect or the storage address.
   - **Writes** (people, expenses, groups) need a session
     (`requireSession()`), the token, and `canEditEvent`
     (`src/lib/event-access.ts`): the owner, or an account linked to a
@@ -544,7 +563,8 @@ on **Node 22**.
     rewrites the tabs the account leaves without calling `touchEvent`, since it
     isn't activity on them, and it's allowed on a settled tab because it moves no
     money (`deleteAccount` in `src/lib/account.ts`).
-  - **Account writes** (`updateProfileAction`, `updateDefaultCurrencyAction`,
+  - **Account writes** (`updateProfileAction`, `uploadAvatarAction`,
+    `updateDefaultCurrencyAction`,
     `updateNotificationPreferencesAction`, `savePaymentHandleAction`,
     `removePaymentHandleAction`, `connectGoogleAction`,
     `disconnectGoogleAction`, `signOutOtherSessionsAction`, `deleteAccountAction`)

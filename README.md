@@ -77,6 +77,7 @@ server's console, so copy the magic link from there.
 | `AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT`, `AZURE_DOCUMENT_INTELLIGENCE_KEY` | For receipt scanning | [Azure Document Intelligence](https://learn.microsoft.com/azure/ai-services/document-intelligence/) resource. Scanning is hidden unless both are set. |
 | `RECEIPT_SCAN_DAILY_LIMIT` | No | Scans per person in any 24 hours: a whole number, or `off`. Default 20. |
 | `RECEIPT_SCAN_MONTHLY_LIMIT` | No | Scans per calendar month across everyone. Default 500, the free tier's allowance. |
+| `BLOB_STORE_ID` or `BLOB_READ_WRITE_TOKEN` | For uploaded profile pictures | A private [Vercel Blob](https://vercel.com/docs/vercel-blob) store. Connecting it to the project sets the first; use the token elsewhere. Uploading is hidden unless one is set. |
 | `RELEASE_ANNOUNCE_SECRET` | For release announcements | Shared with GitHub Actions. Set only in Vercel Production; without it the endpoint answers 404. |
 | `ADMIN_API_SECRETS` | For the admin panel | Comma-separated secrets for the signed, read-only reports. Set only in Vercel Production; without it the routes answer 404. |
 | `CRON_SECRET` | For settling unused tabs | Sent by the daily Vercel cron. 16 or more random letters and numbers, set only in Vercel Production, then redeploy; without it no tab settles itself. |

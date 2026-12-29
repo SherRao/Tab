@@ -25,8 +25,8 @@
 
 ## 5. Privacy and docs
 
-- [ ] 5.1 Update `src/content/en/privacy.ts` (what Tab keeps, who can see it, Vercel Blob and the Tab route, how long, what you can do, the date). Verify: `/privacy` covers each point of the privacy-policy delta.
-- [ ] 5.2 Update AGENTS.md: the account page no longer lists upload as disabled, the two new lib files and the `@vercel/blob` rule, the `upload:` value, the public `/api/avatars/[key]` route under Access tiers, the delete-on-replace rule, and the variables. Verify: each matches the code.
+- [x] 5.1 Update `src/content/en/privacy.ts` (what Tab keeps, who can see it, Vercel Blob and the Tab route, how long, what you can do, the date). Verify: `/privacy` covers each point of the privacy-policy delta.
+- [x] 5.2 Update AGENTS.md: the account page no longer lists upload as disabled, the two new lib files and the `@vercel/blob` rule, the `upload:` value, the public `/api/avatars/[key]` route under Access tiers, the delete-on-replace rule, and the variables. Verify: each matches the code.
 
 ## 6. Integration checks
 
