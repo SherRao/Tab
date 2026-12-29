@@ -30,7 +30,7 @@
 
 ## 6. Integration checks
 
-- [ ] 6.1 Run `pnpm lint:ox`, `pnpm lint:format`, `pnpm test`, and `pnpm build`. Verify: all four pass.
+- [x] 6.1 Run `pnpm lint:ox`, `pnpm lint:format`, `pnpm test`, and `pnpm build`. Verify: all four pass.
 - [ ] 6.2 Capture before and after screenshots (account picker, upload error, signup picker, `/privacy`) with a synthetic account for the PR, and record the `@vercel/blob` reason in Implementation Notes. Verify: the PR description shows them.
 
 ## Workflow follow-up
