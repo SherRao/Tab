@@ -9,7 +9,7 @@
 
 ## 2. Loading
 
-- [ ] 2.1 Add `getDashboardTabs(userId)` to `src/lib/queries.ts` using the batched `...ForEvents` loaders, with participants ordered by id and LEFT JOINed to `users`. Verify: `src/lib/__tests__/dashboard.integration.test.ts`, run with `POSTGRES_URL` set, shows owned-but-not-on, invited, and claimed tabs left out, and the net position and whole-tab spending equal to the event page's ledger results on an uneven split with a guest and an invitee, where another participant order would move a spare cent.
+- [x] 2.1 Add `getDashboardTabs(userId)` to `src/lib/queries.ts` using the batched `...ForEvents` loaders, with participants ordered by id and LEFT JOINed to `users`. Verify: `src/lib/__tests__/dashboard.integration.test.ts`, run with `POSTGRES_URL` set, shows owned-but-not-on, invited, and claimed tabs left out, and the net position and whole-tab spending equal to the event page's ledger results on an uneven split with a guest and an invitee, where another participant order would move a spare cent.
 
 ## 3. Page
 
