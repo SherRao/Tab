@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.23.1](https://github.com/SherRao/Tab/compare/v0.23.0...v0.23.1) (2026-12-29)
+
+
+### Styles
+
+* **account:** move the picture picker into the profile card ([#456](https://github.com/SherRao/Tab/issues/456)) ([3bc4469](https://github.com/SherRao/Tab/commit/3bc4469c77e336f9fdb154b49736657f6ac68796))
+
 ## [0.23.0](https://github.com/SherRao/Tab/compare/v0.22.0...v0.23.0) (2026-12-29)
 
 
