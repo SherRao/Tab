@@ -288,7 +288,7 @@ describe.skipIf(!hasDb)("the auto-settle clock", () => {
       await write();
     } catch (e) {
       // A form action ends by redirecting to the tab; anything else is a failure.
-      if (!/^redirect:\/e\/[^?]+$/.test((e as Error).message)) throw e;
+      if (!/^redirect:\/e\/[^?]+(\?regenerated=1)?$/.test((e as Error).message)) throw e;
     }
     const [{ at }] = await db
       .select({ at: schema.events.lastActivityAt })
@@ -352,6 +352,10 @@ describe.skipIf(!hasDb)("the auto-settle clock", () => {
     await check("transfer", () =>
       actions.transferOwnershipAction(formOf({ token, participantId: String(b) })),
     );
+    // Last, by the new owner: the token above stops working.
+    session.userId = friendId;
+    await check("regenerate link", () => actions.regenerateShareLinkAction(formOf({ token })));
+    session.userId = ownerId;
   });
 
   it("restarts when settings are saved with nothing changed", async () => {
