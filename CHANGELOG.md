@@ -1,5 +1,37 @@
 # Changelog
 
+## [0.23.0](https://github.com/SherRao/Tab/compare/v0.22.0...v0.23.0) (2026-12-29)
+
+
+### Features
+
+* **account:** let people delete their account ([#447](https://github.com/SherRao/Tab/issues/447)) ([c03ea76](https://github.com/SherRao/Tab/commit/c03ea7645ad8a042d2dc662df589904384e66226))
+* **account:** upload a profile picture ([#454](https://github.com/SherRao/Tab/issues/454)) ([6f60bc5](https://github.com/SherRao/Tab/commit/6f60bc53e0af4d7d6510f87c269d787f1a5a97bc))
+* **event:** regenerate a tab's share link ([#452](https://github.com/SherRao/Tab/issues/452)) ([131d1d3](https://github.com/SherRao/Tab/commit/131d1d371a8778296a713643d7a2838115b86e30))
+
+
+### Bug Fixes
+
+* **event:** don't promise invitees changes on a settled tab ([#445](https://github.com/SherRao/Tab/issues/445)) ([3d48b19](https://github.com/SherRao/Tab/commit/3d48b194c5447308a04d6d3335dd758a21a68a9f))
+
+
+### Documentation
+
+* **agents:** require before and after screenshots for visual PRs ([#451](https://github.com/SherRao/Tab/issues/451)) ([385d1f0](https://github.com/SherRao/Tab/commit/385d1f08531587edb3701126eb69c061065d9722))
+* **openspec:** archive delete-account ([#453](https://github.com/SherRao/Tab/issues/453)) ([73fa340](https://github.com/SherRao/Tab/commit/73fa3407fda0cccbafd55aa4b637fc01b90456f9))
+* **openspec:** archive mark-tab-settled ([#450](https://github.com/SherRao/Tab/issues/450)) ([6778807](https://github.com/SherRao/Tab/commit/67788072e56575a77b5d521987fd19585c487f67))
+* **openspec:** archive upload-profile-picture ([#455](https://github.com/SherRao/Tab/issues/455)) ([d184381](https://github.com/SherRao/Tab/commit/d184381e9bf6d26ba78097fdda5b5158f91d7d8a))
+
+
+### Miscellaneous Chores
+
+* **agents:** add ship-change skill ([#446](https://github.com/SherRao/Tab/issues/446)) ([1b2661c](https://github.com/SherRao/Tab/commit/1b2661c0b566c1cbce1a4fe9f09736a0812f7733))
+
+
+### Continuous Integration
+
+* **release:** run the release note status on pull_request ([#448](https://github.com/SherRao/Tab/issues/448)) ([532ed9a](https://github.com/SherRao/Tab/commit/532ed9a6f01cdbc18c8b6d31c852e75076e98d41))
+
 ## [0.22.0](https://github.com/SherRao/Tab/compare/v0.21.1...v0.22.0) (2026-12-29)
 
 
