@@ -11,17 +11,20 @@ export function InviteCard({
   token,
   participantId,
   name,
+  settled = false,
 }: {
   token: string;
   /** The participant the viewer was invited as. */
   participantId: number;
   name: string;
+  settled?: boolean;
 }) {
+  const text = settled ? copy.settled : copy;
   return (
     <section className="paper-card mb-6 p-4 last:mb-0 sm:p-5">
       <h2 className="font-medium">{copy.heading}</h2>
-      <p className="mt-2 text-sm leading-relaxed text-stone-600">{fill(copy.body, { name })}</p>
-      <p className="mt-2 text-sm leading-relaxed text-stone-600">{copy.handles}</p>
+      <p className="mt-2 text-sm leading-relaxed text-stone-600">{fill(text.body, { name })}</p>
+      <p className="mt-2 text-sm leading-relaxed text-stone-600">{text.handles}</p>
       <div className="mt-4 flex gap-2">
         <AnswerForm
           token={token}

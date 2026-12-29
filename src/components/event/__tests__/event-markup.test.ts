@@ -9,6 +9,7 @@ import { ClaimRequests } from "../claim-requests";
 import { EventHeader } from "../event-header";
 import { EventTabs } from "../event-tabs";
 import { GroupManager } from "../group-manager";
+import { InviteCard } from "../invite-card";
 import { PaymentsPanel } from "../payments-panel";
 import { ReceiptList } from "../receipt-list";
 import { YourMove } from "../your-move";
@@ -865,6 +866,19 @@ describe("settled tab", () => {
     }
     expect(header(true)).toContain("You can reopen it in settings.");
     expect(header(false)).not.toContain("You can reopen");
+  });
+});
+
+describe("InviteCard", () => {
+  const card = (settled: boolean) =>
+    renderToStaticMarkup(
+      createElement(InviteCard, { token: "tok", participantId: 3, name: "Cy", settled }),
+    );
+
+  it("doesn't promise changes on a settled tab", () => {
+    expect(card(false)).toContain("Accept to make changes here");
+    expect(card(true)).not.toContain("Accept to make changes here");
+    expect(card(true)).toContain("This tab is settled");
   });
 });
 

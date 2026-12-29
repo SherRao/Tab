@@ -314,7 +314,12 @@ export default async function EventPage({
       <div className="mt-8 lg:grid lg:grid-cols-[1fr_minmax(340px,420px)] lg:grid-rows-[auto_1fr] lg:gap-x-10">
         <div className="mb-10 empty:hidden lg:col-start-2 lg:mb-0">
           {invitation && (
-            <InviteCard token={token} participantId={invitation.id} name={invitation.name} />
+            <InviteCard
+              token={token}
+              participantId={invitation.id}
+              name={invitation.name}
+              settled={event.settled}
+            />
           )}
           <YourMove
             viewer={viewer ? { id: viewer.id } : null}

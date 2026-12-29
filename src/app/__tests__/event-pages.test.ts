@@ -227,6 +227,11 @@ describe("who is offered changes", () => {
       });
       const tree = await open();
       expect(propsOf(tree, "InviteCard")).toMatchObject({ participantId: 3, name: "Cy" });
+      queries.getTabSnapshot.mockResolvedValue({
+        ...(await queries.getTabSnapshot("t")),
+        event: { ...snapshot.event, settled: true },
+      });
+      expect(propsOf(await open(), "InviteCard").settled).toBe(true);
       expect(propsOf(tree, "EventHeader")).toMatchObject({ canEdit: false, invited: true });
       expect(propsOf(tree, "BalanceList").viewerInvited).toBe(true);
       expect(propsOf(tree, "YourMove").invited).toBe(true);

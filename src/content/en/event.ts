@@ -29,6 +29,12 @@ export const event = {
     heading: "You're invited to this tab",
     body: 'You were invited as "{name}". Accept to make changes here. If you decline, that name stays without your account.',
     handles: "Once you join, people who owe you money here can see your payment handles.",
+    /** On a settled tab, where accepting doesn't let anyone change anything yet. */
+    settled: {
+      body: 'You were invited as "{name}". This tab is settled, so nothing on it can change unless the owner reopens it. If you decline, that name stays without your account.',
+      handles:
+        "If it's reopened after you join, people who owe you money here can see your payment handles.",
+    },
     accept: "Accept",
     decline: "Decline",
   },
