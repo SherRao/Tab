@@ -2,7 +2,17 @@ import { readdirSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { AVATAR_PRESETS } from "@/lib/avatar-presets";
-import { avatarHue, inColor, presetFromValue, presetValue, resolveAvatar } from "@/lib/avatars";
+import {
+  avatarHue,
+  inColor,
+  isUploadKey,
+  presetFromValue,
+  presetValue,
+  resolveAvatar,
+  uploadFromValue,
+  uploadKey,
+  uploadValue,
+} from "@/lib/avatars";
 import { AVATAR_PRESET_HUES } from "@/lib/avatar-preset-hues";
 import { IDENTICON_PALETTE, identicon } from "@/lib/identicon";
 
@@ -85,6 +95,50 @@ describe("preset values", () => {
     for (const slug of AVATAR_PRESETS) {
       expect(presetFromValue(presetValue(slug))).toBe(slug);
     }
+  });
+});
+
+describe("uploaded pictures", () => {
+  const random = "0123456789abcdef0123456789abcdef";
+  const draw = (avatar: string, userId: number | null = 7) =>
+    resolveAvatar({ userId, avatar, name: "Sam" });
+
+  it.each([random, `${random}-0`, `${random}-359`])("draws %s from the app's own route", (key) => {
+    expect(uploadFromValue(uploadValue(key))).toBe(key);
+    expect(draw(uploadValue(key))).toEqual({ kind: "upload", src: `/api/avatars/${key}` });
+  });
+
+  it.each([
+    "",
+    `${random}-360`,
+    `${random}-`,
+    `${random}-1234`,
+    `${random}0`,
+    random.toUpperCase(),
+    `../${random}`,
+    `${random}/x`,
+    `${random}.webp`,
+    `${random}\n`,
+  ])("falls back to the generated picture for the key %j", (key) => {
+    expect(isUploadKey(key)).toBe(false);
+    expect(draw(uploadValue(key))).toEqual(draw(""));
+  });
+
+  it("falls back for an unknown prefix, and gives a guest an initial", () => {
+    expect(draw(`file:${random}`)).toMatchObject({ kind: "identicon" });
+    expect(draw(uploadValue(random), null)).toEqual({ kind: "initial", letter: "S" });
+  });
+
+  it("carries the hue in the key, wrapping a rounded 360 to 0", () => {
+    const hueFor = (hue: number | null) => avatarHue(draw(uploadValue(uploadKey(random, hue))));
+    expect(hueFor(264)).toBe(264);
+    expect(hueFor(360)).toBe(0);
+    expect(hueFor(null)).toBe(null);
+  });
+
+  it("is never recolored", () => {
+    const upload = draw(uploadValue(random));
+    expect(inColor(upload, 4)).toBe(upload);
   });
 });
 

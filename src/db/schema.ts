@@ -23,7 +23,10 @@ export const users = pgTable(
     email: text("email").notNull(),
     username: text("username").notNull(),
     displayName: text("display_name").notNull(),
-    /** Chosen picture: null is the generated identicon, `preset:<slug>` a preset. */
+    /**
+     * Chosen picture: null is the generated identicon, `preset:<slug>` a preset,
+     * `upload:<key>` an upload (see `src/lib/avatars.ts`).
+     */
     avatar: text("avatar"),
     /** ISO code that pre-fills a new tab's currency (see `src/lib/currency.ts`). */
     currency: text("currency").notNull().default("CAD"),
