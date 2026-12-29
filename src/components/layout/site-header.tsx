@@ -33,11 +33,8 @@ export default async function SiteHeader({
     <header
       className={`mx-auto flex w-full ${CHROME_WIDTH} items-center justify-between px-6 py-4`}
     >
-      {/* Signed in, home is your tabs rather than the marketing page. */}
-      <Link
-        href={viewer ? "/tabs" : "/"}
-        className="flex items-center gap-2 font-mono text-lg font-semibold"
-      >
+      {/* The mark always goes to the landing page, signed in or not. */}
+      <Link href="/" className="flex items-center gap-2 font-mono text-lg font-semibold">
         {/* The app icon; decorative, the wordmark next to it names the link. */}
         <Image src="/icon.svg" alt="" width={24} height={24} unoptimized />
         {common.brand.wordmark}
