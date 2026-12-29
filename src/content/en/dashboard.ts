@@ -31,4 +31,20 @@ export const dashboard = {
     owe: "You owe",
     settledUp: "You're settled up.",
   },
+  months: {
+    heading: "Spending by month",
+    hint: "Your own share of receipts, by purchase date. Drafts count.",
+    empty: "No spending to show.",
+    split: "Split by tab",
+    unsplit: "Stop splitting by tab",
+    /** Accessible name of the list that names each tab's color. */
+    legend: "Tab colors",
+    /** The tabs beyond the five with the most spending. */
+    other: "Other",
+  },
+  tabs: {
+    heading: "Spending by tab",
+    hint: "Your own share of each tab. Drafts count.",
+    empty: "No spending to show.",
+  },
 };

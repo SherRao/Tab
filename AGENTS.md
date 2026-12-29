@@ -431,8 +431,9 @@ on **Node 22**.
     `dashboard-content` (everything below the heading; an invalid range leaves
     only the net position), `net-position` (owed and owing, whatever the
     filter), `filter-controls` (the tab choices as links and the date range as
-    a plain GET form), and `currency-groups` (one block per currency, for every
-    section).
+    a plain GET form), `monthly-spending` (the CSS bar chart, optionally split
+    by tab), `tab-spending` (the viewer's share of each tab), and
+    `currency-groups` (one block per currency, for every section).
   - `tabs/` — `tab-list` (the `/tabs` rows: name, date, total, and the
     viewer's balance), `invitation-list` (the viewer's unanswered invitations,
     with no amounts).

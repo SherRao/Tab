@@ -53,6 +53,68 @@ describe("filter controls", () => {
   });
 });
 
+/** The visible text, with a bar between elements. */
+const textOf = (html: string) => html.replace(/(<[^>]*>)+/g, "|").replaceAll("&#x27;", "'");
+
+const SPENDING: Dashboard = {
+  net: [],
+  sections: {
+    spending: [
+      {
+        currency: "CAD",
+        legend: ["Trip", "Cabin"],
+        hasOther: true,
+        months: [
+          {
+            month: "2026-12",
+            cents: 767,
+            parts: [
+              { legendIndex: 0, cents: 334 },
+              { legendIndex: 1, cents: 333 },
+              { legendIndex: null, cents: 100 },
+            ],
+          },
+          { month: "2025-12", cents: 50, parts: [{ legendIndex: null, cents: 50 }] },
+        ],
+        tabs: [{ name: "Trip", shareToken: "tok", draft: true, settled: false, cents: 334 }],
+      },
+    ],
+    people: [],
+    history: [],
+  },
+};
+
+describe("spending", () => {
+  it("prints each month with its own year and amount, without parts until split", () => {
+    const text = textOf(render("", SPENDING));
+    expect(text).toContain("|Dec 2026|CA$7.67|Dec 2025|CA$0.50|");
+    expect(text).not.toContain("Other");
+  });
+
+  it("prints every part's tab and amount in the legend's order when split", () => {
+    const text = textOf(render("split=tab", SPENDING));
+    expect(text).toContain("|Trip|Cabin|Other|Dec 2026|");
+    expect(text).toContain("|Dec 2026|CA$7.67|Trip|CA$3.34|Cabin|CA$3.33|Other|CA$1.00|Dec 2025|");
+  });
+
+  it("keeps the filter when the split is switched", () => {
+    expect(render("last=5", SPENDING)).toContain('href="/dashboard?last=5&amp;split=tab"');
+    expect(render("last=5&split=tab", SPENDING)).toMatch(
+      /href="\/dashboard\?last=5">Stop splitting by tab/,
+    );
+  });
+
+  it("links each tab to its page with the viewer's share", () => {
+    const html = render("", SPENDING);
+    expect(html).toContain('href="/e/tok"');
+    expect(textOf(html)).toContain("|Trip|Draft|CA$3.34|");
+  });
+
+  it("says when there's nothing to show", () => {
+    expect(render("").match(/No spending to show\./g)).toHaveLength(2);
+  });
+});
+
 describe("invalid range", () => {
   it("shows what to fix and only the net position", () => {
     const html = render("from=2026-12-10&to=2026-12-01", {
