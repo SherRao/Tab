@@ -84,7 +84,7 @@ The account page SHALL offer to sign out of every other session. Doing so SHALL 
 
 ### Requirement: Planned account settings are shown disabled
 
-The account page SHALL show controls for uploading a picture, changing email, and exporting data. Each SHALL be disabled, SHALL be marked as coming later, and SHALL never be submitted or change anything. Deleting the account is not among them: it is provided by the `account-deletion` capability.
+The account page SHALL show controls for changing email and exporting data. Each SHALL be disabled, SHALL be marked as coming later, and SHALL never be submitted or change anything. Uploading a picture and deleting the account are not among them: they are provided by the `profile-pictures` and `account-deletion` capabilities.
 
 #### Scenario: Planned controls
 
@@ -95,6 +95,11 @@ The account page SHALL show controls for uploading a picture, changing email, an
 
 - **WHEN** a user opens the account page
 - **THEN** no planned control on the page deletes the account, and the delete control is the enabled one provided by the `account-deletion` capability
+
+#### Scenario: Upload is no longer planned
+
+- **WHEN** a user opens the picture picker
+- **THEN** there is no disabled upload control marked as coming later
 
 #### Scenario: Email notifications are no longer planned
 
