@@ -44,7 +44,7 @@ Both keep `YYYY-MM-DD` strings, which compare in calendar order. A timestamp's d
 
 The form is keyed on the whole filter: `from`, `to`, and `last`. Its inputs are uncontrolled, so without the key a client navigation to another filter would leave the old dates showing. `last` is in the key because dates typed but not applied leave `from` and `to` unchanged. A reversed range keeps both dates; a browser shows an impossible day as an empty date input.
 
-The three tab choices are links, so the active one gets `aria-current` and a visible selected style. The `.chip` utility's selected look depends on `aria-pressed`, which is for buttons, so it isn't used. A range, valid or not, marks none of them.
+The three tab choices are links, so the active one gets `aria-current` and a visible selected style. The `.chip` utility's selected look depends on `aria-pressed`, which is for buttons, so it isn't used.
 
 *Alternative:* client state, as on the event page's tabs. Rejected: the figures are computed on the server.
 
@@ -56,15 +56,15 @@ Two linked accounts with the same display name stay two rows, and each then also
 
 ### Drafts and ordering of payments
 
-By-person and history include draft tabs: the payments were made, even though a draft suggests none. Only the net position leaves drafts out.
+By-person and history include draft tabs: the payments were made, even though a draft suggests none.
 
-`getPaymentsForEvents` sorts within each tab only, so history merges every tab's payments and sorts once per currency, by `createdAt` and then id, both descending. By-person rows go by paid plus received, descending, then name.
+`getPaymentsForEvents` sorts within each tab only, so history merges every tab's payments and sorts once per currency, by `createdAt` and then id, both descending.
 
 ### Bars in CSS
 
 The chart is a list with one row per month: label, bar, and amount, scaled to the largest month in that currency. Rows fit a phone and make the text available without extra markup. The bars are `aria-hidden`, as in `src/components/event/net-bar.tsx`. Months without spending are left out because a purchase date can be any day, so one mistyped year would otherwise add hundreds of empty rows.
 
-With the split on, a bar holds one segment per tab, and the amounts are listed as text under the month. Both follow the legend's order, with "Other" last. The five colors are fixed, well-separated entries of `IDENTICON_PALETTE` (`src/lib/identicon.ts`), assigned by rank, with a neutral for "Other". Equal amounts rank the more recent tab first. Segments have a gap between them, and the legend names each color.
+With the split on, a bar holds one segment per tab, and the amounts are listed as text under the month. Both follow the legend's order, with "Other" last. The five colors are fixed, well-separated entries of `IDENTICON_PALETTE` (`src/lib/identicon.ts`), assigned by rank, with a neutral for "Other". Equal amounts rank the more recent tab first. Segments have a gap between them.
 
 *Alternative:* a chart library. Rejected: a new dependency and client code for simple bars.
 
@@ -74,7 +74,7 @@ With the split on, a bar holds one segment per tab, and the amounts are listed a
 
 ### Access and schema
 
-No schema change and no migration. No change to who can read or write anything: the page is a read limited to the session user's linked tabs. No action or API route is added. Full tab data stays in server components, and only the viewer's own figures are rendered.
+No schema change. No change to who can read or write anything: the page is a read limited to the session user's linked tabs. No action or API route is added. Full tab data stays in server components, and only the viewer's own figures are rendered.
 
 ## Risks / Trade-offs
 
