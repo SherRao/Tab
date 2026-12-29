@@ -117,7 +117,8 @@ describe.skipIf(!hasDb)("uploadAvatarAction", () => {
   it("leaves one stored picture after two uploads at once", async () => {
     const user = await seedUser();
     const before = stored.size;
-    await Promise.all([upload(await picture()), upload(await picture("#dc1414"))]);
+    const [blue, red] = [await picture(), await picture("#dc1414")];
+    await Promise.all([upload(blue), upload(red)]);
     expect(stored.size).toBe(before + 1);
     expect(stored.has((await avatarOf(user.id))!.replace("upload:", ""))).toBe(true);
   });

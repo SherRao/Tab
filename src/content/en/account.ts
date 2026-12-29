@@ -61,6 +61,8 @@ export const account = {
     choose: "Change picture",
     /** Under the chosen picture until the form is saved. */
     unsaved: "Save changes to use this picture.",
+    /** The same, when saving also deletes the uploaded picture. */
+    unsavedOverUpload: "Save changes to use this picture. Your uploaded picture will be deleted.",
     picker: {
       title: "Choose a picture",
       search: "Search pictures",
@@ -69,7 +71,11 @@ export const account = {
     },
     generated: "Generated",
     generatedHint: "Made from your account. It stays the same if you change your name.",
+    /** The name of the account's own upload among the choices. */
+    uploaded: "Your upload",
     upload: "Upload a picture",
+    uploading: "Uploading…",
+    uploadHint: "JPEG, PNG, or WebP, up to 4 MB. It's cropped to a square and used right away.",
     errors: {
       type: "That file isn't a JPEG, PNG, or WebP picture. Pick another.",
       tooLarge: "That picture is too large. Pick one of up to 4 MB and 50 megapixels.",

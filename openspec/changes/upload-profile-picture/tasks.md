@@ -20,7 +20,7 @@
 
 ## 4. Account page
 
-- [ ] 4.1 In `src/components/ui/picture-picker.tsx`, take an optional upload prop: with it, show a file input behind "Upload a picture" (accepting JPEG, PNG, WebP), a pending state, the size check, and errors; offer the current upload as a choice submitting `upload`; follow a changed `initial`. Without it, show no upload control. Verify: `pnpm test` (picker and signup tests) and both pickers by hand.
+- [x] 4.1 In `src/components/ui/picture-picker.tsx`, take an optional upload prop: with it, show a file input behind "Upload a picture" (accepting JPEG, PNG, WebP), a pending state, the size check, and errors; offer the current upload as a choice submitting `upload`; follow a changed `initial`. Without it, show no upload control. Verify: `pnpm test` (picker and signup tests) and both pickers by hand.
 - [ ] 4.2 Pass the prop from `src/app/(app)/account/page.tsx` through `account/profile-form.tsx` only when `avatarStorageEnabled()`, and drop `avatar` from the form's `key`. Put all new copy in `src/content/en/account.ts`. Verify in the running app with a store token: upload, replace, switch to a preset, keep typed name edits across an upload, a tab shows the picture and its color; without a token there is no control.
 
 ## 5. Privacy and docs
