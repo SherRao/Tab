@@ -70,6 +70,12 @@ export const account = {
     generated: "Generated",
     generatedHint: "Made from your account. It stays the same if you change your name.",
     upload: "Upload a picture",
+    errors: {
+      type: "That file isn't a JPEG, PNG, or WebP picture. Pick another.",
+      tooLarge: "That picture is too large. Pick one of up to 4 MB and 50 megapixels.",
+      unreadable: "That picture is damaged and can't be read. Pick another.",
+      unavailable: "Your picture couldn't be uploaded. Try again in a moment.",
+    },
     /** Screen-reader names for each preset, keyed by slug. */
     presets: {
       otter: "Otter",

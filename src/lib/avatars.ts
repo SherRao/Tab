@@ -36,6 +36,9 @@ export function presetFromValue(avatar: string | null | undefined): AvatarPreset
 /** Largest picture file accepted. Vercel refuses a request body over 4.5 MB. */
 export const AVATAR_MAX_BYTES = 4 * 1024 * 1024;
 
+/** What the profile form sends to keep the stored upload. It never sends a key. */
+export const KEEP_UPLOAD = "upload";
+
 const UPLOAD_PREFIX = "upload:";
 /** 16 random bytes as hex, then the picture's main hue when it has one. */
 const UPLOAD_KEY = /^[0-9a-f]{32}(?:-(\d{1,3}))?$/;

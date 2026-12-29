@@ -13,7 +13,14 @@ import {
   updateDefaultCurrency,
   updateNotificationPreferences,
   updateProfile,
+  uploadAvatar,
 } from "./account";
+import {
+  ActionError,
+  toActionResult,
+  type ActionResult,
+  type PictureErrorCode,
+} from "./action-errors";
 import { NOTIFICATION_CATEGORIES } from "@/db/schema";
 import { startGoogleRequest } from "./google-oauth";
 
@@ -35,6 +42,24 @@ export async function updateProfileAction(formData: FormData): Promise<void> {
   // Names and pictures show in the header and inside every tab.
   revalidatePath("/", "layout");
   redirect(`${ACCOUNT_PATH}?saved=profile`);
+}
+
+/**
+ * Make the submitted `picture` file the signed-in user's picture, without
+ * saving the profile form. Acts only on the session's own account and reads
+ * nothing else from the form.
+ */
+export async function uploadAvatarAction(
+  formData: FormData,
+): Promise<ActionResult<object, PictureErrorCode>> {
+  const user = await requireSession(ACCOUNT_PATH);
+  return toActionResult<object, PictureErrorCode>(async () => {
+    const file = formData.get("picture");
+    if (!(file instanceof Blob)) throw new ActionError("picture_type");
+    await uploadAvatar(user.id, file);
+    // Pictures show in the header and inside every tab.
+    revalidatePath("/", "layout");
+  });
 }
 
 /**

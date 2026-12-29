@@ -14,9 +14,9 @@
 
 ## 3. Writes
 
-- [ ] 3.1 Add `uploadAvatar` to `src/lib/account.ts` and `uploadAvatarAction` to `account-actions.ts` (session user only, `toActionResult`), with the four codes in `src/lib/action-errors.ts` and their copy in `src/content/en/account.ts`. Set `serverActions.bodySizeLimit` to `4.5mb` in `next.config.ts` and update its comment. Verify: `pnpm test action-errors` passes.
-- [ ] 3.2 Make `updateProfile` accept `upload` only when the stored value is an upload, and delete a replaced upload after the update commits; make `deleteAccount` delete the blob from `DELETE … RETURNING` after commit. Verify: task 3.3's tests.
-- [ ] 3.3 Add `src/lib/__tests__/avatar-upload.integration.test.ts`, storage mocked, assertions scoped to users seeded by this file: upload sets the value; a second upload deletes the first; signed out stores nothing; a rejected file changes nothing; preset and generated delete the upload; `upload` keeps it; `upload` without one is `avatar_invalid`; a taken username keeps it; account deletion deletes it, and a deletion refused for owned tabs doesn't. Verify: `POSTGRES_URL=postgresql://tab:tab@localhost:5432/tab pnpm test`, with the new tests run, not skipped.
+- [x] 3.1 Add `uploadAvatar` to `src/lib/account.ts` and `uploadAvatarAction` to `account-actions.ts` (session user only, `toActionResult`), with the four codes in `src/lib/action-errors.ts` and their copy in `src/content/en/account.ts`. Set `serverActions.bodySizeLimit` to `4.5mb` in `next.config.ts` and update its comment. Verify: `pnpm test action-errors` passes.
+- [x] 3.2 Make `updateProfile` accept `upload` only when the stored value is an upload, and delete a replaced upload after the update commits; make `deleteAccount` delete the blob from `DELETE … RETURNING` after commit. Verify: task 3.3's tests.
+- [x] 3.3 Add `src/lib/__tests__/avatar-upload.integration.test.ts`, storage mocked, assertions scoped to users seeded by this file: upload sets the value; a second upload deletes the first; signed out stores nothing; a rejected file changes nothing; preset and generated delete the upload; `upload` keeps it; `upload` without one is `avatar_invalid`; a taken username keeps it; account deletion deletes it, and a deletion refused for owned tabs doesn't. Verify: `POSTGRES_URL=postgresql://tab:tab@localhost:5432/tab pnpm test`, with the new tests run, not skipped.
 
 ## 4. Account page
 
