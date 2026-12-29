@@ -1,9 +1,9 @@
 import { isCalendarDay } from "./event-dates";
 
 /** The recent-tab counts the dashboard offers. */
-export const RECENT_COUNTS = [5, 10] as const;
+const RECENT_COUNTS = [5, 10] as const;
 
-export type RecentCount = (typeof RECENT_COUNTS)[number];
+type RecentCount = (typeof RECENT_COUNTS)[number];
 
 /** What the dashboard's sections cover: always exactly one of these. */
 export type DashboardFilter =

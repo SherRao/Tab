@@ -44,7 +44,7 @@ export interface NetPosition {
 }
 
 /** The tabs that get their own color in the split chart; the rest are "Other". */
-export const SPLIT_TABS = 5;
+const SPLIT_TABS = 5;
 
 export interface SpendingPart {
   /** Index into the currency's `legend`, or null for the tabs grouped as "Other". */
@@ -320,10 +320,6 @@ function personDescriber(payments: ViewerPayment[]) {
   };
 }
 
-function compareText(a: string, b: string): number {
-  return a.localeCompare(b, "en");
-}
-
 function peopleRows(
   payments: ViewerPayment[],
   describe: (payment: ViewerPayment) => DashboardPerson,
@@ -337,7 +333,7 @@ function peopleRows(
       paidViewerCents: totalIf(group, false),
       viewerPaidCents: totalIf(group, true),
     }))
-    .sort((a, b) => moved(b) - moved(a) || compareText(a.person.name, b.person.name));
+    .sort((a, b) => moved(b) - moved(a) || a.person.name.localeCompare(b.person.name, "en"));
 }
 
 function historyRows(
