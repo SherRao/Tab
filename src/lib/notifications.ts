@@ -63,8 +63,8 @@ export function whatsNewPath(version: string): string {
 
 /**
  * Where opening a notification lands: a release on `/whats-new`; on its tab,
- * a waiting claim request at the claim requests, a payment or a ready tab on
- * the Settle up tab, anything else the top. A notification whose target is gone
+ * a waiting claim request at the claim requests, a payment or a tab that's ready
+ * or about to settle itself on the Settle up tab, anything else the top. A notification whose target is gone
  * opens the notifications page.
  */
 export function notificationPath(
@@ -76,7 +76,9 @@ export function notificationPath(
   if (target.shareToken == null) return "/notifications";
   const eventPath = `/e/${target.shareToken}`;
   if (type === "claim_requested" && waiting) return `${eventPath}#claims`;
-  if (type === "payment_recorded" || type === "tab_ready") return `${eventPath}?view=settle`;
+  if (type === "payment_recorded" || type === "tab_ready" || type === "tab_settling") {
+    return `${eventPath}?view=settle`;
+  }
   return eventPath;
 }
 

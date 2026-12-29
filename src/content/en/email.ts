@@ -103,6 +103,7 @@ const notification = {
     claim_approved: 'You\'re in "{eventName}" as "{guest}"',
     claim_denied: 'Your request to join "{eventName}" was declined',
     tab_ready: '"{eventName}" is ready to settle up',
+    tab_settling: '"{eventName}" will be marked settled soon',
     paidYou: '{from} paid you {amount} in "{eventName}"',
     youPaid: 'You paid {to} {amount} in "{eventName}"',
   } satisfies Record<Exclude<LineKey, "release">, string>,
@@ -110,6 +111,11 @@ const notification = {
   sentence: "{text}.",
   /** Names the tab after the notification's own sentence. */
   tab: 'In "{eventName}" on Tab.',
+  /** After the sentence that a tab is about to settle itself: what that means, and how to stop it. */
+  settling: [
+    "Some balances on it are still unpaid. Once it's settled, nobody can change its receipts or payments until you reopen it.",
+    "To keep it open, change anything on the tab, or open its settings and save them as they are.",
+  ],
   button: "Open the tab",
   settings: "Change which emails you get:",
 };
@@ -130,6 +136,7 @@ export function notificationEmail(
     fill(notification.sentence, { text: fill(part.template, part.values) }),
   );
   sentences.push(fill(notification.tab, { eventName }));
+  if (key === "tab_settling") sentences.push(...notification.settling);
   return {
     subject,
     text: [...sentences, "", eventUrl, "", notification.settings, settingsUrl].join("\n"),

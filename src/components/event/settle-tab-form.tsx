@@ -6,6 +6,8 @@ import { Modal } from "@/components/ui/modal";
 import { Notice } from "@/components/ui/notice";
 import { SectionCard } from "@/components/ui/section-card";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { EVEN_DAYS, IDLE_DAYS, NOTICE_DAYS } from "@/lib/auto-settle-rules";
+import { fill } from "@/content/format";
 import { common } from "@/content/en/common";
 import { event } from "@/content/en/event";
 
@@ -34,6 +36,11 @@ export function SettleTabForm({
       <p className="text-sm leading-relaxed text-stone-500">
         {settled ? copy.reopenHint : copy.hint}
       </p>
+      {!settled && (
+        <p className="mt-2 text-sm leading-relaxed text-stone-500">
+          {fill(copy.auto, { even: EVEN_DAYS, idle: IDLE_DAYS, notice: NOTICE_DAYS })}
+        </p>
+      )}
       <form action={setSettledAction} className="mt-4">
         <input type="hidden" name="token" value={token} />
         <input type="hidden" name="settled" value={String(!settled)} />

@@ -237,6 +237,8 @@ export const event = {
     settled: {
       heading: "Settle the tab",
       hint: "Settle the tab when the group is done with it. Its receipts, payments, people, and groups lock until you reopen it.",
+      /** The day counts come from `src/lib/auto-settle-rules.ts`. */
+      auto: "A tab also settles on its own once nothing on it has changed for {even} days with everyone even, or for {idle} days otherwise. If balances are unpaid, Tab tells you at least {notice} days before, as your notification settings allow.",
       settle: "Mark as settled",
       confirm: "Mark this tab as settled?",
       confirmDetail:
