@@ -10,7 +10,8 @@ import {
   submittedDates,
 } from "@/components/event/event-date-fields";
 import { SectionCard } from "@/components/ui/section-card";
-import { PLANNED, SettingRow } from "@/components/ui/setting-row";
+import { SettingRow } from "@/components/ui/setting-row";
+import { ShareLinkForm } from "@/components/event/share-link-form";
 import { SettleTabForm } from "@/components/event/settle-tab-form";
 import { TransferOwnerForm } from "@/components/event/transfer-owner-form";
 import { SubmitButton } from "@/components/ui/submit-button";
@@ -25,9 +26,8 @@ const copy = event.settings;
 
 /**
  * The owner's settings form: name, description, date, currency, and simplified
- * payments save together. Planned settings render disabled with no `name`, so they are never
- * submitted. Settling and the Owner control are their own forms below, so saving
- * never settles or transfers.
+ * payments save together. The share link, settling, and the Owner control are
+ * their own forms below, so saving never replaces the link, settles, or transfers.
  */
 export function EventSettingsForm({
   token,
@@ -78,13 +78,20 @@ export function EventSettingsForm({
   // sits far below the date fields, so an error revealed on submit goes unseen.
   const datesInvalid = dateDraftError(dates) !== null;
 
+  /** Typed since the last load: the share link card holds off replacing the link. */
+  const [edited, setEdited] = useState(false);
+
   function blockInvalidSubmit(e: FormEvent<HTMLFormElement>) {
     if (datesInvalid || descriptionTooLong) e.preventDefault();
   }
 
   return (
     <>
-      <form action={updateEventSettingsAction} onSubmit={blockInvalidSubmit}>
+      <form
+        action={updateEventSettingsAction}
+        onSubmit={blockInvalidSubmit}
+        onChange={() => setEdited(true)}
+      >
         <input type="hidden" name="token" value={token} />
         <input type="hidden" name="startsOn" value={submitted.startsOn} />
         <input type="hidden" name="endsOn" value={submitted.endsOn} />
@@ -175,23 +182,6 @@ export function EventSettingsForm({
           </div>
         </SectionCard>
 
-        <SectionCard heading={copy.sharing.heading}>
-          <div className="divide-y divide-dashed divide-foreground/15">
-            <SettingRow
-              label={copy.sharing.link}
-              hint={copy.sharing.regenerateHint}
-              note={common.comingLater}
-            >
-              <div className="flex flex-wrap items-center gap-3">
-                <code className="font-mono text-sm text-stone-600">/e/{token}</code>
-                <button type="button" disabled className={`btn-ghost btn-sm ${PLANNED}`}>
-                  {copy.sharing.regenerate}
-                </button>
-              </div>
-            </SettingRow>
-          </div>
-        </SectionCard>
-
         <div className="mt-6 flex justify-end gap-3">
           <Link href={`/e/${token}`} className="btn-ghost">
             {common.actions.cancel}
@@ -205,6 +195,7 @@ export function EventSettingsForm({
           </SubmitButton>
         </div>
       </form>
+      <ShareLinkForm token={token} unsaved={edited} />
       <SettleTabForm token={token} settled={settled} hasUnpaid={hasUnpaid} />
       <TransferOwnerForm token={token} ownerName={ownerName} candidates={ownerCandidates} />
     </>

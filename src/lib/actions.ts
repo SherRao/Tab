@@ -24,6 +24,7 @@ import {
   getEventByToken,
   getGroupsForEvent,
   hasMoneySql,
+  newShareToken,
   type EventDetail,
   getExpenses,
   getPaymentsForEvent,
@@ -742,6 +743,44 @@ export async function transferOwnershipAction(formData: FormData) {
   revalidatePath(`/e/${token}/settings`);
   revalidatePath("/tabs");
   redirect(`/e/${token}`);
+}
+
+/**
+ * Owner-only: give the tab a new share link. The old one stops working for
+ * everyone at once. It moves no money, so a settled tab allows it too.
+ */
+export async function regenerateShareLinkAction(formData: FormData) {
+  const token = String(formData.get("token") ?? "");
+  const user = await requireSession(`/e/${token}/settings`);
+  const detail = await getEventByToken(token);
+  if (!detail) redirect("/");
+
+  if (detail.event.ownerId !== user.id) {
+    redirect(eventErrorPath(token, "settings", "only_owner_can_change_settings"));
+  }
+
+  const newToken = newShareToken();
+  // The guards keep a concurrent transfer or a second regenerate from being overwritten.
+  const replaced = await db
+    .update(events)
+    .set({ shareToken: newToken, lastActivityAt: new Date() })
+    .where(
+      and(
+        eq(events.id, detail.event.id),
+        eq(events.ownerId, user.id),
+        eq(events.shareToken, token),
+      ),
+    )
+    .returning({ id: events.id });
+  // The link this request came from may be dead by now, so don't go back to it.
+  if (replaced.length === 0) redirect("/tabs");
+
+  for (const link of [token, newToken]) {
+    revalidatePath(`/e/${link}`);
+    revalidatePath(`/e/${link}/settings`);
+  }
+  revalidatePath("/tabs");
+  redirect(`/e/${newToken}/settings?regenerated=1`);
 }
 
 /**
