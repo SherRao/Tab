@@ -78,13 +78,20 @@ export function EventSettingsForm({
   // sits far below the date fields, so an error revealed on submit goes unseen.
   const datesInvalid = dateDraftError(dates) !== null;
 
+  /** Typed since the last load: the share link card holds off replacing the link. */
+  const [edited, setEdited] = useState(false);
+
   function blockInvalidSubmit(e: FormEvent<HTMLFormElement>) {
     if (datesInvalid || descriptionTooLong) e.preventDefault();
   }
 
   return (
     <>
-      <form action={updateEventSettingsAction} onSubmit={blockInvalidSubmit}>
+      <form
+        action={updateEventSettingsAction}
+        onSubmit={blockInvalidSubmit}
+        onChange={() => setEdited(true)}
+      >
         <input type="hidden" name="token" value={token} />
         <input type="hidden" name="startsOn" value={submitted.startsOn} />
         <input type="hidden" name="endsOn" value={submitted.endsOn} />
@@ -188,7 +195,7 @@ export function EventSettingsForm({
           </SubmitButton>
         </div>
       </form>
-      <ShareLinkForm token={token} />
+      <ShareLinkForm token={token} unsaved={edited} />
       <SettleTabForm token={token} settled={settled} hasUnpaid={hasUnpaid} />
       <TransferOwnerForm token={token} ownerName={ownerName} candidates={ownerCandidates} />
     </>

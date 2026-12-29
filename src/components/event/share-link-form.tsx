@@ -6,6 +6,7 @@ import { Modal } from "@/components/ui/modal";
 import { SectionCard } from "@/components/ui/section-card";
 import { SettingRow } from "@/components/ui/setting-row";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { Notice } from "@/components/ui/notice";
 import { common } from "@/content/en/common";
 import { event } from "@/content/en/event";
 
@@ -13,9 +14,11 @@ const copy = event.settings.sharing;
 
 /**
  * The tab's share link and the owner's control to replace it, after a
- * confirmation. It is its own form, separate from the settings save.
+ * confirmation. It is its own form, separate from the settings save. While the
+ * settings form has unsaved edits, replacing is held back, since the page
+ * moves to the new link and those edits would be lost.
  */
-export function ShareLinkForm({ token }: { token: string }) {
+export function ShareLinkForm({ token, unsaved = false }: { token: string; unsaved?: boolean }) {
   const [confirming, setConfirming] = useState(false);
   const titleId = useId();
 
@@ -46,10 +49,17 @@ export function ShareLinkForm({ token }: { token: string }) {
             <p className="mt-3 text-sm leading-relaxed text-stone-500">
               {copy.regenerateConfirmDetail}
             </p>
+            {unsaved && (
+              <Notice tone="warning" role="alert" className="mt-4">
+                {copy.regenerateUnsaved}
+              </Notice>
+            )}
             <div className="mt-6 flex gap-3">
-              <SubmitButton pendingText={common.pending.saving} className="btn-ink flex-1">
-                {copy.regenerateConfirmAction}
-              </SubmitButton>
+              {!unsaved && (
+                <SubmitButton pendingText={common.pending.saving} className="btn-ink flex-1">
+                  {copy.regenerateConfirmAction}
+                </SubmitButton>
+              )}
               <button
                 type="button"
                 autoFocus
