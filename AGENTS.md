@@ -29,6 +29,8 @@ on **Node 22**.
 ## Architecture
 
 - `src/app/` — App Router pages: `/` (landing), `(app)/create`, `(app)/tabs`,
+  `(app)/dashboard` (the signed-in viewer's own money across the tabs they're
+  on; its filter and chart split live in the URL),
   `(app)/e/[token]` (event dashboard: your move, receipts, and the
   balances, settle-up, and groups tabs, picked by `?view=`),
   `/e/[token]/expenses/new` and `/[id]/edit` (expense editor),
@@ -94,7 +96,13 @@ on **Node 22**.
   (`toLedgerExpenses`, `groupMemberLookupFor`, `tabTransfers`, the suggested
   transfers in the tab's settle mode); the event page and
   `src/lib/tab-summary.ts` (a tab's total and the viewer's net for `/tabs`)
-  both go through it so their numbers match.
+  both go through it so their numbers match, and so does
+  `src/lib/dashboard.ts` — `buildDashboard`, the viewer's figures for
+  `/dashboard`: it rounds each whole tab first and only then filters, and
+  returns no account id, participant id, or email.
+  `src/lib/dashboard-filter.ts` — `parseDashboardView` and `dashboardPath`,
+  that page's URL to one filter (all tabs, the last 5 or 10, or a date range)
+  and back.
 - `src/lib/currency.ts` — the curated `CURRENCIES` (ISO codes; labels live in
   `content/en/common.ts`), `DEFAULT_CURRENCY` (CAD), `currencyDecimals` (from
   `Intl`), and `canChangeCurrency` (a tab with expenses or payments can only
@@ -103,7 +111,8 @@ on **Node 22**.
   loaders have batched `…ForEvents` forms keyed by event id; expenses come
   back by purchase date and time, with undated ones placed by entry time, and
   every consumer shares that order;
-  `getTabSummaries` feeds the `/tabs` list; `getTabSnapshot` loads everything
+  `getTabSummaries` feeds the `/tabs` list and `getDashboardTabs` the
+  dashboard; `getTabSnapshot` loads everything
   the event page shows from the tab, claims and payment handles included; data
   newly shown on that page belongs in it, or open pages won't notice it
   changing); `src/lib/actions.ts` — server actions
@@ -418,6 +427,9 @@ on **Node 22**.
     and `mark-all-read-button`. A release item has no tab line.
   - `releases/` — `release-list` (the `/whats-new` list: day, headline, and
     sentences per announced release with notes).
+  - `dashboard/` — the `/dashboard` sections, all server components:
+    `net-position` (owed and owing, whatever the filter) and
+    `currency-groups` (one block per currency, for every section).
   - `tabs/` — `tab-list` (the `/tabs` rows: name, date, total, and the
     viewer's balance), `invitation-list` (the viewer's unanswered invitations,
     with no amounts).
@@ -446,7 +458,7 @@ on **Node 22**.
   `toBasisPoints` for percentages (never parse percents with `toCents`).
   `src/lib/motion.ts` — `delayStyle` for rise-in animations.
 - `src/content/` — all user-visible copy. `en/` holds one module per page
-  (`landing`, `auth`, `create`, `tabs`, `event`, `expense`, `payment`,
+  (`landing`, `auth`, `create`, `tabs`, `dashboard`, `event`, `expense`, `payment`,
   `people`, `account`, `notifications`, `whats-new`, `privacy`) plus shared
   `common`, `releases` (each release's note, keyed by version; see "Release
   notes" under Commits and branches), and server-only `email`, `meta`

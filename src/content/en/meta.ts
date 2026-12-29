@@ -15,6 +15,7 @@ export const meta = {
   signUp: { title: "Create your account" },
   create: { title: "Create a new tab" },
   tabs: { title: "My tabs" },
+  dashboard: { title: "Dashboard" },
   account: { title: "Account" },
   notifications: { title: "Notifications" },
   whatsNew: {
