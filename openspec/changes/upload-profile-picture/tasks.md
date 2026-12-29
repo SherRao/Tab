@@ -2,7 +2,7 @@
 
 ## 1. Image pipeline and picture values
 
-- [ ] 1.1 Move `sharp` to `dependencies` and add `@vercel/blob` with pnpm (`package.json`, `pnpm-lock.yaml`). Verify: `pnpm install --frozen-lockfile` passes and no `package-lock.json` exists.
+- [x] 1.1 Move `sharp` to `dependencies` and add `@vercel/blob` with pnpm (`package.json`, `pnpm-lock.yaml`). Verify: `pnpm install --frozen-lockfile` passes and no `package-lock.json` exists.
 - [ ] 1.2 Add `src/lib/avatar-image.ts` (byte and pixel caps, format by content, decode, EXIF rotate, center crop, 256px WebP, hue) with `src/lib/__tests__/avatar-image.test.ts`, building fixtures with `sharp`. Cover: 4,194,304 bytes accepted and one more refused; GIF, SVG, HEIF (an AVIF fixture reports that format), and a renamed file refused; a truncated file refused; an 800×400 image keeps its center; EXIF orientation applied; input with EXIF GPS, XMP, and ICC comes out with none; output is 256×256, single-frame WebP from an animated input; hue for a blue image and null for grey. Verify: `pnpm test avatar-image`.
 - [ ] 1.3 In `src/lib/avatars.ts`, parse and build `upload:<key>`, add the `upload` source, and read its hue in `avatarHue`; `inColor` leaves it alone. Extend `src/lib/__tests__/avatars.test.ts`: valid keys with and without hue, hue 360, path characters, unknown prefixes, and a guest. Update the column comment in `src/db/schema.ts`. Verify: `pnpm test avatars` passes and `pnpm db:generate` creates no migration.
 - [ ] 1.4 Render the upload source in `src/components/ui/avatar.tsx` with `next/image` `unoptimized`. Verify: `pnpm build` type-checks.
