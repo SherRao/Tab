@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { and, eq, isNotNull, ne, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
@@ -12,8 +13,11 @@ import {
   users,
 } from "@/db/schema";
 import { isValidDisplayName, isValidUsername, normalizeUsername } from "@/lib/account-rules";
+import { ActionError } from "@/lib/action-errors";
+import { processAvatar } from "@/lib/avatar-image";
 import { isPresetSlug } from "@/lib/avatar-presets";
-import { presetValue } from "@/lib/avatars";
+import { avatarStorageEnabled, deleteAvatar, logFailure, putAvatar } from "@/lib/avatar-storage";
+import { KEEP_UPLOAD, presetValue, uploadFromValue, uploadKey, uploadValue } from "@/lib/avatars";
 import { isCurrencyCode } from "@/lib/currency";
 import type { ChannelPrefs } from "@/lib/notification-prefs";
 import {
@@ -34,7 +38,7 @@ export type ProfileResult = { ok: true } | { ok: false; error: ProfileError };
 export interface ProfileInput {
   displayName: string;
   username: string;
-  /** `""` for the generated identicon, or a preset slug. */
+  /** `""` for the generated identicon, a preset slug, or `KEEP_UPLOAD`. */
   avatar: string;
 }
 
@@ -47,10 +51,27 @@ export function isUniqueViolation(err: unknown, constraint: string): boolean {
   return false;
 }
 
+/** The user's stored picture, locked so that two saves can't both replace the same upload. */
+async function lockAvatar(tx: Pick<typeof db, "select">, userId: number): Promise<string | null> {
+  const [row] = await tx
+    .select({ avatar: users.avatar })
+    .from(users)
+    .where(eq(users.id, userId))
+    .for("update");
+  return row?.avatar ?? null;
+}
+
+/** Delete the upload a stored value named, if it did. Call it only once nothing names it. */
+async function deleteUpload(avatar: string | null): Promise<void> {
+  const key = uploadFromValue(avatar);
+  if (key) await deleteAvatar(key);
+}
+
 /**
  * Save the user's display name, username, and picture together. The unique
  * index on `username` decides whether a new username is free, so saving one's
- * own unchanged username never reports it as taken.
+ * own unchanged username never reports it as taken. An upload that the new
+ * picture replaces is deleted once the save commits.
  */
 export async function updateProfile(userId: number, input: ProfileInput): Promise<ProfileResult> {
   const displayName = input.displayName.trim();
@@ -59,21 +80,71 @@ export async function updateProfile(userId: number, input: ProfileInput): Promis
   const username = normalizeUsername(input.username);
   if (!isValidUsername(username)) return { ok: false, error: "username_invalid" };
 
+  const keepUpload = input.avatar === KEEP_UPLOAD;
   let avatar: string | null = null;
-  if (input.avatar !== "") {
+  if (input.avatar !== "" && !keepUpload) {
     if (!isPresetSlug(input.avatar)) return { ok: false, error: "avatar_invalid" };
     avatar = presetValue(input.avatar);
   }
 
+  let replaced: string | null = null;
   try {
-    await db.update(users).set({ displayName, username, avatar }).where(eq(users.id, userId));
+    const saved = await db.transaction(async (tx) => {
+      const stored = await lockAvatar(tx, userId);
+      if (keepUpload && !uploadFromValue(stored)) return false;
+      await tx
+        .update(users)
+        .set({ displayName, username, avatar: keepUpload ? stored : avatar })
+        .where(eq(users.id, userId));
+      if (!keepUpload) replaced = stored;
+      return true;
+    });
+    if (!saved) return { ok: false, error: "avatar_invalid" };
   } catch (err) {
     if (isUniqueViolation(err, "users_username_unique")) {
       return { ok: false, error: "username_taken" };
     }
     throw err;
   }
+  await deleteUpload(replaced);
   return { ok: true };
+}
+
+/**
+ * Make an uploaded file the user's picture at once, replacing any earlier
+ * upload. Throws an `ActionError`, changing nothing, when the file is refused
+ * or can't be stored.
+ */
+export async function uploadAvatar(userId: number, file: Blob): Promise<void> {
+  if (!avatarStorageEnabled()) throw new ActionError("picture_unavailable");
+  const picture = await processAvatar(Buffer.from(await file.arrayBuffer()));
+  if (!picture.ok) throw new ActionError(picture.code);
+
+  const key = uploadKey(randomBytes(16).toString("hex"), picture.hue);
+  try {
+    await putAvatar(key, picture.webp);
+  } catch (err) {
+    logFailure("store", err);
+    throw new ActionError("picture_unavailable");
+  }
+
+  let replaced: string | null;
+  try {
+    replaced = await db.transaction(async (tx) => {
+      const stored = await lockAvatar(tx, userId);
+      const updated = await tx
+        .update(users)
+        .set({ avatar: uploadValue(key) })
+        .where(eq(users.id, userId))
+        .returning({ id: users.id });
+      if (updated.length === 0) throw new Error(`No account ${userId}`);
+      return stored;
+    });
+  } catch (err) {
+    await deleteAvatar(key);
+    throw err;
+  }
+  await deleteUpload(replaced);
 }
 
 /**
@@ -182,7 +253,8 @@ export type DeleteAccountResult =
  * up front and by the `RESTRICT` foreign key, which catches a tab created
  * mid-flight. Participants keep their place on other tabs as guests, with
  * the display name and no email or invitation; no amount changes, and
- * deletion does not touch `lastActivityAt` (see AGENTS.md).
+ * deletion does not touch `lastActivityAt` (see AGENTS.md). Their uploaded
+ * picture is deleted once the account is gone.
  */
 export async function deleteAccount(
   userId: number,
@@ -202,8 +274,9 @@ export async function deleteAccount(
   }
   if ((await ownedTabsFor(userId)).length > 0) return { ok: false, error: "owns_tabs" };
 
+  let avatar: string | null;
   try {
-    await db.transaction(async (tx) => {
+    avatar = await db.transaction(async (tx) => {
       // Linked participants stay on their tabs as guests, named as they were.
       await tx
         .update(participants)
@@ -221,11 +294,16 @@ export async function deleteAccount(
         );
       await tx.delete(authTokens).where(eq(authTokens.email, user.email));
       // Cascades and set-nulls across the schema run here.
-      await tx.delete(users).where(eq(users.id, userId));
+      const [deleted] = await tx
+        .delete(users)
+        .where(eq(users.id, userId))
+        .returning({ avatar: users.avatar });
+      return deleted?.avatar ?? null;
     });
   } catch (err) {
     if (isForeignKeyViolation(err, OWNER_CONSTRAINT)) return { ok: false, error: "owns_tabs" };
     throw err;
   }
+  await deleteUpload(avatar);
   return { ok: true };
 }

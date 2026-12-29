@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ActionError, actionErrorMessage, toActionResult } from "@/lib/action-errors";
+import { AVATAR_MAX_BYTES } from "@/lib/avatars";
 
 describe("toActionResult", () => {
   it("returns a code for an ActionError and the body's fields otherwise", async () => {
@@ -50,4 +51,8 @@ describe("actionErrorMessage", () => {
       expect(actionErrorMessage(code, "CAD")).toContain("manually");
     },
   );
+
+  it("names the size limit for a picture that is too large", () => {
+    expect(actionErrorMessage("picture_too_large")).toContain(`${AVATAR_MAX_BYTES / 1024 ** 2} MB`);
+  });
 });

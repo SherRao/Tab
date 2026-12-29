@@ -10,6 +10,7 @@ export const privacy = {
       heading: "What Tab keeps",
       items: [
         "Your account: email address, username, display name, picture choice, and default currency.",
+        "A picture you upload, if you do. Tab crops it to a square, shrinks it, and removes hidden details such as where it was taken. It doesn't keep the original file.",
         "Your tabs: the name, the description, optional dates, currency, the people on it or invited to it, receipts with their items, tax, tip, and optional date and time, payments and their notes, groups, requests to be linked to a person, and when something on it last changed.",
         "Emails of people you add by email, so Tab can invite them, and show them the invitation when they sign in with that address. They don't need an account yet. If you enter only an email, the part before the @ becomes their name on the tab.",
         "Sign-in links and sessions, which keep you signed in.",
@@ -31,6 +32,7 @@ export const privacy = {
       items: [
         "Anyone with a tab's link can open it without signing in. They see its people, receipts, payments, and balances. Share the link only with people on the tab.",
         "Signed-in people can find your account by part of your username, the start of a word in your display name, or your exact email address. People who share a tab with you can also find you by any part of your name, or with a typo in it, and when either of you adds people, Tab can suggest the other. Results and suggestions show the username, display name, and picture, never the email. An exact email match does reveal that an account exists.",
+        "Anyone who can open a tab you're on can see a picture you uploaded, and so can anyone who has the picture's own address. The address is random and says nothing about you.",
         "Tab doesn't show your email address to other people who use Tab, unless you add it as a payment handle.",
         "Adding you to a tab only invites you. You join it when you accept, and if you decline, your name stays there without your account.",
         "Your payment handles show only to a signed-in person who owes you money on a tab you've joined, beside the payment they'd make to you. Tabs marked as a draft or settled don't show them.",
@@ -42,6 +44,7 @@ export const privacy = {
       heading: "Companies involved",
       items: [
         "Vercel hosts Tab and counts page views with Vercel Analytics.",
+        "Vercel also stores pictures people upload, in its Vercel Blob service. Tab fetches a picture from there and serves it itself, so the browsers of people who see it never contact the storage.",
         "Resend delivers the emails Tab sends. It gets the recipient's address and the message, which includes the sign-in link.",
         "Resend also delivers notification emails, which Tab sends to your account's email address when someone invites you to a tab, asks to join or answers a request to join, records a payment with you, or marks a tab you pay or are paid on ready to settle up, and when a tab you own with unpaid balances is about to be marked settled, unless you turn them off. They include the tab's name, the other person's display name if someone did it, and for a payment its amount.",
         "Resend also delivers update emails about new features and improvements in Tab, only to people who turn them on in their notification settings. They go to your account's email address and carry nothing about anyone's tabs.",
@@ -72,18 +75,20 @@ export const privacy = {
       items: [
         "Accounts and tabs stay until they are deleted. Tab doesn't delete old ones on a schedule.",
         "A tab nobody changes for a while is marked settled, which locks it but deletes nothing. Its owner can reopen it.",
+        "A picture you uploaded is deleted when you upload another, choose a different picture and save, or delete your account. A browser that already loaded it can keep its own copy.",
         "Sign-in links expire after 15 minutes.",
         "A session stops working after 30 days without use, or when you sign out.",
         "The record of a scan is kept for one to two months, then removed the next time anyone scans a receipt.",
         "Deleting a tab removes its people, receipts, payments, groups, and notifications. Deleting a payment removes its notifications.",
         "Notifications about Tab's updates are removed with your account.",
-        "Deleting your account removes it, its sign-in links, its connected Google account, its payment handles, and its notifications. Tabs you were on keep your name as a guest, and no amounts change. Payments you recorded keep their amounts, and only the person who paid can change them.",
+        "Deleting your account removes it, its sign-in links, its connected Google account, its payment handles, its uploaded picture, and its notifications. Tabs you were on keep your name as a guest, and no amounts change. Payments you recorded keep their amounts, and only the person who paid can change them.",
       ],
     },
     {
       heading: "What you can do",
       items: [
         "Change your name, username, picture, and default currency on your account page, and sign out your other sessions there.",
+        "Replace a picture you uploaded there, or remove it by choosing another one and saving.",
         "Choose there whether Tab tells you about each kind of activity, and about Tab's updates, in the app, by email, both, or neither. Update emails are off until you turn them on.",
         "Add, replace, or remove your payment handles there. A removed handle stops showing on every tab.",
         "Disconnect Google there, if you use it. Tab then removes the stored Google account id and email, and your Tab account and its email stay.",
