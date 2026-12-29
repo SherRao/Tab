@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { summarizeTab } from "../tab-summary";
+import { summarizeTab, tabStanding } from "../tab-summary";
 import { groupMemberLookupFor, toLedgerExpenses } from "../ledger-input";
 import type { ExpenseWithItems } from "../queries";
 
@@ -125,6 +125,35 @@ describe("summarizeTab", () => {
       viewerUserId: 99,
     });
     expect(summary).toEqual({ totalCents: 999, viewerNetCents: null });
+  });
+});
+
+describe("tabStanding", () => {
+  // 1000 split three ways is 334 / 333 / 333, so the friend and the guest owe 333 each.
+  const dinner = expenseRow(1, 1, 1000, {
+    shares: [{ participantId: 1 }, { participantId: 2 }, { participantId: 3 }],
+  });
+  const after = (friendCents: number, guestCents: number) =>
+    tabStanding({
+      participants: people,
+      expenses: [dinner],
+      groups: [],
+      payments: [
+        { fromParticipantId: 2, toParticipantId: 1, amountCents: friendCents },
+        { fromParticipantId: 3, toParticipantId: 1, amountCents: guestCents },
+      ],
+    });
+
+  it("is even only once the last cent is paid", () => {
+    expect(after(333, 333)).toEqual({ hasReceipts: true, hasUnpaid: false });
+    expect(after(333, 332)).toEqual({ hasReceipts: true, hasUnpaid: true });
+  });
+
+  it("has nothing unpaid on an empty tab", () => {
+    expect(tabStanding({ participants: people, expenses: [], groups: [], payments: [] })).toEqual({
+      hasReceipts: false,
+      hasUnpaid: false,
+    });
   });
 });
 

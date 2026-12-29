@@ -12,6 +12,10 @@ export const event = {
     notOnTab:
       "Only people on this tab can make changes. If that's you, claim your name under Balances or ask someone on the tab to add you.",
     claimPending: "You can make changes once the tab's owner approves your claim.",
+    /** Shown to everyone in place of the notes above. */
+    settled: "This tab is settled, so its receipts, payments, and people can't change.",
+    settledOwner:
+      "This tab is settled, so its receipts, payments, and people can't change. You can reopen it in settings.",
     /** Accessible name for the date line under the tab name. */
     dates: "When it took place",
     receiptCount: { one: "{count} receipt on file", other: "{count} receipts on file" },
@@ -39,6 +43,11 @@ export const event = {
       markReady: "Ready to settle up",
       markReadyHint: "Everyone with a payment to make or receive is notified.",
       backToDraft: "Back to draft",
+    },
+    /** On a settled tab: what's left, with nobody suggested to pay. */
+    settledTab: {
+      owe: "You owe {amount}",
+      getBack: "You get back {amount}",
     },
     heading: "Your summary",
     notInTab: "You're not in this tab yet",
@@ -179,6 +188,7 @@ export const event = {
   payments: {
     heading: "Settle up",
     draft: "This tab isn't ready to pay yet.",
+    settled: "This tab is settled, so it doesn't suggest payments.",
     allSettled: "All settled ✓",
     nothingToTransfer: "Nothing to transfer right now",
     markAsPaid: "Mark as paid",
@@ -215,14 +225,27 @@ export const event = {
       currency: "Currency",
       currencyLockedHint:
         "This tab has expenses or payments, so only currencies with the same number of decimals are available.",
+      currencySettledHint: "The currency can't change while the tab is settled.",
     },
     settleUp: {
       heading: "Settle up",
       simplify: "Simplify payments",
       simplifyHint:
         "Fewest transfers. Turn off to have everyone pay back the people who covered them, directly.",
-      settled: "Mark as settled",
-      settledHint: "Lock the tab once everyone's paid up.",
+    },
+    /** The owner's settle or reopen control. */
+    settled: {
+      heading: "Settle the tab",
+      hint: "Settle the tab when the group is done with it. Its receipts, payments, people, and groups lock until you reopen it.",
+      settle: "Mark as settled",
+      confirm: "Mark this tab as settled?",
+      confirmDetail:
+        "Nobody can change its receipts, payments, people, or groups until you reopen it.",
+      unpaid:
+        "This tab still has unpaid balances. They stay as they are, and Tab stops suggesting payments.",
+      reopenHint:
+        "This tab is settled. Reopen it to change its receipts, payments, people, or groups.",
+      reopen: "Reopen tab",
     },
     sharing: {
       heading: "Sharing",

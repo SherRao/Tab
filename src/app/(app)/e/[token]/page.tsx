@@ -139,6 +139,9 @@ export default async function EventPage({
     : null;
   const invitation = viewer ? people.find((p) => isInvitationFor(p, viewer)) : undefined;
   const canEdit = viewer != null && canEditEvent(viewer.id, snapshot);
+  const editable = canEdit && !event.settled;
+  // Neither a draft nor a settled tab suggests payments.
+  const suggestsNothing = event.draft || event.settled;
   const nameOf = new Map(ledgerParticipants.map((p) => [p.id, p.name]));
   const colorOf = new Map(shown.flatMap((p) => (p.color == null ? [] : [[p.id, p.color]])));
   const avatarOf = new Map(shown.map((p) => [p.id, p.avatar]));
@@ -171,15 +174,17 @@ export default async function EventPage({
   };
   const userIdOf = new Map(people.map((p) => [p.id, p.userId]));
   // Handles reach the browser as props, so load only those this viewer may see.
-  const payable = payableRecipientIds(transfers, viewerParticipantId, event.draft).flatMap((id) => {
-    const userId = userIdOf.get(id);
-    return userId == null ? [] : [{ id, userId }];
-  });
+  const payable = payableRecipientIds(transfers, viewerParticipantId, suggestsNothing).flatMap(
+    (id) => {
+      const userId = userIdOf.get(id);
+      return userId == null ? [] : [{ id, userId }];
+    },
+  );
   const handlesByUser = await getPaymentHandlesFor(payable.map((p) => p.userId));
   const handlesOf = new Map(payable.map((p) => [p.id, handlesByUser.get(p.userId) ?? []]));
   const needsPaymentHandle =
     viewer != null &&
-    isViewerPaid(transfers, viewerParticipantId, event.draft) &&
+    isViewerPaid(transfers, viewerParticipantId, suggestsNothing) &&
     (await getPaymentHandles(viewer.id)).length === 0;
   const paymentHistory = paymentRows.map((row) => ({
     id: row.id,
@@ -193,7 +198,7 @@ export default async function EventPage({
       row.recordedByUserId != null && row.recordedByUserId !== userIdOf.get(row.fromParticipantId)
         ? row.recordedByName
         : null,
-    editable: paymentCtx ? canModifyPayment(paymentCtx, row) : false,
+    editable: !event.settled && paymentCtx != null && canModifyPayment(paymentCtx, row),
   }));
   const grandTotal = expenseRows.reduce((sum, r) => sum + r.expense.totalCents, 0);
   const warnings = unassignedItemWarnings(expenseRows);
@@ -299,6 +304,7 @@ export default async function EventPage({
         startsOn={event.startsOn}
         endsOn={event.endsOn}
         draft={event.draft}
+        settled={event.settled}
       />
 
       {errorMessage && <ErrorNote variant="page">{errorMessage}</ErrorNote>}
@@ -323,6 +329,7 @@ export default async function EventPage({
             needsPaymentHandle={needsPaymentHandle}
             editor={paymentEditor}
             draft={event.draft}
+            settled={event.settled}
             isOwner={isOwner}
           />
         </div>
@@ -333,7 +340,7 @@ export default async function EventPage({
             receipts={receipts}
             nameOf={nameOf}
             colorOf={colorOf}
-            canEdit={canEdit}
+            canEdit={editable}
             currency={event.currency}
           />
         </div>
@@ -347,7 +354,7 @@ export default async function EventPage({
           />
 
           <EventTabs
-            settleCount={event.draft ? 0 : transfers.length}
+            settleCount={suggestsNothing ? 0 : transfers.length}
             groupsCount={eventGroups.length}
             balances={
               <>
@@ -362,7 +369,8 @@ export default async function EventPage({
                   nets={nets}
                   viewerClaims={viewerClaims}
                   signedIn={viewer != null}
-                  canEdit={canEdit}
+                  canEdit={editable}
+                  settled={event.settled}
                   viewerParticipantId={viewerParticipantId}
                   viewerInvited={invitation != null}
                   claimOnLoad={claim}
@@ -379,6 +387,7 @@ export default async function EventPage({
                 transfers={transfers}
                 history={paymentHistory}
                 draft={event.draft}
+                settled={event.settled}
                 nameOf={nameOf}
                 avatarOf={avatarOf}
                 viewerParticipantId={viewerParticipantId}
@@ -394,7 +403,7 @@ export default async function EventPage({
                   eventName={event.name}
                   participants={ledgerParticipants}
                   groups={eventGroups}
-                  canEdit={canEdit}
+                  canEdit={editable}
                 />
               </>
             }

@@ -11,6 +11,7 @@ import {
 } from "@/components/event/event-date-fields";
 import { SectionCard } from "@/components/ui/section-card";
 import { PLANNED, SettingRow } from "@/components/ui/setting-row";
+import { SettleTabForm } from "@/components/event/settle-tab-form";
 import { TransferOwnerForm } from "@/components/event/transfer-owner-form";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { CurrencySelect } from "@/components/ui/currency-select";
@@ -25,7 +26,8 @@ const copy = event.settings;
 /**
  * The owner's settings form: name, description, date, currency, and simplified
  * payments save together. Planned settings render disabled with no `name`, so they are never
- * submitted. The Owner control is its own form below, so saving never transfers.
+ * submitted. Settling and the Owner control are their own forms below, so saving
+ * never settles or transfers.
  */
 export function EventSettingsForm({
   token,
@@ -36,6 +38,8 @@ export function EventSettingsForm({
   simplifyDebts,
   currency,
   hasMoney,
+  settled,
+  hasUnpaid,
   ownerName,
   ownerCandidates,
 }: {
@@ -48,6 +52,9 @@ export function EventSettingsForm({
   currency: string;
   /** The tab has expenses or payments, so only same-decimal currencies can be picked. */
   hasMoney: boolean;
+  settled: boolean;
+  /** Someone's balance isn't zero, so settling warns first. */
+  hasUnpaid: boolean;
   ownerName: string;
   /** Participants who may receive the tab: linked to an account, not the owner. */
   ownerCandidates: { id: number; name: string }[];
@@ -60,6 +67,11 @@ export function EventSettingsForm({
   const lockedCurrencies = new Set(
     CURRENCIES.filter((code) => !canChangeCurrency(currency, code, hasMoney)),
   );
+  const currencyHint = settled
+    ? copy.details.currencySettledHint
+    : hasMoney
+      ? copy.details.currencyLockedHint
+      : null;
   const [dates, setDates] = useState(() => draftFromEvent(startsOn, endsOn));
   const submitted = submittedDates(dates);
   // Unlike /create, the date error shows as soon as the dates are invalid: Save
@@ -130,13 +142,16 @@ export function EventSettingsForm({
               id="settings-currency"
               name="currency"
               defaultValue={currency}
+              disabled={settled}
               disabledCodes={lockedCurrencies}
-              aria-describedby={hasMoney ? "settings-currency-hint" : undefined}
-              className="mt-1"
+              aria-describedby={currencyHint ? "settings-currency-hint" : undefined}
+              className="mt-1 disabled:cursor-not-allowed disabled:opacity-50"
             />
-            {hasMoney && (
+            {/* A disabled select submits nothing, and a save needs a currency. */}
+            {settled && <input type="hidden" name="currency" value={currency} />}
+            {currencyHint && (
               <p id="settings-currency-hint" className="mt-1 text-sm text-stone-500">
-                {copy.details.currencyLockedHint}
+                {currencyHint}
               </p>
             )}
           </div>
@@ -155,19 +170,6 @@ export function EventSettingsForm({
                 name="simplifyDebts"
                 defaultChecked={simplifyDebts}
                 className="size-4 accent-accent"
-              />
-            </SettingRow>
-            <SettingRow
-              label={copy.settleUp.settled}
-              hint={copy.settleUp.settledHint}
-              note={common.comingLater}
-              htmlFor="settings-settled"
-            >
-              <input
-                id="settings-settled"
-                type="checkbox"
-                disabled
-                className={`size-4 accent-accent ${PLANNED}`}
               />
             </SettingRow>
           </div>
@@ -203,6 +205,7 @@ export function EventSettingsForm({
           </SubmitButton>
         </div>
       </form>
+      <SettleTabForm token={token} settled={settled} hasUnpaid={hasUnpaid} />
       <TransferOwnerForm token={token} ownerName={ownerName} candidates={ownerCandidates} />
     </>
   );

@@ -45,7 +45,7 @@ import {
   type Invitee,
 } from "./participants";
 import type { EventDates } from "./event-dates";
-import { summarizeTab, type TabSummary } from "./tab-summary";
+import { tabStanding, summarizeTab, type TabStanding, type TabSummary } from "./tab-summary";
 import { DEFAULT_CURRENCY, type CurrencyCode } from "./currency";
 import { resolvePreferences, type NotificationPrefs } from "./notification-prefs";
 import { PAYMENT_SERVICES, type PaymentHandle } from "./payment-handle-rules";
@@ -287,6 +287,7 @@ export async function getParticipatingEvents(userId: number) {
       ownerId: events.ownerId,
       currency: events.currency,
       draft: events.draft,
+      settled: events.settled,
     })
     .from(participants)
     .innerJoin(events, eq(participants.eventId, events.id))
@@ -514,6 +515,26 @@ export async function getTabSummaries(
       }),
     ]),
   );
+}
+
+/** Whether a tab has receipts and unpaid balances, as the event page nets them. */
+export async function getTabStanding(eventId: number): Promise<TabStanding> {
+  const [people, expenseRows, groupRows, paymentRows] = await Promise.all([
+    db
+      .select({ id: participants.id, name: participants.name })
+      .from(participants)
+      .where(eq(participants.eventId, eventId))
+      .orderBy(asc(participants.id)),
+    getExpenses(eventId),
+    getGroupsForEvent(eventId),
+    getPaymentsForEvent(eventId),
+  ]);
+  return tabStanding({
+    participants: people,
+    expenses: expenseRows,
+    groups: groupRows,
+    payments: paymentRows,
+  });
 }
 
 export async function createEventRecord(

@@ -38,6 +38,7 @@ export function BalanceList({
   viewerClaims,
   signedIn,
   canEdit,
+  settled = false,
   viewerParticipantId,
   viewerInvited,
   claimOnLoad,
@@ -54,6 +55,8 @@ export function BalanceList({
   signedIn: boolean;
   /** Only people on the tab can add others. */
   canEdit: boolean;
+  /** Nobody can be added, so signed-out viewers aren't asked to sign in for it. */
+  settled?: boolean;
   /** The viewer's own participant; someone already on the tab can't claim a guest. */
   viewerParticipantId: number | null;
   /** The viewer has an invitation here; they answer it before claiming anyone. */
@@ -141,7 +144,9 @@ export function BalanceList({
           addAction={addAction}
         />
       )}
-      {!signedIn && <p className="label-mono mt-3 text-stone-500">{copy.signInToAdd}</p>}
+      {!signedIn && !settled && (
+        <p className="label-mono mt-3 text-stone-500">{copy.signInToAdd}</p>
+      )}
     </>
   );
 }

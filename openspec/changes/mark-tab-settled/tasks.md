@@ -8,13 +8,13 @@
 
 ## 2. Settings control
 
-- [ ] 2.1 Replace the disabled checkbox in `components/event/event-settings-form.tsx` with a settle/reopen section and confirmation in `components/event/`, fed by `app/(app)/e/[token]/settings/page.tsx`; copy in `content/en/event.ts`. Verify: in the running app, the warning appears only with non-zero balances, cancel changes nothing, and saving settings leaves the state alone.
+- [x] 2.1 Replace the disabled checkbox in `components/event/event-settings-form.tsx` with a settle/reopen section and confirmation in `components/event/`, fed by `app/(app)/e/[token]/settings/page.tsx`; copy in `content/en/event.ts`. Verify: in the running app, the warning appears only with non-zero balances, cancel changes nothing, and saving settings leaves the state alone.
 
 ## 3. Settled on screen
 
-- [ ] 3.1 Pass `settled` through the event page to `your-move`, `payments-panel`, `event-header`, the receipt, balance, and group components, and `event-tabs`' settle count; copy in `content/en/event.ts`. Verify: `components/event/__tests__/event-markup.test.ts` shows no transfer, payment control, or "all settled" wording for a viewer with a balance; check owner, debtor, creditor, and signed-out viewers in the running app, including a phone width.
-- [ ] 3.2 Redirect `expenses/new` and `expenses/[id]/edit` to the event page on a settled tab. Verify: both URLs redirect.
-- [ ] 3.3 Replace `ui/draft-tag.tsx` with `ui/status-tag.tsx`, tag settled tabs in `event-header` and `tabs/tab-list.tsx`, and select `settled` in `getParticipatingEvents` (`src/lib/queries.ts`); copy in `content/en/common.ts`. Verify: both pages show "Settled", and drafts still show "Draft".
+- [x] 3.1 Pass `settled` through the event page to `your-move`, `payments-panel`, `event-header`, the receipt, balance, and group components, and `event-tabs`' settle count; copy in `content/en/event.ts`. Verify: `components/event/__tests__/event-markup.test.ts` shows no transfer, payment control, or "all settled" wording for a viewer with a balance; check owner, debtor, creditor, and signed-out viewers in the running app, including a phone width.
+- [x] 3.2 Redirect `expenses/new` and `expenses/[id]/edit` to the event page on a settled tab. Verify: both URLs redirect.
+- [x] 3.3 Replace `ui/draft-tag.tsx` with `ui/status-tag.tsx`, tag settled tabs in `event-header` and `tabs/tab-list.tsx`, and select `settled` in `getParticipatingEvents` (`src/lib/queries.ts`); copy in `content/en/common.ts`. Verify: both pages show "Settled", and drafts still show "Draft".
 
 ## 4. Auto-settle
 

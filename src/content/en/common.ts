@@ -3,8 +3,11 @@ import type { PaymentService } from "@/lib/payment-handle-rules";
 
 /** Copy shared across screens: control labels, pending states, fallbacks. */
 export const common = {
-  /** Tag on a tab that isn't ready to pay, on its page and in `/tabs`. */
-  draftTag: "Draft",
+  /** Tag on a tab that isn't ready to pay, or is closed, on its page and in `/tabs`. */
+  statusTags: {
+    draft: "Draft",
+    settled: "Settled",
+  },
   brand: {
     wordmark: "tab.",
   },

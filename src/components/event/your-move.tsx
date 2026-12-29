@@ -18,7 +18,8 @@ const copy = event.yourMove;
 
 /**
  * The viewer's balance, and every suggested transfer they pay or are paid. On a
- * draft the balance is a running total with nobody to settle with.
+ * draft the balance is a running total with nobody to settle with, and on a
+ * settled tab it's only what was left.
  */
 export function YourMove({
   viewer,
@@ -33,6 +34,7 @@ export function YourMove({
   needsPaymentHandle = false,
   editor,
   draft = false,
+  settled = false,
   isOwner = false,
 }: {
   viewer: { id: number } | null;
@@ -51,6 +53,7 @@ export function YourMove({
   needsPaymentHandle?: boolean;
   editor: PaymentEditorSetup;
   draft?: boolean;
+  settled?: boolean;
   isOwner?: boolean;
 }) {
   if (!viewer) return null;
@@ -59,7 +62,7 @@ export function YourMove({
   if (waiting && !isOwner) return null;
 
   const { outgoing, incoming } =
-    viewerParticipantId == null || draft
+    viewerParticipantId == null || draft || settled
       ? { outgoing: [], incoming: [] }
       : viewerTransfers(transfers, viewerParticipantId);
   const net = viewerParticipantId == null ? 0 : (nets.get(viewerParticipantId) ?? 0);
@@ -74,7 +77,11 @@ export function YourMove({
           ) : (
             <Fill
               template={
-                draft ? draftSentence(net) : sentence(net, outgoing.length, incoming.length)
+                settled
+                  ? settledSentence(net)
+                  : draft
+                    ? draftSentence(net)
+                    : sentence(net, outgoing.length, incoming.length)
               }
               values={{
                 count: outgoing.length || incoming.length,
@@ -137,7 +144,7 @@ export function YourMove({
         </Link>
       )}
 
-      {isOwner && <DraftControl token={editor.token} draft={draft} />}
+      {isOwner && !settled && <DraftControl token={editor.token} draft={draft} />}
     </div>
   );
 }
@@ -145,6 +152,11 @@ export function YourMove({
 function draftSentence(net: number): string {
   if (net === 0) return copy.draft.even;
   return net > 0 ? copy.draft.getBack : copy.draft.owe;
+}
+
+function settledSentence(net: number): string {
+  if (net === 0) return copy.settled;
+  return net > 0 ? copy.settledTab.getBack : copy.settledTab.owe;
 }
 
 /** With transfers both ways, the net isn't owed to a number of people. */

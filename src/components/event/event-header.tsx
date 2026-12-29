@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { DraftTag } from "@/components/ui/draft-tag";
 import CopyLinkButton from "@/components/ui/copy-link-button";
 import { Notice } from "@/components/ui/notice";
+import { StatusTag } from "@/components/ui/status-tag";
 import { formatCents } from "@/lib/format";
 import { formatEventDates } from "@/lib/event-dates";
 import { signInPath } from "@/lib/sign-in-path";
@@ -25,6 +25,7 @@ export function EventHeader({
   startsOn,
   endsOn,
   draft = false,
+  settled = false,
 }: {
   token: string;
   eventName: string;
@@ -43,6 +44,8 @@ export function EventHeader({
   startsOn: string | null;
   endsOn: string | null;
   draft?: boolean;
+  /** Closed: nobody can add or change receipts, whoever they are. */
+  settled?: boolean;
 }) {
   const dates = formatEventDates({ startsOn, endsOn }, { withYear: true });
   return (
@@ -50,9 +53,9 @@ export function EventHeader({
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div className="min-w-0">
           <h1 className="display text-5xl sm:text-6xl">{eventName}</h1>
-          {draft && (
+          {(draft || settled) && (
             <p className="mt-3">
-              <DraftTag />
+              <StatusTag draft={draft} settled={settled} />
             </p>
           )}
           {dates && (
@@ -72,7 +75,7 @@ export function EventHeader({
               {copy.settings}
             </Link>
           )}
-          {canEdit && (
+          {canEdit && !settled && (
             <Link href={`/e/${token}/expenses/new`} className="btn-ink px-4 py-2.5">
               {copy.addReceipt}
             </Link>
@@ -87,7 +90,13 @@ export function EventHeader({
         <CopyLinkButton path={`/e/${token}`} />
       </div>
 
-      {!viewerSignedIn && (
+      {settled && (
+        <Notice tone="neutral" className="mt-4">
+          {isOwner ? copy.settledOwner : copy.settled}
+        </Notice>
+      )}
+
+      {!settled && !viewerSignedIn && (
         <Notice
           tone="neutral"
           className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2"
@@ -103,7 +112,7 @@ export function EventHeader({
       )}
 
       {/* An invitee is told why by the invitation card. */}
-      {viewerSignedIn && !canEdit && !invited && (
+      {!settled && viewerSignedIn && !canEdit && !invited && (
         <Notice tone="neutral" className="mt-4">
           {claimPending ? copy.claimPending : copy.notOnTab}
         </Notice>
