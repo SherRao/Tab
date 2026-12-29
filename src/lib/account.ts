@@ -1,8 +1,11 @@
-import { and, eq, ne, sql } from "drizzle-orm";
+import { and, eq, isNotNull, ne, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
+  authTokens,
+  events,
   NOTIFICATION_CATEGORIES,
   notificationPreferences,
+  participants,
   paymentHandles,
   sessions,
   userIdentities,
@@ -147,4 +150,82 @@ export async function removePaymentHandle(userId: number, service: string): Prom
   await db
     .delete(paymentHandles)
     .where(and(eq(paymentHandles.userId, userId), eq(paymentHandles.service, service)));
+}
+
+/** The tabs an account owns, as the account page lists them for deletion. */
+export async function ownedTabsFor(userId: number) {
+  return db
+    .select({ id: events.id, name: events.name, shareToken: events.shareToken })
+    .from(events)
+    .where(eq(events.ownerId, userId))
+    .orderBy(events.createdAt);
+}
+
+/** True when a Postgres error (possibly wrapped by drizzle) is a foreign-key violation on `constraint`. */
+export function isForeignKeyViolation(err: unknown, constraint: string): boolean {
+  for (let e: unknown = err; e && typeof e === "object"; e = (e as { cause?: unknown }).cause) {
+    const { code, constraint_name } = e as { code?: unknown; constraint_name?: unknown };
+    if (code === "23503") return constraint_name === constraint;
+  }
+  return false;
+}
+
+export const OWNER_CONSTRAINT = "events_owner_id_users_id_fk";
+
+export type DeleteAccountResult =
+  | { ok: true }
+  | { ok: false; error: "owns_tabs" | "username_mismatch" };
+
+/**
+ * Permanently delete the account. The typed username must match after
+ * lowercasing. A tab the account owns blocks the delete, both by a check
+ * up front and by the `RESTRICT` foreign key, which catches a tab created
+ * mid-flight. Participants keep their place on other tabs as guests, with
+ * the display name and no email or invitation; no amount changes, and
+ * deletion does not touch `lastActivityAt` (see AGENTS.md).
+ */
+export async function deleteAccount(
+  userId: number,
+  typedUsername: string,
+): Promise<DeleteAccountResult> {
+  const [user] = await db
+    .select({
+      email: users.email,
+      username: users.username,
+      displayName: users.displayName,
+    })
+    .from(users)
+    .where(eq(users.id, userId));
+  if (!user) throw new Error(`No account ${userId}`);
+  if (normalizeUsername(typedUsername) !== user.username) {
+    return { ok: false, error: "username_mismatch" };
+  }
+  if ((await ownedTabsFor(userId)).length > 0) return { ok: false, error: "owns_tabs" };
+
+  try {
+    await db.transaction(async (tx) => {
+      // Linked participants stay on their tabs as guests, named as they were.
+      await tx
+        .update(participants)
+        .set({ name: user.displayName, email: null })
+        .where(eq(participants.userId, userId));
+      // Invitations to the account, or to its email, become guests.
+      await tx
+        .update(participants)
+        .set({ invitedUserId: null, invitedAt: null, email: null })
+        .where(
+          or(
+            eq(participants.invitedUserId, userId),
+            and(eq(participants.email, user.email), isNotNull(participants.invitedAt)),
+          ),
+        );
+      await tx.delete(authTokens).where(eq(authTokens.email, user.email));
+      // Cascades and set-nulls across the schema run here.
+      await tx.delete(users).where(eq(users.id, userId));
+    });
+  } catch (err) {
+    if (isForeignKeyViolation(err, OWNER_CONSTRAINT)) return { ok: false, error: "owns_tabs" };
+    throw err;
+  }
+  return { ok: true };
 }

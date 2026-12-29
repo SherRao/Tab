@@ -30,6 +30,8 @@ export const account = {
       "Your account already has a Google account connected. Disconnect it first.",
     google_failed: "Connecting Google didn't work. Try again.",
     currency_invalid: "That currency isn't one of the choices. Pick another.",
+    username_mismatch: "That isn't your username. Nothing was deleted.",
+    owns_tabs: "Hand over or delete the tabs you own first. Nothing was deleted.",
     payment_service_invalid: "That payment service isn't one of the choices. Pick another.",
     payment_interac_invalid: "Interac e-Transfer takes an email address or a phone number.",
     payment_paypal_invalid:
@@ -310,5 +312,15 @@ export const account = {
     exportHint: "Download your tabs, receipts, and payments.",
     deleteAccount: "Delete account",
     deleteAccountHint: "Remove your account for good.",
+    deleteDialog: {
+      heading: "Delete your account?",
+      body: "Your account, sign-in links, and notifications are removed for good. Tabs you were on keep your name as a guest, and no amounts change.",
+      ownsHeading: "Hand over or delete these tabs first",
+      ownsBody:
+        "You own these tabs, so your account can't be deleted yet. Hand each one to another participant, or delete it, then come back.",
+      manage: "Open settings",
+      usernameLabel: "Type your username to confirm",
+      confirm: "Delete my account",
+    },
   },
 };

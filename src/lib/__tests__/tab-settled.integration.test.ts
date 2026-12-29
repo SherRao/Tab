@@ -400,3 +400,41 @@ describe.skipIf(!hasDb)("the auto-settle clock", () => {
     session.userId = ownerId;
   });
 });
+
+describe.skipIf(!hasDb)("deleting an account on a settled tab", () => {
+  it("succeeds, leaves the tab settled, and doesn't restart its clock", async () => {
+    const account = await import("@/lib/account");
+    const LONG_AGO = new Date("2026-01-01T00:00:00Z");
+    const [leaver] = await db
+      .insert(schema.users)
+      .values({
+        email: "settled-leaver@test.dev",
+        username: "settled_leaver",
+        displayName: "Leaver",
+      })
+      .returning();
+    const [event] = await db
+      .insert(schema.events)
+      .values({
+        name: "Closed cabin",
+        shareToken: `settled-leave-${Date.now()}`,
+        ownerId: ownerId,
+        settled: true,
+        lastActivityAt: LONG_AGO,
+      })
+      .returning();
+    await db
+      .insert(schema.participants)
+      .values({ eventId: event.id, name: "Leaver", userId: leaver.id });
+
+    const result = await account.deleteAccount(leaver.id, "settled_leaver");
+
+    expect(result).toEqual({ ok: true });
+    const [after] = await db
+      .select({ settled: schema.events.settled, at: schema.events.lastActivityAt })
+      .from(schema.events)
+      .where(eq(schema.events.id, event.id));
+    expect(after.settled).toBe(true);
+    expect(after.at.getTime()).toBe(LONG_AGO.getTime());
+  });
+});
