@@ -118,7 +118,7 @@ The system SHALL allow a signed-in viewer to record a payment only when one of t
 
 ### Requirement: Who can edit or delete a payment
 
-The system SHALL allow editing or deleting a payment only by a viewer linked to its "from" participant, or by the viewer who recorded that payment when the payment, after the edit, still satisfies the recipient or owner rule in "Who can record a payment". The payer can therefore always correct or delete a payment someone else logged as theirs. The sender of an existing payment SHALL NOT change on edit. The server SHALL reject every other edit or delete.
+The system SHALL allow editing or deleting a payment only by a viewer linked to its "from" participant, or by the viewer who recorded that payment when the payment, after the edit, still satisfies the recipient or owner rule in "Who can record a payment". The payer can therefore always correct or delete a payment someone else logged as theirs. The sender of an existing payment SHALL NOT change on edit. A payment whose recorder's account was deleted has no recorder, so only its payer can edit or delete it. The server SHALL reject every other edit or delete.
 
 #### Scenario: Payer edits or deletes their own payment
 
@@ -154,3 +154,13 @@ The system SHALL allow editing or deleting a payment only by a viewer linked to 
 
 - **WHEN** a viewer who is neither linked to the payment's "from" participant nor the viewer who recorded it attempts to edit or delete it
 - **THEN** the server rejects the write
+
+#### Scenario: Recorder's account was deleted
+
+- **WHEN** A recorded a payment from B to A, A's account is deleted, and B's account is still linked to B
+- **THEN** B can still edit or delete the payment, no one else can, and the payment's amount and balances are unchanged
+
+#### Scenario: Recorder's account was deleted and the payer is a guest
+
+- **WHEN** A recorded a payment from guest G to A, and A's account is deleted
+- **THEN** no one can edit or delete the payment, and its amount and balances are unchanged
