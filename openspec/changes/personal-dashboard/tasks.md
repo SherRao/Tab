@@ -23,5 +23,5 @@ Dashboard components go in `src/components/dashboard/` and their copy in `src/co
 
 ## 4. Final check
 
-- [ ] 4.1 Run `pnpm lint:ox`, `pnpm lint:format`, `pnpm test` with `POSTGRES_URL` set, and `pnpm build`. Verify: all pass and no integration test is skipped.
-- [ ] 4.2 Capture before and after screenshots for the PR description with a synthetic account: `/tabs` and the open picture menu before and after, and the new dashboard (all tabs, split on, invalid range, empty state, and 390px wide) after only. Verify: every picture shows made-up names and is ready to pass to `gh pr create --attach`.
+- [x] 4.1 Run `pnpm lint:ox`, `pnpm lint:format`, `pnpm test` with `POSTGRES_URL` set, and `pnpm build`. Verify: all pass and no integration test is skipped.
+- [x] 4.2 Capture before and after screenshots for the PR description with a synthetic account: `/tabs` and the open picture menu before and after, and the new dashboard (all tabs, split on, invalid range, empty state, and 390px wide) after only. Verify: every picture shows made-up names and is ready to pass to `gh pr create --attach`.
