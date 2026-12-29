@@ -55,7 +55,6 @@ export const account = {
   },
 
   picture: {
-    heading: "Picture",
     hint: "Shown next to your name inside tabs.",
     /** Opens the picture picker; sits beside the chosen picture. */
     choose: "Change picture",
