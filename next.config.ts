@@ -20,8 +20,9 @@ const nextConfig: NextConfig = {
   // `next dev` would print action arguments, and a rejected signup's hold a payment handle.
   logging: { serverFunctions: false },
   experimental: {
-    // Room for a receipt photo (`MAX_PHOTO_BYTES`). It applies to every action, so keep it low.
-    serverActions: { bodySizeLimit: "2mb" },
+    // Room for a profile picture (`AVATAR_MAX_BYTES`) and the form around it. It applies to every
+    // action, but Vercel refuses larger bodies anyway.
+    serverActions: { bodySizeLimit: "4.5mb" },
   },
   headers() {
     return Promise.resolve([{ source: "/:path*", headers: securityHeaders }]);

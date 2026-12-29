@@ -23,7 +23,10 @@ export const users = pgTable(
     email: text("email").notNull(),
     username: text("username").notNull(),
     displayName: text("display_name").notNull(),
-    /** Chosen picture: null is the generated identicon, `preset:<slug>` a preset. */
+    /**
+     * Chosen picture: null is the generated identicon, `preset:<slug>` a preset,
+     * `upload:<key>` an upload (see `src/lib/avatars.ts`).
+     */
     avatar: text("avatar"),
     /** ISO code that pre-fills a new tab's currency (see `src/lib/currency.ts`). */
     currency: text("currency").notNull().default("CAD"),
@@ -100,8 +103,9 @@ export const events = pgTable(
     id: serial("id").primaryKey(),
     name: text("name").notNull(),
     shareToken: text("share_token").notNull().unique(),
+    // RESTRICT: an account that owns a tab can't be deleted (see account deletion).
     ownerId: integer("owner_id").references(() => users.id, {
-      onDelete: "set null",
+      onDelete: "restrict",
     }),
     // Optional calendar days the event took place: a single day sets only
     // startsOn; a range sets both with endsOn after startsOn.

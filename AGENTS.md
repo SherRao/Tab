@@ -33,12 +33,13 @@ on **Node 22**.
   balances, settle-up, and groups tabs, picked by `?view=`),
   `/e/[token]/expenses/new` and `/[id]/edit` (expense editor),
   `/e/[token]/settings` (owner-only tab settings: name, date, currency,
-  simplified payments, settle or reopen, owner handover, delete; regenerate
-  link is rendered disabled until built), `(app)/account` (signed-in user's own
-  account: display name, username, picture, default currency, notification
-  settings, payment handles, connecting and disconnecting Google, sign out
-  other sessions; upload, email change, export, and delete account are
-  rendered disabled until built), `(app)/notifications` (the signed-in
+  simplified payments, regenerate link, settle or reopen, owner handover,
+  delete), `(app)/account` (signed-in user's own account: display name,
+  username, picture, default currency, notification settings, payment handles,
+  connecting and disconnecting Google, sign out other sessions, and delete the
+  account (`account-deletion`; the dialog on the Your data card is the only
+  control that deletes one); email change and export are rendered
+  disabled until built), `(app)/notifications` (the signed-in
   user's 50 newest notifications; the header's bell shows the 5 newest).
   Auth:
   `/signin`, `/auth/verify` (magic-link route handler),
@@ -53,7 +54,8 @@ on **Node 22**.
   anchor). `api/accounts/search` backs the add-people search
   (an empty `q` returns suggestions: people the caller shares tabs with).
   `api/e/[token]/version` answers a hash of the tab, which an open event page
-  polls to notice changes.
+  polls to notice changes. `api/avatars/[key]` serves an uploaded profile
+  picture.
   `api/releases/announce` is the release workflow's machine call,
   `api/tabs/auto-settle` is the daily Vercel cron's (`crons` in
   `vercel.json`), and `api/admin/v1/manifest` and
@@ -106,8 +108,9 @@ on **Node 22**.
   newly shown on that page belongs in it, or open pages won't notice it
   changing); `src/lib/actions.ts` — server actions
   (event create/delete, participants, expenses, claims, groups, payments, and
-  `setDraftAction`, which moves a tab in and out of draft, and
-  `setSettledAction`, which settles and reopens one).
+  `setDraftAction`, which moves a tab in and out of draft,
+  `setSettledAction`, which settles and reopens one, and
+  `regenerateShareLinkAction`, which replaces its share link).
   `src/lib/auth-actions.ts` — sign-in request, Google sign-in start, sign-up
   completion (a rejected field comes back as `useActionState` state with every
   value entered, never in the URL; those values hold a payment handle, so don't
@@ -245,7 +248,7 @@ on **Node 22**.
   Never call `toLocale*` on a timestamp during a client component's render.
 - Profile pictures: `src/lib/avatars.ts` — `resolveAvatar` turns an account's
   stored `users.avatar` (or no account) into a serializable `AvatarSource`
-  (`initial`, `preset`, or `identicon`); `src/lib/avatar-presets.ts` — the
+  (`initial`, `preset`, `upload`, or `identicon`); `src/lib/avatar-presets.ts` — the
   ordered preset slugs; `src/lib/identicon.ts` — the generated picture, pure
   and client-safe; its `IDENTICON_PALETTE` (sixteen evenly spaced colors,
   each with `fg`, `bg`, and `text`) is also every person's color on a tab.
@@ -258,9 +261,23 @@ on **Node 22**.
   Preset files live in `public/avatars/<slug>.webp` with
   credits in `public/avatars/CREDITS.md`; a test keeps files and slugs in
   step, and `content/en/account.ts` labels each slug.
+- Uploaded pictures: stored as `upload:<key>`, where the key is 32 random hex
+  digits plus `-<hue>` when the picture has a main color; `isUploadKey` in
+  `avatars.ts` is the one check of a key, and nothing else may reach storage.
+  `src/lib/avatar-image.ts` — `processAvatar`, which judges a file by its
+  content and turns it into a 256px WebP with no metadata; never store what the
+  browser sent. `src/lib/avatar-storage.ts` — the private Vercel Blob store
+  (`avatarStorageEnabled`: `BLOB_STORE_ID` or `BLOB_READ_WRITE_TOKEN` set;
+  uploading is hidden otherwise). It's the only file that imports
+  `@vercel/blob`; keep it that way, and never log a key or a blob's address.
+  `uploadAvatar` in `account.ts` saves an upload at once, apart from the
+  profile form, which sends `KEEP_UPLOAD` to keep the stored one and never a
+  key. Any write that replaces or removes `users.avatar` reads the old value
+  under a row lock, and deletes its picture only after the write commits.
+  Environments that share a database must share the store.
 - `src/db/schema.ts` — drizzle schema, PostgreSQL via postgres.js:
-  - accounts: `users` (`avatar` is null for the generated picture or
-    `preset:<slug>`; `currency` is the default for new tabs), `sessions`, `auth_tokens` (purpose `signin`,
+  - accounts: `users` (`avatar` is null for the generated picture,
+    `preset:<slug>`, or `upload:<key>`; `currency` is the default for new tabs), `sessions`, `auth_tokens` (purpose `signin`,
     `invite`, or `google_signup`, which only `/auth/signup` accepts),
     `user_identities` (a connected Google account, keyed by provider and the
     provider's account id, never by email; at most one per user and provider),
@@ -325,8 +342,9 @@ on **Node 22**.
     isn't built yet, or use its `SettingNote` tag outside a row), `avatar` (a person's picture at `sm`/`md`/`lg`, or `grid` in
     pickers; decorative unless given a `label`), `person-chip` (a name on that
     person's color for the tab), `picture-picker` (the chosen picture and a
-    searchable dialog of every preset, plus the planned upload control; its
-    copy is `account.picture`), `payment-handle-fields` (service, service
+    searchable dialog of the account's upload, the generated picture, and every
+    preset, plus the upload control when given `onUpload`; its copy is
+    `account.picture`), `payment-handle-fields` (service, service
     name, and handle inputs, for signup and the account page; its copy is
     `account.preferences.paymentHandles`),
     `back-link` (the link above a page's heading, back to its tab),
@@ -361,7 +379,8 @@ on **Node 22**.
     changes elsewhere, then says so in a short note; it waits while a dialog
     marked `aria-modal="true"` is open), `draft-control` (the owner's
     draft/ready button in `your-move`)), plus the settings page's `event-settings-form`,
-    `settle-tab-form` (settle, after a confirmation, or reopen) and
+    `share-link-form` (the share link and its Regenerate control, after a
+    confirmation), `settle-tab-form` (settle, after a confirmation, or reopen) and
     `transfer-owner-form` (the Owner handover, its own form outside the save
     form), and `delete-tab-button`. `event-date-fields` is the one date picker for
     an event's day or range, shared by `/create` and settings.
@@ -503,6 +522,9 @@ on **Node 22**.
     never on a draft or a settled tab. The event page filters with
     `payableRecipientIds` before loading them, because props reach the browser; the snapshot's
     `paymentHandles` are everyone's, only for the hash, and never go to a prop.
+    `GET /api/avatars/[key]` needs only the picture's unguessable key, since tabs
+    show pictures to signed-out viewers. It answers the picture or an uncached
+    404, and never a redirect or the storage address.
   - **Writes** (people, expenses, groups) need a session
     (`requireSession()`), the token, and `canEditEvent`
     (`src/lib/event-access.ts`): the owner, or an account linked to a
@@ -517,9 +539,9 @@ on **Node 22**.
   - **Restricted writes:** deleting an event, changing its settings
     (`updateEventSettingsAction`: name, date, currency, simplified payments),
     moving it in and out of draft (`setDraftAction`), settling and reopening it
-    (`setSettledAction`),
-    handing the tab to another participant (`transferOwnershipAction` takes a
-    participant id, never a user id), and approving or denying claims are
+    (`setSettledAction`), replacing its share link
+    (`regenerateShareLinkAction`), handing the tab to another participant
+    (`transferOwnershipAction` takes a participant id, never a user id), and approving or denying claims are
     owner-only (`events.ownerId`). Payment
     records (`createPaymentAction`, `updatePaymentAction`,
     `deletePaymentAction`) go through
@@ -537,13 +559,20 @@ on **Node 22**.
     `requireEditableEvent` does both. And it restarts the auto-settle clock:
     `touchEvent` in the write's transaction, or `lastActivityAt` in an update to
     the event row. `tab-settled.integration.test.ts` checks both per action, so
-    add new ones there.
-  - **Account writes** (`updateProfileAction`, `updateDefaultCurrencyAction`,
+    add new ones there. Account deletion is the exception to the clock rule: it
+    rewrites the tabs the account leaves without calling `touchEvent`, since it
+    isn't activity on them, and it's allowed on a settled tab because it moves no
+    money (`deleteAccount` in `src/lib/account.ts`).
+  - **Account writes** (`updateProfileAction`, `uploadAvatarAction`,
+    `updateDefaultCurrencyAction`,
     `updateNotificationPreferencesAction`, `savePaymentHandleAction`,
     `removePaymentHandleAction`, `connectGoogleAction`,
-    `disconnectGoogleAction`, `signOutOtherSessionsAction`)
+    `disconnectGoogleAction`, `signOutOtherSessionsAction`, `deleteAccountAction`)
     act only on the signed-in user's own row from `requireSession()`; they
-    never take a user id from the form.
+    never take a user id from the form. `events.owner_id` is `ON DELETE RESTRICT`,
+    so an account that still owns a tab can't be deleted: the owner check in
+    `deleteAccount` returns `owns_tabs`, and the foreign key backs it up against
+    a tab created mid-delete (`events_owner_id_users_id_fk`, code `23503`).
   - **Notifications** are read, opened, and marked read only for the
     session user (`openNotificationAction` and
     `markAllNotificationsReadAction` filter on `requireSession()`'s id, and
@@ -700,12 +729,15 @@ A change is done when:
   with eyes), or runs `gh workflow run draft-release-notes.yml`. Until the
   release PR's branch has an entry for its version, its `Release note` commit
   status is pending, so a ruleset requiring that status blocks the merge.
-  `.github/workflows/release-note-status.yml` (`pull_request_target`, reads
+  `.github/workflows/release-note-status.yml` (`pull_request`, reads
   files through the API and never checks out the PR) passes every other PR;
   `release.yml` resets the release PR's status after each release-please run,
   since release-please's pushes start no workflow; the draft's `publish` job
   passes it on the note commit, or fails it with how to retry. All three run
-  `apply.ts status`. A release with no Features or Bug Fixes passes without a
+  `apply.ts status`. Before merging into `live`, `release.yml` runs
+  `apply.ts gate` on the release commit, which fails the release unless the
+  same rules pass there, so a bypassed ruleset can't ship a release without its
+  note. A release with no Features or Bug Fixes passes without a
   draft. The `draft` job runs the model with a read-only `GITHUB_TOKEN`,
   passed as the action's `github_token` so it never fetches its GitHub App's
   token. No job checks out the release branch: `verify` (read-only) reads its
@@ -792,6 +824,20 @@ the same Conventional Commit format as commits.
 The template mentions Playwright and axe checks, but Playwright isn't set up
 in this repo yet. Don't claim Playwright coverage. List the manual checks you
 did in Testing Notes instead.
+
+**Visual changes need before and after pictures.** If a PR changes anything a
+person can see (markup, styles, copy shown on screen, layout, or a state such
+as a dialog or error), its description must include a before and an after
+screenshot of each changed screen or state, in the description itself, not
+only in a comment. Add them with the GitHub CLI's attach flag: `gh pr create`
+or `gh pr edit` with `--attach <file>#<alt text>`, so the images are uploaded
+and embedded inline. Don't link local paths, and don't
+use a gist or a committed image file: gists reject binaries, and committed
+images clutter the repo. Capture the "before" from the base branch (for
+example, a detached worktree of `origin/main`) and the "after" from the PR
+branch, with the same viewport and a synthetic account, never real names or
+emails. If a screen can't be captured, say so in Testing Notes and name the
+state that wasn't shown; don't leave the section empty.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

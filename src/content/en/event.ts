@@ -29,6 +29,12 @@ export const event = {
     heading: "You're invited to this tab",
     body: 'You were invited as "{name}". Accept to make changes here. If you decline, that name stays without your account.',
     handles: "Once you join, people who owe you money here can see your payment handles.",
+    /** On a settled tab, where accepting doesn't let anyone change anything yet. */
+    settled: {
+      body: 'You were invited as "{name}". This tab is settled, so nothing on it can change unless the owner reopens it. If you decline, that name stays without your account.',
+      handles:
+        "If it's reopened after you join, people who owe you money here can see your payment handles.",
+    },
     accept: "Accept",
     decline: "Decline",
   },
@@ -254,6 +260,13 @@ export const event = {
       link: "Share link",
       regenerate: "Regenerate",
       regenerateHint: "Make a new link. The old one stops working.",
+      regenerateConfirm: "Replace this tab's link?",
+      regenerateConfirmDetail:
+        "The old link stops working for everyone, including in messages and emails already sent. People on the tab still find it under their tabs.",
+      regenerateConfirmAction: "Replace link",
+      regenerateUnsaved:
+        "You have unsaved changes above. Save or discard them first, or they will be lost when the link changes.",
+      regenerated: "The link was replaced. The old one no longer works.",
       owner: "Owner",
       ownerHint: "Hand this tab to another person.",
       ownerNew: "New owner",

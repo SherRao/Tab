@@ -37,6 +37,7 @@ import {
   type SQL,
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import { nanoid } from "nanoid";
 import {
   addParticipant,
   invitationFor,
@@ -537,6 +538,11 @@ export async function getTabStanding(eventId: number): Promise<TabStanding> {
   });
 }
 
+/** An unguessable token for a tab's share link, the only key to the tab. */
+export function newShareToken(): string {
+  return nanoid(16);
+}
+
 export async function createEventRecord(
   name: string,
   entries: Array<string | CreateParticipantEntry>,
@@ -545,14 +551,13 @@ export async function createEventRecord(
   currency: CurrencyCode = DEFAULT_CURRENCY,
   description: string | null = null,
 ) {
-  const { nanoid } = await import("nanoid");
   // All or nothing: a rejected person must not leave a half-made tab behind.
   return db.transaction(async (tx) => {
     const [event] = await tx
       .insert(events)
       .values({
         name,
-        shareToken: nanoid(16),
+        shareToken: newShareToken(),
         ownerId: ownerId ?? null,
         startsOn: dates.startsOn,
         endsOn: dates.endsOn,

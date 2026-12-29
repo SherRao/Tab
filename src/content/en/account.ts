@@ -30,6 +30,8 @@ export const account = {
       "Your account already has a Google account connected. Disconnect it first.",
     google_failed: "Connecting Google didn't work. Try again.",
     currency_invalid: "That currency isn't one of the choices. Pick another.",
+    username_mismatch: "That isn't your username. Nothing was deleted.",
+    owns_tabs: "Hand over or delete the tabs you own first. Nothing was deleted.",
     payment_service_invalid: "That payment service isn't one of the choices. Pick another.",
     payment_interac_invalid: "Interac e-Transfer takes an email address or a phone number.",
     payment_paypal_invalid:
@@ -59,6 +61,8 @@ export const account = {
     choose: "Change picture",
     /** Under the chosen picture until the form is saved. */
     unsaved: "Save changes to use this picture.",
+    /** The same, when saving also deletes the uploaded picture. */
+    unsavedOverUpload: "Save changes to use this picture. Your uploaded picture will be deleted.",
     picker: {
       title: "Choose a picture",
       search: "Search pictures",
@@ -67,7 +71,17 @@ export const account = {
     },
     generated: "Generated",
     generatedHint: "Made from your account. It stays the same if you change your name.",
+    /** The name of the account's own upload among the choices. */
+    uploaded: "Your upload",
     upload: "Upload a picture",
+    uploading: "Uploading…",
+    uploadHint: "JPEG, PNG, or WebP, up to 4 MB. It's cropped to a square and used right away.",
+    errors: {
+      type: "That file isn't a JPEG, PNG, or WebP picture. Pick another.",
+      tooLarge: "That picture is too large. Pick one of up to 4 MB and 50 megapixels.",
+      unreadable: "That picture is damaged and can't be read. Pick another.",
+      unavailable: "Your picture couldn't be uploaded. Try again in a moment.",
+    },
     /** Screen-reader names for each preset, keyed by slug. */
     presets: {
       otter: "Otter",
@@ -310,5 +324,15 @@ export const account = {
     exportHint: "Download your tabs, receipts, and payments.",
     deleteAccount: "Delete account",
     deleteAccountHint: "Remove your account for good.",
+    deleteDialog: {
+      heading: "Delete your account?",
+      body: "Your account, sign-in links, and notifications are removed for good. Tabs you were on keep your name as a guest, and no amounts change.",
+      ownsHeading: "Hand over or delete these tabs first",
+      ownsBody:
+        "You own these tabs, so your account can't be deleted yet. Hand each one to another participant, or delete it, then come back.",
+      manage: "Open settings",
+      usernameLabel: "Type your username to confirm",
+      confirm: "Delete my account",
+    },
   },
 };

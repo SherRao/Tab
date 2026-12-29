@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import { requireSession } from "@/lib/auth";
+import { ownedTabsFor } from "@/lib/account";
+import { uploadAvatarAction } from "@/lib/account-actions";
+import { avatarStorageEnabled } from "@/lib/avatar-storage";
 import { googleEnabled } from "@/lib/google-oauth";
 import { getGoogleEmail, getNotificationPreferences, getPaymentHandles } from "@/lib/queries";
 import AppFrame from "@/components/layout/app-frame";
@@ -28,10 +31,11 @@ export default async function AccountPage({
   const errorMessage = errorTemplate && fill(errorTemplate, ACCOUNT_LIMITS);
   const savedMessage = errorMessage ? undefined : ownValue(copy.saved, saved);
 
-  const [googleEmail, notificationPrefs, paymentHandles] = await Promise.all([
+  const [googleEmail, notificationPrefs, paymentHandles, ownedTabs] = await Promise.all([
     googleEnabled() ? getGoogleEmail(user.id) : null,
     getNotificationPreferences(user.id),
     getPaymentHandles(user.id),
+    ownedTabsFor(user.id),
   ]);
   const google = googleEnabled() ? { email: googleEmail } : null;
 
@@ -48,12 +52,14 @@ export default async function AccountPage({
       {savedMessage && <SavedNotice>{savedMessage}</SavedNotice>}
 
       <ProfileForm
-        // Remount after a save so the form shows the stored values.
-        key={`${user.displayName}|${user.username}|${user.avatar}`}
+        // Remount after a save so the form shows the stored values. Not for the picture:
+        // an upload saves on its own and mustn't discard what was typed.
+        key={`${user.displayName}|${user.username}`}
         userId={user.id}
         displayName={user.displayName}
         username={user.username}
         avatar={user.avatar}
+        onUpload={avatarStorageEnabled() ? uploadAvatarAction : undefined}
       />
       <SignInCard email={user.email} google={google} />
       <PreferencesCard
@@ -67,7 +73,7 @@ export default async function AccountPage({
         key={JSON.stringify(notificationPrefs)}
         prefs={notificationPrefs}
       />
-      <DataCard />
+      <DataCard ownedTabs={ownedTabs} />
     </AppFrame>
   );
 }

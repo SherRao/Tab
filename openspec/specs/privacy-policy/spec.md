@@ -71,3 +71,21 @@ The privacy page SHALL list payment handles among what Tab keeps, say that they 
 #### Scenario: Handle disclosure
 - **WHEN** a visitor reads `/privacy`
 - **THEN** the page names payment handles, who can see them, and that they can be removed on the account page
+
+### Requirement: Privacy page covers account deletion
+
+The privacy page SHALL say what deleting an account removes (the account, its sign-in links, its connected Google account, its payment handles, and its notifications) and what remains on other people's tabs (guest names, and payments with no recorder). It SHALL say that the account's tabs must be handed over or deleted first.
+
+#### Scenario: Deletion is described
+
+- **WHEN** a signed-out visitor reads the privacy page
+- **THEN** it says that deleting an account removes the items above, that tabs it owns must be handed over or deleted first, and that guest names and payment amounts stay on other tabs
+
+### Requirement: Privacy page covers uploaded pictures
+
+The privacy page SHALL say that Tab keeps a picture a person uploads, cropped and shrunk with its hidden details such as location removed; that Vercel Blob stores it; that Tab serves it itself, so viewers' browsers don't contact the storage; that anyone who can open a tab with that person, or has the picture's address, can see it; and that replacing or removing it, or deleting the account, deletes it. Its "last updated" date SHALL change with it.
+
+#### Scenario: Upload disclosure
+
+- **WHEN** a visitor reads `/privacy`
+- **THEN** the page lists uploaded pictures among what Tab keeps, names Vercel Blob as holding them, and says who can see them and how they are removed

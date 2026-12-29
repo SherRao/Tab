@@ -2,9 +2,10 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { currentSessionTokenHash, requireSession } from "./auth";
+import { currentSessionTokenHash, destroySession, requireSession } from "./auth";
 import { signInPath } from "./sign-in-path";
 import {
+  deleteAccount,
   disconnectGoogle,
   removePaymentHandle,
   savePaymentHandle,
@@ -12,7 +13,14 @@ import {
   updateDefaultCurrency,
   updateNotificationPreferences,
   updateProfile,
+  uploadAvatar,
 } from "./account";
+import {
+  ActionError,
+  toActionResult,
+  type ActionResult,
+  type PictureErrorCode,
+} from "./action-errors";
 import { NOTIFICATION_CATEGORIES } from "@/db/schema";
 import { startGoogleRequest } from "./google-oauth";
 
@@ -34,6 +42,24 @@ export async function updateProfileAction(formData: FormData): Promise<void> {
   // Names and pictures show in the header and inside every tab.
   revalidatePath("/", "layout");
   redirect(`${ACCOUNT_PATH}?saved=profile`);
+}
+
+/**
+ * Make the submitted `picture` file the signed-in user's picture, without
+ * saving the profile form. Acts only on the session's own account and reads
+ * nothing else from the form.
+ */
+export async function uploadAvatarAction(
+  formData: FormData,
+): Promise<ActionResult<object, PictureErrorCode>> {
+  const user = await requireSession(ACCOUNT_PATH);
+  return toActionResult<object, PictureErrorCode>(async () => {
+    const file = formData.get("picture");
+    if (!(file instanceof Blob)) throw new ActionError("picture_type");
+    await uploadAvatar(user.id, file);
+    // Pictures show in the header and inside every tab.
+    revalidatePath("/", "layout");
+  });
 }
 
 /**
@@ -121,4 +147,18 @@ export async function signOutOtherSessionsAction(): Promise<void> {
   if (!tokenHash) redirect(signInPath(ACCOUNT_PATH));
   await signOutOtherSessions(user.id, tokenHash);
   redirect(`${ACCOUNT_PATH}?saved=sessions`);
+}
+
+/**
+ * Permanently delete the signed-in user's own account after they type their
+ * username. Takes no user id from the form. A refusal goes back to the
+ * account page with its error code; success ends the session and goes home.
+ */
+export async function deleteAccountAction(formData: FormData): Promise<void> {
+  const user = await requireSession(ACCOUNT_PATH);
+  const result = await deleteAccount(user.id, String(formData.get("username") ?? ""));
+  if (!result.ok) redirect(`${ACCOUNT_PATH}?error=${result.error}`);
+  // The session went with the account; clear the cookie the browser still holds.
+  await destroySession();
+  redirect("/");
 }

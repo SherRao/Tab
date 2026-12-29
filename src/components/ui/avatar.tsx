@@ -36,9 +36,10 @@ function IdenticonSvg({ color, cells }: Identicon) {
 }
 
 /**
- * A person's picture: their preset, their generated identicon, or (for a
- * participant with no account) the first letter of their name. Decorative by
- * default, since a name sits beside it; pass `label` when it stands alone.
+ * A person's picture: their upload, their preset, their generated identicon,
+ * or (for a participant with no account) the first letter of their name.
+ * Decorative by default, since a name sits beside it; pass `label` when it
+ * stands alone.
  */
 export function Avatar({
   source,
@@ -69,8 +70,16 @@ export function Avatar({
   }
   return (
     <span {...a11y} className={`${base} ${className}`}>
-      {source.kind === "preset" ? (
-        <Image src={source.src} alt="" width={px} height={px} className="size-full" />
+      {source.kind === "preset" || source.kind === "upload" ? (
+        <Image
+          src={source.src}
+          alt=""
+          width={px}
+          height={px}
+          // So the image optimizer keeps no copy of an upload that outlives its deletion.
+          unoptimized={source.kind === "upload"}
+          className="size-full"
+        />
       ) : (
         <IdenticonSvg color={source.color} cells={source.cells} />
       )}

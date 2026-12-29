@@ -4,6 +4,7 @@
  * a stable code instead, and the display text lives in `content/en/`. Anything
  * else (tampered payloads, bugs) still throws.
  */
+import { account } from "@/content/en/account";
 import { common } from "@/content/en/common";
 import { expense } from "@/content/en/expense";
 import { payment } from "@/content/en/payment";
@@ -38,6 +39,10 @@ const MESSAGES = {
   scan_monthly_limit: expense.scan.errors.monthlyLimit,
   scan_busy: expense.scan.errors.busy,
   scan_unavailable: expense.scan.errors.unavailable,
+  picture_type: account.picture.errors.type,
+  picture_too_large: account.picture.errors.tooLarge,
+  picture_unreadable: account.picture.errors.unreadable,
+  picture_unavailable: account.picture.errors.unavailable,
   payment_not_found: payment.errors.notFound,
   payment_amount_out_of_range: payment.errors.amountOutOfRange,
   payment_needs_claim: payment.needsClaim,
@@ -56,6 +61,8 @@ export type GroupErrorCode =
   | "tab_settled"
   | "group_not_found"
   | "group_in_use";
+
+export type PictureErrorCode = Extract<ActionErrorCode, `picture_${string}`>;
 
 /** What a message needs filled in that only the server knows. */
 type ErrorValues = Record<string, TemplateValue>;
@@ -91,7 +98,7 @@ export async function toActionResult<
 }
 
 /** Display text for a code. Amount limits are shown in the tab's currency. */
-export function actionErrorMessage(code: GroupErrorCode): string;
+export function actionErrorMessage(code: GroupErrorCode | PictureErrorCode): string;
 export function actionErrorMessage(
   code: ActionErrorCode,
   currency: string,

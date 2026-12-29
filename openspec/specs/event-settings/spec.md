@@ -132,18 +132,15 @@ The settings page SHALL end with a danger zone holding the "Delete tab" control,
 - **THEN** the tab is deleted as described by event deletion
 
 ### Requirement: Planned settings appear disabled
-
-The settings page SHALL show controls for mark as settled and regenerate share link, each in its group and styled like the working controls, but disabled. They SHALL show the event's current state where one exists, and saving SHALL never change anything through them.
+The settings page SHALL show a control for regenerating the share link, in its group and styled like the working controls, but disabled. It SHALL show the event's current link, and saving SHALL never change anything through it.
 
 #### Scenario: Disabled controls render
-
 - **WHEN** the owner opens settings
-- **THEN** an unchecked "mark as settled" control and the share link with a regenerate control are shown, and neither can be changed
+- **THEN** the share link with a regenerate control is shown, and it can't be changed
 
 #### Scenario: Forged values are ignored
-
-- **WHEN** a save request includes values for settled, share link, or owner
-- **THEN** those values are ignored: the event's token and owner are unchanged, and only name, date, currency, and simplified payments are saved
+- **WHEN** a settings save includes values for settled, share link, or owner
+- **THEN** those values are ignored: the event's settled state, token, and owner are unchanged
 
 ### Requirement: Owner edits the tab description
 

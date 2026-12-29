@@ -7,6 +7,7 @@ import { BackLink } from "@/components/ui/back-link";
 import { EventSettingsForm } from "@/components/event/event-settings-form";
 import DeleteTabButton from "@/components/event/delete-tab-button";
 import { ErrorNote } from "@/components/ui/error-note";
+import { Notice } from "@/components/ui/notice";
 import { SectionCard } from "@/components/ui/section-card";
 import { fill, ownValue } from "@/content/format";
 import { meta } from "@/content/en/meta";
@@ -23,9 +24,9 @@ export default async function EventSettingsPage({
   searchParams,
 }: {
   params: Promise<{ token: string }>;
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; regenerated?: string }>;
 }) {
-  const [{ token }, { error }] = await Promise.all([params, searchParams]);
+  const [{ token }, { error, regenerated }] = await Promise.all([params, searchParams]);
   const detail = await getEventByToken(token);
   if (!detail) notFound();
 
@@ -51,6 +52,11 @@ export default async function EventSettingsPage({
         <ErrorNote variant="form" className="mt-6">
           {errorMessage}
         </ErrorNote>
+      )}
+      {regenerated === "1" && (
+        <Notice tone="success" role="status" className="mt-6">
+          {copy.sharing.regenerated}
+        </Notice>
       )}
 
       <EventSettingsForm
