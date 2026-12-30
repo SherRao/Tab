@@ -9,7 +9,7 @@ export const meta = {
   titleTemplate: "%s | Tab",
   root: {
     title: "Tab: split expenses, not friendships",
-    description: "Track itemized receipts for trips and events, and see exactly who owes whom.",
+    description: "Track itemized receipts for trips and events, and see who owes whom.",
   },
   signIn: { title: "Sign in" },
   signUp: { title: "Create your account" },

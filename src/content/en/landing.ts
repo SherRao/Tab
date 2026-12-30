@@ -9,7 +9,7 @@ export const landing = {
       line2: "Keep the receipts",
       accent: ".",
     },
-    body: 'Add an itemized receipt or snap a photo of one, tag who got what, and Tab works out exactly who owes whom. No password or spreadsheet, and no more "wait, what do I owe you again?"',
+    body: 'Add an itemized receipt or snap a photo of one, tag who got what, and Tab works out who owes whom. No password or spreadsheet, and no more "wait, what do I owe you again?"',
     cta: {
       signedOutNote:
         "Sign in with a link we email you, no password. Your tab gets a link anyone can view.",
@@ -103,7 +103,7 @@ export const landing = {
   comparison: {
     eyebrow: "How it compares",
     heading: "Most apps split the bill. Tab splits the receipt.",
-    body: "Other apps start from a total and divide it. Tab starts from the lines on the receipt, which is where most arguments begin.",
+    body: "Other apps start from a total and divide it. Tab starts from the lines on the receipt.",
     nextColumn: "Show the next column",
     capabilityHeading: "Capability",
     columns: ["Tab", "Splitwise", "Venmo groups", "A spreadsheet"],
@@ -128,7 +128,7 @@ export const landing = {
       },
       {
         label: "Nets down to the fewest transfers",
-        note: "Four people and a pile of tangled IOUs come out as three payments.",
+        note: "Four people with IOUs between them come out as three payments.",
         marks: ["yes", "yes", "no", "no"],
       },
       {
