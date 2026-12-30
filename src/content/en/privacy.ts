@@ -36,7 +36,7 @@ export const privacy = {
         "Tab doesn't show your email address to other people who use Tab, unless you add it as a payment handle.",
         "Adding you to a tab only invites you. You join it when you accept, and if you decline, your name stays there without your account.",
         "Your payment handles show only to a signed-in person who owes you money on a tab you've joined, beside the payment they'd make to you. Tabs marked as a draft or settled don't show them.",
-        "Whoever runs Tab has a private admin view that only they can reach. It lists every tab with its name, its owner's username, its link, how many people and receipts it has, and its total, and they can open any tab from it. It also lists every account with its display name, username, email address, the day it joined, whether it's signed in on any device, whether Google is connected, and how many tabs it's on. And it shows overall counts, such as how many accounts and tabs there are.",
+        "Whoever runs Tab has a private admin view that only they can reach. It lists every tab with its name, its owner's username, its link, how many people and receipts it has, and its total, and it can open any tab. It also lists every account with its display name, username, email address, the day it joined, whether it's signed in on any device, whether Google is connected, and how many tabs it's on. It shows overall counts too, such as how many accounts and tabs there are.",
         "Whoever runs Tab can reach the stored data. The companies below handle only the parts described there.",
       ],
     },
