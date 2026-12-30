@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.24.1](https://github.com/SherRao/Tab/compare/v0.24.0...v0.24.1) (2026-12-30)
+
+
+### Documentation
+
+* **content:** tighten landing, page title, and privacy copy ([#461](https://github.com/SherRao/Tab/issues/461)) ([82ac611](https://github.com/SherRao/Tab/commit/82ac611c6b37119e615a02be23656306c8ec411b))
+
 ## [0.24.0](https://github.com/SherRao/Tab/compare/v0.23.1...v0.24.0) (2026-12-29)
 
 
