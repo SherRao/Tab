@@ -1,6 +1,6 @@
 {
   "name": "tab",
-  "version": "0.24.1",
+  "version": "0.24.2",
   "private": true,
   "scripts": {
     "dev": "bash scripts/dev.sh",
