@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.24.2](https://github.com/SherRao/Tab/compare/v0.24.1...v0.24.2) (2026-12-30)
+
+
+### Miscellaneous Chores
+
+* **deps:** bump postgres from 4.3.0 to 4.4.0 ([#463](https://github.com/SherRao/Tab/issues/463)) ([0300736](https://github.com/SherRao/Tab/commit/030073669cdeaa4001890a63294abe6aa28f7b38))
+
 ## [0.24.1](https://github.com/SherRao/Tab/compare/v0.24.0...v0.24.1) (2026-12-30)
 
 
