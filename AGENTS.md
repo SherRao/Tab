@@ -610,9 +610,9 @@ on **Node 22**.
     `/api/admin/v1/reports/[key]`) is the one wider machine call: it is
     signed with an HMAC over method, path, query, timestamp, and body
     (`verify` in `@sherrao/admin-contract`: constant time, five-minute
-    window), not a bearer token, so the SherRao Admin panel needs no Tab-specific code. It
-    may answer tab names, owners' usernames, and share links, to the signed
-    panel only, plus each account's display name, username, and email in the
+    window), not a bearer token, so the SherRao Admin panel needs no
+    Tab-specific code. It may answer tab names, owners' usernames, and share
+    links, to the signed panel only, plus each account's display name, username, and email in the
     `accounts` report alone. It never answers participant names, invited
     people's emails, Google emails, payment handles, receipts, or balances.
     `/privacy` lists what it shows, so change both together.

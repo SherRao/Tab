@@ -31,8 +31,8 @@ function check(
 describe("sign and verify", () => {
   const headers = sign({ secret: SECRET, method: "GET", url: URL_, now: NOW });
 
-  // A fixed vector, computed independently (with openssl). SherRao/admin checks the same one, so an installed
-  // package that signs differently from the panel fails here.
+  // A fixed vector, computed independently (with openssl). SherRao/admin checks
+  // the same one, so an installed package that signs differently fails here.
   it("matches the known-answer vector", () => {
     const target = "/api/admin/v1/sections/profile?dry=1";
     const body = '{"data":{"headline":"hi"},"version":"3"}';
@@ -66,8 +66,8 @@ describe("the contract package", () => {
   it("is pinned to an exact version", () => {
     expect(
       packageJson.dependencies["@sherrao/admin-contract"],
-      "Pin @sherrao/admin-contract to an exact version in package.json, with no range. SherRao/admin owns the " +
-        "contract and publishes it, so each update here should be a deliberate one.",
+      "Pin @sherrao/admin-contract to an exact version in package.json, with no range. " +
+        "SherRao/admin publishes it, so each update here should be a deliberate one.",
     ).toMatch(/^\d+\.\d+\.\d+$/);
   });
 });
