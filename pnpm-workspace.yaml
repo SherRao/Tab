@@ -57,6 +57,8 @@ minimumReleaseAgeExclude:
   - "@rolldown/binding-wasm32-wasi@1.5.1"
   - "@rolldown/binding-win32-arm64-msvc@1.5.1"
   - "@rolldown/binding-win32-x64-msvc@1.5.1"
+  # The owner's own package, let in on its release day. Later versions still wait; drop this at the next bump.
+  - "@sherrao/admin-contract@1.0.0"
   - "@types/node@26.3.0"
   - eslint@10.9.1
   - oxfmt@0.65.0

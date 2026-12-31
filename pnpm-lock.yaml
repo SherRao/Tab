@@ -14,6 +14,9 @@ importers:
 
   .:
     dependencies:
+      '@sherrao/admin-contract':
+        specifier: 1.0.0
+        version: 1.0.0
       '@vercel/analytics':
         specifier: ^2.0.1
         version: 2.0.1(next@16.5.3(@babel/core@7.29.7(supports-color@7.2.0))(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
@@ -1339,6 +1342,9 @@ packages:
 
   '@rtsao/scc@1.1.0':
     resolution: {integrity: sha512-zt6OdqaDoOnJ1ZYsCYGt9YmWzDXl4vQdKTyJev62gFhRGKdx7mcT54V9KIjg+d2wi9EXsPvAPKe7i7WjfVWB8g==}
+
+  '@sherrao/admin-contract@1.0.0':
+    resolution: {integrity: sha512-r6L0zd7mzl7igMmBJYDp707tzfhdV4hmpEUp6chDFJVXIDsIPZ9+CMMacapgXM7cN8jWSYA60z44MsDm6+op2w==}
 
   '@simple-libs/child-process-utils@2.0.0':
     resolution: {integrity: sha512-dvNoRKLijXnD0XoJAz94pbNuB5GQgDr55UhpSPhffDkTT0Cmcqh9jSCOtwfT2d4H6MI9E7c4SgtMuJXZ6F3c6A==}
@@ -4401,6 +4407,8 @@ snapshots:
   '@rolldown/pluginutils@1.0.1': {}
 
   '@rtsao/scc@1.1.0': {}
+
+  '@sherrao/admin-contract@1.0.0': {}
 
   '@simple-libs/child-process-utils@2.0.0':
     dependencies:

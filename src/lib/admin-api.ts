@@ -9,9 +9,9 @@ import {
 
 /**
  * Shared by every route under /api/admin/v1: the read-only API the SherRao
- * Admin panel calls (see src/lib/admin-contract.ts, a copy owned by
- * SherRao/admin). Only the panel's server calls it, never a browser, so it
- * sends no CORS headers and reads no session.
+ * Admin panel calls. The contract is the package @sherrao/admin-contract,
+ * owned by SherRao/admin. Only the panel's server calls it, never a browser,
+ * so it sends no CORS headers and reads no session.
  */
 
 const NO_STORE = { "Cache-Control": "no-store" };

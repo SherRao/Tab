@@ -63,11 +63,11 @@ on **Node 22**.
   `vercel.json`), and `api/admin/v1/manifest` and
   `api/admin/v1/reports/[key]` are the SherRao Admin panel's (see the access
   tiers).
-- Admin API: `src/lib/admin-contract.ts` is a byte-for-byte copy of
-  SherRao/admin's shared contract (types, `sign`, `verify`); change it there,
-  copy the whole file here, and update the hash pinned in
-  `src/lib/__tests__/admin-contract.test.ts`. oxfmt skips it so it keeps
-  Admin's formatting. `src/lib/admin-api.ts` — `signed(handler)` (404 with no
+- Admin API: the shared contract (types, `sign`, `verify`) is the npm package
+  `@sherrao/admin-contract`, owned and published by SherRao/admin.
+  `src/lib/admin-contract.ts` re-exports it; import it from there. To change
+  the contract, change it in SherRao/admin, then update the exact version here.
+  `src/lib/admin-api.ts` — `signed(handler)` (404 with no
   `ADMIN_API_SECRETS`, 403 on a preview, bare 401 on a bad signature), `json`
   (`Cache-Control: no-store`), and `refuse` (the contract's `Rejection`, which
   the panel needs on every answer but a 401).
@@ -609,8 +609,8 @@ on **Node 22**.
     The admin API (`GET /api/admin/v1/manifest` and
     `/api/admin/v1/reports/[key]`) is the one wider machine call: it is
     signed with an HMAC over method, path, query, timestamp, and body
-    (`verify` in `admin-contract.ts`: constant time, five-minute window), not
-    a bearer token, so the SherRao Admin panel needs no Tab-specific code. It
+    (`verify` in `@sherrao/admin-contract`: constant time, five-minute
+    window), not a bearer token, so the SherRao Admin panel needs no Tab-specific code. It
     may answer tab names, owners' usernames, and share links, to the signed
     panel only, plus each account's display name, username, and email in the
     `accounts` report alone. It never answers participant names, invited
