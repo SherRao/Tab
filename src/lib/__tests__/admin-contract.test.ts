@@ -1,13 +1,13 @@
-import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   parseSecrets,
   sign,
   SIGNATURE_HEADER,
+  signingString,
   TIMESTAMP_HEADER,
   verify,
-} from "@/lib/admin-contract";
+} from "@sherrao/admin-contract";
+import packageJson from "../../../package.json";
 
 const SECRET = "known-answer-secret";
 const NOW = 1_767_225_600; // 2026-01-01T00:00:00Z
@@ -31,6 +31,22 @@ function check(
 describe("sign and verify", () => {
   const headers = sign({ secret: SECRET, method: "GET", url: URL_, now: NOW });
 
+  // A fixed vector, computed independently (with openssl). SherRao/admin checks
+  // the same one, so an installed package that signs differently fails here.
+  it("matches the known-answer vector", () => {
+    const target = "/api/admin/v1/sections/profile?dry=1";
+    const body = '{"data":{"headline":"hi"},"version":"3"}';
+    expect(signingString({ method: "put", target, timestamp: NOW, body })).toBe(
+      `PUT\n${target}\n1767225600\nf95fd528276715b216e8df8cc9b6d818ffe51b2d457845924935ae222f2014e4`,
+    );
+    expect(
+      sign({ secret: SECRET, method: "PUT", url: `https://tab.example${target}`, body, now: NOW }),
+    ).toEqual({
+      [TIMESTAMP_HEADER]: "1767225600",
+      [SIGNATURE_HEADER]: "fb57b2040334a2c0cc45ef90cd290ded44bcdf4329c7a09fbe70ea7ac695a62d",
+    });
+  });
+
   it("accepts a request signed with the secret", () => {
     expect(check(headers)).toBe(true);
   });
@@ -46,17 +62,12 @@ describe("sign and verify", () => {
   });
 });
 
-// SherRao/admin owns the contract; Tab keeps a byte-for-byte copy, so the whole file's hash is pinned here.
-const CONTRACT_SHA256 = "c7f46426bde8e6e1f72a52c03edaad384732db9b5f571e6e9bbc1562ee576088";
-
-describe("contract file", () => {
-  it("is byte-for-byte the copy owned by SherRao/admin", () => {
-    const file = readFileSync(new URL("../admin-contract.ts", import.meta.url));
-    const hash = createHash("sha256").update(file).digest("hex");
+describe("the contract package", () => {
+  it("is pinned to an exact version", () => {
     expect(
-      hash,
-      "src/lib/admin-contract.ts differs from the pinned copy. SherRao/admin owns the contract: make the " +
-        "change there, then copy the whole file from SherRao/admin and update CONTRACT_SHA256 here.",
-    ).toBe(CONTRACT_SHA256);
+      packageJson.dependencies["@sherrao/admin-contract"],
+      "Pin @sherrao/admin-contract to an exact version in package.json, with no range. " +
+        "SherRao/admin publishes it, so each update here should be a deliberate one.",
+    ).toMatch(/^\d+\.\d+\.\d+$/);
   });
 });

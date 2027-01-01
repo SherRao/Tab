@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { sign } from "@/lib/admin-contract";
+import { sign } from "@sherrao/admin-contract";
 import { json, signed } from "@/lib/admin-api";
 
 const URL_ = "https://tab.test/api/admin/v1/reports/tabs?limit=20";

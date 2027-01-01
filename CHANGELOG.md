@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.24.3](https://github.com/SherRao/Tab/compare/v0.24.2...v0.24.3) (2027-01-01)
+
+
+### Code Refactoring
+
+* **contract:** use the published contract package ([#465](https://github.com/SherRao/Tab/issues/465)) ([6254edd](https://github.com/SherRao/Tab/commit/6254eddf8bfafc8344ceedf904262b54b67933f7))
+
+
+### Miscellaneous Chores
+
+* **deps:** bump oxfmt from 0.84.0 to 0.85.0 ([#469](https://github.com/SherRao/Tab/issues/469)) ([be285f8](https://github.com/SherRao/Tab/commit/be285f82f9cebb12a7f993435f8c92c9d38f2736))
+* **deps:** bump oxlint from 1.99.0 to 1.100.0 ([#468](https://github.com/SherRao/Tab/issues/468)) ([57ac41e](https://github.com/SherRao/Tab/commit/57ac41e9e192f5931cfd244045e1226533ef9e93))
+* **deps:** bump semver from 6.3.1 to 6.3.2 in the npm_and_yarn group across 1 directory ([#467](https://github.com/SherRao/Tab/issues/467)) ([d0e3b6e](https://github.com/SherRao/Tab/commit/d0e3b6ef0c62c8c46fe8564a82d966719ecc083d))
+
 ## [0.24.2](https://github.com/SherRao/Tab/compare/v0.24.1...v0.24.2) (2026-12-30)
 
 
