@@ -168,16 +168,14 @@ function strictMatches(viewerId: number, query: PeopleQuery): Promise<AccountSug
                 ilike(users.displayName, pattern),
               )),
         );
-  return (
-    db
-      .select(accountColumns)
-      .from(users)
-      .where(and(ne(users.id, viewerId), matches))
-      // An exact username first, so the limit can't drop it. "C" orders
-      // usernames the same way on every database, and as JavaScript does.
-      .orderBy(desc(sql`${users.username} = ${text}`), sql`${users.username} collate "C"`)
-      .limit(SEARCH_LIMIT)
-  );
+  return db
+    .select(accountColumns)
+    .from(users)
+    .where(and(ne(users.id, viewerId), matches))
+    // An exact username first, so the limit can't drop it. "C" orders
+    // usernames the same way on every database, and as JavaScript does.
+    .orderBy(desc(sql`${users.username} = ${text}`), sql`${users.username} collate "C"`)
+    .limit(SEARCH_LIMIT);
 }
 
 export type AddParticipantInput =
