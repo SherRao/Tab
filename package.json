@@ -16,6 +16,7 @@
     "db:migrate": "tsx src/db/migrate.ts"
   },
   "dependencies": {
+    "@sherrao/admin-contract": "1.0.0",
     "@vercel/analytics": "^2.0.1",
     "@vercel/blob": "^3.0.1",
     "dotenv": "^18.0.10",

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { sign } from "@/lib/admin-contract";
+import { sign } from "@sherrao/admin-contract";
 
 const overviewMock = vi.hoisted(() => vi.fn());
 const tabsMock = vi.hoisted(() => vi.fn());

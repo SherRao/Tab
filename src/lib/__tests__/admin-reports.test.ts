@@ -1,5 +1,5 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
-import type { Manifest, ReportPage } from "@/lib/admin-contract";
+import type { Manifest, ReportPage } from "@sherrao/admin-contract";
 import {
   accountsReport,
   adminManifest,
