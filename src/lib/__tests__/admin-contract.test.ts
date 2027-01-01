@@ -6,7 +6,7 @@ import {
   signingString,
   TIMESTAMP_HEADER,
   verify,
-} from "@/lib/admin-contract";
+} from "@sherrao/admin-contract";
 import packageJson from "../../../package.json";
 
 const SECRET = "known-answer-secret";

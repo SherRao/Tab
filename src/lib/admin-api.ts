@@ -1,11 +1,11 @@
-import { admin } from "@/content/en/admin";
 import {
   parseSecrets,
   SIGNATURE_HEADER,
   TIMESTAMP_HEADER,
   verify,
   type Rejection,
-} from "./admin-contract";
+} from "@sherrao/admin-contract";
+import { admin } from "@/content/en/admin";
 
 /**
  * Shared by every route under /api/admin/v1: the read-only API the SherRao

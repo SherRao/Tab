@@ -3,15 +3,15 @@
  * read-only reports. Pure: counts in, contract shapes out. Labels come from
  * content/en/admin.ts.
  */
-import { admin } from "@/content/en/admin";
-import { fill } from "@/content/format";
 import {
   CONTRACT_VERSION,
   type Manifest,
   type ReportColumn,
   type ReportPage,
   type ReportStat,
-} from "./admin-contract";
+} from "@sherrao/admin-contract";
+import { admin } from "@/content/en/admin";
+import { fill } from "@/content/format";
 import { formatCents } from "./format";
 import type { AdminAccountsPage, AdminOverviewCounts, AdminTabsPage } from "./queries";
 import { formatTimestampDay, SERVER_TIME_ZONE } from "./timestamps";

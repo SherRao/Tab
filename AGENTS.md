@@ -65,8 +65,8 @@ on **Node 22**.
   tiers).
 - Admin API: the shared contract (types, `sign`, `verify`) is the npm package
   `@sherrao/admin-contract`, owned and published by SherRao/admin.
-  `src/lib/admin-contract.ts` re-exports it; import it from there. To change
-  the contract, change it in SherRao/admin, then update the exact version here.
+  Import it from the package. To change the contract, change it in
+  SherRao/admin, then update the exact version here.
   `src/lib/admin-api.ts` — `signed(handler)` (404 with no
   `ADMIN_API_SECRETS`, 403 on a preview, bare 401 on a bad signature), `json`
   (`Cache-Control: no-store`), and `refuse` (the contract's `Rejection`, which
